@@ -33,6 +33,7 @@ import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypt
 import { db } from "@/lib/db";
 import { isMelkTabrizHost } from "./proxy";
 import { audit } from "@/lib/auth/session";
+import { isChangesSessionActive } from "@/lib/changes/session";
 
 /** پنجرهٔ زمانی امضا (ضد replay) — عین TIMESTAMP_WINDOW_MS سمت Worker */
 export const RELAY_TIMESTAMP_WINDOW_MS = 5 * 60 * 1000;
@@ -45,7 +46,15 @@ export const RELAY_TIMESTAMP_WINDOW_MS = 5 * 60 * 1000;
  *  به‌همراه پنجرهٔ احیای ۶۰ث (expiredRecently) مسیر برگشت را بدون قربانی باز
  *  نگه می‌دارد. سقف انتظار armCall (120s) دست‌نخورده — آیتم کندتر از آن به
  *  هرحال در فراخواننده خطا می‌خورد، نه در صف. */
-export const RELAY_ITEM_TTL_S = 180;
+export const RELAY_ITEM_TTL_S = 300;
+
+/** DIR-RELAY-UNLIMITED-001 (دستور مالک ۲۰۲۶-۱۱-۱۴ · «بدون محدودیت حجم و زمان» ·
+ *  نسل N گوشی): پنجرهٔ احیای نتیجهٔ دیرهنگام (ثانیه پس از TTL) ۶۰ ← ۱۲۰ —
+ *  گوشی نسل N نتیجه‌ها را «جریانی» (به‌ازای موج) برمی‌گرداند؛ نتیجه‌ای که
+ *  کمی بعد از TTL برسد دیگر از دست نمی‌رود — تا ۱۲۰ث فرصت احیا دارد.
+ *  TTL نیز ۱۸۰ ← ۳۰۰ شد: دستهٔ ۴۸تایی با ۱۶ کارگر و مهلت سنگین ۵۰ث در
+ *  بدترین حالت ~۲۰۰ث موج می‌خواهد. */
+export const RELAY_RESULT_GRACE_S = 120;
 
 /**
  * مهلت انتظار پیش‌فرض پاسخ رله — PN-036 (شورا-ن۰۵۸ · فاز ۴)
@@ -67,11 +76,18 @@ export const RELAY_WAIT_DEFAULT_MS = 110_000;
  */
 export const RELAY_ONLINE_WINDOW_MS = 240_000;
 /** سقف اندازهٔ بدنهٔ پاسخ گوشی (بایت — پایه) */
-export const RELAY_MAX_RESULT_BYTES = 5 * 1024 * 1024;
+export const RELAY_MAX_RESULT_BYTES = 16 * 1024 * 1024;
 /** PN-035 (فاز ۵) — سقف اندازهٔ دستهٔ هر poll (پاسخ ۴× سرور؛ کارگر موازی گوشی) */
-export const RELAY_MAX_BATCH = 100;
+export const RELAY_MAX_BATCH = 200;
 /** PN-035 (فاز ۵) — اولویت درخواست‌های تعاملی (OTP/ورود) — مقدم بر سینک حجیم */
 export const RELAY_PRIORITY_INTERACTIVE = 5;
+
+/**
+ * DIR-CHANGES-TILE-001 (گام سوم · دستور مالک ۲۰۲۶-۱۱-۱۹) — اولویت سقف:
+ * کاشی «تغییرات» (ایجاد/تغییر کدآگهی و کد درخواست طبق نظر مالک) مقدم بر
+ * OTP (۵) و سینک حجیم (۰-۲) جلا می‌شود — «تمام ظرفیت ترموکس در اختیار این کاشی».
+ */
+export const RELAY_PRIORITY_CHANGES = 10;
 /** PN-039 (گام ۲) — اولویت صفحات کاتالوگ «درخواست‌ها» — پایان قحطی هفت‌روزه:
  *  هر صفحهٔ requests/list ~۵ثانیه هزینهٔ مبدأ دارد؛ پشت موج آگهی‌ها/غنی‌سازی‌ها
  *  (اولویت ۰) در TTL ۱۲۰ث انقضا می‌خورد (۴۷۲ expired شاهد). اولویت ۱ = گوشی در
@@ -233,10 +249,20 @@ export async function createRelayDevice(label: string, enrolledBy: string): Prom
   secret: string;
   enrollCode: string;
   enrollExpires: Date;
+  maxAttempts: number;
 }> {
   const secret = freshDeviceSecret();
   const enrollCode = freshEnrollCode();
-  const enrollExpires = new Date(Date.now() + 30 * 60 * 1000); // ۳۰ دقیقه اعتبار
+  // DIR-RELAY-UNLIMITED-001 (دستور مالک ۲۰۲۶-۱۱-۱۴ · «کدنصب هیچگونه محدودیت
+  // نداشته باشد به خصوص محدودیت زمانی»): پنجرهٔ اعتبار ۳۰ دقیقه ← ۳۰ روز
+  // (پیش‌فرض؛ RELAY_ENROLL_TTL_HOURS قابل تنظیم) و سقف دانلود ۳ ← ۹۹.
+  // سوختن نهایی همچنان فقط با اولین Poll موفق گوشی (قرارداد PN-031-C).
+  // ۳۰ روز به‌جای «بی‌نهایت»: بهداشت امنیتی — کد یک‌بارمصرفِ بی‌انقضا اگر لو
+  // برود، ابطال مالک تنها راه بستنش می‌ماند؛ پنجرهٔ بلند اما محدود، هر نشت
+  // احتمالی را خودبه‌خود می‌بندد و برای مالک عملاً «بدون محدودیت» است.
+  const enrollTtlHours = Math.max(1, Number(process.env.RELAY_ENROLL_TTL_HOURS ?? "720") || 720);
+  const enrollExpires = new Date(Date.now() + enrollTtlHours * 3600 * 1000);
+  const maxAttempts = Math.max(3, Number(process.env.RELAY_ENROLL_MAX_ATTEMPTS ?? "99") || 99);
   await db.relayDevice.create({
     data: {
       deviceId: freshDeviceId(label),
@@ -244,12 +270,13 @@ export async function createRelayDevice(label: string, enrolledBy: string): Prom
       label: label.trim().slice(0, 60),
       enrollCode,
       enrollExpires,
+      maxAttempts,
       enrolledBy,
     },
   });
   // deviceId پس از create معلوم است — مجدداً می‌خوانیم (slug ممکن است کوتاه شده باشد)
   const device = await db.relayDevice.findFirst({ where: { enrollCode }, orderBy: { id: "desc" } });
-  return { deviceId: device?.deviceId ?? "", secret, enrollCode, enrollExpires };
+  return { deviceId: device?.deviceId ?? "", secret, enrollCode, enrollExpires, maxAttempts };
 }
 
 // ───────────────────────── کد راه‌اندازی بخشنده (PN-031-C · شورا-ن۰۴۰) ─────────────────────────
@@ -481,10 +508,48 @@ export async function enqueueRelayRequest(params: {
 /** PN-035 (فاز ۵) — آشکارساز اولویت: مسیرهای OTP/ورود (تعاملی) از هر سه سامانه
  *  PN-039 (گام ۲) — صفحات کاتالوگ درخواست‌ها (requests/list) با اولویت ۱:
  *  پایان قحطی صف — شاهد: ایستگاه requests از ۱۰ اکتبر راکد + ۴۷۲ expired. */
+/**
+ * آشکارساز اولویت — منبع یگانهٔ رتبه‌بندی صف.
+ * DIR-CHANGES-TILE-001 (گام سوم): در «حالت تمام‌ظرفیت» کاشی تغییرات،
+ * خانوادهٔ کنش‌های تغییرات (ایجاد/ویرایش/تاریخچه/رویداد/جستجوی کد) با
+ * اولویت سقف ۱۰ صف می‌شوند و claim فقط همین خانواده + تعاملی‌ها را
+ * برمی‌دارد — بقیه (سینک انبوه ۰-۲) تا پایان نشست صبر می‌کنند.
+ */
 export function relayPriorityForUrl(url: string): number {
   try {
     const p = new URL(url).pathname;
+    // DIR-CHANGES-TILE-001 — آیا «حالت تمام‌ظرفیت» فعال است؟ (خوانش فایل سبک)
+    let changesActive = false;
+    try {
+      changesActive = isChangesSessionActive();
+    } catch {
+      changesActive = false;
+    }
+    // خانوادهٔ «تغییرات کد درخواست + کدآگهی» — همیشه تعاملی (۵)؛ در نشست فعال ۱۰
+    const isChangesWrite =
+      /\/requests\/create(\/|$)/i.test(p) ||
+      /\/requests\/update\/[^/]+/i.test(p) ||
+      /\/request-events\/create(\/|$)/i.test(p) ||
+      /\/properties\/create(\/|$)/i.test(p) ||
+      /\/properties\/update\/[^/]+/i.test(p) ||
+      /\/properties\/info\/by-code\//i.test(p);
+    if (isChangesWrite) return changesActive ? RELAY_PRIORITY_CHANGES : RELAY_PRIORITY_INTERACTIVE;
+    if (changesActive && (/\/requests\/history\//i.test(p) || /\/requests\/details\//i.test(p) || /\/forms\/info\/category(\/|$)/i.test(p) || /\/request-event-types\/list(\/|$)/i.test(p))) {
+      return RELAY_PRIORITY_CHANGES;
+    }
     if (/\/authentication\/otp(\/|$)/i.test(p)) return RELAY_PRIORITY_INTERACTIVE;
+    // PN-080 (حکم مالک ۲۰۲۶-۱۱-۱۰ · «بهینه‌سازی ثبت آگهی در سامانه arm»):
+    // خانوادهٔ ثبت آگهی کنش تعاملی کاربر است — جستجو/ایجاد مالک (users/*) و
+    // ثبت نهایی (properties/create). پیش‌تر با اولویت ۰ پشت موج سینک/غنی‌سازی
+    // می‌ایستادند و مهلت ۱۱۰ثی armCall می‌سوخت. اکنون هم‌ردهٔ OTP (۵) — مقدم بر
+    // سینک اصلی (۲)، کاتالوگ (۱) و موج حجیم (۰).
+    if (
+      /\/properties\/create(\/|$)/i.test(p) ||
+      /\/users\/create(\/|$)/i.test(p) ||
+      /\/users\/info\/mobile-number(\/|$)/i.test(p)
+    ) {
+      return RELAY_PRIORITY_INTERACTIVE;
+    }
     // PN-059 — سینک اصلی شش‌خانوادهٔ CRM: مقدم بر موج غنی‌سازی انبوه
     if (
       /\/realtor-reports\//i.test(p) ||
@@ -529,11 +594,21 @@ export async function claimRelayBatch(deviceId: string, limit: number): Promise<
   const claimed: RelayDispatchedItem[] = [];
   const device = await db.relayDevice.findUnique({ where: { deviceId } });
   if (!device) return claimed;
+  // DIR-CHANGES-TILE-001 (گام سوم · «تمام ظرفیت ترموکس در اختیار این کاشی»):
+  // در نشست فعال فقط آیتم‌های اولویت ≥ تعاملی (۵) جلا می‌شوند — کنش‌های کاشی
+  // تغییرات (۱۰) و OTP/ثبت (۵) مقدم‌اند؛ موج سینک/غنی‌سازی انبوه (۰-۲) صبر می‌کند.
+  let changesActive = false;
+  try {
+    changesActive = isChangesSessionActive();
+  } catch {
+    changesActive = false;
+  }
+  const claimableWhere = changesActive ? { status: "pending" as const, priority: { gte: RELAY_PRIORITY_INTERACTIVE } } : { status: "pending" as const };
   let scanAttempts = 0;
   while (claimed.length < want && scanAttempts < 3) {
     scanAttempts += 1;
     const nextItems = await db.relayQueue.findMany({
-      where: { status: "pending" },
+      where: claimableWhere,
       orderBy: [{ priority: "desc" }, { enqueuedAt: "asc" }],
       take: want,
     });
@@ -583,9 +658,9 @@ export async function completeRelayRequest(params: {
 }): Promise<{ ok: boolean; status: number; error?: string }> {
   const item = await db.relayQueue.findUnique({ where: { id: params.id } });
   if (!item) return { ok: false, status: 404, error: "no such request" };
-  // بخش‌بندی: آیتم expired تازه (کمتر از ۶۰ث بعد از TTL) با نتیجهٔ رسیده احیا می‌شود
+  // بخش‌بندی: آیتم expired تازه (کمتر از RELAY_RESULT_GRACE_S بعد از TTL) با نتیجهٔ رسیده احیا می‌شود
   const expiredRecently =
-    item.status === "expired" && item.enqueuedAt.getTime() > Date.now() - (RELAY_ITEM_TTL_S + 60) * 1000;
+    item.status === "expired" && item.enqueuedAt.getTime() > Date.now() - (RELAY_ITEM_TTL_S + RELAY_RESULT_GRACE_S) * 1000;
   if (item.status !== "dispatched" && !expiredRecently) {
     return { ok: false, status: 409, error: `state=${item.status}` };
   }

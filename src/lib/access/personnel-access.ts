@@ -19,14 +19,14 @@ export { isOwnerPersonnelCode };
 
 /** کاشی‌های قابل مدیریت — تنظیمات همیشه در دسترس استثنا شده است */
 export const MANAGEABLE_TILES: Array<{ id: string; title: string }> = [
-  // PN-038/فاز ۲: هشت کاشی هوم — نام‌های کوتاه (M6/M7/ظرف حذف شدند)
+  // DIR-FF-TILE-003 (دستور مالک ۱۴۰۵/۰۸/۳۰): هشت کاشی هوم — فایل‌یابی بازسازی شد،
+  // مغز ملکا در تنظیمات ادغام و کاشی مستقلش حذف شد (تغییرات فقط-مالک است)
   { id: "file-finder", title: "فایل یابی" },
   { id: "arm-listings", title: "آگهی" },
   { id: "arm-requests", title: "درخواست" },
   { id: "transactions-contracts", title: "معاملات" },
   { id: "experts", title: "کارشناسان" },
   { id: "smart-matching", title: "تطبیق" },
-  { id: "learning-tier", title: "مغز" },
 ];
 
 export type AccessLevel = "full" | "limited" | "none";

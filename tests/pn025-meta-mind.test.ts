@@ -835,14 +835,15 @@ describe("PN-025 §کمربند — سرویس و API", () => {
  * ════════════════════════════════════════════════════════════════════ */
 
 describe("PN-025 §ادغام UI — سه کاشی حیاتی", () => {
-  test("U-۱ → PN-03۸/۲.۱: AdviceCard در کاشی‌های حیاتی مانده (M6 حذف شد — کاشی‌های ریشه)", () => {
+  test("U-۱ → DIR-FF-TILE-003: AdviceCard در کاشی‌های حیاتی (فایل‌یابی بازسازی شد + تطبیق زنده)", () => {
     const m5 = readFileSync(`${TILES}/smart-matching/SmartMatchingPage.tsx`, "utf8");
-    const ff = readFileSync(`${TILES}/file-finder/FileFinderPage.tsx`, "utf8");
     expect(m5).toContain('from "@/components/app/shared/AdviceCard"');
-    expect(ff).toContain('from "@/components/app/shared/AdviceCard"');
     expect(m5).toMatch(/<AdviceCard/);
+    // DIR-FF-TILE-003 (دستور مالک ۱۴۰۵/۰۸/۳۰): کاشی فایل‌یابی بازسازی شد — مشورهٔ مغز زنده است
+    const ff = readFileSync(`${TILES}/file-finder/FileFinderPage.tsx`, "utf8");
+    expect(ff).toContain('from "@/components/app/shared/AdviceCard"');
     expect(ff).toMatch(/<AdviceCard/);
-    // M6 (market-index) با کاشی حذف شد — ماژول فیزیکی هم نیست (قانون دادهٔ مقدس: داده DB ماند)
+    // M6 (market-index) حذف ماند — ماژول فیزیکی نیست (قانون دادهٔ مقدس: داده DB ماند)
     expect(existsSync(`${TILES}/market-index/MarketIndexPage.tsx`)).toBe(false);
   });
 

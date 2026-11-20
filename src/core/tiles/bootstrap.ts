@@ -18,38 +18,45 @@ import "@/core/tiles/tiles/experts";
 // به‌طور کامل حذف شدند (دستور مالک: حذف تمام آثار در همهٔ بخش‌ها و اسناد).
 // داده‌های استخراج‌شدهٔ آن‌ها در پایگاه ماندگار است (قانون دادهٔ مقدس).
 // PN-038/فاز ۲ (شورا-ن۰۶۳): بازطراحی UI — کوچک‌سازی و متمرکزسازی.
-// کاشی‌های M6 (شاخص بازار) و M7 (پوشش داده) از رجیستری حذف شدند؛
-// کانتینر «داشبورد مدیریتی» حذف شد و M1-M5 + M8 به ریشهٔ هوم رفتند؛
-// کاشی‌های قدیمی «آگهی ملکا» و «درخواست ملکا» از هوم حذف شدند.
-// PN-043/فاز ۲ (شورا-ن۰۸۷): یکپارچه‌سازی داشبوردها —
-// کاشی‌های M1-M4 به ظرف tenant-dashboards رفتند و درون «داشبورد ملک تبریز»
-// (wrapper مشترک) رندر می‌شوند.
-// ترتیب هوم: فایل یابی ← تطبیق ← مغز ← تنظیمات ← داشبورد ملک تبریز.
-// روت مستقیم کاشی‌های M1-M4 (رجیستری + lazyPage) دست‌نخورده باقی می‌ماند.
-// دادهٔ همهٔ کاشی‌های حذف/ادغام‌شده در پایگاه ماندگار است (قانون دادهٔ مقدس).
-// PN-059 (دستور مالک ۱۴۰۵/۰۸/۱۱): کاشی «داشبورد ملکتون» به‌کلی حذف شد —
-// به‌همراه همهٔ داده‌های tenant ملکتون (حکم صریح مالک؛ شاهد در AuditLog).
-import "@/core/tiles/tiles/file-finder";
+// PN-043/فاز ۲ (شورا-ن۰۸۷): M1-M4 به ظرف tenant-dashboards رفتند (wrapper مشترک).
+// PN-059 (دستور مالک ۱۴۰۵/۰۸/۱۱): کاشی «داشبورد ملکتون» حذف شد.
+// PN-086/گام ۱ (دستور مالک ۱۴۰۵/۰۸/۲۵ ساعت ۰۷:۴۵ تهران) — انحلال ظرف و هفت‌تایی‌شدن هوم:
+//   · کاشی «داشبورد ملک تبریز» (wrapper) حذف شد؛ M1-M4 به ریشهٔ هوم صعود کردند.
+//   · ترتیب هفت‌تایی هوم: آگهی ← درخواست ← معاملات ← کارشناسان ← تطبیق ← مغز ملکا ← تنظیمات.
+//   · گام ۲: در هر چهار کاشی M1-M4 قاب «بروزرسانی چهار فهرست» + «نوار لینک به
+//     کاشی‌های دیگر» (M1-M4 + تطبیق) حفظ شد (FourListsTileChrome).
+// DIR-FF-TILE-003 (دستور مالک ۱۴۰۵/۰۸/۳۰) — بازسازی فایل‌یابی + ادغام مغز ملکا + هشت‌تایی‌شدن هوم:
+//   · کاشی «فایل‌یابی» با تمام جزییات و ظرفیت‌های مغز بازسازی شد (حکم تازه —
+//     جایگزین حکم حذف PN-086 برای این کاشی؛ داده/خط‌لولهٔ دیوار در هر دو حالت مقدس ماند).
+//   · کاشی «مغز ملکا» (learning-tier) با بخش مغز ملکا در تنظیمات ادغام و سپس حذف شد
+//     (حذف نما — داده‌های یادگیری/تختهٔ سیاه/ایجنت در پایگاه ماندگارند — قانون دادهٔ مقدس).
+//   · ترتیب هشت‌تایی هوم: فایل‌یابی ← آگهی ← درخواست ← معاملات ← کارشناسان ← تطبیق ← تغییرات ← تنظیمات.
 // P6.5-12 (بند ب مرحلهٔ قبل): کاشی «مشتریان ملک تبریز» حذف شد —
 // دادهٔ مشتریان و ماژول‌های تحلیلی در پایگاه/کتابخانه ماندگارند (قانون دادهٔ مقدس)
 import "@/core/tiles/tiles/arm-listing";
 import "@/core/tiles/tiles/arm-request";
 // P6545/گام۲ — چهار کاشی تازهٔ جلسه ۰۳۳ (BLOCK 2.5)
 import "@/core/tiles/tiles/smart-matching";
-import "@/core/tiles/tiles/learning-tier";
 import "@/core/tiles/tiles/settings";
-// PN-043/فاز ۲+۳ (شورا-ن۰۸۷) — داشبورد tenant (wrapper مشترک M1-M4)
-import "@/core/tiles/tiles/tenant-dashboard-tabriz";
+// DIR-FF-TILE-003 (دستور مالک ۱۴۰۵/۰۸/۳۰) — کاشی «تغییرات»: ایجاد و انجام
+// تغییرات در کدآگهی و کد درخواست سامانه ARM طبق نظر مالک (شناخت ۰۹۹) +
+// حالت تمام‌ظرفیت ترموکس (گام سوم · کدنصب نسل O).
+import "@/core/tiles/tiles/changes";
+// DIR-FF-TILE-003 — کاشی «فایل‌یابی»: بازسازی با تمام ظرفیت‌های مغز ملکا +
+// حالت تمام‌ظرفیت ترموکس هنگام ثبت آگهی در آرم (همانند کاشی تغییرات)
+import "@/core/tiles/tiles/file-finder";
 
 export { transactionsContractsTile } from "@/core/tiles/tiles/transactions-contracts";
 export { expertsTile } from "@/core/tiles/tiles/experts";
-export { fileFinderTile } from "@/core/tiles/tiles/file-finder";
-// P6.5-12: customerClubTile حذف شد (حذف نما — داده ماندگار)
 export { armListingTile } from "@/core/tiles/tiles/arm-listing";
 export { armRequestTile } from "@/core/tiles/tiles/arm-request";
 // P6545/گام۲ — صادرات چهار کاشی تازه
 export { smartMatchingTile } from "@/core/tiles/tiles/smart-matching";
-export { learningTierTile } from "@/core/tiles/tiles/learning-tier";
 export { settingsTile } from "@/core/tiles/tiles/settings";
-// PN-043/فاز ۲+۳ (شورا-ن۰۸۷) — داشبورد tenant
-export { tenantDashboardTabrizTile } from "@/core/tiles/tiles/tenant-dashboard-tabriz";
+// DIR-CHANGES-TILE-001 — صادرات کاشی «تغییرات»
+export { changesTile } from "@/core/tiles/tiles/changes";
+// DIR-FF-TILE-003 — صادرات کاشی «فایل‌یابی» (بازسازی)
+export { fileFinderTile } from "@/core/tiles/tiles/file-finder";
+// DIR-FF-TILE-003/ثانیاً: مغز ملکا در تنظیمات ادغام و کاشی مستقل حذف شد
+// (learningTierTile حذف نما — داده‌های یادگیری/تختهٔ سیاه/ایجنت مقدس و ماندگار)
+// PN-086/گام ۱: tenantDashboardTabrizTile حذف شد — ظرف منحل؛ M1-M4 اکنون ریشه‌اند

@@ -28,6 +28,7 @@
 
 import { NextRequest } from "next/server";
 import { verifyRelayRequestAuth, claimRelayBatch, markRelayEnrollCompleted, noteRelayPollSeen, RELAY_MAX_BATCH } from "@/lib/melk-api/relay";
+import { isChangesSessionActive } from "@/lib/changes/session";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -37,7 +38,8 @@ export const POLL_MAX_WAIT_S = 100;
 /** پنجرهٔ تعاملی: ۱۵ث نخست با ۷۰۰ms (جلا شدن لحظه‌ای OTP) */
 const INTERACTIVE_WINDOW_MS = 15_000;
 const POLL_INTERVAL_FAST_MS = 700;
-const POLL_INTERVAL_SLOW_MS = 3_000;
+/** DIR-RELAY-UNLIMITED-001 (۲۰۲۶-۱۱-۱۴): ۳۰۰۰ ← ۲۰۰۰ — برداشت سریع‌تر آیتم‌های تازه در نیمهٔ دوم انتظار (فهرست‌ها با بودجهٔ ۳۰ث بالادستی). */
+const POLL_INTERVAL_SLOW_MS = 2_000;
 
 export async function POST(request: NextRequest) {
   const rawBody = await request.text();
@@ -82,6 +84,16 @@ export async function POST(request: NextRequest) {
   while (true) {
     const items = await claimRelayBatch(auth.device!.deviceId, batch);
     if (items.length > 0) {
+      // DIR-CHANGES-TILE-001 (گام سوم · کدنصب نسل O): پرچم boost — «حالت
+      // تمام‌ظرفیت» کاشی تغییرات فعال است؛ اسکریپت نسل O با دیدنش poll
+      // میان‌موجی را تندتر می‌کند و بنر اختصاص ظرفیت چاپ می‌کند. نسل‌های قدیمی
+      // فیلد ناشناخته را بی‌صدا نادیده می‌گیرند (سازگاری عقبه).
+      let boost = false;
+      try {
+        boost = isChangesSessionActive();
+      } catch {
+        boost = false;
+      }
       return Response.json(
         {
           ok: true,
@@ -105,6 +117,7 @@ export async function POST(request: NextRequest) {
             sig: items[0].sig,
             ts: items[0].ts,
           },
+          boost,
         },
         { status: 200, headers: { "cache-control": "no-store" } }
       );

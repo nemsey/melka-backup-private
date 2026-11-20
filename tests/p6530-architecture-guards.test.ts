@@ -42,7 +42,7 @@ async function callRoute(routeModule: string, query: string): Promise<{ status: 
 }
 
 /* ==========================================================================
- * §۰ — معماری: نام‌ها و ترتیب کاشی‌ها (هوم ۵ + داشبورد M1-M4)
+ * §۰ — معماری: نام‌ها و ترتیب کاشی‌ها (هوم هشت‌تایی DIR-FF-TILE-003 — فایل‌یابی بازسازی + مغز ملکا در تنظیمات ادغام)
  * ========================================================================== */
 
 describe("P6530 §۰ — نام و ترتیب کاشی‌ها", () => {
@@ -50,33 +50,33 @@ describe("P6530 §۰ — نام و ترتیب کاشی‌ها", () => {
     await import("@/core/tiles/bootstrap");
   });
 
-  test("۰-۱) صفحه هوم — دقیقاً پنج کاشی با نام‌ها و ترتیب الزامی مالک", async () => {
+  test("۰-۱) صفحه هوم — دقیقاً هشت کاشی با نام‌ها و ترتیب الزامی مالک (DIR-FF-TILE-003)", async () => {
     const { tileRegistry } = await import("@/core/tiles/tile-registry");
     const roots = tileRegistry.listRoot("OWNER");
     expect(roots.map((t) => t.title)).toEqual([
-      "فایل یابی", "تطبیق", "مغز", "تنظیمات", "داشبورد ملک تبریز",
-    ]); // PN-059 (دستور مالک ۱۴۰۵/۰۸/۱۱): پنج کاشی ریشه — داشبورد ملکتون حذف شد
+      "فایل یابی", "آگهی", "درخواست", "معاملات", "کارشناسان", "تطبیق", "تغییرات", "تنظیمات",
+    ]); // DIR-FF-TILE-003 (دستور مالک ۱۴۰۵/۰۸/۳۰): هشت کاشی ریشه — فایل‌یابی بازسازی شد، مغز ملکا در تنظیمات ادغام و حذف شد
   });
 
   test("۰-۲) نمای مشاور همان ترتیب هوم را دارد (تنظیمات/داشبورد عمومی‌اند)", async () => {
     const { tileRegistry } = await import("@/core/tiles/tile-registry");
     const ownerRoots = tileRegistry.listRoot("OWNER").map((t) => t.title);
     const consultantRoots = tileRegistry.listRoot("CONSULTANT").map((t) => t.title);
-    // PN-038: کاشی‌های فقط-مالک (تطبیق/مغز) برای مشاور حذف می‌شوند
-    expect(consultantRoots).toEqual(ownerRoots.filter((t) => t !== "تطبیق" && t !== "مغز"));
+    // PN-038 + DIR-FF-TILE-003: کاشی‌های فقط-مالک (تطبیق/تغییرات) برای مشاور حذف می‌شوند
+    expect(consultantRoots).toEqual(ownerRoots.filter((t) => t !== "تطبیق" && t !== "تغییرات"));
   });
 
-  // PN-043/فاز ۲ (شورا-ن۰۸۷): داشبوردهای tenant — M1-M4 درون ظرف مشترک tenant-dashboards
-  test("۰-۳) ظرف tenant-dashboards — چهار کاشی M1-M4 درون داشبوردهای tenant (wrapper)", async () => {
+  // DIR-FF-TILE-003 (دستور مالک ۱۴۰۵/۰۸/۳۰): هشت ریشه به ترتیب ۱ تا ۸؛ مغز ملکا در تنظیمات ادغام شد
+  test("۰-۳) هشت ریشه به ترتیب ۱ تا ۸؛ هیچ ظرفی زنده نیست (DIR-FF-TILE-003)", async () => {
     const { tileRegistry } = await import("@/core/tiles/tile-registry");
-    // PN-043: M1-M4 با container="tenant-dashboards" — رندر مشترک درون دو داشبورد (wrapper، نه تکرار)
-    const children = tileRegistry.listChildren("tenant-dashboards", "OWNER");
-    expect(children.map((t) => t.title)).toEqual(["آگهی", "درخواست", "معاملات", "کارشناسان"]);
+    expect(tileRegistry.listChildren("tenant-dashboards", "OWNER")).toEqual([]); // PN-086: ظرف منحل
     const roots = tileRegistry.listRoot("OWNER");
     expect(roots.map((t) => t.id)).toEqual([
-      "file-finder", "smart-matching", "learning-tier", "settings", "tenant-dashboard-tabriz",
+      "file-finder", "arm-listings", "arm-requests", "transactions-contracts", "experts",
+      "smart-matching", "changes", "settings",
     ]);
-    expect(roots.map((t) => t.order)).toEqual([1, 2, 3, 4, 5]);
+    expect(roots.map((t) => t.order)).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
+    for (const t of roots) expect(t.container).toBeUndefined();
   });
 
   test("۰-۴) کاشی‌های M5/M6/M7 در رجیستری فعال ثبت نشده‌اند (حذف نما — فاز ۷/۸/۹)", async () => {
@@ -126,11 +126,11 @@ describe("P6530 §۶ — قانون فهرست در همهٔ فهرست‌ها",
     }
   });
 
-  test("۶-۴) روت‌های فهرست: پیش‌فرض و سقف ۲۵٬۰۰۰ (تمام ردیف‌ها — سقف = گارد ایمنی)", async () => {
+  test("۶-۴) روت‌های فهرست: پیش‌فرض و سقف ۴۰٬۰۰۰ (تمام ردیف‌ها — سقف = گارد ایمنی · PN-079)", async () => {
     for (const routeFile of ["arm-catalog/listings", "arm-catalog/requests", "transactions"]) {
       const s = readFileSync(`${SRC}/app/api/crm/${routeFile}/route.ts`, "utf8");
-      expect(s, `${routeFile}: پیش‌فرض ۲۵۰۰۰`).toContain("?? 25000");
-      expect(s, `${routeFile}: سقف ۲۵۰۰۰ (گارد ایمنی)`).toMatch(/,\s*25000\)/);
+      expect(s, `${routeFile}: پیش‌فرض ۴۰۰۰۰`).toContain("?? 40000");
+      expect(s, `${routeFile}: سقف ۴۰۰۰۰ (گارد ایمنی)`).toMatch(/,\s*40000\)/);
     }
   });
 

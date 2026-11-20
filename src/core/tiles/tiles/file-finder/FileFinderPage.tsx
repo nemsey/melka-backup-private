@@ -1,11 +1,21 @@
 "use client";
 
 /**
- * کاشی «فایل‌یابی از دیوار» — صفحه اصلی
+ * کاشی «فایل‌یابی از دیوار» — صفحه اصلی (بازسازی DIR-FF-TILE-003 · دستور مالک ۱۴۰۵/۰۸/۳۰)
  * ------------------------------------------------------
- * سه پنجره: شکار (بالای آستانه) / پیگیری / بررسی
- * + تنظیمات اختصاصی ایجنت (وزن‌ها، آستانه‌ها، فیلتر زمان، دسته‌ها، اسکن خودکار)
- * + دکمه اسکن + خودکار دوره‌ای + میانگین تحلیل ایجنت
+ * اولاً) تمام جزییات بخش‌های مختلف کاشی:
+ *   · شاخص‌ها و پنجره‌های سه‌گانه: شکار / پیگیری / بررسی
+ *   · تنظیمات اختصاصی ایجنت (وزن‌ها، آستانه‌ها، فیلتر زمان، دسته‌ها، فیلتر مکان، اسکن خودکار)
+ *   · دکمه اسکن دیوار + خودکار دوره‌ای + گزارش اسکن‌های اخیر
+ *   · پنل ایجنت + مشورهٔ مغز برای برترین فایل سطل جاری (موتور ۱۶)
+ *   · پنجره‌های چهار کلید: پل دیوار / جزییات / رد / ثبت
+ * ثانیاً) تمام ظرفیت‌های مغز ملکا بدون هیچ محدودیتی:
+ *   · کارت «مغز ملکا» — Tier + نوار پیشرفت + Brier/کالیبراسیون + سلامت ۲۵ بررسی
+ *   · فرا-ذهن (موتورهای ۱۲-۱۵): توجه / علّیت / پادواقع / شبیه‌سازی
+ *   · تختهٔ سیاه (رویدادهای بین‌کاشی) + تصمیم‌های در انتظار شورا
+ * ثالثاً) حالت تمام‌ظرفیت ترموکس (همانند کاشی تغییرات):
+ *   · کارت وضعیت نشست (شروع/پایان + شمارش معکوس + آمار رله/صف/اولویت)
+ *   · هر ثبت آگهی در ARM آن را خودکار فعال می‌کند (ensureChangesSessionForOperation)
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -21,17 +31,19 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
+import { Progress } from "@/components/ui/progress";
 import { useToast } from "@/hooks/use-toast";
 import {
   Loader2, RefreshCw, Settings2, Crosshair, History, Info, ListFilter, Sparkles, Gauge,
-  MapPin, ChevronDown, ChevronLeft, Search,
+  MapPin, ChevronDown, ChevronLeft, Search, Brain, Cpu, Zap, ZapOff, Smartphone,
+  ClipboardCheck, Clock, Layers, Gem, Radar, Workflow, GitCompareArrows, FlaskConical,
 } from "lucide-react";
 import { AgentPanel } from "@/components/app/AgentPanel";
 // PN-025/مرحلهٔ ۸ — کارت مشورهٔ موتور ۱۶ روی کاشی فایل‌یابی
 import { AdviceCard } from "@/components/app/shared/AdviceCard";
 import type { TilePageProps } from "@/core/tiles/tile-contract";
 import { api, ApiClientError } from "@/lib/client/api";
-import { faNumber, faDateTime } from "@/lib/format";
+import { faNumber, faDateTime, faDigits } from "@/lib/format";
 import { AdCard, type DivarAdRow } from "./AdCard";
 import { AdDetailsDialog } from "./AdDetailsDialog";
 import { RejectDialog } from "./RejectDialog";
@@ -102,12 +114,75 @@ interface ScanLogRow {
   error: string | null;
 }
 
+/** وضعیت نشست تمام‌ظرفیت — همان قرارداد کاشی تغییرات (/api/changes) */
+interface SessionView {
+  active: boolean;
+  session: { startedAt: string; actorName: string; note: string; expiresAt: string; actor: string; started: { queuePending: number; queueDispatched: number } } | null;
+  expiresInMs: number | null;
+  maxMs: number;
+}
+
+interface CapacityStatus {
+  ok: boolean;
+  session: SessionView;
+  relay: {
+    mode: string;
+    active: boolean;
+    relayModeActive: boolean;
+    online: boolean;
+    devices: Array<{ label: string; online: boolean; served: number; errors: number; lastRoundtripMs: number | null }>;
+    queue: { pending: number; dispatched: number; done24h: number; failed24h: number; expired24h: number };
+  };
+  priorityQueue: { changes: number; interactive: number; bulk: number } | null;
+  role: string;
+}
+
+/** وضعیت مغز ملکا — همان قرارداد کاشی یادگیری (/api/intelligence/status) */
+interface BrainCoreCycle {
+  tier: number;
+  tierBasis: { linkedOutcomes: number; distinctPeriods: number };
+  p7: {
+    outcomesCollected: number;
+    coveragePercent: number;
+    evaluation: { metrics: { brierScore: number; lift: number; ece: number }; verdict: string };
+    calibration?: { applied: boolean; mapVersion: string | null; rawBrier: number; calibratedBrier: number; rawLift: number; calibratedLift: number };
+    brierTarget: number;
+  };
+  p10: { systemHealth: string; overallScore: number; checks: Array<{ id: string; name: string; status: string; details: string }> };
+  p11: { proposals: Array<{ id: string; sourceCheckId: string; severity: string; status: string; rationale: string }>; executedCount: number };
+}
+
+interface MetaMindView {
+  ranAt: string;
+  engines: {
+    attention: { alive: boolean; top: Array<{ itemId: string; total: number; reason: string }>; considered: number; budget: number; budgetLevel: string };
+    causal: { alive: boolean; nodes: number; edges: number; sampleSize: number; dagVerified: boolean; refIntervention: { feature: string; delta: number; totalEffect: number; paths: number } | null };
+    counterfactual: { alive: boolean; scenarios: Array<{ scenario: string; baseline: number; counterfactual: number; delta: number; confidence: number; reason: string }>; evidenceNote: string };
+    simulation: { alive: boolean; comparison: { results: Array<{ action: { label: string }; simulatedProbability: number; delta: number; confidence: number; risks: string[]; autoExecute: false; reason: string }>; best: { action: { label: string }; delta: number } | null; recommendation: string } | null };
+  };
+  marketPressure: number;
+  notes: string[];
+}
+
+interface BrainStatus {
+  ok: boolean;
+  coreCycle: BrainCoreCycle;
+  metaMind?: MetaMindView;
+  enginesWithBody?: number;
+  enginesTotal?: number;
+  daemon?: { alive: boolean; runs: number; lastRunAt: string | null };
+}
+
+interface BlackboardEntryView { namespace: string; engineId: string; at: string; hash: string; payload: unknown }
+
 const TIME_WINDOW_LABELS: Record<string, string> = {
   "12h": "۱۲ ساعت گذشته",
   "24h": "۲۴ ساعت گذشته",
   "3d": "۳ روز گذشته",
   "7d": "۷ روز گذشته",
 };
+
+const TIER_MIN_OUTCOMES = [0, 10, 20, 50, 70];
 
 /** نرمال‌سازی جست‌وجوی فارسی (ارقام فارسی/عربی، آ ← ا، حذف فاصله/ZWNJ) */
 function normFa(s: string): string {
@@ -137,6 +212,12 @@ export function FileFinderPage({ settings, onSettingsChange }: TilePageProps) {
   const [locLoading, setLocLoading] = useState(false);
   const [locQuery, setLocQuery] = useState("");
   const [expandedAreas, setExpandedAreas] = useState<Set<string>>(new Set());
+  // حالت تمام‌ظرفیت — همان قرارداد کاشی تغییرات
+  const [capacity, setCapacity] = useState<CapacityStatus | null>(null);
+  const [togglingCapacity, setTogglingCapacity] = useState(false);
+  // مغز ملکا — تمام ظرفیت‌ها بدون محدودیت
+  const [brain, setBrain] = useState<BrainStatus | null>(null);
+  const [board, setBoard] = useState<BlackboardEntryView[]>([]);
 
   const showScores = settings.showScoresInList !== false;
   const autoRefresh = settings.autoRefresh !== false;
@@ -172,30 +253,59 @@ export function FileFinderPage({ settings, onSettingsChange }: TilePageProps) {
     }
   }, []);
 
+  /** وضعیت حالت تمام‌ظرفیت — نبض ۱۵ثانیه‌ای (نشست/رله/صف) عین کاشی تغییرات */
+  const loadCapacity = useCallback(async () => {
+    try {
+      const res = await api<CapacityStatus>("/api/changes", { timeoutMs: 30_000 });
+      setCapacity(res);
+    } catch {
+      /* نمایش صادقانه در کارت وضعیت */
+    }
+  }, []);
+
+  /** وضعیت مغز ملکا — Tier/فرا-ذهن/تختهٔ سیاه (تمام ظرفیت‌ها) */
+  const loadBrain = useCallback(async () => {
+    try {
+      const [status, blackboard] = await Promise.all([
+        api<BrainStatus>("/api/intelligence/status"),
+        api<{ ok: boolean; entries: BlackboardEntryView[] }>("/api/intelligence/blackboard?limit=30"),
+      ]);
+      setBrain(status);
+      setBoard(blackboard.entries ?? []);
+    } catch {
+      // بی‌صدا — کارت مغز صادقانه خالی می‌ماند
+    }
+  }, []);
+
   useEffect(() => {
     setLoadingAds(true);
     void loadAds(bucket);
     void loadSettings();
     void loadScanLogs();
-  }, [bucket, loadAds, loadSettings, loadScanLogs]);
+    void loadCapacity();
+    void loadBrain();
+  }, [bucket, loadAds, loadSettings, loadScanLogs, loadCapacity, loadBrain]);
 
   useEffect(() => {
     if (!autoRefresh) return;
     refreshTimer.current = setInterval(() => {
       void loadAds(bucket);
       void loadScanLogs();
+      void loadCapacity();
     }, 60000);
+    const capacityPulse = setInterval(() => void loadCapacity(), 15_000);
     return () => {
       if (refreshTimer.current) clearInterval(refreshTimer.current);
+      clearInterval(capacityPulse);
     };
-  }, [autoRefresh, bucket, loadAds, loadScanLogs]);
+  }, [autoRefresh, bucket, loadAds, loadScanLogs, loadCapacity]);
 
   const runScan = async () => {
     setScanning(true);
     try {
       const res = await api<{ ok: boolean; summary: { message: string; newAds: number; inWindow: number; durationMs: number } }>("/api/divar/scan", { method: "POST" });
       toast({ title: "اسکن دیوار انجام شد", description: res.summary.message });
-      await Promise.all([loadAds(bucket), loadScanLogs()]);
+      await Promise.all([loadAds(bucket), loadScanLogs(), loadBrain()]);
     } catch (err) {
       const e = err as ApiClientError;
       toast({ title: "اسکن ناموفق", description: e.message, variant: "destructive" });
@@ -296,11 +406,34 @@ export function FileFinderPage({ settings, onSettingsChange }: TilePageProps) {
   const onRejected = useCallback(() => {
     setBusyAction(null);
     void loadAds(bucket);
-  }, [rejectAd, loadAds, bucket]);
+    void loadBrain(); // سیگنال یادگیری تازه — مغز هم تازه شود
+  }, [loadAds, bucket, loadBrain]);
 
   const onRegistered = useCallback(() => {
     void loadAds(bucket);
-  }, [loadAds, bucket]);
+    void loadCapacity(); // نشست تمام‌ظرفیت خودکار فعال شده — وضعیت تازه
+  }, [loadAds, bucket, loadCapacity]);
+
+  /** شروع/پایان دستی حالت تمام‌ظرفیت — همانند کاشی تغییرات */
+  const toggleCapacitySession = async (action: "begin" | "end") => {
+    setTogglingCapacity(true);
+    try {
+      const res = await api<{ ok: boolean; message: string }>("/api/changes/session", {
+        method: "POST",
+        body: { action },
+        timeoutMs: 30_000,
+      });
+      toast({
+        title: action === "begin" ? "حالت تمام‌ظرفیت فعال شد" : "حالت تمام‌ظرفیت پایان یافت",
+        description: res.message,
+      });
+      await loadCapacity();
+    } catch (err) {
+      toast({ title: "خطا در تغییر حالت", description: (err as ApiClientError).message, variant: "destructive" });
+    } finally {
+      setTogglingCapacity(false);
+    }
+  };
 
   const counts = adsData?.bucketCounts ?? { hunt: 0, follow: 0, review: 0 };
   const thresholds = adsData?.thresholds ?? { hunt: 70, follow: 40 };
@@ -308,8 +441,26 @@ export function FileFinderPage({ settings, onSettingsChange }: TilePageProps) {
 
   const rows = useMemo(() => adsData?.rows ?? [], [adsData]);
 
+  // ── مغز ملکا: مشتقات نمایش ──
+  const cycle = brain?.coreCycle ?? null;
+  const tier = cycle?.tier ?? 0;
+  const outcomes = cycle?.tierBasis.linkedOutcomes ?? 0;
+  const nextAt = tier < 4 ? TIER_MIN_OUTCOMES[tier + 1] : null;
+  const tierProgress = nextAt ? Math.min(100, Math.round((outcomes / nextAt) * 100)) : 100;
+  const checks = cycle?.p10.checks ?? [];
+  const pass = checks.filter((c) => c.status === "pass").length;
+  const warn = checks.filter((c) => c.status === "warn").length;
+  const fail = checks.filter((c) => c.status === "fail").length;
+  const metaMind = brain?.metaMind ?? null;
+
+  // ── حالت تمام‌ظرفیت: مشتقات نمایش ──
+  const cs = capacity?.session;
+  const relay = capacity?.relay;
+  const pq = capacity?.priorityQueue;
+  const remainingMin = cs?.expiresInMs != null ? Math.max(0, Math.ceil(cs.expiresInMs / 60_000)) : null;
+
   return (
-    <div data-negin="yaghut-kamani" className="space-y-6">
+    <div data-negin="yaghut-kamani" className="space-y-6" data-tile-page="file-finder">
       {/* نگین (PN-024) — میلهٔ گوهر yaghut-kamani */}
       <div className="negin-bar" aria-hidden />
       {/* نوار ابزار عملیاتی — هدر اصلی از TileShell می‌آید (بدون تکرار) */}
@@ -356,6 +507,274 @@ export function FileFinderPage({ settings, onSettingsChange }: TilePageProps) {
           </button>
         ))}
       </div>
+
+      {/* ═══ حالت تمام‌ظرفیت ترموکس (همانند کاشی تغییرات — DIR-FF-TILE-003) ═══ */}
+      <Card className={cs?.active ? "border-amber-400/60 shadow-md shadow-amber-500/10" : ""}>
+        <CardHeader className="pb-2">
+          <CardTitle className="text-sm flex items-center gap-2 flex-wrap">
+            <Cpu className="h-4 w-4 text-amber-600" />
+            حالت تمام‌ظرفیت ترموکس
+            {cs?.active ? <Badge className="bg-amber-500 hover:bg-amber-500">فعال{remainingMin != null ? ` · ${faNumber(remainingMin)} دقیقه تا انقضای خودکار` : ""}</Badge> : <Badge variant="secondary">غیرفعال</Badge>}
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          <p className="text-xs text-muted-foreground leading-5">
+            هنگام ثبت هر آگهی در سامانه ARM از این کاشی، این حالت به‌طور خودکار فعال می‌شود (همانند کاشی تغییرات): بروزرسانی چهار فهرست (آگهی/درخواست/معاملات/مشاوران) متوقف می‌شود و تمام ظرفیت رلهٔ ترموکس به ثبت اختصاص می‌یابد — آیتم‌های ثبت با اولویت سقف (۱۰) مقدم بر OTP و سینک اجرا می‌شوند. انقضای خودکار: ۳۰ دقیقه.
+          </p>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+            <div className="rounded-lg border border-border bg-background/60 p-2 flex items-center gap-1.5">
+              <Smartphone className="h-3.5 w-3.5 text-muted-foreground" />
+              <div>
+                <div className="text-muted-foreground text-[10px]">رلهٔ ترموکس</div>
+                <div className="font-medium">{relay ? (relay.online ? "برخط ✓" : "آفلاین") : "—"}</div>
+              </div>
+            </div>
+            <div className="rounded-lg border border-border bg-background/60 p-2">
+              <div className="text-muted-foreground text-[10px]">صف رله (در انتظار)</div>
+              <div className="font-medium font-mono" dir="ltr">{relay?.queue.pending ?? "—"} / {relay?.queue.dispatched ?? "—"} dispatched</div>
+            </div>
+            <div className="rounded-lg border border-border bg-background/60 p-2">
+              <div className="text-muted-foreground text-[10px]">اولویت سقف (۱۰)</div>
+              <div className="font-medium font-mono" dir="ltr">{pq?.changes ?? "—"} آیتم</div>
+            </div>
+            <div className="rounded-lg border border-border bg-background/60 p-2">
+              <div className="text-muted-foreground text-[10px]">انبوه معلق (۰-۴)</div>
+              <div className="font-medium font-mono" dir="ltr">{pq?.bulk ?? "—"}</div>
+            </div>
+          </div>
+          {cs?.active && cs.session ? (
+            <div className="text-[11px] text-muted-foreground">
+              شروع: {cs.session.actorName}{cs.session.note ? ` · ${cs.session.note}` : ""}
+            </div>
+          ) : null}
+          <div className="flex gap-2">
+            <Button
+              size="sm"
+              onClick={() => toggleCapacitySession("begin")}
+              disabled={togglingCapacity || cs?.active}
+              className="gap-1 bg-amber-600 hover:bg-amber-700"
+            >
+              {togglingCapacity ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Zap className="h-3.5 w-3.5" />}
+              شروع حالت تمام‌ظرفیت
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => toggleCapacitySession("end")}
+              disabled={togglingCapacity || !cs?.active}
+              className="gap-1"
+            >
+              <ZapOff className="h-3.5 w-3.5" />
+              پایان و بازگشت چرخه‌های عادی
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* ═══ مغز ملکا — تمام ظرفیت‌ها بدون هیچ محدودیتی (DIR-FF-TILE-003) ═══ */}
+      <Card data-negin="nili">
+        <CardHeader className="pb-2">
+          <CardTitle className="text-sm flex items-center gap-2 flex-wrap">
+            <Brain className="h-4 w-4 text-sec-m8-500" />
+            مغز ملکا — تمام ظرفیت‌ها در خدمت فایل‌یابی
+            {cycle && <Badge variant="outline" className="text-[10px]">Tier {faDigits(tier)} از ۴</Badge>}
+            {brain?.daemon?.alive && <Badge variant="outline" className="text-[10px]">دیمن v2 زنده — {faNumber(brain.daemon.runs)} اجرا</Badge>}
+            <Button variant="ghost" size="sm" className="gap-1 h-6 text-[11px] ml-auto" onClick={loadBrain}>
+              <RefreshCw className="size-3" /> تازه‌سازی مغز
+            </Button>
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          {!brain ? (
+            <div className="space-y-2">
+              <Skeleton className="h-20 w-full rounded-xl" />
+              <p className="text-[11px] text-muted-foreground flex items-center gap-1.5">
+                <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden /> در حال دریافت وضعیت زندهٔ مغز…
+              </p>
+            </div>
+          ) : cycle ? (
+            <>
+              {/* Tier + نوار پیشرفت + Brier */}
+              <div className="grid gap-2 sm:grid-cols-3">
+                <div className="rounded-lg border p-2.5 space-y-1.5">
+                  <p className="text-xs font-bold flex items-center gap-1.5"><Layers className="size-3.5 text-sec-m8-500" /> Tier {faDigits(tier)} از ۴ — {faDigits(outcomes)} نتیجهٔ پیوندشده</p>
+                  <Progress value={tierProgress} className="h-2" />
+                  <p className="text-[10px] text-muted-foreground">
+                    {nextAt ? `تا Tier ${faDigits(tier + 1)}: ${faDigits(Math.max(0, nextAt - outcomes))} نتیجهٔ باقی‌مانده · ${faDigits(cycle.tierBasis.distinctPeriods)} دورهٔ متمایز` : "Tier ۴ — کامل"}
+                  </p>
+                </div>
+                <div className="rounded-lg border p-2.5">
+                  <p className="text-muted-foreground text-[10px]">Brier فعال {cycle.p7.calibration?.applied ? "(کالیبره)" : ""} — هدف ≤ {faDigits(cycle.p7.brierTarget?.toFixed(2) ?? "—")}</p>
+                  <p className="font-bold text-sm">{cycle.p7.evaluation.metrics.brierScore != null ? faDigits(cycle.p7.evaluation.metrics.brierScore.toFixed(4)) : "— دادهٔ کافی نیست"}</p>
+                  <p className="text-[10px] text-muted-foreground">Lift: {cycle.p7.evaluation.metrics.lift != null ? `+${faDigits(cycle.p7.evaluation.metrics.lift.toFixed(1))}٪` : "—"} · پوشش پیامد {faDigits(cycle.p7.coveragePercent)}٪</p>
+                </div>
+                <div className="rounded-lg border p-2.5">
+                  <p className="text-muted-foreground text-[10px]">خودتشخیصی — سلامت: {cycle.p10.systemHealth === "healthy" ? "سالم" : cycle.p10.systemHealth === "degraded" ? "کاهش‌یافته" : "بحرانی"}</p>
+                  <p className="font-bold text-sm">نمره {faDigits(cycle.p10.overallScore)}/۱۰۰ · {faDigits(checks.length)} بررسی</p>
+                  <p className="text-[10px] text-muted-foreground">
+                    <span className="text-emerald-600">{faDigits(pass)} سبز</span> · <span className="text-amber-600">{faDigits(warn)} هشدار</span> · <span className="text-red-600">{faDigits(fail)} قرمز</span>
+                  </p>
+                </div>
+              </div>
+
+              {/* کالیبراسیون مصوب */}
+              {cycle.p7.calibration?.applied ? (
+                <p className="text-[11px] text-muted-foreground rounded-lg border border-dashed p-2.5">
+                  <span className="font-bold">بازکالیبراسیون ({cycle.p7.calibration.mapVersion}):</span>{" "}
+                  Brier {faDigits(cycle.p7.calibration.rawBrier.toFixed(4))} ← <span className="font-bold text-emerald-600">{faDigits(cycle.p7.calibration.calibratedBrier.toFixed(4))}</span>
+                  {" · "}Lift +{faDigits(cycle.p7.calibration.rawLift.toFixed(1))}٪ ← <span className="font-bold text-emerald-600">+{faDigits(cycle.p7.calibration.calibratedLift.toFixed(1))}٪</span>
+                </p>
+              ) : null}
+
+              <Tabs defaultValue="metamind">
+                <TabsList className="grid w-full grid-cols-4 h-auto">
+                  <TabsTrigger value="metamind" className="gap-1 text-[11px] py-1.5 text-negin-nili-700 dark:text-negin-nili-300"><Gem className="size-3.5" /> فرا-ذهن</TabsTrigger>
+                  <TabsTrigger value="checks" className="gap-1 text-[11px] py-1.5"><ClipboardCheck className="size-3.5" /> خودتشخیصی</TabsTrigger>
+                  <TabsTrigger value="pending" className="gap-1 text-[11px] py-1.5"><Clock className="size-3.5" /> شورا ({faDigits(cycle.p11.proposals.length)})</TabsTrigger>
+                  <TabsTrigger value="board" className="gap-1 text-[11px] py-1.5"><Layers className="size-3.5" /> تختهٔ سیاه</TabsTrigger>
+                </TabsList>
+
+                {/* فرا-ذهن — موتورهای ۱۲ تا ۱۵ */}
+                <TabsContent value="metamind" className="mt-2">
+                  {metaMind ? (
+                    <div className="space-y-2">
+                      {/* موتور ۱۲ — توجه */}
+                      <div className="rounded border p-2.5 text-xs">
+                        <p className="font-bold flex items-center gap-1.5"><Radar className="w-3.5 h-3.5 text-negin-nili-500" aria-hidden /> موتور ۱۲ — توجه: {faDigits(metaMind.engines.attention.top.length)} برتر روز با دلیل</p>
+                        <p className="text-muted-foreground mt-1">
+                          از {faDigits(metaMind.engines.attention.considered)} آگهی تازه · بودجهٔ {metaMind.engines.attention.budgetLevel === "DAILY" ? "روزانه" : metaMind.engines.attention.budgetLevel} ({faDigits(metaMind.engines.attention.budget)} مورد)
+                        </p>
+                        <div className="max-h-40 overflow-auto space-y-1 mt-1.5">
+                          {metaMind.engines.attention.top.slice(0, 10).map((t, i) => (
+                            <div key={t.itemId} className="flex items-start gap-2 rounded border p-1.5">
+                              <Badge variant="outline" className="shrink-0 h-5">{faDigits(i + 1)}</Badge>
+                              <div className="flex-1 min-w-0">
+                                <p className="truncate"><span className="font-bold" dir="ltr">{t.itemId}</span> — امتیاز <span className="font-bold text-negin-nili-700 dark:text-negin-nili-300">{faDigits(t.total)}</span></p>
+                                <p className="text-[10px] text-muted-foreground leading-relaxed mt-0.5">{t.reason}</p>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                      {/* موتور ۱۳ — علّیت */}
+                      <div className="rounded border p-2.5 text-xs">
+                        <p className="font-bold flex items-center gap-1.5"><Workflow className="w-3.5 h-3.5 text-negin-nili-500" aria-hidden /> موتور ۱۳ — علّیت: گراف DAG روی {faDigits(metaMind.engines.causal.sampleSize)} نمونهٔ واقعی</p>
+                        {metaMind.engines.causal.alive ? (
+                          <>
+                            <p className="text-muted-foreground mt-1">
+                              {faDigits(metaMind.engines.causal.nodes)} گره · {faDigits(metaMind.engines.causal.edges)} یال علّی
+                              {metaMind.engines.causal.dagVerified ? " · صفر چرخه ✓" : ""}
+                            </p>
+                            {metaMind.engines.causal.refIntervention && (
+                              <p className="mt-1.5 rounded bg-muted/50 p-2">
+                                کشف کلیدی — do({metaMind.engines.causal.refIntervention.feature} += ۱):
+                                <span className="font-bold text-emerald-600"> +{faDigits(Math.round(metaMind.engines.causal.refIntervention.totalEffect * 1000) / 10)}٪ احتمال معامله</span>
+                                <span className="text-muted-foreground"> — از {faDigits(metaMind.engines.causal.refIntervention.paths)} مسیر علّی (Pearl L2)</span>
+                              </p>
+                            )}
+                          </>
+                        ) : (
+                          <p className="text-muted-foreground mt-1">گراف علّی هنوز ساخته نشده — پس از شاهد علّی نخست فعال می‌شود.</p>
+                        )}
+                      </div>
+                      {/* موتور ۱۴ — پادواقع */}
+                      <div className="rounded border p-2.5 text-xs">
+                        <p className="font-bold flex items-center gap-1.5"><GitCompareArrows className="w-3.5 h-3.5 text-negin-nili-500" aria-hidden /> موتور ۱۴ — پادواقع (Pearl L3)</p>
+                        {metaMind.engines.counterfactual.scenarios.length > 0 ? (
+                          <div className="mt-1 space-y-1">
+                            {metaMind.engines.counterfactual.scenarios.map((s) => (
+                              <p key={s.scenario} className="rounded bg-muted/50 p-2">
+                                «{s.scenario}»: {faDigits(Math.round(s.baseline * 1000) / 10)}٪ → <span className="font-bold">{faDigits(Math.round(s.counterfactual * 1000) / 10)}٪</span>
+                                <span className={s.delta >= 0 ? "font-bold text-emerald-600" : "font-bold text-red-600"}> (Δ {s.delta >= 0 ? "+" : ""}{faDigits(Math.round(s.delta * 1000) / 10)}٪)</span>
+                                <span className="text-muted-foreground"> · اطمینان {faDigits(s.confidence)}</span>
+                              </p>
+                            ))}
+                          </div>
+                        ) : (
+                          <p className="text-muted-foreground mt-1">شاهد معیار کافی نیست — پس از غنی‌سازی معاملات فعال می‌شود.</p>
+                        )}
+                      </div>
+                      {/* موتور ۱۵ — شبیه‌سازی */}
+                      <div className="rounded border p-2.5 text-xs">
+                        <p className="font-bold flex items-center gap-1.5"><FlaskConical className="w-3.5 h-3.5 text-negin-nili-500" aria-hidden /> موتور ۱۵ — شبیه‌سازی: آزمون تصمیم پیش از اجرا</p>
+                        {metaMind.engines.simulation.comparison ? (
+                          <div className="mt-1 space-y-1">
+                            {metaMind.engines.simulation.comparison!.results.map((r) => (
+                              <p key={r.action.label} className="flex items-center justify-between rounded bg-muted/50 px-2 py-1">
+                                <span>{r.action.label}</span>
+                                <span className={r.delta > 0 ? "font-bold text-emerald-600" : r.delta < 0 ? "font-bold text-red-600" : "text-muted-foreground"}>
+                                  Δ {r.delta >= 0 ? "+" : ""}{faDigits(Math.round(r.delta * 1000) / 10)}٪
+                                </span>
+                              </p>
+                            ))}
+                            <p className="text-[10px] leading-relaxed text-muted-foreground">{metaMind.engines.simulation.comparison!.recommendation} — فشار بازار: {faDigits(metaMind.marketPressure)} · قفل ابدی: صفر اجرای خودکار (auto_execute=false)</p>
+                          </div>
+                        ) : (
+                          <p className="text-muted-foreground mt-1">در انتظار گراف و شاهد معیار.</p>
+                        )}
+                      </div>
+                    </div>
+                  ) : (
+                    <p className="text-xs text-muted-foreground py-4 text-center">فرا-ذهن در این نسخه در دسترس نیست.</p>
+                  )}
+                </TabsContent>
+
+                {/* ۲۵ بررسی خودتشخیصی */}
+                <TabsContent value="checks" className="mt-2">
+                  <div className="max-h-72 overflow-auto space-y-1">
+                    {checks.map((c) => (
+                      <div key={c.id} className="flex items-center gap-2 rounded border p-1.5 text-xs">
+                        <Badge className={c.status === "pass" ? "bg-emerald-600" : c.status === "warn" ? "bg-amber-500" : "bg-red-600"}>{c.status === "pass" ? "سبز" : c.status === "warn" ? "هشدار" : "قرمز"}</Badge>
+                        <span className="w-24 shrink-0 text-muted-foreground" dir="ltr">{c.id}</span>
+                        <span className="w-32 shrink-0 font-medium">{c.name}</span>
+                        <span className="truncate text-muted-foreground">{c.details}</span>
+                      </div>
+                    ))}
+                    {checks.length === 0 ? <p className="text-xs text-muted-foreground">فهرست بررسی خالی است.</p> : null}
+                  </div>
+                </TabsContent>
+
+                {/* در انتظار شورا */}
+                <TabsContent value="pending" className="mt-2">
+                  {cycle.p11.proposals.length === 0 ? (
+                    <p className="text-xs text-muted-foreground">هیچ پیشنهاد ترمیمِ بازی در انتظار نیست — صفر اجرای خودکار (قفل ابدی).</p>
+                  ) : (
+                    <div className="space-y-1 max-h-72 overflow-auto">
+                      {cycle.p11.proposals.map((p) => (
+                        <div key={p.id} className="flex items-start gap-2 rounded border p-2 text-xs">
+                          <Badge variant={p.severity === "critical" || p.severity === "high" ? "destructive" : "outline"}>{p.severity}</Badge>
+                          <div className="flex-1">
+                            <p className="font-medium" dir="ltr">{p.sourceCheckId} — {p.id}</p>
+                            <p className="text-muted-foreground">{p.rationale}</p>
+                          </div>
+                          <Badge variant="outline">{p.status === "pending" ? "در انتظار" : p.status}</Badge>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </TabsContent>
+
+                {/* تختهٔ سیاه */}
+                <TabsContent value="board" className="mt-2">
+                  <div className="max-h-72 overflow-auto space-y-1">
+                    {board.map((e, i) => (
+                      <div key={i} className="flex items-center gap-2 rounded border p-1.5 text-[11px]">
+                        <Badge variant="outline">{e.namespace}</Badge>
+                        <span className="text-muted-foreground" dir="ltr">{e.engineId}</span>
+                        <span className="truncate" dir="ltr">{JSON.stringify(e.payload).slice(0, 70)}</span>
+                        <span className="mr-auto shrink-0 text-muted-foreground" dir="ltr">{e.at.slice(0, 19).replace("T", " ")}</span>
+                      </div>
+                    ))}
+                    {board.length === 0 ? <p className="text-xs text-muted-foreground">تخته خالی است.</p> : null}
+                  </div>
+                </TabsContent>
+              </Tabs>
+            </>
+          ) : (
+            <p className="text-xs text-muted-foreground">چرخهٔ مغز هنوز اجرا نشده است.</p>
+          )}
+        </CardContent>
+      </Card>
 
       {/* تنظیمات اختصاصی ایجنت */}
       <Accordion type="single" collapsible onValueChange={(v) => { if (v) void ensureLocations(); }}>

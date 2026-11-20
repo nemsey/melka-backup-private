@@ -20,7 +20,7 @@ export const settingsTile = defineTile({
   icon: Settings,
   accent: "settings",
   component: lazyPage(() => import("./SettingsPage")),
-  order: 4, // PN-043/فاز ۲ (شورا-ن۰۸۷) — ترتیب جدید هوم: تنظیمات چهارم
+  order: 8, // DIR-FF-TILE-003 (دستور مالک ۱۴۰۵/۰۸/۳۰) — ترتیب هشت‌تایی هوم: تنظیمات هشتم
   agent: null,
   settings: [],
 });

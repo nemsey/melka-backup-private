@@ -324,16 +324,18 @@ describe("ثبت کاشی‌ها و ایجنت‌های جدید", () => {
     expect(tileRegistry.has("contracts")).toBe(false);
     expect(tileRegistry.has("finance-commission")).toBe(false);
 
-    // PN-038/فاز ۲ (شورا-ن۰۶۳): ترتیب جدید هوم — فایل یابی ← آگهی ← درخواست ← معاملات ← کارشناسان ← تطبیق ← مغز ← تنظیمات
+    // DIR-FF-TILE-003 (دستور مالک ۱۴۰۵/۰۸/۳۰): ترتیب هشت‌تایی هوم — فایل‌یابی ← آگهی ← درخواست ← معاملات ← کارشناسان ← تطبیق ← تغییرات ← تنظیمات
     const ids = tileRegistry.listRoot("OWNER").map((t) => t.id);
     expect(ids).toEqual([
-      "file-finder", "smart-matching", "learning-tier", "settings",
-      "tenant-dashboard-tabriz",
-    ]); // PN-043/فاز ۲ (شورا-ن۰۸۷): شش ریشه — M1-M4 درون داشبوردهای tenant
-    // PN-043: M1-M4 درون ظرف tenant-dashboards (wrapper — نه تکرار)
-    expect(tileRegistry.listChildren("tenant-dashboards", "OWNER").map((t) => t.id)).toEqual([
-      "arm-listings", "arm-requests", "transactions-contracts", "experts",
-    ]);
+      "file-finder", "arm-listings", "arm-requests", "transactions-contracts", "experts",
+      "smart-matching", "changes", "settings",
+    ]); // DIR-FF-TILE-003: هشت ریشه — فایل‌یابی بازسازی شد، مغز ملکا در تنظیمات ادغام شد
+    // PN-086: ظرف tenant-dashboards منحل شد — دیگر هیچ فرزندی ندارد
+    expect(tileRegistry.listChildren("tenant-dashboards", "OWNER")).toEqual([]);
+    // فایل‌یابی بازسازی شد (حکم تازهٔ مالک)؛ مغز ملکا و داشبورد ملک تبریز حذف‌اند (حذف نما — داده مقدس)
+    expect(tileRegistry.has("file-finder")).toBe(true);
+    expect(tileRegistry.has("learning-tier")).toBe(false);
+    expect(tileRegistry.has("tenant-dashboard-tabriz")).toBe(false);
     // M6/M7 و ظرف و کاشی‌های قدیمی ملکا حذف شدند (PN-038/۲.۱-۲.۳)
     expect(tileRegistry.has("market-index")).toBe(false);
     expect(tileRegistry.has("data-coverage")).toBe(false);

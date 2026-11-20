@@ -21,7 +21,7 @@ export const smartMatchingTile = defineTile({
   icon: Sparkles,
   accent: "m5",
   component: lazyPage(() => import("./SmartMatchingPage")),
-  order: 2, // PN-043/فاز ۲ (شورا-ن۰۸۷) — ترتیب جدید هوم: تطبیق دوم
+  order: 6, // DIR-FF-TILE-003 (دستور مالک ۱۴۰۵/۰۸/۳۰) — ترتیب هشت‌تایی هوم: تطبیق ششم
   minRole: "OWNER",
   agent: {
     tileId: "smart-matching",
