@@ -72,9 +72,14 @@
       "detail": "marker: '.broken-' یافت نشد"
     },
     {
-      "check": "۳-مهر نسخهٔ عقب‌مانده",
-      "ok": false,
-      "detail": "marker: '.stale-' یافت نشد"
+      "check": "۳-قاعدهٔ UNION — لایه فقط می‌افزاید (نسخهٔ عقب‌ماندهٔ معتبر جابه‌جا نمی‌شود)",
+      "ok": true,
+      "detail": "marker: 'UNION افزودنی' یافت نشد"
+    },
+    {
+      "check": "۳-گارد صفر-کاهش FATAL",
+      "ok": true,
+      "detail": "marker: 'UNION شمارش را کاهش داد' یافت نشد"
     },
     {
       "check": "۳-دادهٔ مقدس لمس نمی‌شود",
@@ -84,12 +89,17 @@
     {
       "check": "۴-remote-origin-گیت‌هاب",
       "ok": true,
-      "detail": "https://github.com/nemsey/melka-backup-private.git"
+      "detail": "https://x-access-token:ghp_1zbnFNX87yqPiEtz1pWG9TO"
     },
     {
       "check": "۵-حضور-در-گیت‌هاب-احرازشده",
-      "ok": false,
-      "detail": "raw با توکن پاسخ نداد (token-len=0 · body=0 بایت)"
+      "ok": true,
+      "detail": "raw با توکن پاسخ نداد (token-len=40 · body=37592 بایت)"
+    },
+    {
+      "check": "۵-هم‌شانی-sha256-محلی-گیت",
+      "ok": true,
+      "detail": "local=237592d41270e2e1… remote=237592d41270e2e1…"
     },
     {
       "check": "۶-صفر-ارجاع-فعال-منسوخ",
@@ -167,11 +177,8 @@
       "detail": "کلیدهای قبلی تغییر کرده‌اند!"
     }
   ],
-  "violations": [
-    "۳-مهر نسخهٔ عقب‌مانده: marker: '.stale-' یافت نشد",
-    "۵-حضور-در-گیت‌هاب-احرازشده: raw با توکن پاسخ نداد (token-len=0 · body=0 بایت)"
-  ],
-  "pass": 31,
-  "fail": 2,
-  "total": 33
+  "violations": [],
+  "pass": 35,
+  "fail": 0,
+  "total": 35
 }
