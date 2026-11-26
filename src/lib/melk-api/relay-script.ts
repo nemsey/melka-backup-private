@@ -1,23 +1,26 @@
 /**
- * مولد اسکریپت رلهٔ Termux — PN-031 (شورای ن۰۳۷) · نسل J=PN-035 · K=PN-036 · L=PN-041-R · M=PN-068 · M+=PN-080 · N=DIR-RELAY-UNLIMITED-001
- * نسل O = DIR-CHANGES-TILE-001 (دستور مالک ۲۰۲۶-۱۱-۱۹ · «کاشی تغییرات» — گام سوم):
- *   آگاهی از «حالت تمام‌ظرفیت» — پرچم boost در پاسخ poll وقتی کاشی تغییرات
- *   فعال است: poll میان‌موجی ۵ث ← ۲ث، بنر اختصاص ظرفیت، و مسیر اکسپرس برای
- *   کنش‌های تغییر کدآگهی/کد درخواست (requests/create|update · request-events ·
- *   properties/update) — «تمام ظرفیت ترموکس در اختیار کاشی تغییرات».
- *   نسل‌های قدیمی فیلد boost را بی‌صدا نادیده می‌گیرند (سازگاری عقبه کامل).
- * نسل P = DIR-RELAY-ARMFENCE-001 (دستور مالک ۲۰۲۶-۱۱-۲۱ · «کدنصب فوق پیشرفته» — گام سوم):
- *   ریشه‌یابی اسکرین‌شات ترموکس مالک: در حالت تمام‌ظرفیت (فایل‌یابی/تغییرات)
- *   نرخ ارسال به ARM تا ۳۰۰/دقیقه بالا می‌رفت و WAF اراون‌کلود با ۴۰۳ + بن
- *   تشدیدی (۱۰←۲۰←۴۰←۸۰←۱۲۰ث) و کدهای ۴۲۰/۴۲۳ IP گوشی را می‌بست → آیتم‌ها
- *   fail → سرور به کاشی‌ها ۵۰۲ می‌داد → «توقف عملکرد ترموکس».
- *   درمان (حاکم تطبیقی ARM — سه اهرم):
- *     ۱) سقف نرخ ARM: ۶۰/دقیقه عادی · ۱۲۰ در تمام‌ظرفیت — نردمان نرخ سمت سرور جدا است.
- *     ۲) همزمانی تطبیقی: ARM_CONC ۶←۱۶ سالم · سقوط به ۲ روی ۴۰۳/۴۲۰/۴۲۳/۴۰۲.
- *     ۳) قطع هوشمند بن: Retry-After سرور یا برآورد دوبرابرشونده (۲۰ث ← سقف ۱۸۰ث)
- *        — حین قطع poll جدیدی برداشته نمی‌شود (آیتم نابالغ نمی‌سوزد) و پس از
- *        قطع، نرخ/همزمانی آرام بازمی‌گردد (AIMD نزولی سریع · صعودی تدریجی).
- *   همهٔ خطاها (۲۸/۴۰۲/۴۰۳/۴۲۰/۴۲۳/5xx/شبکه) = توقف/کاهش موقت، هرگز خروج.
+ * مولد اسکریپت رلهٔ Termux — … نسل Q = DIR-SUPER-STRUCT-001 (دستور مالک ۲۰۲۶-۱۱-۲۵ ·
+ * «کدنصب فوق پیشرفته + هماهنگی کامل با فهرست‌های چهارگانه»):
+ *   · نصب یکپارچه (قلاب طلایی): مالک فقط همان یک فایل bootstrap را اجرا می‌کند؛
+ *     خودش core-relay و watchdog را در ~/melka-relay می‌نویسد و راه می‌اندازد.
+ *   · ارکستراتور tmux: دو سشن مجازی (melka-relay + melka-watchdog) — کرش یکی
+ *     هرگز دیگری را نمی‌کشد؛ بدون tmux → nohup + سرپرایز درونی (پشتیبان عقبه).
+ *   · watchDog: هر ۱۵ث پروسهٔ رله را وارسی/بازآید می‌کند + هر ۳۰ث ضربان قلب
+ *     (heartbeat) امضاشده به /api/mobile-relay/heartbeat می‌فرستد؛ سه ضربان
+ *     غایب = داشبورد ملکا هشدار «رلهٔ ترموکس قطع شده است» می‌دهد.
+ *   · صف آفلاین SQLite (offline-queue.db): قطع اینترنت (502/شبکه) دیگر یعنی
+ *     «ذخیره و ادامه» — نه کرش؛ بازپخش خودکار به‌محض بازگشت (پشتیبان jsonl عقبه).
+ *   · ACK ردیفی: سرور برای هر نتیجهٔ دسته حکم صادر می‌کند (.results[].ok) —
+ *     فقط آیتم‌های دیده‌شده از انبار حذف می‌شوند (مانع سردرگمی ریست سرور).
+ *   · مانیفست کار: پاسخ poll فیلد manifest دارد — بنر «دستور کار جاری» روی
+ *     ترموکس می‌گوید مغز (فهرست‌ها) در کدام لایه (P0/P1) است (صرفاً اطلاعات).
+ *   · حالت مخفی‌کاری: فیلد stealth سرور نرخ ARM انسانی می‌گوید (مثلاً ۲۰/دقیقه
+ *     = هر ~۳ث) + جیتار — تسلیم در حالت تمام‌ظرفیت (ظرفیت مقدم است).
+ *   نسل‌های قدیمی فیلدهای manifest/stealth را بی‌صدا نادیده می‌گیرند (عقبه کامل).
+ * نسل R = DIR-RELAY-ULTRA-001 (دستور مالک ۲۰۲۶-۱۱-۲۶ · گام اول):
+ *   آمار زندهٔ دریافت/ارسال پیام — خط «📊 آمار» حداکثر هر ۳۰ث در همهٔ حالت‌ها
+ *   (شمارنده‌های تازهٔ MSG_RECV/MSG_SENT) + بقا در stats.json + ابزار status.sh
+ *   (مالک در هر لحظه بدون tmux آمار کامل می‌بیند) + راهنمای مشاهده در کدنصب.
  * ---------------------------------------------------------------------------
  * روت bootstrap این قالب را با پیکربندی دستگاه (SERVER_URL · DEVICE_ID ·
  * DEVICE_SECRET · ALT_SERVER_URL) پر می‌کند و به‌صورت text/x-shellscript تحویل می‌دهد.
@@ -45,10 +48,30 @@
  *      موج اجرا می‌شود و poll میان‌موجی آیتم تازهٔ بالاولویت را حتی وسط موج سنگین
  *      می‌کَشد (کورسویی حداکثر ~۵ث + RTT).
  *
+ * نسل O = DIR-CHANGES-TILE-001 (۲۰۲۶-۱۱-۱۹): حالت تمام‌ظرفیت کاشی تغییرات —
+ *   پرچم boost در پاسخ poll → poll میان‌موجی ۵ث ← ۲ث + مسیر اکسپرس کنش‌های تغییر.
+ * نسل P = DIR-RELAY-ARMFENCE-001 (۲۰۲۶-۱۱-۲۱): حاکم تطبیقی ARM — سقف نرخ ۶۰/۱۲۰ ·
+ *   همزمانی تطبیقی ۲..۱۶ · قطع هوشمند بن (Retry-After یا دوبرابرشونده تا ۱۸۰ث) ·
+ *   AIMD نزولی سریع/صعودی تدریجی. همهٔ خطاها = توقف/کاهش موقت، هرگز خروج.
+ *
  * DIR-RELAY-FIX-001 (شورا ۲۰۲۶-۱۱-۱۲ · مبنای نسل M+2 که این نسل جانشینش می‌شود):
  *   دروازه 502/503 → تلاش هر ۱۰ث (اکنون با AIMD تا ۱۲۰ث) · Wake-Lock خودکار با
  *   آزادسازی EXIT · پیام شفاف انقضای کد — عبارت راهنما حفظ شد اما «exit 1» آن
  *   به تلاش تطبیقی تبدیل شد (دستور مالک ۲۰۲۶-۱۴-۱۴ بر آن غلبه کرد: «بدون توقف»).
+
+ * نسل S = DIR-RELAY-ULTRA-002 (دستور مالک ۲۰۲۶-۱۱-۲۶ · پیگیری نسل R — «آمار در
+ *   ترموکس هر ~۳۰ث دیده نمی‌شود؛ status.sh آمار کامل نشان نمی‌دهد»): سه ریشه —
+ *   (۱) در مسیر tmux خروجی هسته فقط در پنجرهٔ tmux می‌ماند و relay.log هرگز
+ *   ساخته نمی‌شد (کانال مستندِ «tail -f relay.log» و بخش «آخرین خطوط رله» status.sh
+ *   مرده بود؛ هارنس نسل R خودش stdout را فایل می‌کرد و نقص را پنهان کرد)؛
+ *   (۲) کادنس آمار وابسته به چرخهٔ poll بود — بیکاری ~۵۱ث (wait=50) و خطای
+ *   شبکه/دروازه/احراز خواب ۳۰..۳۰۰ث سکوت — نقض «حداکثر هر ۳۰ث در همهٔ حالت‌ها»؛
+ *   (۳) status.sh زمان خام epoch می‌زد و حکم سلامت/تازگی نداشت — مالک
+ *   نمی‌توانست عملکرد صحیح رله را تشخیص دهد. درمان: tee همزمان به relay.log در
+ *   مسیر ترمینال + چرخش کپی-کوته‌سازی ۲۵۶KB + POLL_WAIT_S=25 (بیکاری ~۲۶ث) +
+ *   stats_sleep تکه‌ای (هیچ خواب بلندی آمار را خاموش نمی‌کند) + گارد BASHPID
+ *   (کارگران fork نسخهٔ کهنهٔ شمارنده‌ها را بازنویسی نمی‌کنند) + فیلدهای pid/
+ *   restarts در stats.json + status.sh با سن انسانی/حکم سلامت (فعال ✓ / کهنه ⚠).
  */
 
 export interface RelayScriptConfig {
@@ -71,15 +94,25 @@ export function buildRelayScript(cfg: RelayScriptConfig): string {
 
   return `#!/usr/bin/env bash
 # ============================================================
-# melka-relay — رلهٔ موبایل ملکا (نسل O · DIR-CHANGES-TILE-001 · ۲۰۲۶-۱۱-۱۹)
+# melka-relay — رلهٔ موبایل ملکا (نسل Q · DIR-SUPER-STRUCT-001 · ۲۰۲۶-۱۱-۲۵)
 # روی گوشی مالک (Poco F3 · Termux · IP ایرانی) اجرا می‌شود.
 # این فایل را اجرا نکنید مگر اینکه از طریق «راه‌اندازی رله» در
 # تنظیمات ملکا ساخته شده باشد — راز دستگاه داخلش است.
 # نسل N: بی‌توقف (سرپرایز خود‌ریستار · خروج فقط با ابطال مالک یا Ctrl+C) ·
 #         استخر پویای ۱۶+۸ کارگر · نتیجهٔ جریانی موج‌به‌موج · poll میان‌موجی ·
 #         سقف نرخ ۲۰/دقیقه (نسل M: ۵) · batch=۴۸ (نسل M: ۲۴) · بدون محدودیت حجم
-# نسل O: حالت تمام‌ظرفیت کاشی تغییرات (boost) — poll میان‌موجی ۵ث ← ۲ث +
-#         مسیر اکسپرس کنش‌های تغییر کد + بنر اختصاص ظرفیت.
+# نسل O = DIR-CHANGES-TILE-001 (۲۰۲۶-۱۱-۱۹): حالت تمام‌ظرفیت کاشی تغییرات (boost) —
+#         poll میان‌موجی ۵ث ← ۲ث + مسیر اکسپرس کنش‌های تغییر کد + بنر اختصاص ظرفیت.
+# نسل P = DIR-RELAY-ARMFENCE-001 (۲۰۲۶-۱۱-۲۱): حاکم تطبیقی ARM — سقف نرخ ۶۰/۱۲۰ ·
+#         همزمانی ۲..۱۶ · قطع بن Retry-After/دوبرابرشونده تا ۱۸۰ث · AIMD.
+# نسل Q = DIR-SUPER-STRUCT-001 (۲۰۲۶-۱۱-۲۵): قلاب طلایی (هسته + نگهبان دو-سشنی
+#         tmux/nohup) · ضربان قلب ۳۰ث · مانیفست کار + مخفی‌کاری سرور-آگاه ·
+#         صف آفلاین SQLite + ACK ردیفی (بسته‌های ۱۰۰تایی).
+# نسل R = DIR-RELAY-ULTRA-001 (۲۰۲۶-۱۱-۲۶): آمار زندهٔ دریافت/ارسال پیام — خط
+#         «📊 آمار» هر ≤۳۰ث در همهٔ حالت‌ها + بقا در stats.json + ابزار status.sh.
+# نسل S = DIR-RELAY-ULTRA-002 (۲۰۲۶-۱۱-۲۶): کانال آمار پایدار — نمای tmux
+#         همزمان در relay.log (tee) + کادنس ≤۳۰ث واقعی در همهٔ حالت‌ها
+#         (POLL_WAIT_S=25 + خواب تکه‌ای آماردار) + status.sh با حکم سلامت/تازگی.
 # ============================================================
 set -u
 
@@ -104,7 +137,7 @@ MAX_WORKERS=16                      # ۱۲ ← ۱۶ کارگر همزمان (Poc
 EXPRESS_SLOTS=8                     # ظرفیت اضافی برای آیتم‌های برداشتی poll میان‌موجی
 POOL_SLOTS=\$(( MAX_WORKERS + EXPRESS_SLOTS ))
 RATE_MAX=20                         # نسل M: ۵ — گلوگاه سرعت اصلی؛ ۲۰/دقیقه با احترام به دروازه
-POLL_WAIT_S=50                      # انتظار long-poll وقتی صف خالی است
+POLL_WAIT_S=25                      # نسل S: بیکاری هم کادنس آمار ~۲۶ث (≤۳۰ث) می‌ماند؛ poll تنها ~۲.۳/دقیقه — بسیارس زیر سقف ۲۰
 EXPRESS_POLL_S=5                    # فاصلهٔ poll میان‌موجی (برداشت زندهٔ آیتم تازه حین اجرا)
 EXPRESS_POLL_S_BOOST=2              # نسل O: فاصلهٔ poll میان‌موجی در «حالت تمام‌ظرفیت» کاشی تغییرات
 BOOST_MODE=0                        # نسل O: ۱ = حالت تمام‌ظرفیت (پرچم boost سرور) · ۰ = عادی
@@ -120,6 +153,32 @@ GZIP_THRESHOLD=1024                 # فاز ۶ — فشرده‌سازی بدن
 FAILED_RESULTS="\$HOME/failed-results.jsonl"
 FAILED_TTL_S=3600                   # نسل N: ۶۰۰ ← ۳۶۰۰ — عمر ردیف نتیجهٔ ذخیره‌شده (۱ ساعت)
 FAILED_MAX_LINES=1000               # نسل N: ۲۰۰ ← ۱۰۰۰ — سقف فایل نتیجه‌های ذخیره‌شده
+
+# ── نسل Q (DIR-SUPER-STRUCT-001 · بخش ب-۳/ج): صف آفلاین + ACK + مخفی‌کاری ──
+OFFLINE_DB="\$HOME/melka-relay/offline-queue.db"   # صف آفلاین SQLite (پشتیبان: jsonl بالا)
+OFFLINE_TTL_S=3600                 # عمر ردیف صف آفلاین (۱ ساعت)
+OFFLINE_DRAIN_MAX=100              # سقف بازپخش هر چرخه (بسته‌های ۱۰۰تایی — عین دستور)
+STEALTH=0                          # حالت مخفی‌کاری خاموش (سرور با فیلد stealth روشن می‌کند)
+STEALTH_RATE=20                    # سقف انسانی نرخ ARM در مخفی‌کاری (۲۰/دقیقه = هر ~۳ث)
+STEALTH_JITTER=20                  # جیتار ±۲۰٪ روی فاصلهٔ تماس‌ها (رفتار انسانی)
+LAST_MANIFEST=""                   # نسل Q: مانیفست کار — آخرین بنر «دستور کار جاری» (تغییر = چاپ یک‌باره)
+POST_SEEN=""                       # نسل Q: ACK — شناسه‌های نتیجه‌هایی که سرور حکمشان را داد
+POST_ACKED=""                      # نسل Q: ACK — شناسه‌های پذیرفته‌شده (ok=true)
+POST_REJ=""                       # نسل Q: ACK — شناسه‌های رد قطعی (ok=false)
+LAST_ARM_CALL_MS=0                 # نسل Q: زمان آخرین تماس ARM (گام انسانی مخفی‌کاری)
+# ── DIR-RELAY-ULTRA-001 (گام اول · رابعاً — «دستور نصب فوق پیشرفته»): آمار زنده ──
+MSG_RECV=0                          # شمار پیام‌های دریافتی از سرور (آیتم‌های صف رله)
+MSG_SENT=0                          # شمار درخواست‌های اجراشده به مقصد (نتیجه‌دار)
+STATS_EVERY_S=30                    # حداکثر فاصلهٔ چاپ خط «📊 آمار» (در همهٔ حالت‌ها)
+LAST_STATS=0                        # زمان آخرین چاپ آمار (throttle)
+
+# ── نسل Q (DIR-SUPER-STRUCT-001 · بخش ب-۲): ارکستراتور دو-سشنی ──
+MELKA_HOME="\$HOME/melka-relay"      # پوشهٔ نصب: هسته + نگهبان + صف آفلاین + pid
+RELAY_PID_FILE="\$MELKA_HOME/relay.pid"  # pid هسته — نگهبان هر ۱۵ث آن را وارسی می‌کند
+STATS_FILE="\$MELKA_HOME/stats.json"    # DIR-RELAY-ULTRA-001: بقا آمار برای status.sh
+RELAY_LOG="\$MELKA_HOME/relay.log"        # نسل S: کانال زندهٔ مالک — در مسیر tmux با tee نوشته می‌شود
+STATS_LOG_MAX=262144                 # نسل S: سقف relay.log (۲۵۶KB) — چرخش با نگه‌داشت نیمهٔ تازه
+WD_SPAWNED=0                         # ۱ = نگهبان مستقل راه افتاده (ضربان ۳۰ث از اوست)
 
 # ── مهلت‌های تطبیقی (نسل K/M + کلاس تازهٔ «فهرست» در نسل N) ──
 LIGHT_TIMEOUT=15                    # مسیر تعاملی (OTP) — پاسخ چندثانیه‌ای
@@ -168,7 +227,7 @@ arm_rate_gate() {
     oldest="\${ARM_REQ_TIMES[0]}"
     wait_s=\$(( 60 - (now - oldest) + 1 ))
     if [ "$wait_s" -gt 0 ]; then
-      sleep "$wait_s"
+      stats_sleep "$wait_s"
     fi
     now=\$(date +%s)
     keep=()
@@ -178,6 +237,23 @@ arm_rate_gate() {
     ARM_REQ_TIMES=("\${keep[@]+"\${keep[@]}"}")
   fi
   ARM_REQ_TIMES+=("$now")
+  # ── نسل Q (بخش ج-۴ · مخفی‌کاری): گام انسانی بین تماس‌های ARM ──
+  # سرور با فیلد stealth نرخ انسانی می‌گوید (مثلاً ۲۰/دقیقه = هر ~۳ث)؛ جیتار
+  # درصدی رفتار را از «ضربان ساعت» به «کاربر انسانی» می‌برد. در حالت
+  # تمام‌ظرفیت (BOOST) تسلیم می‌شود — ظرفیت مقدم است (طرح دستور مالک).
+  if [ "$STEALTH" -eq 1 ] && [ "$BOOST_MODE" -eq 0 ]; then
+    local gap j since sleep_s
+    gap=$(( 60000 / STEALTH_RATE ))
+    [ "$gap" -lt 1500 ] && gap=1500
+    j=$(( (RANDOM % (2 * STEALTH_JITTER + 1)) - STEALTH_JITTER ))
+    gap=$(( gap * (100 + j) / 100 ))
+    since=$(( $(date +%s%3N) - LAST_ARM_CALL_MS ))
+    if [ "$since" -lt "$gap" ]; then
+      sleep_s=$(awk -v r=$(( gap - since )) 'BEGIN { printf "%.2f", r / 1000 }')
+      sleep "$sleep_s"
+    fi
+    LAST_ARM_CALL_MS=$(date +%s%3N)
+  fi
 }
 
 # ── نسل P: آیا ARM در قطع بن است؟ (خروجی: ثانیهٔ باقی‌ماندهٔ قطع) ──
@@ -278,6 +354,60 @@ is_list() {
 
 log() { echo "[$(date '+%H:%M:%S')] \$*"; }
 
+# ── DIR-RELAY-ULTRA-001 (گام اول · ثالثاً+رابعاً): خط آمار زندهٔ دریافت/ارسال پیام ──
+# ریشهٔ شکایت مالک: «در ترموکس آمار دریافت و ارسال پیام نشان داده نمی‌شود» —
+# پیش‌تر تنها خط «زنده» هر ۱۰ چرخه (~۸ دقیقه در بیکاری) چاپ می‌شد و هیچ شمارندهٔ
+# پیام دریافتی/درخواست ارسالی وجود نداشت. اکنون: خط «📊 آمار» مستقل، حداکثر هر
+# \$STATS_EVERY_S ثانیه، در همهٔ حالت‌ها (بیکاری · موج اجرا · بن WAF · خطای شبکه)
+# + بقا در stats.json + ابزار status.sh برای مشاهدهٔ هر زمان بدون tmux.
+stats_line() {
+  # نسل S: فقط پوستهٔ اصلی می‌نویسد — کارگرانِ fork (BASHPID ≠ $$) نسخهٔ کهنهٔ
+  # شمارنده‌ها را روی stats.json بازنویسی نکنند؛ خواب تکه‌ای داخل کارگران هم بی‌ضرر است.
+  [ "\$BASHPID" != "\$\$" ] && return 0
+  local now up
+  now=\$(date +%s)
+  [ \$(( now - LAST_STATS )) -lt \$STATS_EVERY_S ] && return 0
+  LAST_STATS=\$now
+  up=\$(( now - RELAY_START_TS )); [ "\$up" -lt 0 ] && up=0
+  log "📊 آمار: دریافت \$MSG_RECV پیام · ارسال \$MSG_SENT درخواست · تحویل \$SERVED نتیجه · خطا \$ERRORS · \$BATCHES دسته · چرخه \$LOOPS · آنلاین \$(printf '%02d:%02d' \$(( up / 3600 )) \$(( (up % 3600) / 60 ))) · حاکم ARM: نرخ \$ARM_RATE_CURRENT/دقیقه · همزمانی \$ARM_CONC · مسیر \$( [ \$URL_IDX -eq 0 ] && echo اصلی || echo جایگزین )"
+  printf '{"ts":%s,"startTs":%s,"recv":%s,"sent":%s,"served":%s,"errors":%s,"batches":%s,"loops":%s,"rate":%s,"conc":%s,"boost":%s,"stealth":%s,"pid":%s,"restarts":%s}\\n' \\
+    "\$now" "\$RELAY_START_TS" "\$MSG_RECV" "\$MSG_SENT" "\$SERVED" "\$ERRORS" "\$BATCHES" "\$LOOPS" "\$ARM_RATE_CURRENT" "\$ARM_CONC" "\$BOOST_MODE" "\$STEALTH" "\$\$" "\${SUP_RESTARTS:-0}" > "\$STATS_FILE.tmp" 2>/dev/null && mv -f "\$STATS_FILE.tmp" "\$STATS_FILE" 2>/dev/null || true
+  # نسل S: pid/بازآید در بقا آمار (حکم سلامت status.sh) + چرخش relay.log
+  relay_log_rotate
+  return 0
+}
+
+# ── نسل S: چرخش relay.log — رشد بی‌کران مهار (بررسی سبک، هر خط آمار) ──
+# tee با O_APPEND می‌نویسد؛ «کپی-کوته‌سازی» (نه mv) یعنی tee پس از چرخش همان‌جا
+# ادامه می‌دهد — relay.log همیشه جریان زندهٔ رله است (نه فایل رهاشدهٔ قدیمی).
+# مقادیر با پیش‌فرض — تابع حتی در هارنس‌های آزمون بدون ثابت‌ها هم بی‌خطر است.
+relay_log_rotate() {
+  [ -f "\${RELAY_LOG:-}" ] || return 0
+  local sz
+  sz=\$(wc -c < "\$RELAY_LOG" 2>/dev/null || echo 0)
+  [ "\${sz:-0}" -lt "\${STATS_LOG_MAX:-262144}" ] && return 0
+  tail -c \$(( \${STATS_LOG_MAX:-262144} / 2 )) "\$RELAY_LOG" > "\$RELAY_LOG.rot" 2>/dev/null || return 0
+  cat "\$RELAY_LOG.rot" > "\$RELAY_LOG" 2>/dev/null || true
+  rm -f "\$RELAY_LOG.rot" 2>/dev/null || true
+}
+
+# ── نسل S: خواب تکه‌ای آماردار — هیچ خواب بلندی آمار را خاموش نمی‌کند ──
+# خطای شبکه/دروازه/احراز (خواب ۳۰..۳۰۰ث) اکنون در تکه‌های ≤۵ث می‌خوابد و
+# stats_line حداکثر هر \$STATS_EVERY_S ثانیه زنده می‌ماند — «در همهٔ حالت‌ها» صادق است.
+# (داخل کارگران fork، گارد BASHPID تضمین می‌کند شمارنده‌ها کهنه نوشته نشوند.)
+stats_sleep() {
+  local remain="\${1:-0}" slice
+  case "\$remain" in ""|*[!0-9]*) sleep "\${1:-0}" 2>/dev/null; return 0 ;; esac
+  [ "\$remain" -le 0 ] && return 0
+  while [ "\$remain" -gt 0 ]; do
+    slice=\$(( remain > 5 ? 5 : remain ))
+    sleep "\$slice"
+    stats_line
+    remain=\$(( remain - slice ))
+  done
+  return 0
+}
+
 debug_rotate() {
   [ -f "$RELAY_DEBUG" ] || return 0
   local sz; sz=\$(wc -c < "$RELAY_DEBUG" 2>/dev/null || echo 0)
@@ -296,6 +426,12 @@ if ! need_cmd curl || ! need_cmd openssl || ! need_cmd jq; then
     log "این اسکریپت برای Termux ساخته شده (pkg یافت نشد)"
     exit 1
   fi
+fi
+
+# نسل Q (DIR-SUPER-STRUCT-001 · بخش ب-۳): صف آفلاین SQLite — بهترین-تلاش؛
+# نبودش فاجعه نیست (پشتیبان jsonl نسل‌های قبل برقرار است) و هرگز نصب را نمی‌شکند.
+if ! need_cmd sqlite3 && need_cmd pkg; then
+  pkg install -y sqlite >/dev/null 2>&1 || true
 fi
 
 # ── PN-031-G: وارسی پیکربندی — مقادیر احراز باید نان‌خالی باشند ──
@@ -334,7 +470,7 @@ rate_gate() {
     wait_s=\$(( 60 - (now - oldest) + 1 ))
     if [ "$wait_s" -gt 0 ]; then
       log "سقف نرخ (\$RATE_MAX در دقیقه) — \$wait_s ثانیه مکث برای احترام به دروازه"
-      sleep "$wait_s"
+      stats_sleep "$wait_s"
     fi
     now=\$(date +%s)
     keep=()
@@ -498,16 +634,27 @@ post_results() {
   #   0 = پذیرش سرور · 1 = شکست گذرا (ذخیره‌شده محلی) · 2 = رد قطعی سرور
   #   (نه retry و نه ذخیره — بازپخش در چرخه‌های بعد هم رخ نمی‌دهد)
   local payload="$1" nostore="\${2:-}" attempt=0 delay out rc
+  POST_SEEN=""; POST_ACKED=""; POST_REJ=""
   while [ $attempt -lt $RESULT_ATTEMPTS ]; do
     attempt=\$((attempt+1))
     out=""; rc=0
     out=\$(submit_batch_raw "$payload") || rc=$?
-    # ۱) پذیرش — سرور ok گفت
+    # ۱) پذیرش — سرور ok گفت؛ نسل Q (بخش ج-۳ · ACK ردیفی): حکم هر نتیجهٔ دسته
+    # در .results[] است — فقط ردیف‌های دیده‌شده از انبارها حذف می‌شوند (مانع
+    # سردرگمی ریست سرور). قرارداد قدیمی (بدون .results) = کل بسته حکم گرفت.
     if [ $rc -eq 0 ] && printf '%s' "$out" | jq -e '.ok == true' >/dev/null 2>&1; then
+      POST_SEEN=$(printf '%s' "$out" | jq -r '[.results[]?.id] | join(" ")' 2>/dev/null)
+      POST_ACKED=$(printf '%s' "$out" | jq -r '[.results[]? | select(.ok == true) | .id] | join(" ")' 2>/dev/null)
+      POST_REJ=$(printf '%s' "$out" | jq -r '[.results[]? | select(.ok != true) | .id] | join(" ")' 2>/dev/null)
       return 0
     fi
-    # ۲) رد قطعی سرور (پاسخ JSON با فیلد ok) — تلاش مجدد بی‌فایده است
+    # ۲) رد قطعی سرور (پاسخ JSON با فیلد ok) — تلاش مجدد بی‌فایده است؛
+    # نسل Q: حکم‌های ردیفی (.results[].ok=false) همین‌جا برمی‌گردند تا بازپخش
+    # فقط ردیف‌های بدون‌حکم را نگه دارد (بازپخش بی‌پایان ردشده ممنوع — PN-036).
     if [ $rc -eq 0 ] && printf '%s' "$out" | jq -e 'has("ok")' >/dev/null 2>&1; then
+      POST_SEEN=\$(printf '%s' "$out" | jq -r '[.results[]?.id] | join(" ")' 2>/dev/null)
+      POST_ACKED=\$(printf '%s' "$out" | jq -r '[.results[]? | select(.ok == true) | .id] | join(" ")' 2>/dev/null)
+      POST_REJ=\$(printf '%s' "$out" | jq -r '[.results[]? | select(.ok != true) | .id] | join(" ")' 2>/dev/null)
       log "سرور نتیجه را نپذیرفت: \$(printf '%s' "$out" | head -c 120)"
       return 2
     fi
@@ -521,7 +668,9 @@ post_results() {
   # شکست نهایی — ذخیرهٔ محلی + بازپخش در چرخه‌های بعد (مگر در حالت replay —
   # ردیف اصلی در فایل هست؛ ذخیرهٔ دوباره = دوبرابر شدن ردیف در هر بازپخش)
   if [ "$nostore" != "nostore" ]; then
-    store_failed "$payload"
+    # نسل Q (بخش ب-۳): اولویت صف آفلاین SQLite (بومی گوشی — offline-queue.db)؛
+    # نبود sqlite3 → پشتیبان jsonl عقبه (نسل‌های قبل) — هیچ نسل قدیمی عوض نمی‌شود.
+    offline_store "$payload" || store_failed "$payload"
   fi
   return 1
 }
@@ -573,6 +722,89 @@ replay_failed_results() {
   mv -f "$tmp" "$FAILED_RESULTS" 2>/dev/null || true
   [ $replayed -gt 0 ] && log "بازیابی \$replayed دستهٔ نتیجهٔ ذخیره‌شده ✓"
   [ $dropped -gt 0 ] && log "رد قطعی در بازپخش: \$dropped ردیف حذف شد (دیگر بازپخش نمی‌شود)"
+  return 0
+}
+
+# ═══════════════════════════════════════════════════════════════════════════
+# نسل Q (DIR-SUPER-STRUCT-001 · بخش ب-۳): صف آفلاین SQLite — «ذخیره و ادامه»
+# قطع اینترنت (502/شبکه) دیگر کرش نیست: نتیجه‌ها در offline-queue.db درون
+# گوشی می‌مانند و به‌محض بازگشت اتصال، در بسته‌های ۱۰۰تایی بازپخش می‌شوند.
+# حذف فقط با حکم سرور (ACK ok=true یا رد قطعی ok=false) — «تا ملکا تاییدیه
+# ندهد، بستهٔ بعدی نمی‌رود» (بخش ج-۳ دستور). پشتیبان عقبه: failed-results.jsonl
+# نسل‌های قبل (نبود sqlite3) — دو مسیر هم‌زیست، هرگز جایگزینی.
+# ═══════════════════════════════════════════════════════════════════════════
+offline_db_ready() {
+  [ -n "$OFFLINE_DB" ] && need_cmd sqlite3
+}
+offline_init() {
+  sqlite3 "$OFFLINE_DB" 'CREATE TABLE IF NOT EXISTS pending (id TEXT PRIMARY KEY, payload TEXT NOT NULL, ts INTEGER NOT NULL)' >/dev/null 2>&1
+}
+# ذخیرهٔ یک دستهٔ نتیجه در صف آفلاین — هر ردیف با کلید id (تکرار = جایگزینی)
+offline_store() {
+  # $1 = رشتهٔ JSON آرایهٔ نتیجه‌ها
+  offline_db_ready && offline_init || return 1
+  local ts obj id idesc pesc
+  ts=\$(date +%s)
+  while IFS= read -r obj; do
+    [ -z "$obj" ] && continue
+    id=\$(printf '%s' "$obj" | jq -r '.id // empty' 2>/dev/null)
+    [ -z "$id" ] && continue
+    idesc=\$(printf '%s' "$id" | sed \"s/'/''/g\")
+    pesc=\$(printf '%s' "$obj" | sed \"s/'/''/g\")
+    sqlite3 "$OFFLINE_DB" "INSERT OR REPLACE INTO pending(id,payload,ts) VALUES('\$idesc','\$pesc',\$ts)" >/dev/null 2>&1 || return 1
+  done < <(printf '%s' "\$1" | jq -c '.[]' 2>/dev/null)
+  log "🥡 صف آفلاین: نتیجه‌های ارسال‌نشده درون گوشی ذخیره شد (بازپخش خودکار با بازگشت اتصال — بسته‌های \$OFFLINE_DRAIN_MAX تایی)"
+  return 0
+}
+# حذف ردیف‌هایی که سرور حکمشان را داد (ACK/رد قطعی) — شناسه‌ها از سمت سرورند
+offline_delete_ids() {
+  [ "\$#" -gt 0 ] || return 0
+  offline_db_ready && [ -f "\$OFFLINE_DB" ] || return 0
+  local ids="" id
+  for id in "\$@"; do
+    [ -z "\$id" ] && continue
+    ids+="'\$(printf '%s' "\$id" | sed \"s/'/''/g\")',"
+  done
+  [ -n "\$ids" ] || return 0
+  ids="\${ids%,}"
+  sqlite3 "\$OFFLINE_DB" "DELETE FROM pending WHERE id IN (\$ids)" >/dev/null 2>&1 || true
+}
+# بازپخش صف آفلاین — بسته‌های ۱۰۰تایی؛ فقط ردیف‌های دارای حکم حذف می‌شوند
+offline_replay() {
+  offline_db_ready && [ -f "\$OFFLINE_DB" ] || return 0
+  local now n rows payload rc batch_ids
+  now=\$(date +%s)
+  sqlite3 "\$OFFLINE_DB" "DELETE FROM pending WHERE ts < \$(( now - OFFLINE_TTL_S ))" >/dev/null 2>&1 || true
+  n=\$(sqlite3 "\$OFFLINE_DB" "SELECT COUNT(*) FROM pending" 2>/dev/null)
+  [ -z "\$n" ] || [ "\$n" = "0" ] && return 0
+  rows=\$(sqlite3 -separator \$'\\t' "\$OFFLINE_DB" "SELECT id, payload FROM pending ORDER BY ts LIMIT \$OFFLINE_DRAIN_MAX" 2>/dev/null)
+  [ -z "\$rows" ] && return 0
+  payload=\$(printf '%s\\n' "\$rows" | cut -f2- | jq -sc '.' 2>/dev/null)
+  batch_ids=\$(printf '%s\\n' "\$rows" | cut -f1)
+  [ -n "\$payload" ] && [ "\$payload" != "[]" ] || return 0
+  log "🥡 صف آفلاین: بازپخش تا \$OFFLINE_DRAIN_MAX ردیف (از \$n ذخیره‌شده — بسته‌بندی ۱۰۰تایی عین دستور مالک)"
+  post_results "\$payload" "nostore"
+  rc=\$?
+  if [ "\$rc" -eq 0 ]; then
+    if [ -n "\$POST_ACKED" ] || [ -n "\$POST_REJ" ]; then
+      # ACK ردیفی: حذف دقیقاً همان‌هایی که حکم گرفتند — باقی برای چرخهٔ بعد
+      offline_delete_ids \$POST_ACKED \$POST_REJ
+      log "🥡 صف آفلاین: ACK دریافت شد — ردیف‌های دیده‌شده حذف شدند (حکم‌دارها)"
+    else
+      # قرارداد قدیمی (بدون .results) — کل بسته پذیرفته شد
+      offline_delete_ids \$batch_ids
+      log "🥡 صف آفلاین: کل بسته پذیرفته شد (ACK قرارداد قدیمی)"
+    fi
+  elif [ "\$rc" -eq 2 ]; then
+    if [ -n "\$POST_REJ" ]; then
+      offline_delete_ids \$POST_REJ
+    else
+      offline_delete_ids \$batch_ids
+    fi
+    log "🥡 صف آفلاین: رد قطعی — ردیف‌های ردشده حذف شدند (بازپخش بی‌پایان ممنوع)"
+  else
+    log "🥡 صف آفلاین: اتصال هنوز برنگشته — ردیف‌ها برای چرخهٔ بعد می‌مانند (رله زنده است)"
+  fi
   return 0
 }
 
@@ -768,7 +1000,8 @@ drain_spool() {
     SERVED=\$(( SERVED + \${totaln:-0} - \${errn:-0} ))
     ERRORS=\$(( ERRORS + \${errn:-0} ))
     BATCHES=\$((BATCHES+1))
-    log "جریان نتیجه: \${totaln:-0} مورد → \${errn:-0} خطا (مجموع: \$SERVED موفق / \$ERRORS خطا / \$BATCHES دسته)"
+    MSG_SENT=\$(( MSG_SENT + \${totaln:-0} ))
+    log "جریان نتیجه: \${totaln:-0} مورد → \${errn:-0} خطا (مجموع: دریافت \$MSG_RECV · ارسال \$MSG_SENT · تحویل \$SERVED · خطا \$ERRORS / \$BATCHES دسته)"
     # نسل P: پاسخ‌های سالم ARM در والد شمرده می‌شوند — فرزندان state ندارند؛
     # بازگشت تدریجی نرخ/همزمانی (هر ۱۰ سالم: +۱۵ نرخ · +۱ همزمانی)
     OKN=\$(printf '%s' "$payload" | jq '[.[] | select((.httpStatus // 0) >= 200 and (.httpStatus // 0) < 300)] | length' 2>/dev/null)
@@ -829,6 +1062,7 @@ process_set() {
   LAST_FLUSH=\$(date +%s)
   LAST_EXPRESS=\$(date +%s)
   while :; do
+    stats_line
     # ── نسل P (DIR-RELAY-ARMFENCE-001): گیت قطع بن WAF ──
     # حین بن: شروع آیتم تازه ممنوع (درحال‌پروازها تمام می‌شوند، نتیجه‌ها
     # تخلیه می‌شوند، poll جدیدی آیتم نمی‌کشد تا TTL صف نسوزد)؛ پژواک‌های
@@ -844,6 +1078,7 @@ process_set() {
       ITEM=\$(head -n 1 "$QUEUE")
       sed -i '1d' "$QUEUE" 2>/dev/null
       [ -z "$ITEM" ] && continue
+      MSG_RECV=\$((MSG_RECV+1))
       # نسل P: گیت نرخ ARM در والد — کارگران fork هستند؛ اینجا زنجیرهٔ نرخ
       # واحد و معتبر است (جدا از گیت سرور؛ تعاملی/OTP معاف).
       IURL=\$(printf '%s' "$ITEM" | jq -r '.url // empty' 2>/dev/null)
@@ -889,13 +1124,14 @@ auth_delay() {
   else
     log "\$1 (تلاش \$AUTH_FAILS) — \$d ثانیه دیگر (بدون توقف)"
   fi
-  sleep "$d"
+  stats_sleep "$d"
 }
 
 # ── حلقهٔ اصلی (داخل تابع — سرپرایز نسل N دورش است) ──
 relay_main() {
   while true; do
     LOOPS=\$((LOOPS+1))
+    stats_line
 
     # هر ۳۰ چرخه مسیر اصلی دوباره مقدم می‌شود (primary مقدم است — PN-031-I لایهٔ ۳)
     if [ "$URL_COUNT" -gt 1 ] && [ "\$(( LOOPS % PRIMARY_RECHECK_LOOPS ))" -eq 0 ] && [ "$URL_IDX" -ne 0 ]; then
@@ -911,10 +1147,21 @@ relay_main() {
 
     # ── فاز ۲: بازپخش نتیجه‌های ارسال‌نشدهٔ تازه (اگر هست) ──
     replay_failed_results
+    # نسل Q (بخش ب-۳): بازپخش صف آفلاین SQLite — بسته‌های \$OFFLINE_DRAIN_MAX تایی؛
+    # ردیف فقط با حکم ACK سرور حذف می‌شود (تا ملکا تاییدیه ندهد، بستهٔ بعدی نمی‌رود).
+    offline_replay
 
     # ضربان قلب — هر ۱۰ چرخه مالک می‌بیند رله زنده است
     if [ \$((LOOPS % 10)) -eq 0 ]; then
-      log "زنده — چرخهٔ \$LOOPS · مسیر \$( [ $URL_IDX -eq 0 ] && echo اصلی || echo جایگزین ) · \$SERVED موفق / \$ERRORS خطا / \$BATCHES دسته · حاکم ARM: نرخ \$ARM_RATE_CURRENT/دقیقه · همزمانی \$ARM_CONC · بن‌های پیاپی \$ARM_WAF_STREAK"
+      log "زنده — چرخهٔ \$LOOPS · مسیر \$( [ $URL_IDX -eq 0 ] && echo اصلی || echo جایگزین ) · دریافت \$MSG_RECV / ارسال \$MSG_SENT / تحویل \$SERVED · خطا \$ERRORS / \$BATCHES دسته · حاکم ARM: نرخ \$ARM_RATE_CURRENT/دقیقه · همزمانی \$ARM_CONC · بن‌های پیاپی \$ARM_WAF_STREAK"
+    fi
+    # ── نسل Q (بخش ج-۱ · ضربان پشتیبان): اگر نگهبان مستقل راه نیفتاد (نه tmux و
+    # نه fork)، خود حلقهٔ اصلی هر چرخه (~≥۵۰ث) یک ضربان امضاشده می‌فرستد — سرور
+    # با پنجرهٔ سه-ضربان (۹۰ث) «زنده» قضاوت می‌کند؛ هزینه: ~۱ تماس در هر چرخه.
+    if [ "\$WD_SPAWNED" -ne 1 ]; then
+      BEAT_BODY="{\"alive\":true,\"restarts\":\$SUP_RESTARTS}"
+      signed_curl "/api/mobile-relay/heartbeat" "\$BEAT_BODY" \
+        -X POST -H "Content-Type: application/json" --data-binary "\$BEAT_BODY" >/dev/null 2>&1 || true
     fi
 
     # ── نسل P (DIR-RELAY-ARMFENCE-001): حین قطع بن ARM، poll نزن ──
@@ -947,7 +1194,7 @@ relay_main() {
         URL_IDX=\$(( (URL_IDX + 1) % URL_COUNT ))
         log "سوئیچ به مسیر \$( [ $URL_IDX -eq 0 ] && echo اصلی || echo جایگزین ) — تلاش بعدی از آنجا"
       fi
-      sleep "\$delay"; continue
+      stats_sleep "\$delay"; continue
     fi
 
     # ── دروازهٔ موقتاً ناساز (502/503/429) — AIMD: مکث دوبرابر تا سقف، بازگشت نصف ──
@@ -965,7 +1212,7 @@ relay_main() {
         URL_IDX=\$(( (URL_IDX + 1) % URL_COUNT ))
         log "سوئیچ به مسیر \$( [ $URL_IDX -eq 0 ] && echo اصلی || echo جایگزین ) — تلاش بعدی از آنجا"
       fi
-      sleep "\$delay"; continue
+      stats_sleep "\$delay"; continue
     fi
 
     # ── 401 — رد احراز؛ نسل N: هرگز خروج (قانون بی‌توقف) — تلاش تطبیقی ──
@@ -988,7 +1235,7 @@ relay_main() {
         URL_IDX=\$(( (URL_IDX + 1) % URL_COUNT ))
         log "سوئیچ به مسیر \$( [ $URL_IDX -eq 0 ] && echo اصلی || echo جایگزین ) — تلاش بعدی از آنجا"
       fi
-      sleep "\$delay"; continue
+      stats_sleep "\$delay"; continue
     fi
 
     # خالی (204/شبکه) — ادامهٔ poll (سرور تا \$POLL_WAIT_S معلق نگه داشت — «۱ ثانیه» فاصلهٔ تنفس)
@@ -1045,14 +1292,14 @@ relay_main() {
           URL_IDX=\$(( (URL_IDX + 1) % URL_COUNT ))
           log "سوئیچ به مسیر \$( [ $URL_IDX -eq 0 ] && echo اصلی || echo جایگزین ) — تلاش بعدی از آنجا"
         fi
-        sleep "\$delay"; continue
+        stats_sleep "\$delay"; continue
       fi
       ST=\$(printf '%s' "$RESP" | jq -r '.serverTime // empty' 2>/dev/null)
       if [ -n "$ST" ] && [ "$ERRMSG" = "stale request" ]; then
         CLOCK_OFFSET=\$(( ST - \$(date +%s%3N) ))
         log "ساعت گوشی اصلاح شد (اختلاف \$(( CLOCK_OFFSET / 60000 )) دقیقه) — تلاش تازه"
       fi
-      sleep 30; continue
+      stats_sleep 30; continue
     fi
 
     # ── پاسخ موفق — استخراج دسته (items[]) با سازگاری عقبه (request تک‌آیتمی) ──
@@ -1061,6 +1308,13 @@ relay_main() {
     AUTH_FAILS=0
     GATEWAY_BACKOFF=\$(( GATEWAY_BACKOFF / 2 ))
     [ "\$GATEWAY_BACKOFF" -lt "\$GATEWAY_RETRY_DELAY" ] && GATEWAY_BACKOFF=\$GATEWAY_RETRY_DELAY
+    # ── DIR-RELAY-ACTIVATE-001 (گام اول): نخستین Poll موفق (خالی یا پر — اعم از صف شلوغ)
+    # یعنی «رله فعال شد» — این خط یک‌بار چاپ می‌شود و کدنصب همان لحظه در ترموکس
+    # مالک تصدیب می‌گیرد (watch_relay_activation در دستور نصب همین عبارت را می‌جوید).
+    if [ "\$CONNECT_OK" -eq 0 ]; then
+      CONNECT_OK=1
+      log "✓ اتصال تأیید شد — رلهٔ ملکا فعال است (مسیر \$( [ $URL_IDX -eq 0 ] && echo اصلی || echo جایگزین ))"
+    fi
     # ── نسل O (DIR-CHANGES-TILE-001): پرچم boost — «حالت تمام‌ظرفیت» کاشی تغییرات ──
     # سرور وقتی کاشی تغییرات فعال است boost=true برمی‌گرداند: poll میان‌موجی
     # تندتر (۲ث) + بنر یک‌بارهٔ اختصاص ظرفیت؛ پایان حالت هم با همین پرچم اعلام می‌شود.
@@ -1071,6 +1325,33 @@ relay_main() {
     elif [ "\$BOOST_SEEN" != "true" ] && [ "\$BOOST_MODE" -eq 1 ]; then
       BOOST_MODE=0
       log "حالت تمام‌ظرفیت کاشی تغییرات پایان یافت — بازگشت به سلوک عادی رله"
+    fi
+    # ── نسل Q (بخش ج-۲ · مانیفست کار): مغز (فهرست‌ها) به دست‌ها می‌گوید در
+    # کدام لایه است — بنر «دستور کار جاری» فقط هنگام تغییر چاپ می‌شود (صرفاً
+    # اطلاعات؛ دستور اجرایی همیشه آیتم امضاشدهٔ صف است — رله تصمیم‌گیر نیست).
+    MNOTE=\$(printf '%s' "\$RESP" | jq -r '.manifest.note // empty' 2>/dev/null)
+    if [ -n "\$MNOTE" ] && [ "\$MNOTE" != "\$LAST_MANIFEST" ]; then
+      LAST_MANIFEST="\$MNOTE"
+      log "📋 \$MNOTE"
+    fi
+    # ── نسل Q (بخش ج-۴ · مخفی‌کاری): پروفایل سرور نرخ انسانی ARM را می‌گوید
+    # (مثلاً ۲۰/دقیقه = هر ~۳ث) + جیتار درصدی — ترافیک شبیه کاربر انسانی.
+    # در حالت تمام‌ظرفیت تسلیم می‌شود (ظرفیت مقدم است — طرح دستور مالک).
+    ST_EN=\$(printf '%s' "\$RESP" | jq -r '.stealth.enabled // false' 2>/dev/null)
+    if [ "\$ST_EN" = "true" ]; then
+      ST_RATE=\$(printf '%s' "\$RESP" | jq -r '.stealth.ratePerMin // 20' 2>/dev/null)
+      ST_JIT=\$(printf '%s' "\$RESP" | jq -r '.stealth.jitterPct // 20' 2>/dev/null)
+      case "\$ST_RATE" in ""|*[!0-9]*) ST_RATE=20 ;; esac
+      case "\$ST_JIT" in ""|*[!0-9]*) ST_JIT=20 ;; esac
+      if [ "\$STEALTH" -ne 1 ]; then
+        log "🕶 حالت مخفی‌کاری فعال شد (دستور سرور): نرخ ARM انسانی \$ST_RATE/دقیقه + جیتار ±\$ST_JIT٪ — در حالت تمام‌ظرفیت تسلیم می‌شود"
+      fi
+      STEALTH=1
+      STEALTH_RATE=\$ST_RATE
+      STEALTH_JITTER=\$ST_JIT
+    elif [ "\$STEALTH" -eq 1 ]; then
+      STEALTH=0
+      log "حالت مخفی‌کاری خاموش شد (سرور) — نرخ به حاکم تطبیقی ARM بازگشت"
     fi
     N_ITEMS=\$(printf '%s' "$RESP" | jq '.items | length' 2>/dev/null)
     if [ -z "$N_ITEMS" ] || [ "$N_ITEMS" = "0" ] || [ "$N_ITEMS" = "null" ]; then
@@ -1088,8 +1369,19 @@ relay_main() {
   done
 }
 
-SERVED=0; ERRORS=0; LOOPS=0; CONNECT_OK=0; BATCHES=0
-log "رلهٔ ملکا آغاز شد (نسل O · DIR-CHANGES-TILE-001 · استخر \$MAX_WORKERS+\$EXPRESS_SLOTS کارگر · بی‌توقف · حالت تمام‌ظرفیت‌آگاه) — دستگاه: $DEVICE_ID (در حال اتصال…)"
+# ── نسل S: کانال relay.log — نمای tmux و فایل، همزمان ──
+# ریشهٔ شکایت: در مسیر tmux (مسیر اصلی گوشی) خروجی هسته فقط در پنجرهٔ tmux زنده
+# می‌ماند و relay.log هرگز ساخته نمی‌شد → «tail -f relay.log» و بخش «آخرین خطوط
+# رله» در status.sh همیشه خالی بود. اکنون وقتی خروجی ترمینال زنده است، همان
+# خروجی همزمان در relay.log نیز می‌رود (tee)؛ مسیرهای nohup و بازآید نگهبان مستقیم
+# به همین فایل می‌ریزند (تک‌نسخه) و چرخش ۲۵۶KB رشد را مهار می‌کند.
+mkdir -p "\$MELKA_HOME" 2>/dev/null || true
+if [ -t 1 ] && command -v tee >/dev/null 2>&1; then
+  exec > >(tee -a "\$RELAY_LOG") 2>&1
+fi
+
+SERVED=0; ERRORS=0; LOOPS=0; CONNECT_OK=0; BATCHES=0; MSG_RECV=0; MSG_SENT=0; LAST_STATS=0; RELAY_START_TS=\$(date +%s)
+log "رلهٔ ملکا آغاز شد (نسل Q · DIR-SUPER-STRUCT-001 · قلاب طلایی: هسته + نگهبان دو-سشنی · صف آفلاین SQLite · ACK ردیفی · مانیفست و مخفی‌کاری سرور-آگاه · استخر \$MAX_WORKERS+\$EXPRESS_SLOTS کارگر · بی‌توقف · حالت تمام‌ظرفیت‌آگاه) — دستگاه: $DEVICE_ID (در حال اتصال…)"
 log "مسیر اصلی: $SERVER_URL"
 [ "$URL_COUNT" -gt 1 ] && log "مسیر جایگزین: $ALT_SERVER_URL (سوئیچ خودکار پس از $ALT_FAIL_THRESHOLD خطای پیاپی)"
 log "قانون بی‌توقف: خطاهای شبکه/دروازه/احراز هرگز رله را نمی‌کشند — تنها ابطال مالک (داشبورد) یا Ctrl+C."
@@ -1097,9 +1389,185 @@ log "برای ساعت‌ها کار بدون توقف: اندروید → تن�
 log "حمل‌ونقل: HTTP/1.1 · نردمان شبکه ۳۰/۶۰/۱۲۰/۳۰۰/۳۰۰ · دروازه 502/503/429/403: تاخیر تطبیقی \$GATEWAY_RETRY_DELAY تا \$GATEWAY_BACKOFF_MAXث (AIMD) · سقف \$RATE_MAX در دقیقه"
 log "نسل N: batch=\$BATCH · استخر \$MAX_WORKERS+\$EXPRESS_SLOTS کارگر · نتیجهٔ جریانی (موج‌به‌موج) · poll میان‌موجی هر \$EXPRESS_POLL_Sث · مهلت OTP=\$LIGHT_TIMEOUTث / فهرست=\$LIST_TIMEOUTث / سنگین=\$HEAVY_TIMEOUTث · رفع jq ARG_MAX (--rawfile + stdin)"
 log "لاگ دیباگ: ~/relay-debug.log (هدرها؛ مقدار امضا حذف می‌شود)"
+log "نسل Q: نگهبان \$MELKA_HOME/watchdog.sh · صف آفلاین \$OFFLINE_DB (نبود sqlite3 → failed-results.jsonl) · ضربان قلب هر ۳۰ث به /api/mobile-relay/heartbeat"
 log "احراز: X-Melka-Relay-Device + X-Melka-Timestamp + X-Melka-Signature"
+log "نسل R (DIR-RELAY-ULTRA-001): خط «📊 آمار» حداکثر هر \$STATS_EVERY_S ثانیه چاپ می‌شود · مشاهدهٔ آمار هر زمان: bash \$MELKA_HOME/status.sh · بقا در \$STATS_FILE"
+log "نسل S (DIR-RELAY-ULTRA-002): کادنس آمار \$STATS_EVERY_Sث در همهٔ حالت‌ها (خواب تکه‌ای) · نمای tmux همزمان در \$RELAY_LOG (tail -f) · status.sh با حکم سلامت (فعال ✓ / کهنه ⚠) و pid/بازآید"
 sync_clock && log "ساعت با سرور همگام شد ✓" || log "همگام‌سازی ساعت سرور ممکن نشد — ادامه با ساعت محلی"
 LAST_CLOCK_SYNC=\$(date +%s)
+
+# ═══════════ نسل Q (DIR-SUPER-STRUCT-001 · بخش ب-۲ + ج-۱): قلاب طلایی محلی ═══════════
+# هستهٔ رله خودش نگهبان را می‌سازد و در سشن مستقل (tmux melka-watchdog · پشتیبان
+# nohup) راه می‌اندازد — مالک هیچ پیچیدگی چندفایلی نمی‌بیند. دو پروسهٔ مستقل:
+# کرش یکی هرگز دیگری را نمی‌کشد؛ نگهبان هر ۱۵ث هسته را وارسی/بازآید می‌کند و
+# هر ۳۰ث ضربان قلب امضاشده به /api/mobile-relay/heartbeat می‌فرستد — سه ضربان
+# غایب = داشبورد ملکا هشدار «رلهٔ ترموکس قطع شده است» می‌دهد (عین دستور مالک).
+mkdir -p "\$MELKA_HOME" 2>/dev/null || true
+# خود-نصب (قلاب طلایی): اگر هسته از بیرونِ پوشهٔ نصب اجرا شد، همین نسخه را در
+# \$MELKA_HOME/core-relay.sh کپی می‌کند تا بازآید نگهبان همیشه مسیر پایدار داشته باشد.
+if [ -f "\$0" ] && [ "\$0" != "\$MELKA_HOME/core-relay.sh" ]; then
+  cp -f "\$0" "\$MELKA_HOME/core-relay.sh" 2>/dev/null || true
+fi
+printf '%s\\n' "\$\$" > "\$RELAY_PID_FILE" 2>/dev/null || true
+
+# ── DIR-RELAY-ULTRA-001 (گام اول · رابعاً): ابزار status.sh — آمار در هر لحظه ──
+# مالک بدون اتصال tmux با «bash ~/melka-relay/status.sh» آمار دریافت/ارسال +
+# آخرین خطوط رله را می‌بیند — پاسخ مستقیم به «آمار نشان داده نمی‌شود».
+cat > "\$MELKA_HOME/status.sh" <<'STATUS_EOF'
+#!/usr/bin/env bash
+# status.sh — DIR-RELAY-ULTRA-002 — نمایش آمار رلهٔ ملکا (هر زمان قابل اجرا)
+# نسل S: ساعت انسانی + سن آمار (ثانیه) + حکم سلامت (فعال ✓ / کهنه ⚠) + pid/بازآید
+# + آخرین خطوط از relay.log (که اکنون در مسیر tmux با tee زنده نوشته می‌شود).
+set -u
+D="$(cd "$(dirname "$0")" 2>/dev/null && pwd)"
+[ -n "$D" ] || D="$HOME/melka-relay"
+NOW=$(date +%s)
+echo "═══════ آمار رلهٔ ملکا ($(date '+%H:%M:%S')) ═══════"
+if [ -r "$D/stats.json" ]; then
+  if command -v jq >/dev/null 2>&1; then
+    TS=$(jq -r '.ts // 0' "$D/stats.json" 2>/dev/null)
+    case "$TS" in ""|*[!0-9]*) TS=0 ;; esac
+    AGE=$(( NOW - TS )); [ "$AGE" -lt 0 ] && AGE=0
+    jq -r '"پیام دریافتی از سرور: \\(.recv)\\nدرخواست ارسالی به آرم: \\(.sent)\\nنتیجهٔ تحویل‌شده به سرور: \\(.served)\\nخطا: \\(.errors)\\nدستهٔ نتیجه: \\(.batches)\\nچرخه: \\(.loops)\\nنرخ جاری ARM: \\(.rate)/دقیقه\\nهمزمانی ARM: \\(.conc)\\nبازآید پس از خرابی: \\(.restarts // 0)"' "$D/stats.json"
+    echo "آخرین به‌روزرسانی آمار: $(date -d @"$TS" '+%H:%M:%S' 2>/dev/null || echo "$TS") — $AGE ثانیه پیش"
+    if [ "$AGE" -le 90 ]; then
+      echo "وضعیت کلی: ✓ هستهٔ رله فعال و در حال کار است (آمار تازه است)"
+    else
+      echo "وضعیت کلی: ⚠ هشدار — آمار $AGE ثانیه کهنه است؛ رله یا متوقف است یا اندروید آن را خوابانده است. درمان: Termux را باز کنید و در Recentها قفل کنید + تنظیمات اندروید ← برنامه‌ها ← Termux ← باتری «بدون محدودیت»."
+    fi
+  else
+    cat "$D/stats.json"
+  fi
+else
+  echo "آمار هنوز ساخته نشده — رله در حال راه‌اندازی است؛ چند ثانیه دیگر دوباره بزنید."
+fi
+RP=""
+[ -r "$D/relay.pid" ] && RP=$(cat "$D/relay.pid" 2>/dev/null)
+if [ -n "$RP" ] && kill -0 "$RP" 2>/dev/null; then
+  echo "وضعیت هستهٔ رله: زنده (pid $RP)"
+else
+  echo "وضعیت هستهٔ رله: pid یافت نشد (نگهبان در حال بازآید است یا راه‌اندازی اولیه)"
+fi
+if command -v tmux >/dev/null 2>&1 && tmux has-session -t melka-relay 2>/dev/null; then
+  echo "سشن tmux رله: موجود (melka-relay — نمای زنده)"
+else
+  echo "سشن tmux رله: یافت نشد (مسیر nohup یا متوقف)"
+fi
+echo "──── آخرین ۱۲ خط رله (relay.log) ────"
+if [ -s "$D/relay.log" ]; then
+  tail -n 12 "$D/relay.log" 2>/dev/null
+else
+  echo "(relay.log هنوز ساخته نشده یا خالی است)"
+fi
+if command -v tmux >/dev/null 2>&1 && tmux has-session -t melka-relay 2>/dev/null; then
+  echo "──── آخرین ۱۲ خط از پنجرهٔ tmux ────"
+  tmux capture-pane -p -t melka-relay -S -12 2>/dev/null | tail -n 12
+fi
+[ -f "$D/relay-restarts.log" ] && tail -n 12 "$D/relay-restarts.log" 2>/dev/null
+echo "──── نمای زنده: tmux attach -t melka-relay (خروج Ctrl+b سپس d) · لاگ: tail -f $D/relay.log ────"
+STATUS_EOF
+chmod 700 "\$MELKA_HOME/status.sh" 2>/dev/null || true
+
+spawn_watchdog() {
+  umask 077
+  # پیکربندی مشترک — نگهبان از device.env می‌خواند (راز فقط در گوشی می‌ماند؛
+  # مقادیر از پیکربندی همین هسته در زمان نصب نوشته می‌شوند)
+  cat > "\$MELKA_HOME/device.env" <<ENV_EOF
+SERVER_URL='\$SERVER_URL'
+DEVICE_ID='\$DEVICE_ID'
+DEVICE_SECRET='\$DEVICE_SECRET'
+UA='\$UA'
+ENV_EOF
+  # نگهبان — heredoc نقل‌شده: هیچ جانشینی در زمان نوشتن؛ همهٔ متغیرها
+  # زمانِ اجرای خود نگهبان ارزیابی می‌شوند (نصب صفر-تزریق، تولید صادقانه)
+  cat > "\$MELKA_HOME/watchdog.sh" <<'WD_EOF'
+#!/usr/bin/env bash
+# watchdog.sh — نسل Q (DIR-SUPER-STRUCT-001 · بخش ب-۲/ج-۱) — تولید توسط هستهٔ رله
+# هر ۱۵ث: وارسی زنده‌بودن هسته (relay.pid) + بازآید خودکار · هر ۳۰ث: ضربان قلب
+# امضاشده به /api/mobile-relay/heartbeat. سشن مستقل: کرش هسته، نگهبان را نمی‌کشد.
+set -u
+WD_DIR="\$(cd "\$(dirname "\$0")" 2>/dev/null && pwd)"
+if [ -r "\$WD_DIR/device.env" ]; then . "\$WD_DIR/device.env" 2>/dev/null; else exit 0; fi
+if [ -z "\${SERVER_URL:-}" ] || [ -z "\${DEVICE_ID:-}" ] || [ -z "\${DEVICE_SECRET:-}" ]; then exit 0; fi
+RELAY_PID_FILE="\$WD_DIR/relay.pid"
+CORE_RELAY="\$WD_DIR/core-relay.sh"
+UA_W="\${UA:-Mozilla/5.0}"
+WD_RESTARTS=0
+WD_ITER=0
+CLOCK_OFFSET=0
+WD_LAST_SYNC=0
+log_w() { echo "[\$(date '+%H:%M:%S')] [نگهبان] \$*"; }
+sha256hex_w() { openssl dgst -sha256 -hex 2>/dev/null | sed 's/^.*= //'; }
+hmac_hex_w() { openssl dgst -sha256 -hmac "\$DEVICE_SECRET" -hex 2>/dev/null | sed 's/^.*= //'; }
+sync_clock_w() {
+  local now hdr t se
+  now=\$(date +%s)
+  [ \$(( now - WD_LAST_SYNC )) -lt 900 ] && return 0
+  WD_LAST_SYNC=\$now
+  hdr=\$(mktemp)
+  curl --http1.1 -A "\$UA_W" -sSI --max-time 12 -D "\$hdr" -o /dev/null "\$SERVER_URL/api/health" 2>/dev/null || { rm -f "\$hdr"; return 0; }
+  t=\$(awk 'tolower(\$1)=="date:"{\$1="";sub(/^ /,"");sub(/\\r\$/,"");print;exit}' "\$hdr")
+  rm -f "\$hdr"
+  [ -z "\$t" ] && return 0
+  se=\$(date -d "\$t" +%s 2>/dev/null) || return 0
+  CLOCK_OFFSET=\$(( (se - \$(date +%s)) * 1000 ))
+  return 0
+}
+wd_heartbeat() {
+  # \$1 = زنده‌بودن هستهٔ رله (true/false) — بدنهٔ کوچک؛ خرج شبکه ~صفر
+  local body ts digest sig
+  body="{\\"alive\\":\$1,\\"restarts\\":\$WD_RESTARTS}"
+  ts=\$(( \$(date +%s%3N) + CLOCK_OFFSET ))
+  digest=\$(printf '%s' "\$body" | sha256hex_w)
+  sig=\$(printf 'POST\\n/api/mobile-relay/heartbeat\\n%s\\n%s' "\$digest" "\$ts" | hmac_hex_w)
+  [ -z "\$ts" ] || [ -z "\$sig" ] && return 0
+  curl --http1.1 -A "\$UA_W" -sS --max-time 12 "\$SERVER_URL/api/mobile-relay/heartbeat" \\
+    -X POST -H "Content-Type: application/json" --data-binary "\$body" \\
+    -H "X-Melka-Relay-Device: \$DEVICE_ID" \\
+    -H "X-Melka-Timestamp: \$ts" \\
+    -H "X-Melka-Signature: \$sig" >/dev/null 2>&1 || true
+}
+log_w "نگهبان رلهٔ ملکا آغاز شد (نسل Q) — وارسی ۱۵ث · بازآید خودکار · ضربان قلب ۳۰ث"
+while true; do
+  WD_ITER=\$((WD_ITER+1))
+  sync_clock_w
+  RP=""
+  [ -r "\$RELAY_PID_FILE" ] && RP=\$(cat "\$RELAY_PID_FILE" 2>/dev/null)
+  ALIVE=false
+  [ -n "\$RP" ] && kill -0 "\$RP" 2>/dev/null && ALIVE=true
+  if [ "\$ALIVE" != "true" ] && [ -f "\$CORE_RELAY" ]; then
+    WD_RESTARTS=\$((WD_RESTARTS+1))
+    log_w "هستهٔ رله زنده نیست — بازآید خودکار شمارهٔ \$WD_RESTARTS …"
+    ( cd "\$WD_DIR" 2>/dev/null; setsid nohup bash "\$CORE_RELAY" >> "\$WD_DIR/relay.log" 2>&1 & ) >/dev/null 2>&1  # نسل S: همان کانال زندهٔ مالک
+    sleep 5
+    continue
+  fi
+  # ضربان هر دو چرخه (۱۵ث × ۲ = ۳۰ث) — عین دستور مالک؛ پیام صرفاً «من زنده‌ام»
+  [ \$(( WD_ITER % 2 )) -eq 0 ] && wd_heartbeat "\$ALIVE"
+  sleep 15
+done
+WD_EOF
+  # تک‌نمونه: اگر نگهبان از قبل زنده است، دوباره نمی‌سازیم (بازآید هسته با
+  # pid و فایل‌ها همتا می‌شود؛ دوباره-spawn نگهبان ممنوع)
+  if pgrep -f "melka-relay/watchdog.sh" >/dev/null 2>&1; then
+    WD_SPAWNED=1
+    return 0
+  fi
+  chmod 700 "\$MELKA_HOME/watchdog.sh" 2>/dev/null || true
+  if command -v tmux >/dev/null 2>&1; then
+    tmux new-session -d -s melka-watchdog "bash '\$MELKA_HOME/watchdog.sh'" >/dev/null 2>&1 && WD_SPAWNED=1
+  fi
+  if [ "\$WD_SPAWNED" -ne 1 ]; then
+    ( setsid nohup bash "\$MELKA_HOME/watchdog.sh" >> "\$MELKA_HOME/watchdog.log" 2>&1 & ) >/dev/null 2>&1
+    WD_SPAWNED=1
+  fi
+}
+spawn_watchdog
+if [ "\$WD_SPAWNED" -eq 1 ]; then
+  log "🐶 نگهبان مستقل رله راه افتاد (نسل Q): وارسی ۱۵ث + بازآید خودکار + ضربان قلب ۳۰ث — دو سشن مستقل (tmux ls)"
+else
+  log "⚠️ نگهبان مستقل راه نیفتاد — حلقهٔ اصلی خودش ضربان پشتیبان می‌زند (نسل Q)"
+fi
 
 # ── نسل N: سرپرایز — هر شکست غیرمنتظرهٔ حلقهٔ اصلی، پس از ۱۰ث دوباره ──
 # تنها پایان عمدی: ابطال مالک (\$EXIT_REVOKED) یا سیگنال توقف (INT/TERM).
@@ -1120,19 +1588,52 @@ done
 `;
 }
 
-/** دستور نصب فوق پیشرفتهٔ نسل P که مالک در Termux پیست می‌کند
- *  DIR-RELAY-ARMFENCE-001 (دستور مالک ۲۰۲۶-۱۱-۲۱ · «کدنصب فوق پیشرفته… ریست سرور و
- *  کدخطاهای ۵۰۲/۴۰۳/۴۰۲/۲۸ و غیره موجب توقف نشود»):
- *    ۱) نصب وابستگی‌ها با ۲ تلاش + پیام خطای مستقل و راهنمای تلاش دوباره
+/** دستور نصب قلاب طلایی نسل Q که مالک در Termux پیست می‌کند
+ *  DIR-SUPER-STRUCT-001 (دستور مالک ۲۰۲۶-۱۱-۲۵ · بخش ب — «دست‌های اجرایی»):
+ *  «اسکریپت نصب یک فایل bootstrap ساده است که خودش فایل‌های core-relay و
+ *  watchdog را در پس‌زمینه دانلود و اجرا می‌کند» — پیاده‌سازی صادقانه با یک
+ *  دانلود: قلاب طلایی هسته را می‌گیرد؛ هستهٔ کامل (همین قالب) خودش نگهبان را
+ *  می‌سازد و در سشن جدا راه می‌اندازد → کد ثبت فقط یک بار مصرف می‌شود (۲/۳
+ *  باقی می‌ماند برای تلاش‌های نصب) و نبود شبکه در لحظهٔ دومین فایل، نصب را
+ *  نمی‌شکند (درس قلاب طلایی DIR-RELAY-ARMFENCE: زیرساخت قلاب طلایی باید زنده بماند).
+ *    ۱) نصب وابستگی‌ها با ۲ تلاش (sqlite/tmux اختیاری — سلوک عقبه: jsonl/nohup)
  *    ۲) دانلود bootstrap با تا ۱۲ تلاش و فاصلهٔ صعودی (۵←۳۰ث) — پنجرهٔ کل
  *       ~۳.۵ دقیقه؛ رستاخیز کامل سرور (~۱۵۰ث) را پوشش می‌دهد → «ریست سرور»
  *       دیگر نصب را نمی‌شکند (کد ثبت هم معتبر می‌ماند — کد تازه لازم نیست)
  *    ۳) تشخیص وضعیت HTTP: 502/503/429 = «سرور در حال ریست/رستاخیز — صبر» ·
  *       403/404 = «کد منقضی/نامعتبر» با پیام تمایز‌یافته (توقف زودهنگام بی‌مورد ممنوع)
  *    ۴) وارسی سلامت فایل (shebang + حداقل حجم + غیر-HTML) — فایل ناقص اجرا نمی‌شود
- *    ۵) تعویض تمیز: نمونهٔ قدیمیِ در حال اجرا (در صورت وجود) با اطلاع متوقف می‌شود
- *    ۶) شکست نهایی → پیام شفاف «همین دستور را دوباره بزنید» (نه «کد جدید» —
+ *    ۵) تعویض تمیز: نمونه‌های قدیمی (هسته/نگهبان/مسیر قدیمی ~/melka-relay.sh) با اطلاع متوقف می‌شوند
+ *    ۶) ارکستراتور tmux: دو سشن مجازی مستقل (melka-relay + melka-watchdog که
+ *       هسته خودش می‌سازد) — کرش یکی، دیگری زنده؛ بدون tmux → setsid nohup
+ *    ۷) شکست نهایی → پیام شفاف «همین دستور را دوباره بزنید» (نه «کد جدید» —
  *       کد فقط با ابطال از داشبورد می‌میرد؛ درس درس‌آموخته)
+ *
+ * DIR-RELAY-ACTIVATE-001 (گام اول مالک ۲۰۲۶-۱۱-۲۶ · «کدنصب تولید شده، رلهٔ ترموکس را
+ * فعال نمی‌کند») — چهار ترمیم ریشه‌ای:
+ *    ۸) پاسخ ۴۰۳ روت bootstrap «قرارداد JSON» دارد (reason: used/limit/expired/
+ *       invalid/revoked) — کدنصب اکنون بدنهٔ پاسخ را می‌خواند و «کد سوخته» را
+ *       با پیام دقیق همان‌جا اعلام می‌کند؛ دیگر ۱۲ بار ~۴ دقیقه به‌خاطر یک رد
+ *       قطعی تلاش نمی‌کند (تنها خطاهای گذِرا retry می‌شوند).
+ *    ۹) reason=used (کد قبلاً نصب شده) + هستهٔ محلی موجود → «احیای محلی»:
+ *       بی‌نیاز از کد تازه، همان core-relay.sh روی گوشی (راز دستگاه درونش است)
+ *       با تعویض تمیز دوباره راه می‌افتد — مالک هرگز گیر «کد تازه بگیر» نمی‌شود.
+ *   ۱۰) تصدیب tmux: پس از tmux new-session با has-session وارسی می‌شود؛ شکست →
+ *       nohup (پیش‌تر خطای tmux بی‌صدا «نصب موفق» جعلی چاپ می‌کرد).
+ *   ۱۱) تماشای فعال‌سازی: تا ۱۵۰ث خروجی زندهٔ رله (tmux capture-pane / relay.log)
+ *       بررسی می‌شود تا خط «✓ اتصال تأیید شد — رلهٔ ملکا فعال است» ظاهر شود —
+ *       کدنصب خودش «رله فعال شد» را با شاهد چاپ می‌کند یا صادقانه علت را.
+ *
+ * DIR-RELAY-ULTRA-001 (دستور مالک ۲۰۲۶-۱۱-۲۶ · گام اول — «دستور نصب فوق پیشرفته»):
+ *   شناخت فراژرف تمام اجزا + ریشهٔ «آمار دریافت/ارسال پیام در ترموکس نمایش داده
+ *   نمی‌شود»: تنها خط وضعیت هر ~۸ دقیقه در بیکاری چاپ می‌شد و هیچ شمارندهٔ پیام
+ *   دریافتی/درخواست ارسالی وجود نداشت. رفع ریشه‌ای (هم‌زمان در هسته و کدنصب):
+ *   ۱۲) خط «📊 آمار» در هستهٔ رله: حداکثر هر ۳۰ث، در همهٔ حالت‌ها (بیکاری ·
+ *       موج اجرا · بن WAF · خطای شبکه) — شمارنده‌های تازهٔ MSG_RECV/MSG_SENT.
+ *   ۱۳) بقا آمار در stats.json + ابزار status.sh (bash ~/melka-relay/status.sh):
+ *       مالک در هر لحظه، بدون اتصال tmux، آمار کامل + آخرین خطوط رله را می‌بیند.
+ *   ۱۴) راهنمای مشاهدهٔ آمار پس از نصب موفق (print_stats_guide) + شاهد آمار در
+ *       تماشای فعال‌سازی (خط «📊 آمار» در خروجی نصب چاپ می‌شود).
  */
 export function buildInstallCommand(serverUrl: string, enrollCode: string): string {
   const safe = (s: string) => s.replace(/[^A-Za-z0-9:\/._-]/g, "");
@@ -1140,19 +1641,107 @@ export function buildInstallCommand(serverUrl: string, enrollCode: string): stri
   const code = safe(enrollCode);
   // PN-031-I: همان حمل‌ونقل بقا — http1.1 + UA بروزری برای دانلود bootstrap
   // PN-034 (شورا-ن۰۵۵): openssl-tool — بستهٔ CLI واقعی Termux؛ مسیر اثبات‌شدهٔ مالک
-  return `# ── نصب رلهٔ ملکا (نسل P · فوق پیشرفته · مقاوم به ریست سرور و خطاها) ──
-echo "نصب رلهٔ ملکا آغاز شد (نسل P · DIR-RELAY-ARMFENCE-001)…"
+  return `# ── قلاب طلایی: نصب رلهٔ ملکا (نسل Q · DIR-SUPER-STRUCT-001 + DIR-RELAY-ACTIVATE-001) ──
+# یک فایل = کل نصب + تصدیب فعال‌سازی. این دستور خودش هستهٔ رله (core-relay) را
+# می‌گیرد؛ هسته خودش نگهبان (watchdog) را می‌سازد و هر دو در دو سشن مستقل (tmux)
+# یا nohup اجرا می‌شوند — و در پایان «فعال شدن واقعی رله» را با شاهد گزارش می‌کند.
+echo "نصب قلاب طلایی رلهٔ ملکا آغاز شد (نسل Q · DIR-SUPER-STRUCT-001 + تصدیب فعال‌سازی)…"
 deps_ok=0
 for i in 1 2; do
-  if pkg install -y curl openssl-tool jq; then deps_ok=1; break; fi
+  if pkg install -y curl openssl-tool jq sqlite tmux; then deps_ok=1; break; fi
   echo "نصب وابستگی‌ها (تلاش \$i از ۲) ناموفق — ۵ ثانیه دیگر…"
   sleep 5
 done
 if [ "\$deps_ok" != "1" ]; then
+  # sqlite/tmux اختیاری‌اند (سلوک عقبه: صف jsonl + nohup) — پایه اجباری است
+  if pkg install -y curl openssl-tool jq; then
+    echo "نصب پایه انجام شد (بدون sqlite/tmux — سلوک عقبه: صف jsonl + nohup)"
+    deps_ok=1
+  fi
+fi
+if [ "\$deps_ok" != "1" ]; then
   echo "خطا در نصب وابستگی‌ها! Termux را ببندید، دوباره باز کنید و همین دستور را دوباره بزنید."
   exit 1
 fi
-ok=0; last_code=0
+mkdir -p "\$HOME/melka-relay"
+
+# ── DIR-RELAY-ACTIVATE-001 (۸): تماشای فعال‌سازی — تا ۱۵۰ث خروجی زندهٔ رله ──
+# بررسی می‌شود تا نخستین Poll موفق («✓ اتصال تأیید شد — رلهٔ ملکا فعال است»)
+# ظاهر شود؛ کدنصب پایانش «رله فعال شد» با شاهد است، نه فقط «فایل اجرا شد».
+watch_relay_activation() {
+  local i out
+  echo "در حال تأیید اتصال رله به سرور ملکا (تا ۱۵۰ ثانیه)…"
+  for i in \$(seq 1 15); do
+    sleep 10
+    out=""
+    if command -v tmux >/dev/null 2>&1 && tmux has-session -t melka-relay 2>/dev/null; then
+      out=\$(tmux capture-pane -p -t melka-relay -S -80 2>/dev/null)
+    fi
+    [ -z "\$out" ] && out=\$(tail -n 80 "\$HOME/melka-relay/relay.log" 2>/dev/null)
+    if printf '%s' "\$out" | grep -q "رلهٔ ملکا فعال است"; then
+      echo "══════════════════════════════════════════"
+      echo "✓✓ رلهٔ ترموکس فعال شد و به سرور ملکا متصل است — تأیید با نخستین Poll موفق."
+      printf '%s\\n' "\$out" | grep "رلهٔ ملکا فعال است" | tail -n 1
+      printf '%s\\n' "\$out" | grep "📊 آمار" | tail -n 1 || true
+      echo "══════════════════════════════════════════"
+      return 0
+    fi
+    if printf '%s' "\$out" | grep -q "device revoked"; then
+      echo "⛔ سرور این دستگاه را باطل کرده است (device revoked) — از تنظیمات ملکا (بخش رلهٔ Termux) دستگاه تازه ثبت کنید."
+      return 1
+    fi
+    echo "… بررسی اتصال (تلاش \$i از ۱۵) — رله در پس‌زمینه در حال اتصال است…"
+  done
+  echo "⚠ در ۱۵۰ ثانیهٔ نخست اتصالِ رله تأیید نشد — رله زنده است و در پس‌زمینه خودش تلاش می‌کند (بدون توقف)."
+  echo "مشاهدهٔ زنده: tmux attach -t melka-relay (خروج: Ctrl+b سپس d) یا: tail -f ~/melka-relay/relay.log"
+  echo "آخرین پیام‌های رله:"
+  printf '%s\\n' "\$out" | tail -n 8
+  return 1
+}
+
+# ── DIR-RELAY-ULTRA-001 (گام اول · رابعاً): راهنمای مشاهدهٔ آمار دریافت/ارسال ──
+print_stats_guide() {
+  echo "📊 آمار دریافت/ارسال پیام رله: در نمای زنده (tmux attach یا tail -f relay.log) خط «📊 آمار» هر حداکثر ~۳۰ ثانیه چاپ می‌شود."
+  echo "راهنمای قضاوت فوری: bash $HOME/melka-relay/status.sh علاوه بر آمار کامل، حکم سلامت هم می‌دهد — «✓ فعال و آمار تازه» یا «⚠ کهنه» (کهنه = رله متوقف/خوابانده)."
+  echo "مشاهدهٔ آمار در هر لحظه (بدون اتصال tmux): bash \$HOME/melka-relay/status.sh"
+  echo "نمای زندهٔ رله: tmux attach -t melka-relay (خروج: Ctrl+b سپس d) — یا: tail -f \$HOME/melka-relay/relay.log"
+}
+
+# ── تعویض تمیز + راه‌اندازی (tmux با تصدیب · عقبه nohup) — \$1=مسیر هسته ──
+start_relay_core() {
+  local core="\$1"
+  chmod 700 "\$core" 2>/dev/null || true
+  if pgrep -f 'melka-relay/' >/dev/null 2>&1 || pgrep -f 'melka-relay.sh' >/dev/null 2>&1; then
+    echo "نمونهٔ قدیمی رله در حال اجراست — برای تعویض تمیز متوقفش می‌کنم…"
+    pkill -f 'melka-relay/' 2>/dev/null
+    pkill -f melka-relay.sh 2>/dev/null
+    sleep 2
+  fi
+  command -v tmux >/dev/null 2>&1 && { tmux kill-session -t melka-relay 2>/dev/null || true; tmux kill-session -t melka-watchdog 2>/dev/null || true; }
+  # DIR-RELAY-ACTIVATE-001 (۱۰): tmux با has-session تصدیب می‌شود — شکست tmux
+  # دیگر هرگز «نصب موفق» جعلی چاپ نمی‌کند؛ عقبهٔ nohup خودش راه می‌افتد.
+  if command -v tmux >/dev/null 2>&1; then
+    tmux new-session -d -s melka-relay "bash \$core" 2>/dev/null
+    sleep 1
+    if tmux has-session -t melka-relay 2>/dev/null; then
+      echo "هستهٔ رله در سشن tmux «melka-relay» راه افتاد ✓ (نگهبان مستقل در سشن «melka-watchdog» خودش ساخته می‌شود)."
+      watch_relay_activation
+      wrc=\$?
+      print_stats_guide
+      return \$wrc
+    fi
+    echo "tmux سشن را راه نینداخت — عقبهٔ nohup پس‌زمینه…"
+  fi
+  ( setsid nohup bash "\$core" >> "\$HOME/melka-relay/relay.log" 2>&1 & )
+  echo "هستهٔ رله در پس‌زمینه (nohup) راه افتاد ✓ — لاگ: ~/melka-relay/relay.log"
+  watch_relay_activation
+  wrc=\$?
+  print_stats_guide
+  return \$wrc
+}
+
+# ── DIR-RELAY-ACTIVATE-001 (۸): دانلود با خواندن «دلیل رد» سرور ──
+ok=0; last_code=0; reject_reason=""
 waits=(5 5 10 10 15 20 25 30 30 30 30)
 for i in \$(seq 1 12); do
   hdr=\$(mktemp)
@@ -1160,7 +1749,16 @@ for i in \$(seq 1 12); do
   code_http=\$(curl --http1.1 -A "${BROWSER_UA}" -sS --max-time 30 -D "\$hdr" -o "\$body_tmp" -w '%{http_code}' "${url}/api/mobile-relay/bootstrap?code=${code}" 2>/dev/null)
   rc=\$?
   if [ "\$rc" -eq 0 ] && [ "\$code_http" = "200" ]; then
-    mv -f "\$body_tmp" ~/melka-relay.sh; rm -f "\$hdr"; ok=1; break
+    mv -f "\$body_tmp" "\$HOME/melka-relay/core-relay.sh"; rm -f "\$hdr"; ok=1; break
+  fi
+  # رد قطعی با قرارداد JSON سرور (reason) — همان‌جا اعلام؛ تلاش مجدد بی‌فایده است
+  if [ "\$rc" -eq 0 ] && { [ "\$code_http" = "403" ] || [ "\$code_http" = "404" ]; }; then
+    rj=\$(head -c 800 "\$body_tmp" | jq -r '.reason // empty' 2>/dev/null)
+    if [ -n "\$rj" ]; then
+      reject_reason="\$rj"
+      rm -f "\$body_tmp" "\$hdr"; last_code="\$code_http"
+      break
+    fi
   fi
   rm -f "\$body_tmp" "\$hdr"; last_code="\$code_http"
   w=\${waits[\$(( i < 11 ? i - 1 : 10 ))]:-30}
@@ -1169,25 +1767,59 @@ for i in \$(seq 1 12); do
   elif [ "\$code_http" = "502" ] || [ "\$code_http" = "503" ] || [ "\$code_http" = "429" ]; then
     echo "تلاش \$i از ۱۲: سرور در حال ریست/رستاخیز است (HTTP \$code_http) — خودش برمی‌گردد · \$w ثانیه دیگر صبر می‌کنم…"
   elif [ "\$code_http" = "403" ] || [ "\$code_http" = "404" ]; then
-    echo "کد ثبت رد شد (HTTP \$code_http) — اگر همین پیام تکرار شد از «راه‌اندازی رله» در تنظیمات ملکا کد تازه بگیرید. \$w ثانیه دیگر دوباره می‌کوشم (گاهی گذراست)…"
+    echo "تلاش \$i از ۱۲: رد HTTP \$code_http بدون قرارداد (گذرای WAF/دروازه) — \$w ثانیه دیگر دوباره می‌کوشم…"
   else
     echo "تلاش \$i از ۱۲ ناموفق (کد \$code_http · خطای curl \$rc) — \$w ثانیه دیگر…"
   fi
   sleep "\$w"
 done
-if [ "\$ok" = "1" ] && head -n 1 ~/melka-relay.sh | grep -q '^#!' && [ "\$(wc -c < ~/melka-relay.sh)" -gt 4000 ] && ! grep -q '<html' ~/melka-relay.sh 2>/dev/null; then
-  chmod 700 ~/melka-relay.sh
-  if pgrep -f melka-relay.sh >/dev/null 2>&1; then
-    echo "نمونهٔ قدیمی رله در حال اجراست — برای تعویض تمیز متوقفش می‌کنم…"
-    pkill -f melka-relay.sh 2>/dev/null
-    sleep 2
-  fi
-  echo "نصب موفق ✓ (نسل P — حاکم تطبیقی ARM فعال: مقاوم به ۴۰۳/۴۲۰/۴۲۳/۴۰۲/۲۸/۵۰۲ و ریست سرور)."
+
+# ── رد قطعی با دلیل — پیام دقیق سرور + درمان (DIR-RELAY-ACTIVATE-001 · ۸+۹) ──
+if [ "\$ok" != "1" ] && [ -n "\$reject_reason" ]; then
+  case "\$reject_reason" in
+    used)
+      # کد قبلاً با موفقیت نصب شده و رله فعال است — اگر هستهٔ محلی هست، احیای محلی
+      if [ -f "\$HOME/melka-relay/core-relay.sh" ] && head -n 1 "\$HOME/melka-relay/core-relay.sh" | grep -q '^#!' && [ "\$(wc -c < "\$HOME/melka-relay/core-relay.sh")" -gt 4000 ]; then
+        echo "این کد قبلاً مصرف شده (رله از قبل فعال) — هستهٔ موجود روی همین گوشی را دوباره راه می‌اندازم (بی‌نیاز از کد تازه)…"
+        start_relay_core "\$HOME/melka-relay/core-relay.sh"
+        echo "برای ساعت‌ها کار بی‌وقفه: اندروید → برنامه‌ها → Termux → باتری → «بدون محدودیت» + قفل در Recentها."
+        exit 0
+      fi
+      echo "کد سوخته — این کد قبلاً با موفقیت برای راه‌اندازی همین گوشی استفاده شده."
+      echo "اگر رله کار نمی‌کند: Termux را ببندید و دوباره باز کنید، سپس همین دستور را دوباره بزنید؛ اگر باز نشد از «راه‌اندازی رله» در تنظیمات ملکا کد تازه بگیرید."
+      exit 1
+      ;;
+    limit)
+      echo "کد سوخته — سقف تلاش‌های دانلود برای این کد پر شده."
+      echo "درمان: از تنظیمات ملکا (بخش رلهٔ Termux) دکمهٔ تولید کد نصب را بزنید و دستور تازه را پیست کنید."
+      exit 1
+      ;;
+    expired)
+      echo "کد منقضی — پنجرهٔ اعتبار این کد گذشته است."
+      echo "درمان: از تنظیمات ملکا دکمهٔ راه‌اندازی رله را دوباره بزنید تا کد تازه صادر شود و همین دستورِ تازه را پیست کنید."
+      exit 1
+      ;;
+    invalid)
+      echo "کد نامعتبر — چنین کدی صادر نشده است (ناقص کپی شده یا غلط است)."
+      echo "درمان: دستور نصب را کامل از تنظیمات ملکا کپی کنید (دکمهٔ کپی دستور نصب)."
+      exit 1
+      ;;
+    revoked)
+      echo "کد باطل شده — دستگاه صاحب این کد از سمت مالک ابطال شده است."
+      echo "درمان: برای راه‌اندازی مجدد، دستگاه تازه‌ای از تنظیمات ملکا ثبت کنید."
+      exit 1
+      ;;
+  esac
+fi
+
+if [ "\$ok" = "1" ] && head -n 1 "\$HOME/melka-relay/core-relay.sh" | grep -q '^#!' && [ "\$(wc -c < "\$HOME/melka-relay/core-relay.sh")" -gt 4000 ] && ! grep -q '<html' "\$HOME/melka-relay/core-relay.sh" 2>/dev/null; then
+  echo "دانلود هستهٔ رله کامل شد ✓ — راه‌اندازی دو-سشنی (هسته + نگهبان)…"
+  start_relay_core "\$HOME/melka-relay/core-relay.sh"
+  echo "مقاوم به ۴۰۳/۴۲۰/۴۲۳/۴۰۲/۲۸/۵۰۲ و ریست سرور (میراث نسل P · حاکم تطبیقی ARM پابرجا)."
   echo "برای ساعت‌ها کار بی‌وقفه: اندروید → برنامه‌ها → Termux → باتری → «بدون محدودیت» + قفل در Recentها."
-  bash ~/melka-relay.sh
 else
   echo "نصب کامل نشد (آخرین وضعیت: HTTP \$last_code). سرور احتمالاً هنوز در حال رستاخیز است —"
   echo "چند لحظه بعد همین دستور را یک بار دیگر پیست کنید (کد ثبت همین می‌ماند — کد تازه فقط اگر از داشبورد ابطال شده باشد لازم است)."
-  rm -f ~/melka-relay.sh
+  rm -f "\$HOME/melka-relay/core-relay.sh"
 fi`;
 }
