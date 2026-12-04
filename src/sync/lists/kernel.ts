@@ -39,6 +39,8 @@ import { existsSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from "
 import { join } from "node:path";
 import pLimit from "p-limit";
 import { stageGuardSql } from "@/lib/melk-api/sync-stage";
+// DIR-LCPP-NOTNULL-001 — گزارش عملیاتی از مسیر رسمی لاگ (قانون P2-05: console.* فقط در src/lib/logger)
+import { logEvent } from "@/lib/logger";
 
 // ───────────────────────── مسیرها (تنبل — قابل ایزوله در تست) ─────────────────────────
 
@@ -181,6 +183,8 @@ function coalesceExpr(table: string, col: string): string {
 export class SqlBulkWriter {
   private db: DatabaseLike;
   private stmtCache = new Map<string, StatementLike>();
+  /** DIR-LCPP-NOTNULL-001 — کش پوشش خودکار ستون‌های NOT NULL بی‌پیش‌فرض (هر جدول یک‌بار) */
+  private autoFillByTable = new Map<string, string[]>();
 
   /** سازندهٔ داخلی — گاتوی رسمی: createBulkWriter (درایور متناسب با ران‌تایم) */
   constructor(db: DatabaseLike) {
@@ -193,12 +197,11 @@ export class SqlBulkWriter {
   }
 
   private stmt(spec: BulkTableSpec): StatementLike {
-    const key = `${spec.table}:${spec.columns.join(",")}:${spec.metaColumns?.join(",") ?? ""}`;
+    const key = `${spec.table}:${spec.columns.join(",")}:${spec.metaColumns?.join(",") ?? ""}:${this.autoFillColumns(spec).join(",")}`;
     let s = this.stmtCache.get(key);
     if (!s) {
       // کلید طبیعی همیشه در INSERT است (نه در SET — مقدارش با رکورد ثابت می‌ماند)
-      const cols = [spec.naturalKey, ...spec.columns, ...(spec.metaColumns ?? [])]
-        .filter((c, i, arr) => arr.indexOf(c) === i);
+      const cols = this.insertColumns(spec);
       const placeholders = cols.map(() => "?").join(", ");
       const updates = spec.columns
         .map((c) => (spec.stageColumn === c ? stageGuardSql(spec.table, c) : coalesceExpr(spec.table, c)))
@@ -210,6 +213,60 @@ export class SqlBulkWriter {
       this.stmtCache.set(key, s);
     }
     return s;
+  }
+
+  /** ستون‌های INSERT کامل: کلید طبیعی + columns + metaColumns + پوشش خودکار (یکتا) */
+  private insertColumns(spec: BulkTableSpec): string[] {
+    return [spec.naturalKey, ...spec.columns, ...(spec.metaColumns ?? []), ...this.autoFillColumns(spec)]
+      .filter((c, i, arr) => arr.indexOf(c) === i);
+  }
+
+  /**
+   * DIR-LCPP-NOTNULL-001 — شبکهٔ ایمینی در برابر «ستون NOT NULL بی‌پیش‌فرضِ
+   * بی‌پوشش spec»: با PRAGMA table_info (یک‌بار برای هر جدول) ستون‌های
+   * الزامیِ بدون DEFAULT را می‌یابد که در spec نیست و آن‌ها را در INSERT
+   * با زمان جاری (epoch-ms — عین کدک Prisma DateTime) خودکار می‌نویسد.
+   * ریشهٔ واقعی این کلاس خطا: PropertyRecord.updatedAt از spec فهرست M1
+   * جا مانده بود ⇒ INSERT رکورد تازه با «NOT NULL constraint failed:
+   * PropertyRecord.updatedAt» شکست ⇒ کل چرخهٔ فهرست آگهی خطا. ستون‌های
+   * خودکار فقط در INSERT می‌نشینند (عین الگوی metaColumns — SET نمی‌خورند
+   * تا بر منطقِ دوباره‌نویسی ناهماهنگ ستون‌های sync معنی‌دار نیست نَشینند).
+   */
+  private autoFillColumns(spec: BulkTableSpec): string[] {
+    const known = this.autoFillByTable.get(spec.table);
+    if (known) return known;
+    let missing: string[] = [];
+    try {
+      const info = this.db.prepare(`PRAGMA table_info(${spec.table})`).all() as Array<{
+        name?: unknown; notnull?: unknown; dflt_value?: unknown; pk?: unknown;
+      }>;
+      const covered = new Set<string>([spec.naturalKey, ...spec.columns, ...(spec.metaColumns ?? [])]);
+      missing = (Array.isArray(info) ? info : [])
+        .filter(
+          (c) =>
+            c &&
+            typeof c.name === "string" &&
+            Number(c.notnull) === 1 &&
+            (c.dflt_value === null || c.dflt_value === undefined) &&
+            Number(c.pk ?? 0) === 0 &&
+            !covered.has(c.name)
+        )
+        .map((c) => c.name as string);
+    } catch {
+      /* introspection ناموفق (جدول نبود/دیسک) — سلوک بدون پوشش ادامه می‌یابد */
+    }
+    this.autoFillByTable.set(spec.table, missing);
+    if (missing.length > 0) {
+      // گزارش یک‌بارهٔ عملیاتی هر جدول — از مسیر رسمی لاگ (قانون P2-05)
+      logEvent({
+        level: "warn",
+        category: "sync",
+        operation: "sql-bulk-writer-autofill",
+        status: "ok",
+        detail: { table: spec.table, autoFilledColumns: missing, value: "epoch-ms (now)" },
+      });
+    }
+    return missing;
   }
 
   /**
@@ -225,14 +282,15 @@ export class SqlBulkWriter {
     const result: BulkUpsertResult = { written: 0, chunks: 0, durationMs: 0, lastError: null };
     if (rows.length === 0) return result;
     const statement = this.stmt(spec);
-    const cols = [spec.naturalKey, ...spec.columns, ...(spec.metaColumns ?? [])]
-      .filter((c, i, arr) => arr.indexOf(c) === i);
+    const autoCols = new Set(this.autoFillColumns(spec));
+    const cols = this.insertColumns(spec);
     for (let i = 0; i < rows.length; i += CHUNK_SIZE) {
       const chunk = rows.slice(i, i + CHUNK_SIZE);
       try {
         const tx = this.db.transaction((items: Array<Record<string, unknown>>) => {
           for (const row of items) {
-            statement.run(...cols.map((c) => sqlValue(row[c])));
+            // ستون‌های خودکار = زمان جاری (epoch-ms) — DIR-LCPP-NOTNULL-001
+            statement.run(...cols.map((c) => (autoCols.has(c) ? Date.now() : sqlValue(row[c]))));
           }
         });
         tx(chunk);

@@ -50,7 +50,8 @@ type RawRow = Record<string, unknown>;
 export const LIST_ID = "m1-arm-listings";
 
 /** whitelist ستون‌های لایهٔ فهرست — ستون‌های مقدس عمداً غایبند (قانون ۱۴) */
-const LIST_SPEC: BulkTableSpec = {
+// DIR-LCPP-NOTNULL-001 — صادرشده برای گارد رگرسیون تست (updatedAt الزامیِ جدول)
+export const LIST_SPEC: BulkTableSpec = {
   table: "PropertyRecord",
   naturalKey: "propertyCode",
   columns: [
@@ -65,12 +66,12 @@ const LIST_SPEC: BulkTableSpec = {
     // DIR-SUPER-STRUCT-001 — برچسب اتمی: فاز A = P0_DONE (تک‌جهتی در SQL)
     "syncStage",
   ],
-  metaColumns: ["syncedAt"],
+  metaColumns: ["updatedAt", "syncedAt"],
   stageColumn: "syncStage",
 };
 
 /** whitelist ستون‌های غنی‌سازی فاز B — عین دامنهٔ enrichArmListings */
-const ENRICH_SPEC: BulkTableSpec = {
+export const ENRICH_SPEC: BulkTableSpec = {
   table: "PropertyRecord",
   naturalKey: "propertyCode",
   columns: [
@@ -81,7 +82,7 @@ const ENRICH_SPEC: BulkTableSpec = {
     // DIR-SUPER-STRUCT-001 — برچسب اتمی: فاز B = ALL_DONE (تک‌جهتی در SQL)
     "syncStage",
   ],
-  metaColumns: ["extractionBatchId", "extractedAt", "syncedAt"],
+  metaColumns: ["extractionBatchId", "extractedAt", "updatedAt", "syncedAt"],
   stageColumn: "syncStage",
 };
 
@@ -195,6 +196,11 @@ export async function fastPass(
         Object.assign(mapped, propertyNormColumns(mapped as { ownerName?: string | null; address?: string | null; areaName?: string | null; lineName?: string | null }));
         // DIR-SUPER-STRUCT-001 — برچسب اتمی فاز A (نگه‌دارندهٔ SQL تک‌جهتی است)
         mapped.syncStage = "P0_DONE";
+        // DIR-LCPP-NOTNULL-001 — updatedAt الزامیِ جدول (NOT NULL بی‌پیش‌فرض):
+        // ستون در metaColumns آمده و مقدار عین Prisma @updatedAt = زمان جاری.
+        // بدون این، INSERT رکوردِ تازه با «NOT NULL constraint failed:
+        // PropertyRecord.updatedAt» می‌شکست و کل چرخهٔ M1 خطا می‌خورد.
+        mapped.updatedAt = new Date();
         mapped.syncedAt = new Date();
         batch.push(mapped);
         result.validated += 1;
@@ -310,6 +316,8 @@ export async function deepPass(
       if (Object.keys(patch).filter((k) => k !== "syncedAt").length > 0) {
         patch.extractionBatchId = batchId;
         patch.extractedAt = new Date();
+        // DIR-LCPP-NOTNULL-001 — عین Prisma @updatedAt (الگوی اثبات‌شدهٔ M2)
+        patch.updatedAt = new Date();
         patch.syncedAt = new Date();
         patch.propertyCode = row.naturalKey;
         // DIR-SUPER-STRUCT-001 — برچسب اتمی فاز B: هر دو لایه (نگه‌دارندهٔ SQL
