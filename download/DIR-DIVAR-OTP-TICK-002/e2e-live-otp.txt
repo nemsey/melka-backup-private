@@ -1,0 +1,29 @@
+# شاهد زندهٔ E2E — DIR-DIVAR-OTP-502 (گام اول) — سرورِ همان لینک preview
+# زمان: 2026-12-04 21:34Z · BUILD_ID زنده: cfdd3c1-20261204-2134 (= HEAD cfdd3c1)
+# زنجیرهٔ کامل: مرورگر/کلاینت → روت /api/divar/connection → کلاینت دیوار → api.divar.ir
+
+## ۱) ورود مالک (کد مدیر) — نشست OWNER
+$ curl -s -X POST http://127.0.0.1:3000/api/auth/master-login -d '{"masterCode":"80211186"}'
+{"ok": true, "role": "OWNER", "token": "27baf9c4d610f341efc1fee8…"}
+
+## ۲) روش ۲ — «دریافت کد پیامکی» (start-phone) — پیش از رفع: 502 عمومی
+$ curl -s -X POST http://127.0.0.1:3000/api/divar/connection \
+    -H "Authorization: Bearer $TOKEN" -d '{"action":"start-phone","phone":"09141234567"}'
+{"ok":true,"message":"کد پیامکی دیوار به شماره شما ارسال شد — کد را وارد کنید."}
+[HTTP 200]
+← دیوار کد را واقعاً برای شماره پیامک کرد (جریان SuperTokens: /v8/authenticate/signinup/code
+  با هدرهای rid:passwordless · st-auth-mode:cookie · Accept:application/json-divar-filled ·
+  شماره E.164: +989141234567) — ریشهٔ 502 (روت بازنشستهٔ /v8/auth/authenticate با
+  403 LoginPlatformDenied) به‌کلی رفع شد.
+
+## ۳) تأیید با کدِ نادرست — پیام واقعی خود دیوار (پیش از رفع: پیام عمومی دروازه)
+$ curl -s -X POST http://127.0.0.1:3000/api/divar/connection \
+    -H "Authorization: Bearer $TOKEN" -d '{"action":"verify-phone","phone":"09141234567","code":"000000"}'
+{"ok":false,"message":"کد تایید وارد‌شده اشتباه است."}
+[HTTP 400]
+← پیام واقعی دیوار (INCORRECT_USER_INPUT_CODE_ERROR) از جریان consume به کاربر رسید؛
+  نه 502 عمومی، نه 200ِ خاموش — عین خطای زندهٔ خود دیوار.
+
+## نتیجه
+اتصال «روش ۲: موبایل کاربر + کد پیامکی دیوار» روی سرور زنده کار می‌کند:
+ارسال کد = 200 واقعی · کد نادرست = 400 با پیام فارسی خود دیوار.
