@@ -1,0 +1,76 @@
+{
+  "steps": [
+    {
+      "key": "login",
+      "ok": true,
+      "detail": "ورود با کد مدیر"
+    },
+    {
+      "key": "settings-open",
+      "ok": true,
+      "detail": "کاشی تنظیمات باز شد"
+    },
+    {
+      "key": "section-title",
+      "ok": true,
+      "detail": "سربرگ بخش DIR-DIRECT-SMART-001"
+    },
+    {
+      "key": "section-banner-active",
+      "ok": true,
+      "detail": "بنر: فایروال فعال → مسیر رلهٔ ترموکس"
+    },
+    {
+      "key": "section-host-arm",
+      "ok": true,
+      "detail": "ردیف میزبان ARM (arus-api)"
+    },
+    {
+      "key": "section-host-pm",
+      "ok": true,
+      "detail": "ردیف میزبان PM (pm-api)"
+    },
+    {
+      "key": "section-host-gap",
+      "ok": true,
+      "detail": "ردیف میزبان GAP (gap-api)"
+    },
+    {
+      "key": "section-blocked-verdict",
+      "ok": true,
+      "detail": "داوری میزبانها: مسدود (فایروال فعال)"
+    },
+    {
+      "key": "section-route-log",
+      "ok": true,
+      "detail": "گزارش مسیریابی زنده موجود"
+    },
+    {
+      "key": "section-refresh-btn",
+      "ok": true,
+      "detail": "دکمهٔ سنجش زندهٔ جدید موجود"
+    },
+    {
+      "key": "section-banner-fa",
+      "ok": true,
+      "detail": "پیام فارسی داوری فعال"
+    },
+    {
+      "key": "screenshot-initial",
+      "ok": true,
+      "detail": "اسکرین‌شات بخش (وضعیت کش‌شده)"
+    },
+    {
+      "key": "refresh-probe",
+      "ok": true,
+      "detail": "سنجش زندهٔ جدید اجرا شد — میزبانها همچنان مسدود (شاهد فایروال فعال)"
+    },
+    {
+      "key": "screenshot-refreshed",
+      "ok": true,
+      "detail": "اسکرین‌شات پس از سنجش زنده"
+    }
+  ],
+  "errors": [],
+  "consoleErrors": []
+}

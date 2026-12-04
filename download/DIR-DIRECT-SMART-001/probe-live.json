@@ -1,0 +1,29 @@
+{
+  "directive": "DIR-DIRECT-SMART-001",
+  "probedAt": "2026-12-04T22:32:56.820Z",
+  "firewallVerdict": "active",
+  "hosts": [
+    {
+      "host": "arus-api.melketabriz.ir",
+      "verdict": "unreachable",
+      "httpStatus": null,
+      "latencyMs": 6001,
+      "error": "AbortError: The operation was aborted."
+    },
+    {
+      "host": "pm-api.melketabriz.ir",
+      "verdict": "unreachable",
+      "httpStatus": null,
+      "latencyMs": 6000,
+      "error": "AbortError: The operation was aborted."
+    },
+    {
+      "host": "gap-api.melketabriz.ir",
+      "verdict": "unreachable",
+      "httpStatus": null,
+      "latencyMs": 6000,
+      "error": "AbortError: The operation was aborted."
+    }
+  ],
+  "interpretation": "فایروال ملک تبریز هم‌اکنون فعال است — هر سه میزبان API در سطح TCP (HEAD ریشه، سقف ۶ث) تایم‌اوت شدند؛ مسیر مستقیم بسته و رلهٔ ترموکس مسیر اصلی است. به‌محض غیرفعال‌شدن فایروال، مسیریاب هوشمند خودکار به مسیر مستقیم می‌چرخد."
+}
