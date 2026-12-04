@@ -543,33 +543,191 @@ export async function kenarTestKey(apiKey: string): Promise<{ ok: boolean; messa
 // ===================== ۴) ورود پیامکی دیوار (اکانت کاربر) =====================
 
 /**
- * گام ۱ — درخواست کد پیامکی دیوار برای شماره موبایل کاربر.
- * POST /v8/auth/authenticate {phone} → «کد تایید به این شماره پیامک می شود»
- * (زنده تست‌شده؛ پاسخ: AUTHENTICATION_VERIFICATION_CODE_SENT)
+ * DIR-DIVAR-OTP-502 (گام اول · ۱۴۰۵/۰۹/۱۴) — ریشه‌یابی سه‌لایهٔ «ارسال کد ناموفق (502)»:
+ * ---------------------------------------------------------------------
+ * روت قدیمی POST /v8/auth/authenticate از سمت دیوار بازنشسته شده است؛ هر درخواست
+ * (حتی با UA/Origin/Referer مرورگر) با 403 «LoginPlatformDenied» رد می‌شود و لایهٔ
+ * روت ما آن را به 502 ترجمه می‌کرد — پیام عمومی دروازه جای پیام واقعی دیوار را می‌گرفت.
+ *
+ * شواهد زنده (استخراج از باندل رسمی وب دیوار ۱۴۰۵/۰۹/۱۴ · سرویس ۶۷۶۵۷):
+ *   · گام ۱: POST /v8/authenticate/signinup/code  {phoneNumber: "+98…"} + هدرهای
+ *     «rid: passwordless» و «st-auth-mode: cookie» و «Accept: application/json-divar-filled»
+ *     → پاسخ {deviceId, preAuthSessionId, flowType, status:"OK"} — تست زنده ۲۰۰.
+ *   · گام ۲: POST /v8/authenticate/signinup/code/consume {deviceId, preAuthSessionId,
+ *     userInputCode} → توکن نشست از هدر پاسخ «Front-Token» (عین سرویس ۶۷۶۵۷:
+ *     null==(e=t.headers)?void 0:e["front-token"]).
+ *   · شماره باید E.164 باشد (+989xxxxxxxxx) — تابع N باندل: 09→+98.
+ *   · محدودیت ارسال مجدد: {status:"GENERAL_ERROR", message:"کد تایید قبلا برای شما
+ *     ارسال شده است. ۱۰ ثانیه دیگر دوباره تلاش کنید."} — تست زنده.
+ *   · نشست نامعتبر: 410 {status:"RESTART_FLOW_ERROR", message:"این نشست نامعتبر است."} — تست زنده.
  */
-export async function divarSendOtp(phone: string): Promise<{ sent: boolean; response?: string }> {
-  const data = (await fetchJson(`${DIVAR_CONFIG.webApiBase}/v8/auth/authenticate`, {
-    method: "POST",
-    body: JSON.stringify({ phone }),
-    headers: { Origin: DIVAR_CONFIG.webBase, Referer: `${DIVAR_CONFIG.webBase}/s/tabriz` },
-  })) as { authenticate_response?: string };
-  return { sent: true, response: data?.authenticate_response ?? "AUTHENTICATION_VERIFICATION_CODE_SENT" };
+
+/** تبدیل شماره ایرانی به E.164 — عین تابع نرمال‌سازی باندل وب دیوار:
+ *  09xxxxxxxxx → +98xxxxxxxxx · 9xxxxxxxxx → +98xxxxxxxxx · +980 → +98 */
+export function toE164Phone(phone: string): string {
+  const digits = phone.replace(/[۰-۹]/g, (d) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(d))).replace(/\D/g, "");
+  if (digits.startsWith("98")) return `+${digits}`;
+  if (digits.length === 11 && digits.startsWith("09")) return `+98${digits.slice(1)}`;
+  if (digits.length === 10 && digits.startsWith("9")) return `+98${digits}`;
+  return digits ? `+${digits}` : "";
+}
+
+/** نشست OTP دیوار — جفت رسمی جریان SuperTokens (تا ۱۵ دقیقه معتبر) */
+interface DivarOtpSession {
+  deviceId: string;
+  preAuthSessionId: string;
+  /** کوکی‌های set-cookie پاسخ ارسال کد — عین رفتار مرورگر (withCredentials) به consume پس می‌روند */
+  cookies: string[];
+  expiresAt: number;
+}
+
+/** کش درون‌حافظه‌ای نشست‌های ارسال کد به کلید شمارهٔ ۰۹… (چرخهٔ ارسال→تأیید کاربر) */
+const OTP_SESSIONS = new Map<string, DivarOtpSession>();
+const OTP_SESSION_TTL_MS = 15 * 60_000;
+
+function purgeExpiredOtpSessions(): void {
+  const now = Date.now();
+  for (const [k, v] of OTP_SESSIONS) if (v.expiresAt <= now) OTP_SESSIONS.delete(k);
+}
+
+/** وضعیت نشست ارسال کد برای UI/گزارش (فعال؟ چند ثانیه مانده؟) */
+export function divarOtpSessionInfo(phone: string): { active: boolean; expiresInSeconds: number | null } {
+  purgeExpiredOtpSessions();
+  const v = OTP_SESSIONS.get(phone.replace(/\D/g, ""));
+  if (!v) return { active: false, expiresInSeconds: null };
+  return { active: true, expiresInSeconds: Math.max(0, Math.round((v.expiresAt - Date.now()) / 1000)) };
+}
+
+/** هدرهای ثابت جریان ورود دیوار — عین باندل وب (SuperTokens «passwordless») */
+function divarAuthHeaders(): Record<string, string> {
+  return {
+    "Content-Type": "application/json",
+    Accept: "application/json-divar-filled",
+    rid: "passwordless",
+    "st-auth-mode": "cookie",
+    Origin: DIVAR_CONFIG.webBase,
+    Referer: `${DIVAR_CONFIG.webBase}/`,
+  };
+}
+
+/** فراخوانی خام با دسترسی به هدرهای پاسخ (برای Front-Token/set-cookie) — بدون تلاش مجدد (پیامک تکراری ممنوع) */
+async function divarAuthPost(url: string, body: unknown, cookies: string[] = []): Promise<{ status: number; ok: boolean; headers: Headers; json: Record<string, unknown> | null }> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), DIVAR_CONFIG.timeoutMs);
+  try {
+    const res = await fetch(url, {
+      method: "POST",
+      signal: controller.signal,
+      body: JSON.stringify(body),
+      headers: {
+        "User-Agent": BROWSER_UA,
+        ...divarAuthHeaders(),
+        ...(cookies.length > 0 ? { Cookie: cookies.join("; ") } : {}),
+      },
+    });
+    const text = await res.text();
+    let json: Record<string, unknown> | null = null;
+    try {
+      json = text ? (JSON.parse(text) as Record<string, unknown>) : null;
+    } catch {
+      json = null;
+    }
+    return { status: res.status, ok: res.ok, headers: res.headers, json };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/** پیام فارسی خطای ورود دیوار — پیام خود دیوار مقدم است (بازبینی‌شدهٔ زنده) */
+function divarAuthErrorMessage(json: Record<string, unknown> | null, fallback: string): string {
+  const raw = typeof json?.message === "string" ? json.message.trim() : "";
+  if (raw) return raw;
+  const status = typeof json?.status === "string" ? json.status : "";
+  if (status === "RESTART_FLOW_ERROR") return "نشست ارسال کد منقضی یا نامعتبر است — دوباره «دریافت کد پیامکی» را بزنید.";
+  if (status === "INCORRECT_USER_INPUT_CODE_ERROR") return "کد واردشده نادرست است — کد پیامکی دریافتی را دقیق وارد کنید.";
+  if (status === "GENERAL_ERROR") return fallback;
+  return fallback;
 }
 
 /**
- * گام ۲ — تأیید کد پیامکی و دریافت توکن نشست دیوار.
- * POST /v8/auth/confirm {phone, code} → {data:{token}}
- * (نقشه دقیق از باندل رسمی وب دیوار استخراج شد)
+ * گام ۱ — درخواست کد پیامکی دیوار برای شماره موبایل کاربر (جریان جدید SuperTokens).
+ * جفت (deviceId, preAuthSessionId) برای گام تأیید در حافظه نگه داشته می‌شود.
+ */
+export async function divarSendOtp(phone: string): Promise<{ sent: boolean; response?: string }> {
+  purgeExpiredOtpSessions();
+  const key = phone.replace(/\D/g, "");
+  const e164 = toE164Phone(phone);
+  if (!e164.startsWith("+989")) {
+    throw new DivarApiError("PHONE_INVALID", "شماره موبایل باید ۱۱ رقم و با ۰۹ شروع شود.", 400, false);
+  }
+  let r: Awaited<ReturnType<typeof divarAuthPost>>;
+  try {
+    r = await divarAuthPost(`${DIVAR_CONFIG.webApiBase}/v8/authenticate/signinup/code`, { phoneNumber: e164 });
+  } catch {
+    throw new DivarApiError("NETWORK", "ارتباط با دیوار برقرار نشد — لطفاً دوباره تلاش کنید.", 0, true);
+  }
+  const status = typeof r.json?.status === "string" ? r.json.status : "";
+  const deviceId = typeof r.json?.deviceId === "string" ? r.json.deviceId : null;
+  const preAuthSessionId = typeof r.json?.preAuthSessionId === "string" ? r.json.preAuthSessionId : null;
+  if (r.ok && status === "OK" && deviceId && preAuthSessionId) {
+    OTP_SESSIONS.set(key, {
+      deviceId,
+      preAuthSessionId,
+      cookies: r.headers.getSetCookie?.() ?? [],
+      expiresAt: Date.now() + OTP_SESSION_TTL_MS,
+    });
+    return { sent: true, response: String(r.json?.flowType ?? "USER_INPUT_CODE") };
+  }
+  // خطای دیوار — پیام واقعی خودش فارسی و شفاف است (مثل محدودیت ۱۰ثانیه‌ای ارسال مجدد)
+  throw new DivarApiError(
+    "OTP_SEND_FAILED",
+    divarAuthErrorMessage(r.json, `ارسال کد از سمت دیوار ناموفق بود (پاسخ ${r.status}).`),
+    r.status >= 500 ? 503 : r.status || 400,
+    false
+  );
+}
+
+/**
+ * گام ۲ — تأیید کد پیامکی و دریافت توکن نشست دیوار از هدر «Front-Token».
+ * نشست جفت‌آی‌دیِ همین شماره باید از گام ارسال زنده باشد؛ در غیر این صورت جریان از نو.
  */
 export async function divarVerifyCode(phone: string, code: string): Promise<{ token: string }> {
-  const data = (await fetchJson(`${DIVAR_CONFIG.webApiBase}/v8/auth/confirm`, {
-    method: "POST",
-    body: JSON.stringify({ phone, code }),
-    headers: { Origin: DIVAR_CONFIG.webBase, Referer: `${DIVAR_CONFIG.webBase}/s/tabriz` },
-  })) as { token?: string; data?: { token?: string } };
-  const token = data?.token ?? data?.data?.token;
-  if (!token) throw new DivarApiError("OTP_INVALID", "کد تأیید دیوار نادرست یا منقضی است.", 401, false);
-  return { token };
+  purgeExpiredOtpSessions();
+  const key = phone.replace(/\D/g, "");
+  const digits = code.replace(/[۰-۹]/g, (d) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(d))).replace(/\D/g, "");
+  const session = OTP_SESSIONS.get(key);
+  if (!session) {
+    throw new DivarApiError(
+      "OTP_SESSION_MISSING",
+      "نشست ارسال کد یافت نشد (سرور بازراه‌اندازی شده یا منقضی شده) — دوباره «دریافت کد پیامکی» را بزنید و کد تازه را وارد کنید.",
+      410,
+      false
+    );
+  }
+  if (digits.length < 4 || digits.length > 8) {
+    throw new DivarApiError("OTP_INVALID", "کد پیامکی دیوار باید ۴ تا ۸ رقم باشد.", 400, false);
+  }
+  let r: Awaited<ReturnType<typeof divarAuthPost>>;
+  try {
+    r = await divarAuthPost(
+      `${DIVAR_CONFIG.webApiBase}/v8/authenticate/signinup/code/consume`,
+      { deviceId: session.deviceId, preAuthSessionId: session.preAuthSessionId, userInputCode: digits },
+      session.cookies
+    );
+  } catch {
+    throw new DivarApiError("NETWORK", "ارتباط با دیوار برقرار نشد — لطفاً دوباره تلاش کنید.", 0, true);
+  }
+  const token = r.headers.get("front-token") ?? r.headers.get("Front-Token");
+  if (r.ok && token) {
+    OTP_SESSIONS.delete(key); // نشست مصرف شد — توکن در DB رمزنگاری‌شده می‌ماند
+    return { token };
+  }
+  throw new DivarApiError(
+    "OTP_INVALID",
+    divarAuthErrorMessage(r.json, `تأیید کد از سمت دیوار ناموفق بود (پاسخ ${r.status}).`),
+    r.status >= 500 ? 503 : r.status || 401,
+    false
+  );
 }
 
 /** نشانی پل به آگهی در وب دیوار */

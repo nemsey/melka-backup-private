@@ -11,11 +11,12 @@ import { errorResponse, requireRole, requireSessionAsync } from "@/lib/auth/guar
 import { MelkApiError } from "@/lib/melk-api/types";
 import { audit } from "@/lib/auth/session";
 import { DIVAR_CONFIG } from "@/lib/divar/config";
-import { divarSendOtp } from "@/lib/divar/client";
+import { divarSendOtp, DivarApiError } from "@/lib/divar/client";
 import {
   getConnectionStatuses,
   saveKenarKey,
   startPhoneAuth,
+  failPhoneAuth,
   completePhoneAuth,
   resetConnection,
 } from "@/lib/divar/store";
@@ -75,27 +76,32 @@ export async function POST(request: NextRequest) {
       const normalized = local.replace(/\D/g, "");
       const start = await startPhoneAuth(normalized);
       if (!start.ok) {
-        // HOTFIX-04 (B7): ok:false باید با statusCode معتبر برگردد (502 خطای بالادستی)، نه 200
-        return Response.json({ ok: false, message: start.message }, { status: 502 });
+        // اعتبارسنجی ورودی کاربر = 400 (HOTFIX-04 B7) — پیام اعتبارسنجی خودِ فروشگاه
+        return Response.json({ ok: false, message: start.message }, { status: 400 });
       }
-      // درخواست زنده کد از خود دیوار
+      // درخواست زندهٔ کد از خود دیوار — جریان SuperTokens جدید (DIR-DIVAR-OTP-502)
       try {
-        const sent = await divarSendOtp(normalized);
-        await audit("DIVAR_PHONE_OTP", guard.personnelCode, `sent=${sent.sent}`);
+        await divarSendOtp(normalized);
+        await audit("DIVAR_PHONE_OTP", guard.personnelCode, "sent=true");
         return Response.json({ ok: true, message: "کد پیامکی دیوار به شماره شما ارسال شد — کد را وارد کنید." });
       } catch (err) {
-        // HOTFIX-04 (B7): خطای ارسال پیامک دیوار = 502 (نه 200 با ok:false)
-        return Response.json(
-          { ok: false, message: (err as Error).message ?? "ارسال کد از سمت دیوار ناموفق بود." },
-          { status: 502 }
-        );
+        // پیام واقعی دیوار فارسی و شفاف است (محدودیت ۱۰ثانیه‌ای/شمارهٔ نامعتبر/…) —
+        // خطای ۴xx کاربر = 400 · خطای بالادستی/شبکه = 502 (HOTFIX-04 B7)
+        const message = (err as Error).message ?? "ارسال کد از سمت دیوار ناموفق بود.";
+        const e = err as DivarApiError;
+        // ۴xx دیوار = خطای کاربر (400) · ۵xx/شبکه = خطای بالادستی (502)
+        const userStatus = typeof e.status === "number" && e.status >= 400 && e.status < 500 ? 400 : 502;
+        await failPhoneAuth(normalized, message).catch(() => undefined);
+        await audit("DIVAR_PHONE_OTP", guard.personnelCode, `sent=false (${message.slice(0, 80)})`);
+        return Response.json({ ok: false, message }, { status: userStatus });
       }
     }
 
     case "verify-phone": {
       const result = await completePhoneAuth(String(body.phone ?? ""), String(body.code ?? ""));
       await audit("DIVAR_PHONE_VERIFY", guard.personnelCode, `ok=${result.ok}`);
-      return Response.json({ ok: result.ok, message: result.message });
+      // DIR-DIVAR-OTP-502: شکست تأیید = 400 (کد نامعتبر ورودی کاربر)، نه 200 با ok:false
+      return Response.json({ ok: result.ok, message: result.message }, { status: result.ok ? 200 : 400 });
     }
 
     case "reset": {

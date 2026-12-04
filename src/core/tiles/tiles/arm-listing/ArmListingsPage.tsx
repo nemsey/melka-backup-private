@@ -677,7 +677,7 @@ export function ArmListingsPage({ settings, onSettingsChange: _osc, userRole, on
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <Label htmlFor="arm-listing-address">آدرس ملک / منطقه (متنی)</Label>
+                  <Label htmlFor="arm-listing-address">آدرس ملک (جست‌وجوی متنی)</Label>
                   <Input
                     id="arm-listing-address"
                     value={filters.address}
@@ -689,10 +689,10 @@ export function ArmListingsPage({ settings, onSettingsChange: _osc, userRole, on
                 </div>
                 </div>
               </FilterGroup>
-              {/* DIR-MULTI-AREA-001 (گام اول دستور مالک) — فیلتر چندمنطقه/چندمحله از رجیستری آرم */}
+              {/* DIR-ARM-TICK-002 (گام دوم مالک) — «آدرس ملک/منطقه» فهرست آگهی: عین منطقه‌بندی ARM + تیک چندمنطقه‌ای همزمان */}
               <FilterGroup
-                label="مناطق و محله‌ها (چندانتخابی — عین رجیستری سامانه ملک تبریز)"
-                hint={areaLineActive ? `${faDigits(String(areaLine.areas.length))} منطقه و ${faDigits(String(areaLine.lines.length))} محله انتخاب شده — اعمال خودکار` : undefined}
+                label="آدرس ملک / منطقه (منطقه‌بندی آرم — تیک چندمنطقه‌ای همزمان)"
+                hint={areaLineActive ? `${faDigits(String(areaLine.areas.length))} منطقه و ${faDigits(String(areaLine.lines.length))} محله تیک خورده — اعمال خودکار (اجتماع)` : undefined}
                 action={
                   areaLineActive ? (
                     <Button

@@ -286,7 +286,7 @@ describe("HOTFIX-04/B3 — JSON.parse خراب → 422 فارسی", () => {
 // ==========================================================================
 
 describe("HOTFIX-04/B7 — حذف ناسازگاری 200+ok:false", () => {
-  test("divar/connection start-phone با شماره نامعتبر → 502 (نه 200 با ok:false)", async () => {
+  test("divar/connection start-phone با شماره نامعتبر → 400 (نه 200 با ok:false) — DIR-DIVAR-OTP-502", async () => {
     const { NextRequest } = await import("next/server");
     const token = await makeSession("OWNER"); // HOTFIX-03: فقط OWNER
     const route = await import("@/app/api/divar/connection/route");
@@ -297,7 +297,7 @@ describe("HOTFIX-04/B7 — حذف ناسازگاری 200+ok:false", () => {
       body: JSON.stringify({ action: "start-phone", phone: "12345" }), // نامعتبر → بدون شبکه
     });
     const res = await route.POST(req);
-    expect(res.status).toBe(502);
+    expect(res.status).toBe(400);
     const body = (await res.json()) as { ok: boolean; message: string };
     expect(body.ok).toBe(false);
     expect(body.message).toContain("۰۹");

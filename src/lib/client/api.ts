@@ -125,10 +125,21 @@ export async function api<T = unknown>(
   }
 
   // P6530/گام ۶ — 502/504 با پیام فارسی شفاف (خطای دروازه/سرور مبدأ)
+  // DIR-DIVAR-OTP-502: اگر خودِ روت ما پیام JSON مشخصی نوشته باشد (خطای واقعی بالادستی —
+  // مثل پیام خود دیوار)، همان پیام به کاربر می‌رسد؛ پیام عمومی دروازه فقط برای پاسخ‌های
+  // غیر-JSON (صفحهٔ خطای دروازه/پروکسی) می‌ماند — سرِمه‌ عمومی، شفافیت روت‌محور.
   if (res.status === 502 || res.status === 504) {
+    let routeMessage: string | null = null;
+    try {
+      const p = (await res.json()) as { message?: string } | null;
+      routeMessage = typeof p?.message === "string" && p.message.trim() ? p.message : null;
+    } catch {
+      routeMessage = null;
+    }
     throw new ApiClientError(
       "UPSTREAM_UNAVAILABLE",
-      `سامانه ملک تبریز موقتاً پاسخ نمی‌دهد (خطای ${res.status}). داده‌های فعلی نمایش داده می‌شوند؛ چند لحظه بعد دوباره بروزرسانی را بزنید — عملیات از همان نقطهٔ قطع‌شده ادامه می‌یابد.`,
+      routeMessage ??
+        `سامانه ملک تبریز موقتاً پاسخ نمی‌دهد (خطای ${res.status}). داده‌های فعلی نمایش داده می‌شوند؛ چند لحظه بعد دوباره بروزرسانی را بزنید — عملیات از همان نقطهٔ قطع‌شده ادامه می‌یابد.`,
       res.status
     );
   }
