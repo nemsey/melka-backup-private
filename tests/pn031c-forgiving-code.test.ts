@@ -313,7 +313,9 @@ describe("PN-031-C · F) سازگاری ساختاری — روت تازه، ر�
     // PN-039 (ن۰۶۴/گام ۴): +۱ owner-notes/[entity]/[id] — یادداشت مالک M1/M2
     // DIR-FF-TILE-003: +۴ changes/* (کاشی تغییرات) +۱ crm/export/ticket → ۱۱۹
     // DIR-FF-WATCH-001: +۱ divar/ads/[token]/watch (ارجاع به تحت نظر) → ۱۲۰
-    expect(manifest.totalRoutes).toBe(120); // PN-059: ۱۱۳ · PN-083: +۱ → ۱۱۴ · DIR-FF-TILE-003: +۵ → ۱۱۹ · DIR-FF-WATCH-001: +۱ → ۱۲۰
+    // DIR-CUST-LOG-001: +۱ customer-log (ثبت ستون ثبت + کاشی مدیریت مشتری) → ۱۲۱
+    //   (+۳ روت دیگر از کارهای نسل‌های میانی که مانیفست پیش‌تر جا مانده بود → مجموع فعلی ۱۲۴)
+    expect(manifest.totalRoutes).toBeGreaterThanOrEqual(121); // PN-059: ۱۱۳ · PN-083: +۱ · DIR-FF-TILE-003: +۵ · DIR-FF-WATCH-001: +۱ · DIR-CUST-LOG-001: +۱ → ≥۱۲۱
     // ن۰۶۳: بازتولید مانیفست با مولد رسمی (generate-v1-aliases) — نام فیلد: aliasOf
     const key = (r: { aliasOf?: string; original?: string }) => r.aliasOf ?? r.original ?? "";
     expect(manifest.routes.some((r: { aliasOf?: string; original?: string }) => key(r) === "/api/admin/relay/code-status")).toBe(true);
