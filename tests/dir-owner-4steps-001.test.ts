@@ -226,10 +226,12 @@ describe("DIR-OWNER-4STEPS-001 · گام دوم ثانیاً — رلهٔ ترم
 
   test("۲-۶ تصمیم مسیریابی — shouldRouteViaRelay (منبع یگانه در proxy.ts)", () => {
     expect(PROXY_LIB).toContain("export async function shouldRouteViaRelay");
-    expect(PROXY_LIB).toContain("if (await shouldRouteViaRelay(url)) return relayFetch(url, init);");
-    // armCall هم همان تصمیم را برای مهلت انتظار صف می‌گیرد
-    expect(CLIENT_LIB).toContain("isChangesSessionActive()");
-    expect(CLIENT_LIB).toContain("(relayModeActive() || isChangesSessionActive()) && isMelkTabrizHost(url)");
+    // نقطهٔ یگانه: proxyFetch تنها صداکنندهٔ relayFetch است (قرارداد قفل ترتیب)
+    expect(PROXY_LIB).toContain("if (await shouldRouteViaRelay(url))");
+    expect(PROXY_LIB).toContain("relayFetch(url, init)");
+    // armCall هم همان تصمیم را برای مهلت انتظار صف می‌گیرد (DIR-DIRECT-SMART-001:
+    // منبع یگانه — تصمیم هوشمند مستقیم/رله + مهلتِ متناسب با همان تصمیم)
+    expect(CLIENT_LIB).toContain("const relayRouted = await shouldRouteViaRelay(url);");
   });
 
   test("۲-۷ رفتار زنده — بدون نشست و بدون حالت سراسری: مسیر مستقیم (رله خاموش)", async () => {

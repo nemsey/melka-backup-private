@@ -57,8 +57,9 @@ export function findLine(lineId: string): (TabrizLine & { areaId: string; areaNa
   return ALL_LINES.find((l) => l.id === lineId) ?? null;
 }
 
-/** نام‌های نرمال‌شده برای تطبیق متنی (ارقام فارسی/عربی → لاتین، آ/أ/إ → ا، حذف فاصله/ZWNJ و نشانه‌ها) */
-function normalizeText(s: string): string {
+/** نام‌های نرمال‌شده برای تطبیق متنی (ارقام فارسی/عربی → لاتین، آ/أ/إ → ا، حذف فاصله/ZWNJ و نشانه‌ها)
+ * DIR-ARM-TICK-002: عمومی شد تا چک‌لیست تیک چندمنطقه‌ای هم از همان نرمال‌سازی برای جست‌وجو بخواند */
+export function normalizeText(s: string): string {
   return s
     .replace(/[۰-۹]/g, (d) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(d)))
     .replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d)))

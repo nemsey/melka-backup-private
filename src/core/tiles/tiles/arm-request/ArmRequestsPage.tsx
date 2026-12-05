@@ -686,7 +686,7 @@ export function ArmRequestsPage({ settings, onSettingsChange: _osc, userRole, on
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <Label htmlFor="arm-request-area">مناطق (جست‌وجوی متنی)</Label>
+                  <Label htmlFor="arm-request-area">مناطق (جست‌وجوی متنی آزاد)</Label>
                   <Input
                     id="arm-request-area"
                     value={filters.areaName}
@@ -698,10 +698,10 @@ export function ArmRequestsPage({ settings, onSettingsChange: _osc, userRole, on
                 </div>
                 </div>
               </FilterGroup>
-              {/* DIR-MULTI-AREA-001 (گام اول دستور مالک) — فیلتر چندمنطقه/چندمحله از رجیستری آرم */}
+              {/* DIR-ARM-TICK-002 (گام دوم مالک) — «مناطق» فهرست درخواست: عین منطقه‌بندی ARM + تیک چندمنطقه‌ای همزمان */}
               <FilterGroup
-                label="مناطق و محله‌ها (چندانتخابی — عین رجیستری سامانه ملک تبریز)"
-                hint={areaLineActive ? `${faDigits(String(areaLine.areas.length))} منطقه و ${faDigits(String(areaLine.lines.length))} محله انتخاب شده — اعمال خودکار` : undefined}
+                label="مناطق (منطقه‌بندی آرم — تیک چندمنطقه‌ای همزمان)"
+                hint={areaLineActive ? `${faDigits(String(areaLine.areas.length))} منطقه و ${faDigits(String(areaLine.lines.length))} محله تیک خورده — اعمال خودکار (اجتماع)` : undefined}
                 action={
                   areaLineActive ? (
                     <Button

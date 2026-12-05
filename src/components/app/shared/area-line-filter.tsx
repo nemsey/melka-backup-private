@@ -16,6 +16,10 @@
  * · قرارداد بیرونی حفظ شد (نام‌ها، نه شناسه‌ها): نام‌های آرم در دیتابیس محلی
  *   عین نام‌های رجیستری‌اند (هر دو از خود سامانه ARM) ⇒ تطبیق دقیق سمت سرور.
  * · نام تکراری محله بین مناطق فقط یک‌بار (چند شناسه به یک نام فرومی‌شکند).
+ *
+ * DIR-ARM-TICK-002 (گام دوم دستور مالک ۱۴۰۵/۰۹/۱۴): «عیناً منطقه‌بندی سامانه ARM
+ * در فیلتر فهرست‌ها — قابلیت تیک چند منطقه به صورت همزمان» ⇒ حالت رندر "tick":
+ * چک‌لیست تیکِ هم‌زمانِ چند منطقه از همان رجیستری یگانه + محله‌های زیر همان منطقه.
  */
 
 import { ArmRegionPicker, type ArmRegionSelection } from "./arm-region-picker";
@@ -68,5 +72,6 @@ export function AreaLineFilter({ idPrefix, selection, onChange }: AreaLineFilter
     }))],
   });
 
-  return <ArmRegionPicker idPrefix={idPrefix} selection={idSelection} onChange={(next) => onChange(fromIds(next))} />;
+  // DIR-ARM-TICK-002 — حالت tick: تیک هم‌زمان چند منطقه (خواستهٔ صریح مالک)
+  return <ArmRegionPicker idPrefix={idPrefix} selection={idSelection} onChange={(next) => onChange(fromIds(next))} mode="tick" />;
 }

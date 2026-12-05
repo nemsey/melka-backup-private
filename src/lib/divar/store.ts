@@ -74,6 +74,12 @@ export async function startPhoneAuth(phone: string): Promise<{ ok: boolean; mess
   return { ok: true, message: "درخواست کد پیامکی دیوار ثبت شد — گام تأیید کد را انجام دهید." };
 }
 
+/** DIR-DIVAR-OTP-502 — ثبت شکست ارسال کد (وضعیت error + پیام واقعی دیوار برای پنل مالک) */
+export async function failPhoneAuth(phone: string, message: string): Promise<void> {
+  const normalized = phone.replace(/\D/g, "");
+  await upsert("phone", { status: "error", phone: normalized, lastError: message, lastCheckedAt: new Date() });
+}
+
 /** تکمیل اتصال پیامکی — تأیید کد و ذخیره توکن نشست دیوار */
 export async function completePhoneAuth(phone: string, code: string): Promise<{ ok: boolean; message: string }> {
   const normalized = phone.replace(/\D/g, "");

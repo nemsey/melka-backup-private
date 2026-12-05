@@ -21,7 +21,6 @@ import { proxyFetch, isMelkTabrizHost, shouldRouteViaRelay } from "./proxy";
 // PN-059 (دستور مالک ۲۰۲۶-۱۱-۰۲: «اتصال api ملک‌تبریز برقرار نمی‌شود» — رفع کامل):
 // فراخوانی رله‌ای زمان‌بندی صف دارد؛ مهلت ۲۵ث مستقیم، انتظار صف را می‌کشت.
 import { relayModeActive, RELAY_WAIT_DEFAULT_MS } from "./relay";
-import { isChangesSessionActive } from "@/lib/changes/session";
 import {
   breakerKeyFromBaseUrl,
   checkCircuit,
@@ -123,7 +122,11 @@ export async function armCall<T = unknown>(opts: HttpRequestOptions): Promise<Ar
   // DIR-OWNER-4STEPS-001 (گام دوم): تصمیم مسیریابی از منبع یگانه (proxy.ts) —
   // نشست عملیاتی فعال (تغییرات/ثبت آگهی) + رله برخط ⇒ رلهٔ ترموکس اولویت اول است
   // (حتی با حالت سراسری خاموش) ⇒ مهلت انتظار صف رله اعمال می‌شود.
-  const relayRouted = (relayModeActive() || isChangesSessionActive()) && isMelkTabrizHost(url);
+  // DIR-OWNER-4STEPS-001 (گام دوم) + DIR-DIRECT-SMART-001 (دستور مالک ۲۰۲۶-۱۲-۰۵):
+  // مهلت هم از همان تصمیمِ هوشمندِ منبع یگانه (proxy.ts) گرفته می‌شود —
+  // مسیر رله (فایروال فعال/نشست عملیاتی) ⇒ عین وعدهٔ لایهٔ رله (حداقل ۱۱۰ث انتظار صف)؛
+  // مسیر مستقیم (فایروال غیرفعال) ⇒ همان مهلت کوتاه خودِ فراخوان — بدون انتظار صف.
+  const relayRouted = await shouldRouteViaRelay(url);
   const effectiveTimeoutMs = relayRouted ? Math.max(opts.timeoutMs, RELAY_WAIT_DEFAULT_MS) : opts.timeoutMs;
   let lastError: MelkApiError | null = null;
   let lastBodyText = "";
