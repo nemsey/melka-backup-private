@@ -123,31 +123,35 @@ describe("۰۳۵-B/ج — اجزای ظاهری اجبارشده", () => {
     const home = read("src/components/app/DashboardHome.tsx");
     expect(home).toContain("<footer");
   });
-  test("۳. ناوبری پایین ۷ آیتم کوچک با ARIA + رنگ بخش + safe-area (DIR-FF-TILE-003/ثالثاً)", () => {
+  test("۳. ناوبری پایین ۸ آیتم کوچک با ARIA + رنگ بخش + safe-area (DIR-FF-TILE-003/ثالثاً + DIR-CUST-LOG-001/ثانیاً)", () => {
     const nav = read("src/components/app/BottomNav.tsx");
-    expect((nav.match(/label: "/g) ?? []).length).toBe(7);
+    // DIR-CUST-LOG-001 (گزارش نهایی · اصلاح ثانیاً): هشت آیتم — حذف تغییرات، افزودن مدیریت مشتری + کارشناسان
+    expect((nav.match(/label: "/g) ?? []).length).toBe(8);
     expect(nav).toContain('aria-label="ناوبری اصلی اپلیکیشن"');
     expect(nav).toContain("aria-current");
     expect(nav).toContain("env(safe-area-inset-bottom)");
     expect(nav).toContain("min-h-11"); // تاچ ≥۴۴px
     expect(nav).toContain("md:hidden");
   });
-  test("۳-ب. DIR-FF-TILE-003/ثالثاً — ترکیب ۷ آیتم کوچک ناوبری پایین: فایل‌یابی · آگهی · درخواست · معاملات · تطبیق · تغییرات · تنظیمات", () => {
+  test("۳-ب. DIR-CUST-LOG-001 (اصلاح ثانیاً) — ترکیب ۸ آیتم کوچک ناوبری پایین: فایل‌یابی · آگهی · درخواست · مدیریت مشتری · معاملات · کارشناسان · تطبیق · تنظیمات", () => {
     const nav = read("src/components/app/BottomNav.tsx");
-    // هفت آیتم الزامی مالک (دستور ۱۴۰۵/۰۸/۳۰) — آدرس هر دکمه = کاشی مربوطه
+    // هشت آیتم الزامی مالک (گزارش نهایی DIR-CUST-LOG-001) — آدرس هر دکمه = کاشی مربوطه
     expect(nav).toContain('id: "file-finder", label: "فایل‌یابی"');
     expect(nav).toContain('id: "arm-listings", label: "آگهی"');
     expect(nav).toContain('id: "arm-requests", label: "درخواست"');
+    expect(nav).toContain('id: "customer-mgmt", label: "مدیریت مشتری"');
     expect(nav).toContain('id: "transactions-contracts", label: "معاملات"');
+    expect(nav).toContain('id: "experts", label: "کارشناسان"');
     expect(nav).toContain('id: "smart-matching", label: "تطبیق"');
-    expect(nav).toContain('id: "changes", label: "تغییرات"');
     expect(nav).toContain('id: "settings", label: "تنظیمات"');
-    // نکتهٔ مالک: آیتم‌ها کوچک‌اند تا تداخل نداشته باشند (size-4 + text-[9px])
-    expect(nav).toContain("size-4");
-    expect(nav).toContain("text-[9px]");
-    expect(nav).toContain("whitespace-nowrap");
-    // کارشناسان از نوار پایین به هوم محدود است؛ مغز ملکا در تنظیمات ادغام شد
-    expect(nav).not.toContain('id: "experts"');
+    // DIR-CUST-LOG-001: کاشی «تغییرات» به دستور مالک از نوار حذف شد (روی هوم فقط-مالک باقی است)
+    expect(nav).not.toContain('id: "changes"');
+    // نکتهٔ مالک (پابرجا): آیتم‌ها کوچک‌اند تا تداخل نداشته باشند — ۸ آیتم در ۳۶۰px:
+    // آیکون size-3.5 + برچسب ۸.۵px + چرخش دوخطی خودکار (break-words) — تداخل صفر
+    expect(nav).toContain("size-3.5");
+    expect(nav).toContain("text-[8.5px]");
+    expect(nav).toContain("break-words");
+    expect(nav).not.toContain("whitespace-nowrap");
     expect(nav).not.toContain('id: "learning-tier"');
     expect(nav).not.toContain('label: "هوم"');
     expect(nav).not.toContain('label: "آگهی ملکا"');

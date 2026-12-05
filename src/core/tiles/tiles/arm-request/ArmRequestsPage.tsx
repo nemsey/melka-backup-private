@@ -43,7 +43,7 @@ import { JalaliDatePicker } from "@/components/ui/jalali-date-picker";
 import { useToast } from "@/hooks/use-toast";
 import {
   Loader2, RotateCcw, Search, ClipboardList, Users, Phone, Hash, CheckCircle2, Zap, FileSpreadsheet,
-  Landmark, PieChart, Banknote, Tag, CalendarDays, Network, Filter, MapPinned, Award, Building2, Home,
+  Landmark, PieChart, Banknote, Tag, CalendarDays, Network, Filter, MapPinned, Award, Building2, Home, ClipboardCheck,
 } from "lucide-react";
 import { AgentPanel } from "@/components/app/AgentPanel";
 import { KpiCard, TopRankingTable, TileCoverageTable, ExcelImportButton, FilterChip, FilterGroup, OwnerNoteCell, AreaLineFilter, type AreaLineSelection } from "@/components/app/shared";
@@ -52,7 +52,7 @@ import { InfoButton } from "@/components/info/InfoButton";
 // PN-011 ثالثاً — شعبه چندانتخابی چیپی؛ Select تک‌انتخابی حذف شد
 import type { TilePageProps } from "@/core/tiles/tile-contract";
 import { api, downloadExcelByTicket } from "@/lib/client/api";
-import { faDigits, tehranDayStartMs } from "@/lib/jalali";
+import { faDigits, tehranDayStartMs, isoToJalaliString } from "@/lib/jalali";
 import { faDateTime, faNumber, faAmountFull, formatPriceInput, parsePriceInput } from "@/lib/format";
 // P6547/گام پنجم-ب — نظام رنگ متمایز هر مقدار + هارمونی فیلتر↔فهرست
 import { valueSoftClass, valueSolidClass, branchBadgeClass, requestStateBadgeClass } from "@/lib/value-colors";
@@ -69,6 +69,9 @@ import {
 import { TABRIZ_BRANCHES, BRANCH_UNSET } from "@/lib/branches";
 import { AreasFileCell } from "./AreasFileCell";
 import { SideFileCell, parseNameList } from "./SideFileCell";
+// DIR-CUST-LOG-001 — ستون «ثبت» (سه گزینهٔ پیش‌فرض + شمسی + کدملک آزاد) + دیالوگ ثبت
+import { CustomerLogDialog, type CustomerLogTarget } from "./CustomerLogDialog";
+import type { CustLogAction, CustLogEntry } from "@/lib/request/customer-log-types";
 
 interface RequestRow {
   id: string;
@@ -125,6 +128,11 @@ interface RequestRow {
   luxury: boolean | null;
   changeable: boolean | null;
   paymentMethodName: string | null;
+  // ===================== DIR-CUST-LOG-001 — ستون «ثبت» (تجمع ثبت‌های ردیف) =====================
+  /** شمار ثبت‌های همین ردیف (ستون ثبت) — از POST /api/customer-log تازه می‌شود */
+  custLogCount?: number;
+  /** آخرین ثبت همین ردیف — نمای ستون ثبت */
+  custLogLatest?: { action: CustLogAction; date: string | null; hour: string | null; propertyCode: string | null; createdAt: string } | null;
 }
 
 interface Enrichment {
@@ -212,6 +220,9 @@ export function ArmRequestsPage({ settings, onSettingsChange: _osc, userRole, on
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
   const [enriching, setEnriching] = useState(false);
+  // DIR-CUST-LOG-001 — ستون «ثبت»: دیالوگ ثبت (سه گزینهٔ پیش‌فرض + شمسی + کدملک آزاد)
+  const [logTarget, setLogTarget] = useState<CustomerLogTarget | null>(null);
+  const [logOpen, setLogOpen] = useState(false);
   const autoSliceCount = useRef(0);
   const autoSliceBusy = useRef(false);
   const showTitles = settings.showTitles !== false;
@@ -327,6 +338,33 @@ export function ArmRequestsPage({ settings, onSettingsChange: _osc, userRole, on
     setData((prev) => (prev ? { ...prev, rows: prev.rows.map((r) => (r.id === id ? { ...r, ownerNote: note } : r)) } : prev));
     toast({ title: "یادداشت ذخیره شد", description: "یادداشت مالک روی درخواست ثبت شد." });
   }, [toast]);
+
+  /** DIR-CUST-LOG-001 — نمای اولِ نوشتن دوبل: ردیف فهرست همان‌جا تازه می‌شود (ستون ثبت)؛
+   * کاشی هوشمند مدیریت مشتری از همان منبع واحد می‌خواند (نمای دوم) — بی‌نیاز از بارگذاری مجدد. */
+  const applyCustLogSaved = useCallback((entry: CustLogEntry) => {
+    setData((prev) =>
+      prev
+        ? {
+            ...prev,
+            rows: prev.rows.map((r) =>
+              r.id === entry.requestId
+                ? {
+                    ...r,
+                    custLogCount: (r.custLogCount ?? 0) + 1,
+                    custLogLatest: {
+                      action: entry.action,
+                      date: entry.date,
+                      hour: entry.hour,
+                      propertyCode: entry.propertyCode,
+                      createdAt: entry.createdAt,
+                    },
+                  }
+                : r,
+            ),
+          }
+        : prev,
+    );
+  }, []);
 
   /** PN-039 (گام ۶) — وجه نوع ملک برای چیپ‌ها: مقادیر یکتای فهرست بارخورده + انتخاب‌های جاری */
   const propertyTypeFacet = useMemo(() => {
@@ -918,6 +956,10 @@ export function ArmRequestsPage({ settings, onSettingsChange: _osc, userRole, on
                     )}
                     {/* PN-020/گام اول-ب (بند ۴) — تاریخ ثبت، آخرین ستون فهرست است */}
                     <TableHead className="min-w-28">تاریخ ثبت</TableHead>
+                    {/* DIR-CUST-LOG-001 — ستون «ثبت»: چسبندهٔ چهارجهته (اسکرول عمودی/افقی —
+                        عین دستور مالک) · سنجاق چپ با افست عرض ستون یادداشت (۱۷۶px) ·
+                        قانون ساختاری: پیش از ستون اطلاعات افزوده شد */}
+                    <TableHead className="min-w-36 w-36 custlog-sticky-col" data-cust-log-head>ثبت</TableHead>
                     {/* PN-045/فاز ۳ (شورا-ن۰۸۹) — ستون «اطلاعات»: نمایش فایل کامل دادهٔ هر کد
                         (سند رسمی + دادهٔ خام + متادیتا) — ماقبل آخر (غیرچسبنده — PN-047)
                         ⚠ قانون ساختاری (دستور مالک/گام اول-۳): «اطلاعات» و «یادداشت» همیشه دو ستون آخر می‌مانند —
@@ -1152,6 +1194,38 @@ export function ArmRequestsPage({ settings, onSettingsChange: _osc, userRole, on
                             {r.createdAt ? faDateTime(r.createdAt) : "—"}
                           </span>
                         </TableCell>
+                        {/* ۲۰ — DIR-CUST-LOG-001 — ستون «ثبت» (چسبنده): آخرین ثبت این ردیف + دکمهٔ ثبت
+                            سه گزینهٔ پیش‌فرض پیشنهاد/مذاکره/بازدید · شمسی · کدملک آزاد (بدون اعتبارسنجی دیتابیسی) */}
+                        <TableCell className="custlog-sticky-col" data-cust-log-cell={r.id}>
+                          <div className="flex flex-col items-center gap-1">
+                            {(r.custLogCount ?? 0) > 0 && r.custLogLatest ? (
+                              <>
+                                <Badge variant="secondary" className={`text-[10px] border-0 ${valueSoftClass(r.custLogLatest.action)}`} title={`آخرین ثبت این ردیف: ${r.custLogLatest.action}`}>
+                                  {r.custLogLatest.action}
+                                </Badge>
+                                <span className="text-[9px] text-muted-foreground tabular-nums whitespace-nowrap" title="زمان شمسی آخرین ثبت">
+                                  {isoToJalaliString(r.custLogLatest.date ?? r.custLogLatest.createdAt)}
+                                  {r.custLogLatest.hour ? ` ${faDigits(r.custLogLatest.hour)}` : ""}
+                                </span>
+                                {r.custLogLatest.propertyCode ? (
+                                  <span className="text-[9px] font-mono text-sec-mgmt-700 dark:text-sec-mgmt-300 tabular-nums whitespace-nowrap" dir="ltr" title="کدملک آخرین ثبت — آزاد، بدون اعتبارسنجی">
+                                    {faDigits(r.custLogLatest.propertyCode)}
+                                  </span>
+                                ) : null}
+                                <Badge variant="outline" className="text-[8.5px] tabular-nums px-1 py-0" title="شمار ثبت‌های این ردیف (خط زمانی در کاشی مدیریت مشتری)">{faNumber(r.custLogCount ?? 0)} ثبت</Badge>
+                              </>
+                            ) : null}
+                            <Button
+                              size="sm"
+                              variant={(r.custLogCount ?? 0) > 0 ? "outline" : "default"}
+                              className="h-6 px-2 text-[10px] gap-1 whitespace-nowrap"
+                              onClick={() => { setLogTarget({ row: r }); setLogOpen(true); }}
+                              title="ثبت پیشنهاد/مذاکره/بازدید با کدملک — لحظه‌ای و محلی"
+                            >
+                              <ClipboardCheck className="w-3 h-3" aria-hidden /> ثبت
+                            </Button>
+                          </div>
+                        </TableCell>
                         {/* ۲۰ — PN-045/فاز ۳ — ستون «اطلاعات»: دکمهٔ 📋 نمایش → فایل کامل در modal
                             چسبندهٔ ماقبل آخر (RTL: بلافاصله راستِ یادداشت) · lazy fetch — فقط هنگام کلیک */}
                         <TableCell>
@@ -1183,6 +1257,17 @@ export function ArmRequestsPage({ settings, onSettingsChange: _osc, userRole, on
           </CardContent>
         </Card>
       )}
+
+      {/* DIR-CUST-LOG-001 — دیالوگ ثبت ستون «ثبت» (سه گزینهٔ پیش‌فرض + شمسی + کدملک آزاد) */}
+      <CustomerLogDialog
+        target={logTarget}
+        open={logOpen}
+        onOpenChange={(o) => {
+          setLogOpen(o);
+          if (!o) setLogTarget(null);
+        }}
+        onSaved={applyCustLogSaved}
+      />
     </div>
   );
 }

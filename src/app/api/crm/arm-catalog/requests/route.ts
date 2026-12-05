@@ -45,6 +45,8 @@ import {
 } from "@/lib/request-status";
 import { resolveExpertBranch, TABRIZ_BRANCHES, BRANCH_UNSET } from "@/lib/branches";
 import { readOwnerBranchMap, readPmBranchMap } from "@/lib/branch-store";
+// DIR-CUST-LOG-001 — تجمع ثبت‌های ستون «ثبت» (شمار + آخرین) برای ستون ثبت فهرست درخواست
+import { customerLogRowAggregates } from "@/lib/request/customer-log";
 
 // PN-027 · ۵-پ-۶ (جلسهٔ ۰۳۴) — کش تجمع‌های کمکی فهرست M2 (۶۰ ثانیه):
 // شمارش غنی‌سازی (۲× count روی ۲۵٫۵k) + توزیع وضعیت (groupBy) در هر درخواست
@@ -202,6 +204,15 @@ export async function GET(request: NextRequest) {
 
     await witnessScopedRead(guard, "arm-request", total, access.isOwnerRead, ownerLoginPath(guard));
 
+    // ---- DIR-CUST-LOG-001 — تجمع ثبت‌های ستون ثبت (کل کدهای کدملک، بدون اعتبارسنجی DB) ----
+    // ثبت‌ها کم‌شمارند (ورودی دستی) — یک پرس‌وجوی سبک برای همهٔ ردیف‌های ثبت‌شده؛
+    // ردیف‌های بدون ثبت هیچ فیلدی اضافه نمی‌گیرند (پاسخ سنگین نمی‌شود).
+    const custLogs = await customerLogRowAggregates(filtered.map((r) => r.id));
+    const rowsWithCustLog = filtered.map((r) => {
+      const agg = custLogs.get(r.id);
+      return agg ? { ...r, custLogCount: agg.count, custLogLatest: agg.latest } : { ...r, custLogCount: 0, custLogLatest: null };
+    });
+
     // PN-027 · ۵-پ-۶ — تجمع‌های کمکی از کش ۶۰ثانه (زیر چرخهٔ daemon)؛ در سرد = همان دو کوئری
     const { counts, breakdown } = await getM2Aggregates(repo, tenantId);
     // P6530/گام ۲ (بند ۳) — بینش توزیع شش‌حالته از کل کاتالوگ
@@ -215,7 +226,7 @@ export async function GET(request: NextRequest) {
     return await compressedJson(
       {
         ok: true,
-        rows: filtered,
+        rows: rowsWithCustLog,
         total: trueTotal,
         rowsTotal: filtered.length,
         limit,
