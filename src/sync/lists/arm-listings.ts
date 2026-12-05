@@ -227,6 +227,17 @@ export async function fastPass(
         result.written = upsert.written;
       }
     }
+    // DIR-LCPP-NOTNULL-001 — ثبت پایانیِ صادقانهٔ فاز A: شمارش واقعی fetched/
+    // written/skipped حتی وقتی همهٔ ردیف‌ها بی‌تغییر بودند (پیش از این با
+    // writeBatch تهی، وضعیت فهرست در fetched=0/progress=5 جام می‌ماند و
+    // SyncJobState تنها منبع باقی می‌ماند).
+    updateListStatus(LIST_ID, {
+      phase: "fast-pass",
+      progressPct: 95,
+      fetched: result.fetched,
+      written: result.written,
+      skippedUnchanged: result.skippedUnchangedPages,
+    });
     if (pool.failures > 0) {
       delta.commit(LIST_ID); // صفحات موفق ثبت — تکرارِ فردا از صفحات شکست می‌گذرد
     } else {

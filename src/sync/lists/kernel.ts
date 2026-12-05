@@ -540,7 +540,11 @@ export function updateListStatus(list: string, patch: Partial<LcppListStatus> & 
       list, phase: "idle" as LcppPhase, label: PHASE_LABELS.idle, progressPct: 0,
       fetched: 0, written: 0, skippedUnchanged: 0, durationMs: 0, updatedAt: "",
     };
-    s.lists[list] = { ...prev, ...patch, list, label: PHASE_LABELS[patch.phase], updatedAt: new Date().toISOString() };
+    // DIR-LCPP-NOTNULL-001 — پاک‌سازی بهداشتی: فازِ سالمِ تازه، خطای چرخهٔ قبل را
+    // می‌شوید تا متن خطای کهنه روی اجرای موفق بعدی «باقی نماند» (ریشهٔ نمایشی:
+    // فاز error چرخهٔ ۱۴۰۵/۰۹/۰۴ هنوز کنار fetched/written اجرای سالم دیده می‌شد).
+    const cleansed = patch.phase === "error" ? patch : { ...patch, error: undefined };
+    s.lists[list] = { ...prev, ...cleansed, list, label: PHASE_LABELS[patch.phase], updatedAt: new Date().toISOString() };
     if (patch.phase === "fast-pass" || patch.phase === "deep-pass") s.phase = patch.phase;
     writeStatus(s);
   } catch { /* وضعیت UI هرگز سینک را نمی‌شکند */ }

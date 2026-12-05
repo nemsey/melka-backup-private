@@ -33,7 +33,7 @@ import { join } from "node:path";
 const ISO_DIR = mkdtempSync(join(tmpdir(), "dir-lcpp-notnull-"));
 process.env.MELK_LCPP_RUNTIME_DIR = ISO_DIR;
 
-import { createBulkWriter, SqlBulkWriter, type BulkTableSpec } from "@/sync/lists/kernel";
+import { createBulkWriter, SqlBulkWriter, updateListStatus, readLcppStatus, type BulkTableSpec } from "@/sync/lists/kernel";
 import { LIST_SPEC as M1_LIST_SPEC, ENRICH_SPEC as M1_ENRICH_SPEC } from "@/sync/lists/arm-listings";
 
 /** جدول آزمایشی هم‌شکل PropertyRecord زنده — updatedAt NOT NULL بی‌پیش‌فرض */
@@ -197,6 +197,24 @@ describe("C) گارد ساختاری — updatedAt برای همیشه در meta
     // arm-requests همان الگو را دارد — از سورس مستقیم می‌خوانیم تا گارد بدون export باشد
     const src = await Bun.file("src/sync/lists/arm-requests.ts").text();
     expect(src).toContain('metaColumns: ["updatedAt", "extractedAt"]');
+  });
+});
+
+describe("E) بهداشت وضعیت LCPP — اجرای سالم، خطای چرخهٔ قبل را می‌شوید", () => {
+  test("فاز error سپس فاز سالم → فیلد error از وضعیت فهرست حذف می‌شود", () => {
+    updateListStatus("proof-list", { phase: "error", error: "NOT NULL constraint failed: PropertyRecord.updatedAt" } as never);
+    let st = readLcppStatus();
+    expect(st.lists["proof-list"]?.error).toContain("NOT NULL constraint");
+    // اجرای سالمِ بعدی — فاز تازه (غیر error) خطای کهنه را پاک می‌کند
+    updateListStatus("proof-list", { phase: "fast-pass", fetched: 600, written: 0, skippedUnchanged: 12 } as never);
+    st = readLcppStatus();
+    expect(st.lists["proof-list"]?.error ?? null).toBeNull();
+    expect(st.lists["proof-list"].fetched).toBe(600);
+    expect(st.lists["proof-list"].skippedUnchanged).toBe(12);
+    // ولی فاز errorِ جدید همچنان خطایش ثبت می‌ماند
+    updateListStatus("proof-list", { phase: "error", error: "خطای تازه" } as never);
+    st = readLcppStatus();
+    expect(st.lists["proof-list"]?.error).toBe("خطای تازه");
   });
 });
 
