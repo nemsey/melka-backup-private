@@ -1,17 +1,17 @@
 {
  "task": "PN-016 — گارد audit-permission-boundary",
- "at": "2026-12-06T01:59:18.695096+00:00",
+ "at": "2026-12-06T09:43:36.399281+00:00",
  "checks": [
   {
    "check": "tileId در رجیستری + مالک مجاز",
-   "permissionRows": 24
+   "permissionRows": 18
   },
   {
    "check": "OWNER بدون سطر مجوز"
   },
   {
    "check": "یگانگی (user, tile)",
-   "unique": 24
+   "unique": 18
   },
   {
    "check": "GUEST بدون کاشی"
@@ -26,14 +26,7 @@
   }
  ],
  "users": 5,
- "permissionRows": 24,
- "violations": [
-  "OWNER با سطر مجوز (باید عبور کند نه محدود شود): user=cmwumavpa00snn9cnoghhqi02",
-  "OWNER با سطر مجوز (باید عبور کند نه محدود شود): user=cmwumavpa00snn9cnoghhqi02",
-  "OWNER با سطر مجوز (باید عبور کند نه محدود شود): user=cmwumavpa00snn9cnoghhqi02",
-  "OWNER با سطر مجوز (باید عبور کند نه محدود شود): user=cmwumavpa00snn9cnoghhqi02",
-  "OWNER با سطر مجوز (باید عبور کند نه محدود شود): user=cmwumavpa00snn9cnoghhqi02",
-  "OWNER با سطر مجوز (باید عبور کند نه محدود شود): user=cmwumavpa00snn9cnoghhqi02"
- ],
- "verdict": "FAIL (6)"
+ "permissionRows": 18,
+ "violations": [],
+ "verdict": "PASS"
 }

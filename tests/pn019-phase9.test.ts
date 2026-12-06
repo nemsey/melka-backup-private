@@ -320,7 +320,7 @@ describe("PN-019/فاز۹ · Worker + API + گارد", () => {
     expect(pe).toContain("PASS");
   });
 
-  test("Worker پس از PN-031-B: ۱۷ کار شناسهٔ یکتا (۱۶ قبلی + head-guard — شورا-ن۰۳۹)", async () => {
+  test("Worker پس از DIR-PN080-001: ۲۶ کار شناسهٔ یکتا (۱۷ دوران PN-031-B + افزوده‌های بعدی)", async () => {
     const { WORKER_JOB_IDS } = await import("@/core/runtime/jobs");
     const ids = Object.values(WORKER_JOB_IDS);
     expect(ids).toContain("decision-shadow");
@@ -333,6 +333,7 @@ describe("PN-019/فاز۹ · Worker + API + گارد", () => {
     expect(ids).toContain("relay-health-check"); // PN-038/۴.۱ — پایش ۲۴ ساعتهٔ رله
     expect(ids).toContain("rolling-backup"); // PN-041/۲ — بکاپ چرخشی ۵دقیقه‌ای قلعه (شورا-ن۰۶۷)
     expect(ids).toContain("experts-cycle"); // PN-083 — چرخهٔ خودکار فهرست مشاوران (M4)
-    expect(new Set(ids).size).toBe(25); // PN-041-R: ۲۲ · PN-051: +lcpp-cycle +lcpp-watch · PN-083: +experts-cycle
+    expect(ids).toContain("relay-queue-janitor"); // DIR-PN080-001 — مهار بادکنک RelayQueue
+    expect(new Set(ids).size).toBe(26); // PN-041-R: ۲۲ · PN-051: +lcpp ×۲ · PN-083: +experts · DIR-PN080-001: +janitor
   });
 });

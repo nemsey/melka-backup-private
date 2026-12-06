@@ -94,6 +94,10 @@ describe("DIR-FF-WATCH-001 · رفتار مخزن — ارجاع و پنجرهٔ
 
   beforeEach(async () => {
     const { db } = await import("@/lib/db");
+    // PN-081 (ترمیم ایزوله‌سازی): پسماند تست‌های دیوار (توکن‌های تصادفی) از
+    // test.db مشترک در شمارنده‌های bucket نفوذ می‌کرد (ج-۲ ۶ می‌گرفت نه ۱) —
+    // پاک‌سازی کامل جدول در «پایگاه تست» سناریو را هرمتیک می‌کند (تولید هرگز لمس نمی‌شود).
+    await db.divarAd.deleteMany({}).catch(() => undefined);
     await db.divarAd.deleteMany({ where: { token: TOKEN } }).catch(() => undefined);
   });
 

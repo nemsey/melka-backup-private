@@ -1,0 +1,75 @@
+{
+  "at": "2026-12-06T09:51:23.597Z",
+  "probes": [
+    {
+      "label": "آگهی (M1)",
+      "ep": "/api/v1/crm/arm-catalog/listings?limit=1",
+      "status": 200,
+      "ok": true,
+      "total": 29390
+    },
+    {
+      "label": "درخواست (M2)",
+      "ep": "/api/v1/crm/arm-catalog/requests?limit=1",
+      "status": 200,
+      "ok": true,
+      "total": 26506
+    },
+    {
+      "label": "معاملات (M3)",
+      "ep": "/api/v1/crm/transactions?limit=1",
+      "status": 200,
+      "ok": true,
+      "total": 865
+    },
+    {
+      "label": "کارشناسان (M4)",
+      "ep": "/api/v1/experts?limit=1",
+      "status": 200,
+      "ok": true,
+      "total": 165
+    },
+    {
+      "label": "مدیریت مشتری",
+      "ep": "/api/v1/customer-log?limit=1",
+      "status": 200,
+      "ok": true,
+      "stats": {
+        "totalEntries": 0,
+        "uniqueRequests": 0,
+        "uniquePropertyCodes": 0,
+        "thisWeek": 0
+      }
+    },
+    {
+      "label": "فایل‌یابی (اتصال دیوار)",
+      "ep": "/api/v1/divar/connection",
+      "status": 200,
+      "ok": true
+    },
+    {
+      "label": "تغییرات",
+      "ep": "/api/v1/changes",
+      "status": 200,
+      "ok": true
+    },
+    {
+      "label": "تنظیمات (متا)",
+      "ep": "/api/v1/crm/meta",
+      "status": 200,
+      "ok": true
+    },
+    {
+      "label": "تطبیق (M5)",
+      "ep": "/api/v1/matching?listingCode=59820&limit=1",
+      "status": 200,
+      "ok": true
+    },
+    {
+      "label": "سلامت کلی",
+      "ep": "/api/v1/health",
+      "status": 200,
+      "ok": true
+    }
+  ]
+}

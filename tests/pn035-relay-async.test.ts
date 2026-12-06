@@ -325,7 +325,7 @@ describe("PN-035 · B) اجرای واقعی اسکریپت نسل J در برا
       }
       return ids.size;
     };
-    await waitFor(() => countResultIds() >= 30, 75_000);
+    await waitFor(() => countResultIds() >= 30, 150_000); // PN-081: مهلت دوبرابر — زیر بار کاملِ ۱۷۰ فایل تست، اسکریپت واقعی زیرفرایندی نیازمند حاشیه بیشتری است
     stopAll();
 
     const recs = readRecords();

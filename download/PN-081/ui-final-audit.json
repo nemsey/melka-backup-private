@@ -1,0 +1,104 @@
+{
+  "at": "2026-12-06T08:34:27",
+  "tiles": [
+    {
+      "clicked": "فایل‌یابی",
+      "clickResult": "\"not-found:فایل‌یابی,آگهی,درخواست,مدیریت مشت,معاملات,کارشناسان,تطبیق,تنظیمات\"",
+      "activeTitle": "\"فایل یابی\"",
+      "identityOk": false,
+      "textLen": 2030,
+      "consoleErrors": false,
+      "consoleErrText": "",
+      "net400": "\"[]\"",
+      "shotKB": 101
+    },
+    {
+      "clicked": "آگهی",
+      "clickResult": "\"y\"",
+      "activeTitle": "\"آگهی\"",
+      "identityOk": false,
+      "textLen": 10068,
+      "consoleErrors": false,
+      "consoleErrText": "",
+      "net400": "\"[]\"",
+      "shotKB": 98
+    },
+    {
+      "clicked": "درخواست",
+      "clickResult": "\"y\"",
+      "activeTitle": "\"درخواست\"",
+      "identityOk": false,
+      "textLen": 2267,
+      "consoleErrors": false,
+      "consoleErrText": "",
+      "net400": "\"[]\"",
+      "shotKB": 97
+    },
+    {
+      "clicked": "مدیریت مشتری",
+      "clickResult": "\"y\"",
+      "activeTitle": "\"مدیریت مشتری\"",
+      "identityOk": false,
+      "textLen": 855,
+      "consoleErrors": false,
+      "consoleErrText": "",
+      "net400": "\"[]\"",
+      "shotKB": 74
+    },
+    {
+      "clicked": "معاملات",
+      "clickResult": "\"y\"",
+      "activeTitle": "\"معاملات\"",
+      "identityOk": false,
+      "textLen": 8255,
+      "consoleErrors": false,
+      "consoleErrText": "",
+      "net400": "\"[]\"",
+      "shotKB": 93
+    },
+    {
+      "clicked": "کارشناسان",
+      "clickResult": "\"y\"",
+      "activeTitle": "\"کارشناسان\"",
+      "identityOk": false,
+      "textLen": 38495,
+      "consoleErrors": false,
+      "consoleErrText": "",
+      "net400": "\"[]\"",
+      "shotKB": 94
+    },
+    {
+      "clicked": "تطبیق",
+      "clickResult": "\"y\"",
+      "activeTitle": "\"تطبیق\"",
+      "identityOk": false,
+      "textLen": 1057,
+      "consoleErrors": false,
+      "consoleErrText": "",
+      "net400": "\"[]\"",
+      "shotKB": 91
+    },
+    {
+      "clicked": "تنظیمات",
+      "clickResult": "\"y\"",
+      "activeTitle": "\"تنظیمات\"",
+      "identityOk": false,
+      "textLen": 12131,
+      "consoleErrors": false,
+      "consoleErrText": "",
+      "net400": "\"[]\"",
+      "shotKB": 83
+    },
+    {
+      "clicked": "تغییرات",
+      "clickResult": "\"n\"",
+      "activeTitle": "\"فایل یابی\"",
+      "identityOk": false,
+      "textLen": 2030,
+      "consoleErrors": false,
+      "consoleErrText": "",
+      "net400": "\"[]\"",
+      "shotKB": 101
+    }
+  ]
+}

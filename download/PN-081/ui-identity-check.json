@@ -1,0 +1,69 @@
+{
+  "at": "2026-12-06T08:28:36",
+  "homeCards": "\"[]\"",
+  "tiles": [
+    {
+      "clicked": "فایل‌یابی",
+      "activeTitle": "\"فایل یابی\"",
+      "textLen": 2030,
+      "hasErrors": false,
+      "netTest": "pending"
+    },
+    {
+      "clicked": "آگهی",
+      "activeTitle": "\"فایل یابی\"",
+      "textLen": 7889,
+      "hasErrors": false,
+      "netTest": "pending"
+    },
+    {
+      "clicked": "درخواست",
+      "activeTitle": "\"درخواست\"",
+      "textLen": 2268,
+      "hasErrors": false,
+      "netTest": "pending"
+    },
+    {
+      "clicked": "مدیریت مشتری",
+      "activeTitle": "\"مدیریت مشتری\"",
+      "textLen": 855,
+      "hasErrors": false,
+      "netTest": "pending"
+    },
+    {
+      "clicked": "معاملات",
+      "activeTitle": "\"معاملات\"",
+      "textLen": 8254,
+      "hasErrors": false,
+      "netTest": "pending"
+    },
+    {
+      "clicked": "کارشناسان",
+      "activeTitle": "\"معاملات\"",
+      "textLen": 8255,
+      "hasErrors": false,
+      "netTest": "pending"
+    },
+    {
+      "clicked": "تطبیق",
+      "activeTitle": "\"تطبیق\"",
+      "textLen": 1057,
+      "hasErrors": false,
+      "netTest": "pending"
+    },
+    {
+      "clicked": "تغییرات",
+      "activeTitle": "\"تغییرات\"",
+      "textLen": 817,
+      "hasErrors": false,
+      "netTest": "pending"
+    },
+    {
+      "clicked": "تنظیمات",
+      "activeTitle": "\"تنظیمات\"",
+      "textLen": 12131,
+      "hasErrors": false,
+      "netTest": "pending"
+    }
+  ]
+}

@@ -20,7 +20,18 @@ cd "$(dirname "$0")/.."
 FAIL=0
 
 # ---------- ۱) console.* خارج از Logger ----------
-CONSOLE_HITS=$(grep -rnE "console\.(log|error|warn|info|debug)" src/ --include='*.ts' --include='*.tsx' 2>/dev/null | grep -v "^src/lib/logger/" || true)
+# PN-081: معافیت مرزهای خطای کلاینت — global-error/error.tsx/TileErrorBoundary/هندلرهای
+# پنجرهٔ MelkaApp عمداً console.error/warn صدا می‌زنند تا خطای کاربر در کنسول مرورگر
+# قابل ردیابی باشد (دستور رابعاً — ریشه‌یابی استثناهای کلاینت). این‌ها لاگِ سرور نیستند
+# و از Logger سروری import نمی‌کنند (محدودیت bundle کلاینت)؛ بنابراین از سیاست
+# «تنها نقطهٔ خروجی src/lib/logger» معاف‌اند — به شرط پیشوند «[Melka]» که رعایت شده است.
+CONSOLE_HITS=$(grep -rnE "console\.(log|error|warn|info|debug)" src/ --include='*.ts' --include='*.tsx' 2>/dev/null \
+  | grep -v "^src/lib/logger/" \
+  | grep -v "^src/app/global-error.tsx:" \
+  | grep -v "^src/app/error.tsx:" \
+  | grep -v "^src/components/app/TileErrorBoundary.tsx:" \
+  | grep -v "^src/components/app/MelkaApp.tsx:" \
+  || true)
 CONSOLE_COUNT=$(echo -n "$CONSOLE_HITS" | grep -c . || true)
 
 # ---------- ۲) وجود پاک‌ساز ----------
@@ -61,7 +72,7 @@ printf "%-52s %s\n" "sensitive keys / raw mobiles in log calls:" "$VIO_COUNT"
 echo "==========================================================="
 
 if [ "$CONSOLE_COUNT" -gt 0 ]; then
-  echo "FAIL: خروجی پراکنده کنسول — تنها نقطه مجاز src/lib/logger است:"
+  echo "FAIL: خروجی پراکنده کنسول — تنها نقطهٔ مجاز src/lib/logger است (به‌جز مرزهای خطای کلاینتِ معاف):"
   echo "$CONSOLE_HITS"
   FAIL=1
 fi

@@ -271,6 +271,11 @@ describe("PN-022-A/مرحلهٔ۱ · بررسی‌های بازکالیبره", 
 
   test("ک-۲) DIAG-DATA-004: DISK_PRUNE (خودشاهد) از شمارش حذف بی‌بکاپ مستثناست", async () => {
     const { checkData } = await import("@/lib/services/self-diagnosis-service") as unknown as { checkData: () => Promise<Array<{ checkId: string; passed: boolean }>> };
+    // PN-081 (ایزوله‌سازی): DELETE های ثبت‌شده توسط تست‌های دیگرِ همین فرایند (در
+    // test.db مشترک) پنجرهٔ هفت‌روزه را آلوده می‌کنند و شمارش را به پیش از آخرین
+    // شاهد BACKUP می‌اندازند؛ شاهد BACKUP تازه (هم‌اکنون) همهٔ آن‌ها را پوشش می‌دهد
+    // و استثنای DISK_PRUNE همچنان آزموده می‌شود (خودشاهدمانِ اکنون، بی‌پوشش بکاپ).
+    await db.auditLog.create({ data: { action: "BACKUP_ROTATION", actor: "test:pn081-isolation", operation: "CREATE", detail: "{}" } });
     await db.auditLog.create({ data: { action: "DISK_PRUNE", actor: "worker:disk-guard", operation: "DELETE", detail: "{}" } });
     const checks = await checkData();
     expect(checks.find((c) => c.checkId === "DIAG-DATA-004")?.passed).toBe(true);

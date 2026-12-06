@@ -1,0 +1,239 @@
+{
+  "at": "2026-12-06T08:01:21.044Z",
+  "login": {
+    "status": 200
+  },
+  "results": [
+    {
+      "tile": "file-finder",
+      "tileLabel": "فایل‌یابی",
+      "endpoint": "/api/v1/divar/connection",
+      "status": 200,
+      "jsonValid": true,
+      "ok": true,
+      "ms": 8,
+      "countHint": "",
+      "bodySnippet": "{\"ok\":true,\"connections\":[{\"method\":\"kenar\",\"status\":\"disconnected\",\"phone\":null,\"displayName\":null,\"hasToken\":false,\"lastCheckedAt\":null,\"lastError\":null},{\"method\":\"phone\",\"statu"
+    },
+    {
+      "tile": "file-finder",
+      "tileLabel": "فایل‌یابی",
+      "endpoint": "/api/v1/divar/settings",
+      "status": 200,
+      "jsonValid": true,
+      "ok": true,
+      "ms": 10,
+      "countHint": "",
+      "bodySnippet": "{\"ok\":true,\"settings\":{\"timeWindow\":\"24h\",\"categories\":[\"apartment-sell\",\"house-villa-sell\",\"plot-old\",\"presell\",\"office-sell\",\"shop-sell\",\"commercial-sell\"],\"weightPersonal\":50,\"w"
+    },
+    {
+      "tile": "file-finder",
+      "tileLabel": "فایل‌یابی",
+      "endpoint": "/api/v1/file-finder/advice",
+      "status": 400,
+      "jsonValid": true,
+      "ok": false,
+      "ms": 7,
+      "countHint": "",
+      "bodySnippet": "{\"ok\":false,\"code\":\"UNPROCESSABLE\",\"message\":\"پارامتر token الزامی است.\",\"retryable\":true}"
+    },
+    {
+      "tile": "file-finder",
+      "tileLabel": "فایل‌یابی",
+      "endpoint": "/api/v1/divar/locations",
+      "status": 200,
+      "jsonValid": true,
+      "ok": true,
+      "ms": 9,
+      "countHint": "",
+      "bodySnippet": "{\"ok\":true,\"totalAreas\":130,\"totalLines\":926,\"areas\":[{\"id\":\"6158168f6cd8d114dcd010fd\",\"name\":\"17 شهریور جدید\",\"lines\":[{\"id\":\"61781957601cbd30c974d74b\",\"name\":\"ارگ\"},{\"id\":\"645a0d"
+    },
+    {
+      "tile": "arm-listing",
+      "tileLabel": "آگهی (M1)",
+      "endpoint": "/api/v1/crm/arm-catalog/listings?limit=3",
+      "status": 200,
+      "jsonValid": true,
+      "ok": true,
+      "ms": 102,
+      "countHint": "total=29389",
+      "bodySnippet": "{\"ok\":true,\"rows\":[{\"id\":\"6b1510bb08296dc549b5f9a5\",\"propertyCode\":\"62211\",\"title\":\"فروش ساختمان مسکونی 300 متری\",\"status\":\"در انتظار تایید مشاور\",\"realtorName\":\"سهیلا بنیسی\",\"owne"
+    },
+    {
+      "tile": "arm-listing",
+      "tileLabel": "آگهی (M1)",
+      "endpoint": "/api/v1/crm/arm-catalog/sync",
+      "status": 405,
+      "jsonValid": false,
+      "ok": false,
+      "ms": 3,
+      "countHint": "",
+      "bodySnippet": ""
+    },
+    {
+      "tile": "arm-request",
+      "tileLabel": "درخواست (M2)",
+      "endpoint": "/api/v1/crm/arm-catalog/requests?limit=3",
+      "status": 200,
+      "jsonValid": true,
+      "ok": true,
+      "ms": 225,
+      "countHint": "total=26502",
+      "bodySnippet": "{\"ok\":true,\"rows\":[{\"id\":\"6b144ff108296dc549ae0b25\",\"requestCode\":\"56476\",\"title\":\"خرید آپارتمان مسکونی 90 الی 110 متری\",\"status\":\"در انتظار تایید\",\"actorName\":null,\"customerName\":"
+    },
+    {
+      "tile": "customer-mgmt",
+      "tileLabel": "مدیریت مشتری",
+      "endpoint": "/api/v1/customer-log?limit=3",
+      "status": 200,
+      "jsonValid": true,
+      "ok": true,
+      "ms": 7,
+      "countHint": "",
+      "bodySnippet": "{\"ok\":true,\"entries\":[],\"requests\":[],\"properties\":[],\"stats\":{\"totalEntries\":0,\"uniqueRequests\":0,\"uniquePropertyCodes\":0,\"thisWeek\":0}}"
+    },
+    {
+      "tile": "transactions",
+      "tileLabel": "معاملات (M3)",
+      "endpoint": "/api/v1/crm/transactions?limit=3",
+      "status": 200,
+      "jsonValid": true,
+      "ok": true,
+      "ms": 165,
+      "countHint": "total=865",
+      "bodySnippet": "{\"ok\":true,\"rows\":[{\"id\":\"6b14221cdab818c8b8a4c26f\",\"contractDate\":\"2026-12-05T14:37:49.962Z\",\"propertyCode\":\"61024\",\"propertyCustomer\":\"فروشنده\",\"requestCode\":\"56418\",\"requestCust"
+    },
+    {
+      "tile": "experts",
+      "tileLabel": "کارشناسان (M4)",
+      "endpoint": "/api/v1/experts",
+      "status": 200,
+      "jsonValid": true,
+      "ok": true,
+      "ms": 19,
+      "countHint": "total=165",
+      "bodySnippet": "{\"ok\":true,\"rows\":[{\"id\":\"68011c4b7f2af819a64857cf\",\"personnelCode\":\"410031238\",\"fullName\":\"آرش فخیمی\",\"mobile\":\"9143182003\",\"roleTitle\":\"مدیر فایل و crm\",\"branchTitle\":\"باغلارباغی"
+    },
+    {
+      "tile": "smart-matching",
+      "tileLabel": "تطبیق (M5)",
+      "endpoint": "/api/v1/matching?limit=3",
+      "status": 400,
+      "jsonValid": true,
+      "ok": false,
+      "ms": 7,
+      "countHint": "",
+      "bodySnippet": "{\"ok\":false,\"message\":\"listingCode یا requestId الزامی است\"}"
+    },
+    {
+      "tile": "smart-matching",
+      "tileLabel": "تطبیق (M5)",
+      "endpoint": "/api/v1/smart-matching/advice",
+      "status": 400,
+      "jsonValid": true,
+      "ok": false,
+      "ms": 5,
+      "countHint": "",
+      "bodySnippet": "{\"ok\":false,\"code\":\"UNPROCESSABLE\",\"message\":\"یکی از پارامترهای listingCode یا requestId الزامی است.\",\"retryable\":true}"
+    },
+    {
+      "tile": "changes",
+      "tileLabel": "تغییرات",
+      "endpoint": "/api/v1/changes",
+      "status": 200,
+      "jsonValid": true,
+      "ok": true,
+      "ms": 27,
+      "countHint": "",
+      "bodySnippet": "{\"ok\":true,\"session\":{\"active\":false,\"session\":null,\"expiresInMs\":null,\"maxMs\":1800000},\"relay\":{\"mode\":\"mobile\",\"active\":true,\"relayModeActive\":true,\"online\":true,\"devices\":[{\"lab"
+    },
+    {
+      "tile": "settings",
+      "tileLabel": "تنظیمات",
+      "endpoint": "/api/v1/crm/meta",
+      "status": 200,
+      "jsonValid": true,
+      "ok": true,
+      "ms": 7,
+      "countHint": "",
+      "bodySnippet": "{\"ok\":true,\"roles\":[\"کارشناس و مشاور فروش\",\"مدیر فایل و crm\",\"مشاور فروش\",\"نامشخص\"],\"businesses\":[\"ارتش\",\"باغلارباغی\",\"شعبه مرکزی\",\"ملکی تبریزی\"],\"creators\":[]}"
+    },
+    {
+      "tile": "settings",
+      "tileLabel": "تنظیمات",
+      "endpoint": "/api/v1/crm/data-freshness",
+      "status": 200,
+      "jsonValid": true,
+      "ok": true,
+      "ms": 84,
+      "countHint": "",
+      "bodySnippet": "{\"ok\":true,\"freshness\":{\"transactions-contracts\":{\"lastUpdatedAt\":\"2026-12-05T22:46:06.511Z\",\"recordCount\":867,\"sourceLabel\":\"گزارش تطابق معاملات + صورت وضعیت قراردادها + کمیسیون\"}"
+    },
+    {
+      "tile": "settings",
+      "tileLabel": "تنظیمات",
+      "endpoint": "/api/v1/intelligence/status",
+      "status": 200,
+      "jsonValid": true,
+      "ok": true,
+      "ms": 1431,
+      "countHint": "",
+      "bodySnippet": "{\"ok\":true,\"engines\":[{\"id\":\"context\",\"title\":\"زمینه (Context)\",\"bodyPhase\":\"PHASE 4\",\"hasBody\":true},{\"id\":\"memory\",\"title\":\"حافظه (Memory)\",\"bodyPhase\":\"PHASE 4\",\"hasBody\":true},"
+    },
+    {
+      "tile": "settings",
+      "tileLabel": "تنظیمات",
+      "endpoint": "/api/v1/runtime/health",
+      "status": 200,
+      "jsonValid": true,
+      "ok": true,
+      "ms": 51,
+      "countHint": "",
+      "bodySnippet": "{\"ok\":true,\"architecture\":\"1-web-1-worker\",\"web\":{\"pid\":1051,\"startedAt\":\"2026-12-06T02:35:31.329Z\",\"uptimeSec\":19547,\"memoryMB\":376,\"env\":\"production\",\"buildId\":null},\"worker\":{\"a"
+    },
+    {
+      "tile": "orphan-check",
+      "tileLabel": "کدهای مرده (M7-M10)",
+      "endpoint": "/api/v1/market-index",
+      "status": 200,
+      "jsonValid": true,
+      "ok": true,
+      "ms": 490,
+      "countHint": "",
+      "bodySnippet": "{\"ok\":true,\"generatedAt\":\"2026-12-06T08:01:18.528Z\",\"dataSources\":{\"transactions\":865,\"transactionsWithPrice\":838,\"listings\":29389,\"activeListings\":2000,\"requests\":26502},\"monthlyT"
+    },
+    {
+      "tile": "orphan-check",
+      "tileLabel": "کدهای مرده (M7-M10)",
+      "endpoint": "/api/v1/coverage",
+      "status": 200,
+      "jsonValid": true,
+      "ok": true,
+      "ms": 877,
+      "countHint": "",
+      "bodySnippet": "{\"ok\":true,\"generatedAt\":\"2026-12-06T08:01:19.408Z\",\"tier\":3,\"tierBasis\":{\"linkedOutcomes\":0,\"distinctPeriods\":0},\"tiles\":{\"m1\":{\"title\":\"M1 آگهی ملک تبریز\",\"total\":29389,\"columns\""
+    },
+    {
+      "tile": "orphan-check",
+      "tileLabel": "کدهای مرده (M7-M10)",
+      "endpoint": "/api/v1/graphs",
+      "status": 200,
+      "jsonValid": true,
+      "ok": true,
+      "ms": 1545,
+      "countHint": "",
+      "bodySnippet": "{\"ok\":true,\"graphs\":{\"property\":{\"graph\":\"property\",\"nodes\":48180,\"edges\":64871,\"byNodeType\":{\"area\":121,\"expert\":132,\"person\":18539,\"property\":29388},\"byEdgeType\":{\"listed_by\":547"
+    },
+    {
+      "tile": "orphan-check",
+      "tileLabel": "کدهای مرده (M7-M10)",
+      "endpoint": "/api/v1/indicators",
+      "status": 200,
+      "jsonValid": true,
+      "ok": true,
+      "ms": 89,
+      "countHint": "",
+      "bodySnippet": "{\"ok\":true,\"indicators\":[{\"key\":\"armAccount\",\"label\":\"حساب شخصی ARM\",\"connected\":true,\"detail\":\"نشست با کد پرسنلی + پیامک وارد شده و توکن آرم فعال است (realtor)\",\"checkedAt\":\"2026-"
+    }
+  ]
+}
