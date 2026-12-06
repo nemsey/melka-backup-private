@@ -20,7 +20,7 @@
  *   §۵ حلقهٔ غنی‌سازی (وصلهٔ شمارنده‌ای؛ بارگذاری فقط در برش آخر)
  */
 import { readFileSync } from "node:fs";
-import { gunzipSync } from "node:zlib";
+import { gunzipSync, brotliDecompressSync } from "node:zlib";
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 
 const SRC = "/home/z/my-project/src";
@@ -253,15 +253,22 @@ describe("P6527 §۴ — فشردهٔ gzip انتقال فهرست‌های سن
     return token;
   }
 
-  test("۴-۱) واحد: با accept-encoding gzip و بدنهٔ بزرگ → content-encoding: gzip + رفت‌وبرگشت", async () => {
+  test("۴-۱) واحد: پلکانی PN-083 — br (پذیرفته/برتر) یا gzip + رفت‌وبرگشت", async () => {
     const { compressedJson } = await import("@/lib/http/compressed-json");
     const bigPayload = { ok: true, rows: Array.from({ length: 2000 }, (_, i) => ({ id: String(i), code: String(10000 + i), name: "نام آزمایشی" + i })) };
-    const res = await compressedJson(bigPayload, "gzip, deflate, br");
-    expect(res.headers.get("content-encoding")).toBe("gzip");
-    const gz = Buffer.from(await res.arrayBuffer());
-    const roundTrip = JSON.parse(gunzipSync(gz).toString("utf8"));
-    expect(roundTrip.rows.length).toBe(2000);
-    expect(roundTrip.rows[1999].id).toBe("1999");
+    const decompress = (enc: string | null, buf: Buffer): string =>
+      enc === "br" ? brotliDecompressSync(buf).toString("utf8") : gunzipSync(buf).toString("utf8");
+    // کلاینت با br → Brotli (بند ۳-۱ PN-083)
+    const resBr = await compressedJson(bigPayload, "gzip, deflate, br");
+    expect(resBr.headers.get("content-encoding")).toBe("br");
+    const roundTripBr = JSON.parse(decompress("br", Buffer.from(await resBr.arrayBuffer())));
+    expect(roundTripBr.rows.length).toBe(2000);
+    expect(roundTripBr.rows[1999].id).toBe("1999");
+    // کلاینت فقط gzip → همان gzip P6527
+    const resGz = await compressedJson(bigPayload, "gzip");
+    expect(resGz.headers.get("content-encoding")).toBe("gzip");
+    const roundTripGz = JSON.parse(gunzipSync(Buffer.from(await resGz.arrayBuffer())).toString("utf8"));
+    expect(roundTripGz.rows.length).toBe(2000);
   });
 
   test("۴-۲) واحد: بدون accept-encoding → عین Response.json (سازگاری تست‌ها/کلاینت‌های ساده)", async () => {
@@ -277,7 +284,7 @@ describe("P6527 §۴ — فشردهٔ gzip انتقال فهرست‌های سن
     expect(res.headers.get("content-encoding")).toBeNull();
   });
 
-  test("۴-۴) زندهٔ M1: listings با accept-encoding gzip → پاسخ فشرده (۵.۹MB → ~۱MB) و قرارداد سالم", async () => {
+  test("۴-۴) زندهٔ M1: listings با accept-encoding مرورگر → پاسخ فشرده (br در اولویت PN-083) و قرارداد سالم", async () => {
     const token = await ownerToken();
     const route = await import("@/app/api/crm/arm-catalog/listings/route");
     const { NextRequest } = await import("next/server");
@@ -286,15 +293,17 @@ describe("P6527 §۴ — فشردهٔ gzip انتقال فهرست‌های سن
     });
     const res = await route.GET(req);
     expect(res.status).toBe(200);
-    expect(res.headers.get("content-encoding")).toBe("gzip");
-    expect(res.headers.get("x-content-encoding-source")).toBe("app");
-    const body = JSON.parse(gunzipSync(Buffer.from(await res.arrayBuffer())).toString("utf8"));
+    const enc = res.headers.get("content-encoding");
+    expect(enc === "br" || enc === "gzip").toBe(true); // بند ۳-۱ — پلکانی
+    const buf = Buffer.from(await res.arrayBuffer());
+    const body = JSON.parse(
+      enc === "br" ? brotliDecompressSync(buf).toString("utf8") : gunzipSync(buf).toString("utf8"),
+    );
     expect(Array.isArray(body.rows)).toBe(true);
     expect(typeof body.total).toBe("number");
     // حجم فشرده باید به‌مراتب کوچک‌تر از JSON خام باشد (نسبت ≥ ۳×)
-    const gzBytes = (await res.arrayBuffer().catch(() => null)) as ArrayBuffer | null;
-    if (gzBytes && gzBytes.byteLength > 0) {
-      expect(gzBytes.byteLength).toBeLessThan(JSON.stringify(body).length / 3);
+    if (buf.byteLength > 0) {
+      expect(buf.byteLength).toBeLessThan(JSON.stringify(body).length / 3);
     }
   });
 

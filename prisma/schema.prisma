@@ -696,6 +696,9 @@ model PropertyRecord {
   @@index([areaName])
   @@index([propertyTypeName])
   @@index([meterage])
+  // PN-083 (Hyper-Opt · ۱۴۰۵/۰۹/۱۷) — ایندکس ترکیبی مسیر داغ کاتالوگ M1:
+  // WHERE tenantId ORDER BY createdAt DESC, id ASC بدون TEMP B-TREE (سنجش: مرتب‌سازی ۲۹k ردیف حذف شد)
+  @@index([tenantId, createdAt(sort: Desc), id])
 }
 
 /// P6.5-02 (§۲.۳ طراحی) — رجیستری مشتریان مشتق (خریدار/فروشنده/درخواست‌دهنده/مالک)؛ افزودنی.
@@ -1522,6 +1525,9 @@ model RequestRecord {
   @@index([tradeTypeName])
   @@index([propertyTypeName])
   @@index([buildingTypeName])
+  // PN-083 (Hyper-Opt · ۱۴۰۵/۰۹/۱۷) — ایندکس ترکیبی مسیر داغ کاتالوگ M2:
+  // WHERE tenantId AND source ORDER BY createdAt DESC, id ASC بدون TEMP B-TREE
+  @@index([tenantId, source, createdAt(sort: Desc), id])
 }
 
 /// رویداد درخواست — «ثبت رویداد» عین خود سامانه (request-events/create):

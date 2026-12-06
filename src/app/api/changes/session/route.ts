@@ -31,8 +31,20 @@ export async function POST(request: NextRequest) {
 
   const actor = { code: guard.personnelCode, name: guard.displayName ?? "" };
 
+  // PN-083 (بخش ۴) — هر تغییر نشست تمام‌ظرفیت فوراً به مشترک‌های SSE کاشی تغییرات
+  // می‌رسد (رانش رویداد — بهترین-تلاش؛ فراخوانی اصلی تأثیری ندارد)
+  const pushLiveStatus = async (reason: string): Promise<void> => {
+    try {
+      const { publishSse } = await import("@/lib/sse/bus");
+      publishSse("changes-status", { session: changesSessionView(), reason });
+    } catch {
+      /* رویداد زنده بهترین-تلاش */
+    }
+  };
+
   if (body.action === "begin") {
     const res = await beginChangesSession(actor, body.note ?? "");
+    await pushLiveStatus("capacity-begin");
     return Response.json({
       ok: res.ok,
       alreadyActive: res.alreadyActive,
@@ -45,6 +57,7 @@ export async function POST(request: NextRequest) {
 
   if (body.action === "end") {
     const res = await endChangesSession(actor);
+    await pushLiveStatus("capacity-end");
     return Response.json({
       ok: res.ok,
       wasActive: res.wasActive,

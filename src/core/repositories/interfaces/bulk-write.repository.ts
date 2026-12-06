@@ -298,6 +298,13 @@ export interface ArmRequestCatalogRow {
 /** فیلتر کاتالوگ آگهی‌های ARM — P6530/گام ۱: فیلتر بر اساس «تمام ستون‌های فهرست»
  *  (بند ۲ دستور): کد، کارشناس، مالک (نام/موبایل)، قیمت (از/تا)، آدرس/منطقه،
  *  دسته‌بندی، وضعیت (ده‌حالته)، بازهٔ آخرین فعالیت */
+/**
+ * PN-083 (بند ۱-۳ · دستور مالک ۱۴۰۵/۰۹/۱۷) — پرتابل سبک کاتالوگ‌ها:
+ *  «ui» = فقط ستون‌های نمایش‌یافته در جدول فهرست (مسیر روت‌های M1/M2)؛
+ *  «full» = تمام ستون‌ها (پیش‌فرض — اکسل/ایجنت/تست‌ها دست‌نخورده).
+ */
+export type CatalogProjection = "ui" | "full";
+
 export interface ArmListingCatalogFilter {
   /** PN-044/فاز ۴ — مقدار ستون tenantId در DB ('melk-tabriz' | 'melketun'). undefined → تبریز */
   tenantId?: string;
@@ -439,7 +446,7 @@ export interface PropertyRecordRepository {
   /** upsert انبوه بر کلید طبیعی propertyCode با merge non-null */
   upsertBulk(rows: PropertyBulkInput[], opts: BulkUpsertOptions): Promise<BulkWriteStats>;
   /** P6.5-10 — کاتالوگ تک‌صفحه‌ای با فیلتر کدآگهی/نام کارشناس (جدیدترین اول) */
-  listArmCatalog(filter: ArmListingCatalogFilter, limit: number): Promise<{ rows: ArmListingCatalogRow[]; total: number }>;
+  listArmCatalog(filter: ArmListingCatalogFilter, limit: number, projection?: CatalogProjection): Promise<{ rows: ArmListingCatalogRow[]; total: number }>;
   /** PN-079 — شمارش حقیقی کاتالوگ با همان فیلترهای SQL (COUNT — بدون واکشی ردیف؛ بدون سقف) */
   countArmCatalog(filter: ArmListingCatalogFilter): Promise<number>;
   /** P6521/M1 — توزیع وضعیت‌های خام (status × count) برای بینش شش‌حالته

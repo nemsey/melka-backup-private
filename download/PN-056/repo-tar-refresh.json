@@ -1,12 +1,12 @@
 {
-  "at": "2026-12-06T19:39:59Z",
+  "at": "2026-12-06T09:50:24Z",
   "action": "repo.tar refresh (PN-056 گام ۲-ث)",
   "rootCause": "ریست سخت 07:40 بدون prestop → tar کهنه Nov 8 → قلاب طلایی حذف از درخت",
   "newTar": {
-    "sizeBytes": 2613063680,
-    "entries": 4903,
-    "md5": "b5a6ae6bf172bd3b7c3e834e97f22174",
-    "dbSnapshotRows": 29397,
+    "sizeBytes": 2592368640,
+    "entries": 4709,
+    "md5": "daa046879c9c4b64a4088d9db70b025b",
+    "dbSnapshotRows": 29390,
     "dbSnapshotMethod": "sqlite3 backup API (سازگار با سرور زنده)"
   },
   "verified": {

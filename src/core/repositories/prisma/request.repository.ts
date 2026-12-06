@@ -19,6 +19,7 @@ import type {
   RequestRecordDTO,
   RequestRepository,
   RequestWithEventsDTO,
+  CatalogProjection,
 } from "../interfaces";
 import { resolveClient, runBulkUpsert, type PrismaRepoDeps } from "./base";
 import { requestNormColumns } from "@/lib/search-norm";
@@ -28,6 +29,26 @@ import { normalizeFilterInput } from "@/lib/normalize-input";
 /** P6525 — سقف اسکن فیلترهای نرمال‌شدهٔ JS (قانون فهرست: تمام ردیف‌ها؛ هم‌راستا با سقف ایمنی روت ۴۰٬۰۰۰)
  *  PN-079 — ارتقای ۲۵٬۰۰۰ → ۴۰٬۰۰۰ (عین property.repository — رفع KPI سقف‌خورده) */
 const LIST_SCAN_CAP = 40_000;
+
+/** PN-083 (بند ۱-۳ · ۱۴۰۵/۰۹/۱۷) — ستون‌های مردهٔ نمایش M2 (سنجش rg زنده = صفر استفاده) */
+const M2_UI_DROP_COLUMNS: ReadonlySet<string> = new Set([
+  "stateName", "cityName", "platform", "customerDescription", "ownerNote",
+  "deposit", "confirmSms", "notifyMe", "changeable", "armBranchTitle",
+  "depositBudget", "rentBudget", "userPaymentMethodName", "userSeriousityName",
+  "luxury", "occasion", "updatedAt", "extractedAt",
+]);
+
+/** ستون‌های کوئری خام نمای کامل (پیش‌فرض — عین رفتار قبل) */
+const M2_FULL_COLS =
+  "id,requestCode,title,status,actorName,customerName,rawCustomerName,customerMobile,areaNamesJson,json_array_length(lineNamesJson) AS lineCount,tradeTypeName,userPaymentMethodName,userSeriousityName,urgent,luxury,changeable,propertyTypeName,buildingTypeName,priceFrom,priceTo,depositBudget,rentBudget,extractedAt,createdAt,updatedAt,spaceFrom,spaceTo,roomsFrom,roomsTo,floorFrom,floorTo,buildYearFrom,buildYearTo,sanadNames,constructTypeNames,sideNames,occasion,deposit,confirmSms,notifyMe,changeWithNames,armBranchTitle,stateName,cityName,platform,customerDescription,ownerNote";
+
+/** ستون‌های کوئری خام نمای ui — همان فهرست منهای ستون‌های مردهٔ نمایش (عین منطق M1) */
+const M2_UI_COLS = M2_FULL_COLS.split(",")
+  .filter((c) => {
+    const bare = c.trim().split(" ")[0]; // "json_array_length(...) AS lineCount" → json_array_length
+    return !M2_UI_DROP_COLUMNS.has(bare) && !M2_UI_DROP_COLUMNS.has(c.trim());
+  })
+  .join(",");
 
 /** P6521/M2 — تجزیهٔ امن areaNamesJson («["ولیعصر","خاوران"]»)؛ ورودی خراب = آرایهٔ خالی */
 function parseAreaNamesJson(json: string | null | undefined): string[] {
@@ -329,7 +350,9 @@ export class PrismaRequestRepository implements RequestRepository {
 
   async listArmCatalog(
     filter: ArmRequestCatalogFilter,
-    limit: number
+    limit: number,
+    /** PN-083 (بند ۱-۳) — «ui» = فقط ستون‌های فهرست (روت M2) · «full» = همه (پیش‌فرض: اکسل/ایجنت) */
+    projection: CatalogProjection = "full"
   ): Promise<{ rows: ArmRequestCatalogRow[]; total: number }> {
     const where = this.buildArmCatalogWhere(filter);
 
@@ -357,63 +380,12 @@ export class PrismaRequestRepository implements RequestRepository {
       Object.keys(where).every((k) => k === "tenantId" || k === "source");
 
     const records: ArmRequestCatalogRecord[] = fastEligible
-      ? await this.fetchArmCatalogRaw(String(where.tenantId ?? "melk-tabriz"), fetchTake)
+      ? await this.fetchArmCatalogRaw(String(where.tenantId ?? "melk-tabriz"), fetchTake, projection)
       : await this.client.requestRecord.findMany({
       where,
       orderBy: [{ createdAt: "desc" }, { id: "asc" }],
       take: fetchTake,
-      select: {
-        id: true,
-        requestCode: true,
-        title: true,
-        status: true,
-        actorName: true,
-        customerName: true,
-        rawCustomerName: true,
-        customerMobile: true,
-        areaNamesJson: true,
-        lineNamesJson: true,
-        tradeTypeName: true,
-        userPaymentMethodName: true,
-        userSeriousityName: true,
-        urgent: true,
-        luxury: true,
-        changeable: true,
-        propertyTypeName: true,
-        buildingTypeName: true,
-        priceFrom: true,
-        priceTo: true,
-        // PN-046/گام اول-۱ — بودجهٔ رهن/اجارهٔ ملکتون (افزودنی §۱۴)
-        depositBudget: true,
-        rentBudget: true,
-        extractedAt: true,
-        createdAt: true,
-        updatedAt: true,
-        // PN-002 گام ۲ — ستون‌های تازه
-        spaceFrom: true,
-        spaceTo: true,
-        roomsFrom: true,
-        roomsTo: true,
-        floorFrom: true,
-        floorTo: true,
-        buildYearFrom: true,
-        buildYearTo: true,
-        sanadNames: true,
-        constructTypeNames: true,
-        sideNames: true,
-        occasion: true,
-        deposit: true,
-        confirmSms: true,
-        notifyMe: true,
-        changeWithNames: true,
-        armBranchTitle: true,
-        stateName: true,
-        cityName: true,
-        platform: true,
-        customerDescription: true,
-        // PN-039 (گام ۴) — یادداشت مالک (فقط از مسیر PATCH مالک نوشته می‌شود)
-        ownerNote: true,
-      },
+      select: this.armCatalogSelect(projection),
     });
 
     // P6525 — تطبیق نرمال‌شده: نتیجهٔ فارسی = لاتین = عربی (ارقام) و ي = ی، ك = ک (حروف)
@@ -505,14 +477,74 @@ export class PrismaRequestRepository implements RequestRepository {
     return { rows, total: matched.length };
   }
 
+  /** PN-083 (بند ۱-۳) — select پراگماتیک: نمای «ui» ستون‌های مردهٔ نمایش را واکشی نمی‌کند. */
+  private armCatalogSelect(projection: CatalogProjection): Prisma.RequestRecordSelect {
+    const select: Prisma.RequestRecordSelect = {
+      id: true,
+      requestCode: true,
+      title: true,
+      status: true,
+      actorName: true,
+      customerName: true,
+      rawCustomerName: true,
+      customerMobile: true,
+      areaNamesJson: true,
+      lineNamesJson: true,
+      tradeTypeName: true,
+      userPaymentMethodName: true,
+      userSeriousityName: true,
+      urgent: true,
+      luxury: true,
+      changeable: true,
+      propertyTypeName: true,
+      buildingTypeName: true,
+      priceFrom: true,
+      priceTo: true,
+      // PN-046/گام اول-۱ — بودجهٔ رهن/اجارهٔ ملکتون (افزودنی §۱۴)
+      depositBudget: true,
+      rentBudget: true,
+      extractedAt: true,
+      createdAt: true,
+      updatedAt: true,
+      // PN-002 گام ۲ — ستون‌های تازه
+      spaceFrom: true,
+      spaceTo: true,
+      roomsFrom: true,
+      roomsTo: true,
+      floorFrom: true,
+      floorTo: true,
+      buildYearFrom: true,
+      buildYearTo: true,
+      sanadNames: true,
+      constructTypeNames: true,
+      sideNames: true,
+      occasion: true,
+      deposit: true,
+      confirmSms: true,
+      notifyMe: true,
+      changeWithNames: true,
+      armBranchTitle: true,
+      stateName: true,
+      cityName: true,
+      platform: true,
+      customerDescription: true,
+      // PN-039 (گام ۴) — یادداشت مالک (فقط از مسیر PATCH مالک نوشته می‌شود)
+      ownerNote: true,
+    };
+    if (projection === "full") return select;
+    for (const col of M2_UI_DROP_COLUMNS) delete (select as Record<string, unknown>)[col];
+    return select;
+  }
+
   /** PN-082 (فاز ۴-۲) — خواندن خام کاتالوگ درخواست‌ها با $queryRawUnsafe.
    *  عین ستون‌های select قبلی + json_array_length(lineNamesJson) AS lineCount
    *  (شمارش محله در سرعت C — بدون parse JS و بدون فرستادن آرایهٔ ۱۲KB روی سیم).
    *  نکتهٔ وزن: آرایهٔ lineNames در پاسخ کامل ۶۱٫۷MB از ۱۴۶MB بود (۴۲٪) در حالی که
-   *  UI هرگز آن را رندر نمی‌کرد — شاهد سنجش: scripts/pn082/db-profile.py. */
-  private async fetchArmCatalogRaw(tenantId: string, take: number): Promise<ArmRequestCatalogRecord[]> {
-    const cols =
-      "id,requestCode,title,status,actorName,customerName,rawCustomerName,customerMobile,areaNamesJson,json_array_length(lineNamesJson) AS lineCount,tradeTypeName,userPaymentMethodName,userSeriousityName,urgent,luxury,changeable,propertyTypeName,buildingTypeName,priceFrom,priceTo,depositBudget,rentBudget,extractedAt,createdAt,updatedAt,spaceFrom,spaceTo,roomsFrom,roomsTo,floorFrom,floorTo,buildYearFrom,buildYearTo,sanadNames,constructTypeNames,sideNames,occasion,deposit,confirmSms,notifyMe,changeWithNames,armBranchTitle,stateName,cityName,platform,customerDescription,ownerNote";
+   *  UI هرگز آن را رندر نمی‌کرد — شاهد سنجش: scripts/pn082/db-profile.py.
+   *  PN-083 (بند ۱-۳): projection="ui" ستون‌های مردهٔ نمایش را از خود SQL حذف می‌کند. */
+  private async fetchArmCatalogRaw(tenantId: string, take: number, projection: CatalogProjection = "full"): Promise<ArmRequestCatalogRecord[]> {
+    // نمای ui: ستون‌های مردهٔ نمایش از خود SQL حذف می‌شوند
+    const cols = projection === "ui" ? M2_UI_COLS : M2_FULL_COLS;
     const raw = (await this.client.$queryRawUnsafe(
       `SELECT ${cols} FROM RequestRecord WHERE tenantId = ? AND source = 'arm' ORDER BY createdAt DESC, id ASC LIMIT ?`,
       tenantId,
@@ -521,12 +553,14 @@ export class PrismaRequestRepository implements RequestRepository {
     // احیای انواع SQLite خام (Prisma این تبدیل را خودش انجام می‌داد)
     for (const r of raw) {
       for (const c of ["extractedAt", "createdAt", "updatedAt"] as const) {
+        if (!(c in r)) continue; // PN-083 بند ۱-۳ — ستون غایب (نمای ui) بازنشانی نمی‌شود
         const v = r[c];
         if (typeof v === "number") r[c] = new Date(v);
         else if (v instanceof Date) continue;
         else r[c] = null;
       }
       for (const c of ["urgent", "luxury", "changeable", "occasion", "deposit", "confirmSms", "notifyMe"] as const) {
+        if (!(c in r)) continue; // PN-083 بند ۱-۳ — ستون غایب (نمای ui) بازنشانی نمی‌شود
         const v = r[c];
         r[c] = v === 0 ? false : v === 1 ? true : null;
       }

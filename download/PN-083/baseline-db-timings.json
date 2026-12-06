@@ -1,0 +1,260 @@
+{
+  "db": "/home/z/my-project/db/custom.db",
+  "dbBytes": 466173952,
+  "pageCount": 113812,
+  "regimes": {
+    "before": {
+      "M1-count": {
+        "min_ms": 1.05,
+        "median_ms": 1.06,
+        "max_ms": 1.07
+      },
+      "M2-count": {
+        "min_ms": 13.68,
+        "median_ms": 14.24,
+        "max_ms": 33.85
+      },
+      "M1-full-catalog": {
+        "min_ms": 314.81,
+        "median_ms": 354.05,
+        "max_ms": 1072.87
+      },
+      "M2-full-catalog": {
+        "min_ms": 911.97,
+        "median_ms": 989.7,
+        "max_ms": 1421.47
+      },
+      "M1-status-groupby": {
+        "min_ms": 12.53,
+        "median_ms": 14.02,
+        "max_ms": 61.68
+      },
+      "M2-status-groupby": {
+        "min_ms": 30.59,
+        "median_ms": 62.29,
+        "max_ms": 266.37
+      },
+      "M1-enrichment-pending": {
+        "min_ms": 5.19,
+        "median_ms": 6.07,
+        "max_ms": 31.87
+      },
+      "M2-enrichment-pending": {
+        "min_ms": 11.79,
+        "median_ms": 12.21,
+        "max_ms": 45.74
+      },
+      "M1-filter-trade": {
+        "min_ms": 0.01,
+        "median_ms": 0.01,
+        "max_ms": 0.01
+      },
+      "M1-filter-area": {
+        "min_ms": 0.0,
+        "median_ms": 0.0,
+        "max_ms": 0.0
+      },
+      "M2-filter-building": {
+        "min_ms": 0.0,
+        "median_ms": 0.0,
+        "max_ms": 0.0
+      },
+      "custlog-agg": {
+        "min_ms": 0.0,
+        "median_ms": 0.0,
+        "max_ms": 0.02
+      },
+      "M3-transactions": {
+        "min_ms": 0.03,
+        "median_ms": 0.03,
+        "max_ms": 0.03
+      },
+      "M4-experts": {
+        "min_ms": 0.01,
+        "median_ms": 0.01,
+        "max_ms": 0.01
+      }
+    },
+    "after": {
+      "M1-count": {
+        "min_ms": 1.06,
+        "median_ms": 1.24,
+        "max_ms": 1.96
+      },
+      "M2-count": {
+        "min_ms": 7.36,
+        "median_ms": 9.2,
+        "max_ms": 12.13
+      },
+      "M1-full-catalog": {
+        "min_ms": 306.27,
+        "median_ms": 402.84,
+        "max_ms": 437.1
+      },
+      "M2-full-catalog": {
+        "min_ms": 523.81,
+        "median_ms": 561.16,
+        "max_ms": 817.95
+      },
+      "M1-status-groupby": {
+        "min_ms": 21.42,
+        "median_ms": 30.66,
+        "max_ms": 61.81
+      },
+      "M2-status-groupby": {
+        "min_ms": 54.14,
+        "median_ms": 79.45,
+        "max_ms": 87.69
+      },
+      "M1-enrichment-pending": {
+        "min_ms": 7.06,
+        "median_ms": 10.49,
+        "max_ms": 34.92
+      },
+      "M2-enrichment-pending": {
+        "min_ms": 8.73,
+        "median_ms": 12.32,
+        "max_ms": 36.99
+      },
+      "M1-filter-trade": {
+        "min_ms": 0.01,
+        "median_ms": 0.01,
+        "max_ms": 0.01
+      },
+      "M1-filter-area": {
+        "min_ms": 0.0,
+        "median_ms": 0.0,
+        "max_ms": 0.0
+      },
+      "M2-filter-building": {
+        "min_ms": 0.0,
+        "median_ms": 0.0,
+        "max_ms": 0.0
+      },
+      "custlog-agg": {
+        "min_ms": 0.0,
+        "median_ms": 0.0,
+        "max_ms": 0.0
+      },
+      "M3-transactions": {
+        "min_ms": 0.03,
+        "median_ms": 0.03,
+        "max_ms": 0.04
+      },
+      "M4-experts": {
+        "min_ms": 0.01,
+        "median_ms": 0.01,
+        "max_ms": 0.03
+      }
+    }
+  },
+  "explain": {
+    "M1-full-catalog": [
+      "SEARCH PropertyRecord USING INDEX PropertyRecord_tenantId_idx (tenantId=?)",
+      "USE TEMP B-TREE FOR ORDER BY"
+    ],
+    "M2-full-catalog": [
+      "SEARCH RequestRecord USING INDEX RequestRecord_tenantId_idx (tenantId=?)",
+      "USE TEMP B-TREE FOR ORDER BY"
+    ],
+    "M1-count": [
+      "SEARCH PropertyRecord USING COVERING INDEX PropertyRecord_tenantId_idx (tenantId=?)"
+    ],
+    "M2-count": [
+      "SEARCH RequestRecord USING INDEX RequestRecord_tenantId_idx (tenantId=?)"
+    ],
+    "M1-status-groupby": [
+      "SEARCH PropertyRecord USING INDEX PropertyRecord_tenantId_idx (tenantId=?)",
+      "USE TEMP B-TREE FOR GROUP BY"
+    ],
+    "custlog-agg": [
+      "SCAN RequestEventRecord USING INDEX RequestEventRecord_requestId_idx"
+    ],
+    "M1-filter-trade": [
+      "SEARCH PropertyRecord USING INDEX PropertyRecord_tradeTypeName_idx (tradeTypeName=?)"
+    ],
+    "M2-filter-building": [
+      "SEARCH RequestRecord USING INDEX RequestRecord_buildingTypeName_idx (buildingTypeName=?)"
+    ]
+  },
+  "improvement": {
+    "M1-count": {
+      "before_ms": 1.06,
+      "after_ms": 1.24,
+      "pct": -17.0
+    },
+    "M2-count": {
+      "before_ms": 14.24,
+      "after_ms": 9.2,
+      "pct": 35.4
+    },
+    "M1-full-catalog": {
+      "before_ms": 354.05,
+      "after_ms": 402.84,
+      "pct": -13.8
+    },
+    "M2-full-catalog": {
+      "before_ms": 989.7,
+      "after_ms": 561.16,
+      "pct": 43.3
+    },
+    "M1-status-groupby": {
+      "before_ms": 14.02,
+      "after_ms": 30.66,
+      "pct": -118.7
+    },
+    "M2-status-groupby": {
+      "before_ms": 62.29,
+      "after_ms": 79.45,
+      "pct": -27.5
+    },
+    "M1-enrichment-pending": {
+      "before_ms": 6.07,
+      "after_ms": 10.49,
+      "pct": -72.8
+    },
+    "M2-enrichment-pending": {
+      "before_ms": 12.21,
+      "after_ms": 12.32,
+      "pct": -0.9
+    },
+    "M1-filter-trade": {
+      "before_ms": 0.01,
+      "after_ms": 0.01,
+      "pct": 0.0
+    },
+    "M1-filter-area": {
+      "before_ms": 0.0,
+      "after_ms": 0.0,
+      "pct": null
+    },
+    "M2-filter-building": {
+      "before_ms": 0.0,
+      "after_ms": 0.0,
+      "pct": null
+    },
+    "custlog-agg": {
+      "before_ms": 0.0,
+      "after_ms": 0.0,
+      "pct": null
+    },
+    "M3-transactions": {
+      "before_ms": 0.03,
+      "after_ms": 0.03,
+      "pct": 0.0
+    },
+    "M4-experts": {
+      "before_ms": 0.01,
+      "after_ms": 0.01,
+      "pct": 0.0
+    }
+  },
+  "tableCounts": {
+    "PropertyRecord": 29397,
+    "RequestRecord": 26510,
+    "TransactionRecord": 865,
+    "ExpertRecord": 321,
+    "ExpertProfile": 166,
+    "RequestEventRecord": 3
+  }
+}

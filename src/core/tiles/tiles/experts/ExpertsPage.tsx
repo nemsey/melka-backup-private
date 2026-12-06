@@ -21,6 +21,8 @@
  */
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+// PN-083 (بند ۲-۳) — TanStack Query با staleTime ۵ دقیقه برای فهرست کم‌تغییر کارشناسان
+import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -36,9 +38,9 @@ import {
   CheckCircle2, IdCard, CalendarClock, BriefcaseBusiness, FileSpreadsheet, UserCheck, Phone,
 } from "lucide-react";
 import { AgentPanel } from "@/components/app/AgentPanel";
-import { KpiCard, TileCoverageTable, useTileData, FilterGroup, FilterChip, ExcelImportButton, type DataSourceInfo } from "@/components/app/shared";
+import { KpiCard, TileCoverageTable, FilterGroup, FilterChip, ExcelImportButton, type DataSourceInfo } from "@/components/app/shared";
 import type { TilePageProps } from "@/core/tiles/tile-contract";
-import { api, apiBlob, downloadBlob } from "@/lib/client/api";
+import { api, apiBlob, downloadBlob, ApiClientError } from "@/lib/client/api";
 import { faNumber, faJalaliShort } from "@/lib/format";
 import { branchBadgeClass, valueSoftClass, valueSolidClass } from "@/lib/value-colors";
 import { faDigits } from "@/lib/jalali";
@@ -164,10 +166,56 @@ export function ExpertsPage({ settings, onSettingsChange: _osc, userRole: _role,
     return api<ExResponse>(`/api/experts?${params.toString()}`);
   }, [applied, chips]);
 
-  const { data, loading, reload } = useTileData(fetchExperts, {
-    errorTitle: "خطا در دریافت فهرست کارشناسان",
-    errorValue: (prev) => (prev ? { ...prev, rows: [] } : ({ rows: [], total: 0, filterOptions: { branches: [], employmentTypes: [], managers: [], roles: [], cities: [] }, dataSource: null } as unknown as ExResponse)),
+  // PN-083 (بند ۲-۳ · دستور مالک ۱۴۰۵/۰۹/۱۷) — staleTime ۵ دقیقه:
+  // فهرست کارشناسان داده‌ای کم‌تغییر است؛ جابجایی بین کاشی‌ها در پنجرهٔ ۵ دقیقه
+  // از کش خوانده می‌شود (صفر درخواست مجدد به سرور) — طبق حکم مالک. بازخوانی
+  // دستی/رویدادی (reload/اکسل‌ایمپورت) با refetch بypass کش انجام می‌شود.
+  const expertsQueryKey = useMemo(
+    () => ["pn083", "experts", applied, chips] as const,
+    [applied, chips],
+  );
+  const {
+    data: queryData,
+    isFetching,
+    isError,
+    error,
+    refetch,
+  } = useQuery({
+    queryKey: expertsQueryKey,
+    queryFn: fetchExperts,
+    staleTime: 5 * 60_000, // بند ۲-۳ — پنج دقیقه
+    gcTime: 30 * 60_000,
+    retry: false,
   });
+
+  // خطا → همان عقدنامهٔ قبلی useTileData: toast مخرب + rows خالی (قابل‌بازگشت)
+  const [errorValueData, setErrorValueData] = useState<ExResponse | null>(null);
+  useEffect(() => {
+    if (isError) {
+      toast({
+        title: "خطا در دریافت فهرست کارشناسان",
+        description: (error as ApiClientError | undefined)?.message ?? "اتصال به سرور برقرار نشد.",
+        variant: "destructive",
+      });
+      setErrorValueData((prev) =>
+        prev ??
+        ({
+            rows: [],
+            total: 0,
+            filterOptions: { branches: [], employmentTypes: [], managers: [], roles: [], cities: [] },
+            dataSource: null,
+          } as unknown as ExResponse),
+      );
+    }
+  }, [isError, error, toast]);
+
+  // سازگاری کامل با الگوی قبلی (data/loading/reload با همان معنا)
+  const data = (queryData ?? errorValueData) as ExResponse | null;
+  const loading = queryData == null && (isFetching || isError);
+  const reload = useCallback(() => {
+    setErrorValueData(null);
+    void refetch();
+  }, [refetch]);
 
   /** اولویت ترتیب عین دستور پیشین مالک: مبایعه ↓ · اجاره ↓ · دارای کدپرسنلی+شعبه · نام */
   const rows = useMemo(() => {

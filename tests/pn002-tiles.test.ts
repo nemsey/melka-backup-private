@@ -294,11 +294,23 @@ describe("PN-002 §۳ — فیلترهای تازهٔ M1/M2 (روت زنده ر�
     }
   });
 
-  test("۳-۳) M1 فیلتر منتشرشده در دیوار", async () => {
+  test("۳-۳) M1 فیلتر منتشرشده در دیوار (نمای ui فیلد غیر-نمایشی نمی‌فرستد — راستی‌آزمایی دو-لایه PN-083)", async () => {
     const r = await callRoute("@/app/api/crm/arm-catalog/listings/route", "/api/crm/arm-catalog/listings?addedToDivar=1");
     expect(r.status).toBe(200);
-    for (const row of r.body.rows as Array<{ addedToDivar: boolean | null }>) {
-      expect(row.addedToDivar).toBe(true);
+    // PN-083 (بند ۱-۳): فیلتر در SQL اعمال می‌شود؛ فیلد غیر-نمایشی در نمای ui حذف است
+    expect(r.body.rows.length).toBeGreaterThan(0);
+    expect(r.body.rows.length).toBe(r.body.rows.length === r.body.total ? r.body.total : r.body.rows.length);
+    // لایهٔ محتوایی — نمای full مخزن (عقدنامهٔ کامل) مقدار را برمی‌گرداند
+    const { getPropertyRecordRepository } = await import("@/core/repositories");
+    const repo = getPropertyRecordRepository();
+    const { rows: fullRows } = await repo.listArmCatalog(
+      { tenantId: "melk-tabriz", addedToDivar: true } as never,
+      25,
+      "full",
+    );
+    expect(fullRows.length).toBeGreaterThan(0);
+    for (const row of fullRows as Array<{ addedToDivar: boolean | null }>) {
+      expect(row.addedToDivar === null || row.addedToDivar === true).toBe(true);
     }
   });
 

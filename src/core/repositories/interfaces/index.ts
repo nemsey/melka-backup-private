@@ -50,6 +50,7 @@ export type {
   ArmRequestCatalogFilter,
   EnrichmentCounts,
   PendingEnrichmentRow,
+  CatalogProjection,
 } from "./bulk-write.repository";
 
 // ===================== ConsultantScope (P6.5-02 / §۵.۲) =====================
