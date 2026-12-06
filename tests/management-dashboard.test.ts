@@ -23,11 +23,12 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { Home as DummyIcon } from "lucide-react";
 
-/** DIR-FF-TILE-003 (دستور مالک ۱۴۰۵/۰۸/۳۰) — ترتیب الزامی هوم: هشت کاشی ریشه */
+/** DIR-FF-TILE-003 (دستور مالک ۱۴۰۵/۰۸/۳۰) + DIR-CUST-LOG-001 (گزارش نهایی) — ترتیب الزامی هوم: نُه کاشی ریشه */
 const ROOT_EXPECTED = [
   "file-finder",            // فایل‌یابی (بازسازی — تمام ظرفیت‌های مغز + تمام‌ظرفیت ترموکس)
   "arm-listings",            // آگهی (M1)
   "arm-requests",            // درخواست (M2)
+  "customer-mgmt",           // مدیریت مشتری (DIR-CUST-LOG-001 — چهارم، عین ترتیب دسترسی سریع مالک)
   "transactions-contracts",  // معاملات (M3)
   "experts",                 // کارشناسان (M4)
   "smart-matching",          // تطبیق
@@ -38,6 +39,7 @@ const ROOT_EXPECTED = [
 /** DIR-FF-TILE-003 — نام‌های کاشی‌ها (مغز ملکا = بخش تنظیمات؛ کاشی مستقل حذف شد) */
 const TITLES_EXPECTED: Record<string, string> = {
   "file-finder": "فایل یابی",
+  "customer-mgmt": "مدیریت مشتری", // DIR-CUST-LOG-001 — کاشی هوشمند مدیریت مشتری
   "arm-listings": "آگهی",
   "arm-requests": "درخواست",
   "transactions-contracts": "معاملات",

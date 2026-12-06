@@ -1,0 +1,106 @@
+{
+  "when_utc": "2026-12-06T00:37:35.679333+00:00",
+  "mode": "repair",
+  "before": {
+    "RequestRecord": {
+      "bad_utf8_rows": [
+        11870
+      ],
+      "malformed_windows": []
+    },
+    "RelayQueue": {
+      "bad_utf8_rows": [
+        120790,
+        120876,
+        120877,
+        120895,
+        120980,
+        121030,
+        121086,
+        121142,
+        121168,
+        121170,
+        121172,
+        121174,
+        121177,
+        121179,
+        121186
+      ],
+      "malformed_windows": [
+        [
+          121000,
+          121239
+        ]
+      ]
+    }
+  },
+  "backup": {
+    "path": "/home/z/my-project/backups/pre-dir-cust-list-002-20261206T003737Z/custom.db",
+    "bytes": 1078329344,
+    "md5": "a87cfc99da3703313000dc43ca5a0f7d",
+    "sha256": "9a9fb329dadb3bd808f88ce1e7d17e614324b7c7637de56302a8cb4ed13330f2",
+    "seconds": 3.8
+  },
+  "rebuilds": {
+    "RelayQueue": {
+      "rows_before": 2253,
+      "rows_copied": 1932,
+      "rows_lost": 321,
+      "skipped": {
+        "garbage": 1,
+        "windows": 1,
+        "bad_utf8": 15
+      },
+      "strategy": "copy+schema-surgery+reconnect+rename"
+    },
+    "RequestRecord": {
+      "rows_before": 26487,
+      "rows_copied": 26486,
+      "rows_lost": 1,
+      "skipped": {
+        "garbage": 0,
+        "windows": 0,
+        "bad_utf8": 1
+      },
+      "strategy": "copy+schema-surgery+reconnect+rename"
+    }
+  },
+  "schema_version": {
+    "before": 41,
+    "bumped_to": 42
+  },
+  "vacuum": {
+    "ok": false,
+    "error": "database disk image is malformed"
+  },
+  "custlog_test_purged": [
+    {
+      "id": "cmxb1cznn0009nj70sycs8c1t",
+      "requestId": "6294ce8309949905b5515c5a",
+      "type": "custlog:پیشنهاد"
+    },
+    {
+      "id": "cmxb1dtar000enj70i9p98ue6",
+      "requestId": "6294ce8309949905b5515c5a",
+      "type": "custlog:مذاکره"
+    },
+    {
+      "id": "cmxb1h4c8000wnj709noxws0o",
+      "requestId": "6294ce8309949905b5515c5a",
+      "type": "custlog:بازدید"
+    }
+  ],
+  "after": {},
+  "quick_check": [
+    "*** in database main ***\nFreelist: size is 131818 but should be 131812\nTree 109 page 140081 cell 5: Rowid 120915 out of order\nTree 109 page 117945 cell 0: Rowid 120909 out of order\nTree 109 page 83787 cell 274: 2nd reference to page 237655\nTree 109 page 103193: btreeInitPage() returns error code 11\nTree 109 page 186877 cell 10: Rowid 121008 out of order\nTree 109 page 83787 cell 271: 2nd reference to page 107772\nTree 109 page 83787 cell 269: Rowid 6614 out of order\nTree 109 page 83787 cell 269: 2nd reference to page 113786\nTree 109 page 83787 cell 268: 2nd reference to page 86990\nTree 109 page 195750 cell 16: Rowid 38710 out of order\nTree 268 page 140615: btreeInitPage() returns error code 11\nPage 6: never used\nPage 7: never used\nPage 30: never used\nPage 31: never used"
+  ],
+  "counts": {
+    "RequestRecord": 26486,
+    "RequestEventRecord": 3,
+    "custlog_remaining": 0,
+    "OpportunityAlert": 6680,
+    "DivarAd": 43,
+    "RelayQueue": 1932
+  },
+  "success": true
+}

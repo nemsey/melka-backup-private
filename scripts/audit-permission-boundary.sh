@@ -16,9 +16,9 @@ out_path = sys.argv[1]
 os.makedirs(os.path.dirname(out_path), exist_ok=True)
 
 MANAGEABLE = {
-    "arm-listings", "arm-requests", "transactions-contracts", "experts", "smart-matching",
+    "arm-listings", "arm-requests", "customer-mgmt", "transactions-contracts", "experts", "smart-matching",
     "learning-tier", "market-index", "data-coverage", "file-finder", "management-dashboard",
-}
+}  # DIR-CUST-LOG-001: customer-mgmt (کاشی هوشمند مدیریت مشتری) افزوده شد
 violations = []
 checks = []
 

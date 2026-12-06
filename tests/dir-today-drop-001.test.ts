@@ -61,7 +61,8 @@ describe("DIR-TODAY-DROP-001 · ۲ — هر دو کاشی و هر دو ایجن�
   });
 
   test("۲-۲ M2 درخواست: همان درمان", () => {
-    expect(M2).toContain("import { faDigits, tehranDayStartMs }");
+    // DIR-CUST-LOG-001: واردات jalali صفحه M2 با isoToJalaliString گسترش یافت — دو نماد اصلی باید در همان سطر واردات باشند
+    expect(M2).toMatch(/import \{[^}]*faDigits[^}]*tehranDayStartMs[^}]*\} from "@\/lib\/jalali"/);
     expect(M2).toContain("const todayStartMs = tehranDayStartMs();");
     expect(M2).toContain("new Date(r.createdAt).getTime() >= todayStartMs");
     expect(M2).not.toContain("Date.now() - new Date(r.createdAt).getTime() < 86400_000");

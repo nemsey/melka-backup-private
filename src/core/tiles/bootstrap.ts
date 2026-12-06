@@ -35,6 +35,10 @@ import "@/core/tiles/tiles/experts";
 // دادهٔ مشتریان و ماژول‌های تحلیلی در پایگاه/کتابخانه ماندگارند (قانون دادهٔ مقدس)
 import "@/core/tiles/tiles/arm-listing";
 import "@/core/tiles/tiles/arm-request";
+// DIR-CUST-LOG-001 (گام دوم-ثانیاً · دستور مالک) — کاشی هوشمند مدیریت مشتری:
+// تجمیع ثبت‌های ستون «ثبت» فهرست درخواست (خط زمانی شمسی هر کددرخواست + دو کارت
+// اطلاعات) — در دسترسی سریع چهارم، پس از درخواست (اصلاح ثانیاً).
+import "@/core/tiles/tiles/customer-mgmt";
 // P6545/گام۲ — چهار کاشی تازهٔ جلسه ۰۳۳ (BLOCK 2.5)
 import "@/core/tiles/tiles/smart-matching";
 import "@/core/tiles/tiles/settings";
@@ -50,6 +54,8 @@ export { transactionsContractsTile } from "@/core/tiles/tiles/transactions-contr
 export { expertsTile } from "@/core/tiles/tiles/experts";
 export { armListingTile } from "@/core/tiles/tiles/arm-listing";
 export { armRequestTile } from "@/core/tiles/tiles/arm-request";
+// DIR-CUST-LOG-001 — صادرات کاشی «مدیریت مشتری»
+export { customerMgmtTile } from "@/core/tiles/tiles/customer-mgmt";
 // P6545/گام۲ — صادرات چهار کاشی تازه
 export { smartMatchingTile } from "@/core/tiles/tiles/smart-matching";
 export { settingsTile } from "@/core/tiles/tiles/settings";

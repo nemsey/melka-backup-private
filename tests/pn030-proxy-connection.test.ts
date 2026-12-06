@@ -334,7 +334,7 @@ describe("PN-030 · E) پیکربندی env + ترتیب کاشی‌های دا�
     expect(typeof env._comment).toBe("string");
   });
 
-  test("E-3 → DIR-FF-TILE-003: ترتیب هشت کاشی هوم — فایل‌یابی، آگهی، درخواست، معاملات، کارشناسان، تطبیق، تغییرات، تنظیمات", async () => {
+  test("E-3 → DIR-FF-TILE-003 → DIR-CUST-LOG-001: ترتیب نُه کاشی هوم — فایل‌یابی، آگهی، درخواست، مدیریت مشتری، معاملات، کارشناسان، تطبیق، تغییرات، تنظیمات", async () => {
     const { tileRegistry } = await import("@/core/tiles/tile-registry");
     // M6/M7 حذف شدند؛ ظرف حذف شد؛ مغز ملکا در تنظیمات ادغام شد؛ فایل‌یابی بازسازی شد
     expect(tileRegistry.get("market-index")).toBeUndefined();
@@ -348,11 +348,12 @@ describe("PN-030 · E) پیکربندی env + ترتیب کاشی‌های دا�
       "file-finder",             // ۱ فایل‌یابی (بازسازی — DIR-FF-TILE-003)
       "arm-listings",            // ۲ آگهی
       "arm-requests",            // ۳ درخواست
-      "transactions-contracts",  // ۴ معاملات
-      "experts",                 // ۵ کارشناسان
-      "smart-matching",          // ۶ تطبیق
-      "changes",                 // ۷ تغییرات
-      "settings",                // ۸ تنظیمات (مغز ملکا در آن ادغام شد)
+      "customer-mgmt",           // ۴ مدیریت مشتری (DIR-CUST-LOG-001 — چهارم، عین دسترسی سریع مالک)
+      "transactions-contracts",  // ۵ معاملات
+      "experts",                 // ۶ کارشناسان
+      "smart-matching",          // ۷ تطبیق
+      "changes",                 // ۸ تغییرات
+      "settings",                // ۹ تنظیمات (مغز ملکا در آن ادغام شد)
     ]);
     // ترتیب عددی هم عین فهرست مالک است
     expect(tileRegistry.get("file-finder")!.order).toBe(1);    // DIR-FF-TILE-003: فایل‌یابی اول

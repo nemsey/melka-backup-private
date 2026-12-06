@@ -160,14 +160,16 @@ describe("PN-020 §ب — M2: رنگی سه ستون + سال بدون کاما 
     expect(M2_SRC).not.toMatch(/faNumber\(r\.buildYear(From|To)\)/);
   });
 
-  test("ب-۶) تاریخ ثبت پیش از اطلاعات/یادداشت + یادداشت آخرین ستون فهرست است (بند ۴ دستور + PN-039/گام ۴ + PN-045/046: اطلاعات ماقبل آخر)", () => {
+  test("ب-۶) تاریخ ثبت + ثبت پیش از اطلاعات/یادداشت + یادداشت آخرین ستون فهرست است (بند ۴ دستور + PN-039/گام ۴ + PN-045/046 + DIR-CUST-LOG-001)", () => {
     // سرستون‌ها (تک-tenant — PN-059): «اطلاعات» ماقبل آخر و «یادداشت» آخرین (سنجاق چپ — RTL)
+    // DIR-CUST-LOG-001 (گام دوم-اولاً): ستون «ثبت» چسبنده مابین تاریخ ثبت و اطلاعات است
     {
       const headers = heads(M2_SRC, "tabriz");
       expect(headers.length).toBeGreaterThan(10);
       expect(headers[headers.length - 1]).toBe("یادداشت");
       expect(headers[headers.length - 2]).toBe("اطلاعات");
-      expect(headers[headers.length - 3]).toBe("تاریخ ثبت");
+      expect(headers[headers.length - 3]).toBe("ثبت");
+      expect(headers[headers.length - 4]).toBe("تاریخ ثبت");
     }
   });
 
