@@ -141,10 +141,13 @@ describe("DIR-CUST-LOG-002 · ثالثاً-ب — ژورنال بقا: هر ثب
   });
 
   test("۴-۵ ایدمپوتنسِ بازپخش: درج فقط برای idهای غایب — زمان اصلی (createdAt) عیناً برمی‌گردد", () => {
-    expect(JOURNAL).toContain("where: { id: { in: slice } }");
+    // پرس‌وجوی یگانهٔ prefix + پوشش idهای خارج از prefix (برش ۲۰۰تایی)
+    expect(JOURNAL).toContain("where: { eventTypeId: { startsWith: CUST_LOG_PREFIX } }");
     expect(JOURNAL).toContain("id: l.id");
     expect(JOURNAL).toContain("createdAt: new Date(l.createdAt)");
-    expect(JOURNAL).toMatch(/upsert|present\.has\(l\.id\)/);
+    expect(JOURNAL).toMatch(/present\.has\(l\.id\)/);
+    // قفل آزادشونده: پایان اجرا → replayInflight=null → rollback درون‌فرایندی هم درمان می‌شود
+    expect(JOURNAL).toMatch(/replayInflight = null/);
   });
 
   test("۴-۶ اثر عملی روی دیتابیس آزمایشی: خط ژورنال → حذف رکورد → بازپخش → بازگشت رکورد با همان id", () => {

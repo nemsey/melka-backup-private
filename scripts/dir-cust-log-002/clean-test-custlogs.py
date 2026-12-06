@@ -6,8 +6,10 @@ clean-test-custlogs.py — DIR-CUST-LOG-002/الف (دستور مالک ۱۴۰۵
 «تمام ثبت‌های آزمایشی از کاشی مدیریت مشتری حذف گردد.»
 
 حذف ایدمپوتنتِ همهٔ رویدادهای «custlog:» (ثبت‌های ستون ثبت فهرست درخواست و
-خط زمانی کاشی مدیریت مشتری — هر دو از همان منبع می‌خوانند). اجرای دوم صفر
-ردیف حذف می‌کند. گزارش JSON: تعداد حذف‌شده + شمار نهایی + quick_check.
+خط زمانی کاشی مدیریت مشتری — هر دو از همان منبع می‌خوانند) «به‌همراه خطوط
+ژورنال بقا» (db/custlog-journal.jsonl + قلعه‌ها) — چون بازپخشِ ژورنال رکوردِ
+حذف‌شده را برمی‌گرداند، پاکسازی کامل باید ژورنال را نیز صفر کند.
+اجرا دوم: صفر ردیف/صفر خط. گزارش JSON: تعداد حذف‌شده + شمار نهایی + ژورنال + quick_check.
 
 استفاده: python3 scripts/dir-cust-log-002/clean-test-custlogs.py [--db مسیر]
 """
@@ -42,11 +44,29 @@ def main() -> int:
     quick = cur.execute("PRAGMA quick_check").fetchone()[0]
     conn.close()
 
+    # ── پاکسازی ژورنال بقا (خطوط آزمایشی) — سه مسیر ممکن ──
+    import os
+    journals = [
+        os.path.join(os.path.dirname(DB), "custlog-journal.jsonl"),
+        "/home/z/my-project/upload/.data/custlog-journal.jsonl",
+        "/home/z/melka-live/upload/.data/custlog-journal.jsonl",
+    ]
+    journal_lines = 0
+    for jp in journals:
+        try:
+            if os.path.exists(jp):
+                with open(jp, encoding="utf-8") as f:
+                    journal_lines += sum(1 for line in f if line.strip())
+                open(jp, "w").close()
+        except Exception as e:
+            print(f"journal-clean warn: {jp}: {e}")
+
     report = {
         "ok": True,
         "db": DB,
         "deleted": deleted,
         "remaining": after,
+        "journalLinesCleared": journal_lines,
         "sampleDeleted": [list(r) for r in sample],
         "quickCheck": quick,
         "note": "DIR-CUST-LOG-002/الف — ثبت‌های آزمایشی ستون ثبت/کاشی مدیریت مشتری",
