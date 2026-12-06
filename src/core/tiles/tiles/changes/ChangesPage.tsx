@@ -18,6 +18,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Zap, ZapOff, RefreshCw, Building2, ClipboardList, Loader2, Smartphone, Cpu } from "lucide-react";
 import type { TilePageProps } from "@/core/tiles/tile-contract";
 import { api, ApiClientError } from "@/lib/client/api";
+// DIR-RES-GOV-001 — نبض فرمانده‌شده (خامساً): توقف در مخفی‌بودن + backoff
+import { useGovernedInterval } from "@/hooks/use-governed-interval";
 import { toggleCapacitySessionResilient, type CapacityAction } from "@/lib/changes/capacity-client";
 import { faNumber } from "@/lib/format";
 import { useToast } from "@/hooks/use-toast";
@@ -68,9 +70,13 @@ export function ChangesPage({ userRole }: TilePageProps) {
 
   useEffect(() => {
     load();
-    const t = setInterval(load, 15_000); // نبض ۱۵ثانیه‌ای وضعیت (نشست/رله/صف)
-    return () => clearInterval(t);
   }, [load]);
+
+  // DIR-RES-GOV-001 — نبض ۱۵ثانیه‌ای وضعیت با تایمر فرمانده‌شده (خامساً دستور
+  // مالک): صفحهٔ مخفی = توقف کامل؛ بازگشت کاربر = نبض فوری؛ خطای پیاپی = backoff.
+  useGovernedInterval(() => {
+    void load();
+  }, 15_000);
 
   /**
    * DIR-FF-CAP-502/ثالثاً — کلیدهای «تمام ظرفیت»/«حالت عادی» با تلاش مجدد پلکانی.

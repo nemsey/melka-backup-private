@@ -139,6 +139,32 @@ export async function register(): Promise<void> {
     }
   }
 
+  // ---------- ۱-ج) DIR-CUST-LOG-002/ب (دستور مالک ۱۴۰۵/۰۹/۱۵): بازپخش ژورنال بقأ ثبت مشتری ----------
+  // هر ریست سرور می‌تواند DB را به اسنپ‌شات کهنه برگرداند (recovery/fortress) یا
+  // WALِ چک‌پوینت‌نشده را بپردد؛ ستون «ثبت» (نوشته‌های مالک — دادهٔ مقدس) نباید
+  // قربانی شود. ژورنال JSONLِ تنها-افزوده (کنار DB + قلعهٔ upload/.data) در بوت
+  // بازپخش می‌شود: رکوردهای غایب با زمان اصلی برمی‌گردند — ایدمپوتنت، غیرمسدودکننده
+  // (۳ ثانیه تأخیر تا سبک‌ترین مسیر بوت اول تمام شود؛ خواندن‌ها هم همین تضمین را از
+  // ensureCustomerLogJournalReplayed می‌گیرند). در تست‌ها خاموش است.
+  if (!(process.env.DATABASE_URL ?? "").includes("test")) {
+    setTimeout(() => {
+      void (async () => {
+        try {
+          const { replayCustomerLogJournal } = await import("@/lib/request/customer-log-journal");
+          await replayCustomerLogJournal();
+        } catch (e) {
+          logEvent({
+            level: "warn",
+            category: "system",
+            operation: "custlog-journal-boot-replay",
+            status: "fail",
+            detail: { error: String(e).slice(0, 200) },
+          });
+        }
+      })();
+    }, 3_000);
+  }
+
   // ---------- ۲) چرخش کلید در صورت درخواست صریح (ROTATION_PENDING=true) ----------
   if (process.env.ROTATION_PENDING === "true") {
     const { rotateFromEnv } = await import("@/lib/auth/key-rotation");

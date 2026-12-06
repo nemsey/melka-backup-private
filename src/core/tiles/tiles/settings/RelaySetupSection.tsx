@@ -38,6 +38,8 @@ import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { Loader2, Smartphone, Activity, Copy, ShieldCheck, KeyRound, Wifi, Timer, HeartPulse, Database, Gauge } from "lucide-react";
 import { api, ApiClientError } from "@/lib/client/api";
+// DIR-RES-GOV-001 — تایمر فرمانده‌شده (خامساً): توقف در مخفی‌بودن
+import { useGovernedInterval } from "@/hooks/use-governed-interval";
 import { faDateTime, faNumber, faDigits } from "@/lib/format";
 import { useAppStore } from "@/lib/client/store";
 import { MiuiWakeLockGuide } from "./MiuiWakeLockGuide";
@@ -125,9 +127,12 @@ export function RelaySetupSection() {
 
   useEffect(() => {
     void loadHealth();
-    const t = setInterval(() => void loadHealth(), 60_000); // تازگی هر دقیقه
-    return () => clearInterval(t);
   }, [loadHealth]);
+
+  // DIR-RES-GOV-001 — تازگی هر دقیقه با تایمر فرمانده‌شده (خامساً): صفحهٔ مخفی = توقف کامل.
+  useGovernedInterval(() => {
+    void loadHealth();
+  }, 60_000);
 
   useEffect(() => {
     if (role === "OWNER") void loadStatus();

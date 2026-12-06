@@ -57,6 +57,8 @@ import { AgentPanel } from "@/components/app/AgentPanel";
 import { AdviceCard } from "@/components/app/shared/AdviceCard";
 import type { TilePageProps } from "@/core/tiles/tile-contract";
 import { api, ApiClientError } from "@/lib/client/api";
+// DIR-RES-GOV-001 — تازه‌سازی فرمانده‌شده (خامساً): توقف در مخفی‌بودن
+import { useGovernedInterval } from "@/hooks/use-governed-interval";
 import { faNumber, faDateTime, faDigits } from "@/lib/format";
 import { ArmRegionPicker } from "@/components/app/shared/arm-region-picker";
 import { AdCard, type DivarAdRow } from "./AdCard";
@@ -200,7 +202,6 @@ export function FileFinderPage({ settings, onSettingsChange }: TilePageProps) {
   const [detailsAd, setDetailsAd] = useState<DivarAdRow | null>(null);
   const [rejectAd, setRejectAd] = useState<DivarAdRow | null>(null);
   const [registerAd, setRegisterAd] = useState<DivarAdRow | null>(null);
-  const refreshTimer = useRef<ReturnType<typeof setInterval> | null>(null);
   // DIR-FF-SUPER-001 — حلقهٔ نظارت اسکن پس از ترک کاشی متوقف می‌شود (بی‌نوشتن روی کامپوننت unmount)
   const aliveRef = useRef(true);
   // فیلتر مکان — رجیستری ARM (بارگذاری تنبلکار روی نخستین تعامل)
@@ -279,16 +280,17 @@ export function FileFinderPage({ settings, onSettingsChange }: TilePageProps) {
     };
   }, []);
 
-  useEffect(() => {
-    if (!autoRefresh) return;
-    refreshTimer.current = setInterval(() => {
+  // DIR-RES-GOV-001 — تازه‌سازی ۶۰ث با تایمر فرمانده‌شده (خامساً دستور مالک):
+  // صفحهٔ مخفی = توقف کامل؛ بازگشت کاربر = تازه‌سازی فوری؛ صفر شنوندهٔ اضافی.
+  useGovernedInterval(
+    () => {
+      if (!autoRefresh) return true;
       void loadAds(bucket);
       void loadScanLogs();
-    }, 60000);
-    return () => {
-      if (refreshTimer.current) clearInterval(refreshTimer.current);
-    };
-  }, [autoRefresh, bucket, loadAds, loadScanLogs]);
+      return true;
+    },
+    60_000,
+  );
 
   /**
    * DIR-FF-SUPER-001/گام اول+دوم — اسکن چندوجهی با کارِ پس‌زمینه:

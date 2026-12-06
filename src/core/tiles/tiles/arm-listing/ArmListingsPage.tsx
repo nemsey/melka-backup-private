@@ -11,6 +11,8 @@
  *   نوع ملک · متراژ · اتاق · طبقه · ساخت (سال — PN-020: بدون کاما) ·
  *   دسته‌بندی (فروش/پیش فروش/رهن و اجاره/مشارکت در ساخت — نکته ۴) ·
  *   آخرین فعالیت · رهن/اجاره · بازدید · تاریخ وضعیت · لینک
+ *   ⚠ DIR-CUST-LOG-002 (دستور مالک ۱۴۰۵/۰۹/۱۵): ستون «یادداشت» از فهرست حذف
+ *   شد (فیلد ownerNote در API/اکسل دست‌نخورده ماند) · «اطلاعات» = آخرین ستون.
  *
  * فیلتر بر اساس تمام ستون‌های فهرست (بند ۲): کد · کارشناس · شعبه ·
  * مالک (نام/موبایل) · قیمت از/تا · آدرس/منطقه · دسته‌بندی · وضعیت ·
@@ -47,7 +49,7 @@ import {
   CalendarDays, TrendingUp, Award, MapPinned, Globe, FileSpreadsheet, Eye, ExternalLink,
 } from "lucide-react";
 import { AgentPanel } from "@/components/app/AgentPanel";
-import { KpiCard, TopRankingTable, TileCoverageTable, ExcelImportButton, FilterChip, FilterGroup, OwnerNoteCell, AreaLineFilter, type AreaLineSelection } from "@/components/app/shared";
+import { KpiCard, TopRankingTable, TileCoverageTable, ExcelImportButton, FilterChip, FilterGroup, AreaLineFilter, type AreaLineSelection } from "@/components/app/shared";
 // PN-045/فاز ۳ (شورا-ن۰۸۹) — ستون «اطلاعات»: پنجره‌ای به دادهٔ خام (modal + فایل کامل هر کد)
 import { InfoButton } from "@/components/info/InfoButton";
 import type { TilePageProps } from "@/core/tiles/tile-contract";
@@ -107,7 +109,7 @@ interface ListingRow {
   cityName: string | null;
   publicUrl: string | null;
   statusDate: string | null;
-  /** PN-039 (گام ۴) — یادداشت مالک (آخرین ستون فهرست) */
+  /** DIR-CUST-LOG-002 — «یادداشت» از فهرست حذف شد (دستور مالک ۱۴۰۵/۰۹/۱۵)؛ فیلد API دست‌نخورده ماند */
   ownerNote: string | null;
 }
 
@@ -311,11 +313,7 @@ export function ArmListingsPage({ settings, onSettingsChange: _osc, userRole, on
     setSelectedPropertyTypes((prev) => (prev.includes(t) ? prev.filter((x) => x !== t) : [...prev, t]));
   }, []);
 
-  /** PN-039 (گام ۴) — به‌روزرسانی یادداشت ردیف در state پس از ذخیرهٔ موفق */
-  const updateRowNote = useCallback((id: string, note: string | null) => {
-    setData((prev) => (prev ? { ...prev, rows: prev.rows.map((r) => (r.id === id ? { ...r, ownerNote: note } : r)) } : prev));
-    toast({ title: "یادداشت ذخیره شد", description: "یادداشت مالک روی آگهی ثبت شد." });
-  }, [toast]);
+
 
   /** PN-039 (گام ۶) — وجه نوع ملک برای چیپ‌ها: مقادیر یکتای کاتالوگ بارخورده + انتخاب‌های جاری */
   const propertyTypeFacet = useMemo(() => {
@@ -907,13 +905,10 @@ export function ArmListingsPage({ settings, onSettingsChange: _osc, userRole, on
                     {/* PN-039 (گام ۳) — تاریخ دقیق ایجاد آگهی (createdAt) — برای ملکتون = تاریخ ثبت واقعی CRM (شمسی پارس‌شده) */}
                     <TableHead className="min-w-36">تاریخ ثبت</TableHead>
                     {/* PN-045/فاز ۳ (شورا-ن۰۸۹) — ستون «اطلاعات»: نمایش فایل کامل دادهٔ هر کد
-                        (سند رسمی + دادهٔ خام + متادیتا) — ماقبل آخر (غیرچسبنده — PN-047)
-                        ⚠ قانون ساختاری (دستور مالک/گام اول-۳): «اطلاعات» و «یادداشت» همیشه دو ستون آخر می‌مانند —
-                        هر ستون جدید در آینده باید «قبل از» ستون اطلاعات افزوده شود. */}
+                        (سند رسمی + دادهٔ خام + متادیتا) — آخرین ستون فهرست (غیرچسبنده — PN-047)
+                        ⚠ قانون ساختاری: هر ستون جدید در آینده باید «قبل از» ستون اطلاعات افزوده شود.
+                        DIR-CUST-LOG-002 (دستور مالک ۱۴۰۵/۰۹/۱۵): ستون «یادداشت» از هر دو فهرست حذف شد. */}
                     <TableHead className="w-24">اطلاعات</TableHead>
-                    {/* PN-039 (گام ۴) — یادداشت مالک — آخرین ستون فهرست (دستور مالک)
-                        PN-045/فاز ۲ — ستون چسبندهٔ چپ (RTL: آخرین ستون = چپ‌ترین) */}
-                    <TableHead className="min-w-32 w-44 pn045-sticky-note">یادداشت</TableHead>
                   </TableRow>
                 </TableHeader>
                 {/* P6527 — رندر پنجره‌ای: تمام ردیف‌ها در یک اسکرول، فقط دیدنی‌ها در DOM */}
@@ -1155,17 +1150,6 @@ export function ArmListingsPage({ settings, onSettingsChange: _osc, userRole, on
                             چسبندهٔ ماقبل آخر (RTL: بلافاصله راستِ یادداشت) · lazy fetch — فقط هنگام کلیک */}
                         <TableCell>
                           <InfoButton type="listing" code={r.propertyCode} />
-                        </TableCell>
-                        {/* ۱۶ — PN-039 (گام ۴) — یادداشت مالک: آخرین ستون فهرست · قابل ویرایش inline
-                            PN-045/فاز ۲ — سلول چسبندهٔ چپ (عرض ثابت w-44 = 176px — قانون ۱۱) */}
-                        <TableCell className="whitespace-normal pn045-sticky-note" data-owner-note-column-cell={r.id}>
-                          <OwnerNoteCell
-                            id={r.id}
-                            entity="property"
-                            value={r.ownerNote}
-                            onSaved={(note) => updateRowNote(r.id, note)}
-                            onError={(msg) => toast({ title: "خطا در ذخیرهٔ یادداشت", description: msg, variant: "destructive" })}
-                          />
                         </TableCell>
 </TableRow>
                     );

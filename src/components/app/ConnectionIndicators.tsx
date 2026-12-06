@@ -25,6 +25,8 @@ import { Wifi, WifiOff, Loader2, Activity } from "lucide-react";
 import { api, ApiClientError } from "@/lib/client/api";
 import { faDateTime } from "@/lib/format";
 import { useAppStore } from "@/lib/client/store";
+// DIR-RES-GOV-001 — تازه‌سازی فرمانده‌شده: توقف در مخفی‌بودن + backoff بر خطا
+import { useGovernedInterval } from "@/hooks/use-governed-interval";
 
 interface IndicatorState {
   key: string;
@@ -97,17 +99,19 @@ export function ConnectionIndicators({ variant = "full" }: { variant?: "full" | 
     [toast]
   );
 
+  // DIR-RES-GOV-001 — تایمر ۶۰ث فرمانده‌شده (خامساً): توقف کامل هنگام مخفی‌بودن
+  // صفحه + بازگشت پلکانی بر خطا + تازه‌سازی فوری به محض بازگشت کاربر.
+  useGovernedInterval(() => {
+    void load(true);
+  }, 60_000);
+
+  // نخستین بار بی‌صدا + تلاش دوم بعد از ۵ ثانیه (پارادوکس بوت — PN-028)
   useEffect(() => {
-    // PN-028/اولاً — نخستین بار بی‌صدا؛ در شکست گذرا، یک تلاش دوم بعد از ۵ ثانیه
     void load(true);
     const retryTimer = setTimeout(() => {
       if (!gotDataRef.current) void load(true);
     }, 5_000);
-    const timer = setInterval(() => void load(true), 60_000);
-    return () => {
-      clearTimeout(retryTimer);
-      clearInterval(timer);
-    };
+    return () => clearTimeout(retryTimer);
   }, [load]);
 
   const connectedCount = indicators?.filter((i) => i.connected).length ?? 0;
