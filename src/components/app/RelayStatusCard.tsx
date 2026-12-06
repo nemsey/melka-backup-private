@@ -14,6 +14,8 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import { Card } from "@/components/ui/card";
 import { Radio, RefreshCw } from "lucide-react";
 import { api } from "@/lib/client/api";
+// DIR-RES-GOV-001 — پایش فرمانده‌شده: توقف در مخفی‌بودن + بازگشت پلکانی بر خطا
+import { useGovernedInterval } from "@/hooks/use-governed-interval";
 import { faDateTime } from "@/lib/format";
 
 interface RelayHealthLayer {
@@ -69,9 +71,17 @@ export function RelayStatusCard() {
 
   useEffect(() => {
     void refresh();
-    const t = setInterval(() => void refresh(), 60_000); // پایش ۲۴ ساعته — هر دقیقه
-    return () => clearInterval(t);
   }, [refresh]);
+
+  // DIR-RES-GOV-001 — پایش ۲۴ ساعته با تایمر فرمانده‌شده (۶۰ث · خامساً دستور مالک):
+  // در مخفی‌بودن صفحه کاملاً متوقف + به محض بازگشت کاربر یک تازه‌سازی فوری.
+  useGovernedInterval(
+    () => {
+      void refresh();
+      return error === null;
+    },
+    60_000,
+  );
 
   const verdict = report?.verdict ?? "yellow";
   const badge = VERDICT_BADGE[verdict];

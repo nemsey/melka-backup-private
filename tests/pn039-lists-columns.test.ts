@@ -67,10 +67,12 @@ describe("PN-039 §ب — M1 فهرست آگهی: وضعیت آگهی · تار�
     expect(M1).toContain('{r.createdAt ? faDateTime(r.createdAt) : "—"}');
   });
 
-  test("ب-۳) یادداشت M1: OwnerNoteCell با entity=property — آخرین سلول ردیف", () => {
-    expect(M1).toContain('<OwnerNoteCell');
-    // ترتیب: یادداشت بعد از تاریخ ثبت — آخرین TableCell پیش از بستن ردیف
-    expect(M1).toMatch(/data-registered-at-cell=\{r\.id\}[\s\S]*?data-owner-note-column-cell=\{r\.id\}[\s\S]*?<\/TableRow>/);
+  test("ب-۳) [DIR-CUST-LOG-002] یادداشت M1: ستون از فهرست حذف شد — کامپوننت/API مقدس می‌ماند", () => {
+    expect(M1).not.toContain("<OwnerNoteCell");
+    expect(M1).not.toContain("data-owner-note-column-cell");
+    expect(M1).toContain("ownerNote: string | null;"); // فیلد API دست‌نخورده
+    // آخرین TableCell ردیف = اطلاعات
+    expect(M1).toMatch(/<InfoButton type="listing" code=\{r\.propertyCode\} \/>[\s\S]*?<\/TableCell>[\s\S]*?<\/TableRow>/);
   });
 
   test("ب-۴) interface ردیف M1 شامل ownerNote", () => {
@@ -81,10 +83,10 @@ describe("PN-039 §ب — M1 فهرست آگهی: وضعیت آگهی · تار�
 // ═══════════════ گام ۴+۶ — یادداشت + چیپ نوع ملک M2 ═══════════════
 
 describe("PN-039 §پ — M2 فهرست درخواست: یادداشت + نوع ملک چیپی", () => {
-  test("پ-۱) یادداشت M2: OwnerNoteCell با entity=request — آخرین سلول ردیف", () => {
-    expect(M2).toContain('<OwnerNoteCell');
-    expect(M2).toContain('entity="request"');
-    expect(M2).toMatch(/data-owner-note-column-cell=\{r\.id\}[\s\S]*?<\/TableRow>/);
+  test("پ-۱) [DIR-CUST-LOG-002] یادداشت M2: ستون از فهرست حذف شد — کامپوننت/API مقدس می‌ماند", () => {
+    expect(M2).not.toContain("<OwnerNoteCell");
+    expect(M2).not.toContain("data-owner-note-column-cell");
+    expect(M2).toContain("ownerNote: string | null;"); // فیلد API دست‌نخورده
   });
 
   test("پ-۲) interface ردیف M2 شامل ownerNote", () => {

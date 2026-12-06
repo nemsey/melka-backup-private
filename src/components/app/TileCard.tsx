@@ -12,6 +12,9 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { BrainCircuit, ArrowLeft, Sparkles, RefreshCw } from "lucide-react";
 import { api } from "@/lib/client/api";
+// DIR-RES-GOV-001 (خامساً دستور مالک): آمار کاشی‌ها در صف بیکاری پخش می‌شوند —
+// ضدِ «گلهٔ آس‌رعد» بوت (۸ تماس هم‌زمان به جای ۸ تماس پخش‌شده در ~۱ث)
+import { enqueueIdle } from "@/lib/client/resource-governor";
 import { faNumber, faJalaliShortDateTime } from "@/lib/format";
 import { motion } from "framer-motion";
 import type { LucideIcon } from "lucide-react";
@@ -78,19 +81,23 @@ export function useTileFreshness(tileId: string | null): FreshnessEntry | null {
   return entry;
 }
 
-/** آمار یادگیری هر کاشی برای نمایش روی کارت */
+/** آمار یادگیری هر کاشی برای نمایش روی کارت — DIR-RES-GOV-001: اجرا در صفِ
+ *  بیکاریِ فرماندار (پخش ۱۲۰ms)؛ بوت داشبورد دیگر هشت تماسِ هم‌زمان نمی‌زند */
 export function useAgentStats(tileId: string | null) {
   const [stats, setStats] = useState<AgentStatsLite | null>(null);
   useEffect(() => {
     if (!tileId) return;
     let alive = true;
-    api<{ stats: AgentStatsLite }>(`/api/agent/${tileId}/stats`)
-      .then((r) => {
-        if (alive) setStats(r.stats);
-      })
-      .catch(() => {
-        if (alive) setStats(null);
-      });
+    enqueueIdle(() => {
+      if (!alive) return;
+      api<{ stats: AgentStatsLite }>(`/api/agent/${tileId}/stats`)
+        .then((r) => {
+          if (alive) setStats(r.stats);
+        })
+        .catch(() => {
+          if (alive) setStats(null);
+        });
+    });
     return () => {
       alive = false;
     };

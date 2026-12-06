@@ -17,6 +17,7 @@ import { useEffect } from "react";
 import { Loader2 } from "lucide-react";
 import { useAppStore } from "@/lib/client/store";
 import { OpenInNewTabButton } from "@/components/app/OpenInNewTabButton";
+import { useToast } from "@/hooks/use-toast";
 
 const AuthFlow = dynamic(() => import("./islands/AuthFlow"), { ssr: false });
 const DashboardShell = dynamic(() => import("./islands/DashboardShell"), { ssr: false });
@@ -34,10 +35,63 @@ function IslandFallback() {
   );
 }
 
+/**
+ * DIR-CRASH-SHIELD-001 (دستور مالک ۱۴۰۵/۰۹/۱۵ · رابعاً) — واکسین سراسری:
+ * استثناهای هندل‌نشدهٔ window (error/unhandledrejection) دیگر خاموش و مرگبار
+ * نیستند — هر یک فقط یک toast ظریف (تعداد محدود در پنجرهٔ زمانی) می‌سازند و
+ * در console ثبت می‌شوند؛ رابط کاربر زنده می‌ماند و ریشه‌ها برای اشکال‌زدایی
+ * قابل ردیابی‌اند. promise-rejectionها (شبکه/مهلت) شایع‌ترین منبع‌اند.
+ */
+function useGlobalErrorVaccination() {
+  const { toast } = useToast();
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    let lastToastAt = 0;
+    let shown = 0;
+    let windowStart = Date.now();
+    const RATE_WINDOW_MS = 30_000;
+    const RATE_MAX = 3;
+    const toastThrottled = (label: string) => {
+      const now = Date.now();
+      if (now - windowStart > RATE_WINDOW_MS) {
+        windowStart = now;
+        shown = 0;
+      }
+      shown += 1;
+      if (shown > RATE_MAX) return; // ضد-اسپم: بیش از ۳ توست در ۳۰ ثانیه نیست
+      if (now - lastToastAt < 1_000) return;
+      lastToastAt = now;
+      toast({
+        title: "خطای غیرمنتظرهٔ گذرا",
+        description: label,
+      });
+    };
+    const onErr = (e: ErrorEvent) => {
+      // استثنای رندرِ React خودش به قاب‌های خطا (TileErrorBoundary/error.tsx) می‌رود؛
+      // اینجا فقط استثناهای بی‌قابِ runtime (مثل null در callbackهای بومی).
+      console.warn("[Melka] استثنای هندل‌نشده:", e.error ?? e.message);
+      toastThrottled("یک خطای داخلی رخ داد و مهار شد — سامانه فعال می‌ماند.");
+    };
+    const onRej = (e: PromiseRejectionEvent) => {
+      console.warn("[Melka] rejection هندل‌نشده:", e.reason);
+      toastThrottled("یک عملیات پس‌زمینه ناتمام ماند — تلاش دوباره در دسترس است.");
+    };
+    window.addEventListener("error", onErr);
+    window.addEventListener("unhandledrejection", onRej);
+    return () => {
+      window.removeEventListener("error", onErr);
+      window.removeEventListener("unhandledrejection", onRej);
+    };
+  }, [toast]);
+}
+
 export function MelkaApp() {
   const stage = useAppStore((s) => s.stage);
   const boot = useAppStore((s) => s.boot);
   const activeTileId = useAppStore((s) => s.activeTileId);
+
+  // واکسین سراسری — DIR-CRASH-SHIELD-001
+  useGlobalErrorVaccination();
 
   // SessionController — بازیابی نشست رمزنگاری‌شده پس از هیدراته‌شدن
   // + پیش‌بارگذاری موازی جزیرهٔ ورود: چانک AuthFlow همزمان با بررسی IndexedDB

@@ -18,6 +18,9 @@ import { useAppStore } from "@/lib/client/store";
 import { faNumber, faDigits } from "@/lib/format";
 // P6546/گام صفر-۵ — ثابت ماندن بخش وضعیت اتصال: نمایش در «همهٔ» کاشی‌ها
 import { ConnectionIndicators } from "./ConnectionIndicators";
+// DIR-CRASH-SHIELD-001 (دستور مالک ۱۴۰۵/۰۹/۱۵ · رابعاً): قاب خطای محلی هر کاشی —
+// خطای رندرِ یک کاشی دیگر کل اپ را با صفحهٔ سفید نمی‌کُشد.
+import { TileErrorBoundary } from "./TileErrorBoundary";
 
 function SettingControl({ def, value, onChange }: { def: TileSettingDefinition; value: string | number | boolean; onChange: (v: string | number | boolean) => void }) {
   switch (def.type) {
@@ -175,8 +178,10 @@ export function TileShell({ tile }: { tile: TileDefinition }) {
         <ConnectionIndicators variant="compact" />
       </div>
 
-      {/* محتوای صفحه کاشی */}
-      <Page {...pageProps} />
+      {/* محتوای صفحه کاشی — DIR-CRASH-SHIELD-001: بیماریِ هر کاشی محلی می‌ماند */}
+      <TileErrorBoundary tileTitle={tile.title}>
+        <Page {...pageProps} />
+      </TileErrorBoundary>
     </div>
   );
 }

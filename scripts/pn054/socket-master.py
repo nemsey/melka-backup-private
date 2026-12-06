@@ -51,7 +51,20 @@ GREEN_HEALTH_TIMEOUT_S = 30          # حداکثر منتظر سلامت فرز
 
 NODE_BIN = "/usr/bin/node"
 PRELOAD = os.path.join(REPO, "scripts", "pn054", "listen-patch.cjs")
-SERVER_JS = os.path.join(REPO, ".next", "standalone", "server.js")
+
+# ─── DIR-CUST-LIST-002: درخت زندهٔ پایدار بیرون از .next ───
+# مشاهدهٔ زندهٔ این سندباکس: پلتفرم بین فراخوانی‌های ابزار، .next و node_modules
+# پروژه را می‌پاکد (سند-بازی) — سرورِ فرزندِ آینده بدون server.js می‌میرد.
+# درمان: درخت بیلد کامل به /home/z/melka-live (بیرون از پروژه — پایدار بین
+# فراخوانی‌ها) کپی می‌شود و socket-master ترجیحاً همان‌جا را اسپاون می‌کند؛
+# .next پروژه همچنان مسیر رسمی بیلد رسمی می‌ماند (فقط «جای پذیرش» تازه است).
+def _resolve_server_js() -> str:
+    live = "/home/z/melka-live/server.js"
+    if os.path.exists(live):
+        return live
+    return os.path.join(REPO, ".next", "standalone", "server.js")
+
+SERVER_JS = _resolve_server_js()
 
 # ─── DIR-STATIC-500-002: پایش drift ساختار (زیرساختِ همگرایی خودکار) ───
 # درس حادثهٔ 2026-11-20 14:00: هر سواپ درخت فروشگاه بدون ری‌استارت = مرگ
@@ -66,6 +79,8 @@ DRIFT_CONFIRM_N = 2         # دو پروب پیاپی (ضد لرزش سواپ/�
 BUILD_FLAG_PATH = os.path.join(REPO, "upload", ".runtime", "BUILD_RUNNING")
 BUILD_FLAG_GRACE_S = 1500   # هم‌عمر پرچم بیلد رسمی (هم‌رأی کیپر)
 DISK_BID_PATH = os.path.join(REPO, ".next", "BUILD_ID")
+# DIR-CUST-LIST-002: اگر .next پاک شده بود، BUILD_ID درخت زندهٔ پایدار را بخوان
+LIVE_BID_PATH = "/home/z/melka-live/.next/BUILD_ID"
 # PN-054 ترمیم۴ (۲۰۲۶-۱۱-۰۹): ۳۸۴→۷۶۸ — ریشهٔ کرش‌لوپ کاتالوگ درخواست‌ها؛
 # پاسخ ۲۶k ردیف غنی‌شده به ~۴۰۵MB هیپ نیاز داشت و هر بار سرور را با
 # «Reached heap limit» می‌کشت (اپ: صفر + کاشی ایجنت ناقص).
@@ -260,12 +275,15 @@ class SocketMaster:
     @staticmethod
     def disk_build_id() -> str | None:
         """BUILD_ID دیسک (از مسیر سیم‌لینک my-project/.next → فروشگاه)."""
-        try:
-            with open(DISK_BID_PATH) as f:
-                bid = f.read().strip()
-            return bid or None
-        except OSError:
-            return None
+        for p in (DISK_BID_PATH, LIVE_BID_PATH):
+            try:
+                with open(p) as f:
+                    bid = f.read().strip()
+                if bid:
+                    return bid
+            except OSError:
+                continue
+        return None
 
     @staticmethod
     def build_flag_active() -> bool:

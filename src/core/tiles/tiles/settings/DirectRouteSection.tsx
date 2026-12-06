@@ -20,6 +20,8 @@ import { Card, CardContent } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
 import { Loader2, ShieldCheck, RefreshCw, Route as RouteIcon, Wifi, WifiOff, Globe } from "lucide-react";
 import { api, ApiClientError } from "@/lib/client/api";
+// DIR-RES-GOV-001 — تایمر فرمانده‌شده (خامساً): توقف در مخفی‌بودن
+import { useGovernedInterval } from "@/hooks/use-governed-interval";
 import { faDateTime, faDigits } from "@/lib/format";
 
 interface DirectHostView {
@@ -110,9 +112,12 @@ export function DirectRouteSection() {
 
   useEffect(() => {
     void load(false);
-    const t = setInterval(() => void load(false), 60_000);
-    return () => clearInterval(t);
   }, [load]);
+
+  // DIR-RES-GOV-001 — سنجش دوره‌ای ۶۰ث فرمانده‌شده (خامساً): صفحهٔ مخفی = توقف.
+  useGovernedInterval(() => {
+    void load(false);
+  }, 60_000);
 
   const firewall = report?.firewall ?? "unknown";
   const fwBadge = FIREWALL_BADGE[firewall] ?? FIREWALL_BADGE.unknown;

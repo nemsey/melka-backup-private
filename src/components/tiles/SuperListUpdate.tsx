@@ -27,6 +27,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Loader2, RefreshCw, Rocket, Zap, Layers, HardDriveDownload } from "lucide-react";
 import { api, apiSync, ApiClientError } from "@/lib/client/api";
+// DIR-RES-GOV-001 — پایش کارِ پس‌زمینه با تایمر فرمانده‌شده (خامساً)
+import { createGovernedTimer, type GovernedTimerHandle } from "@/lib/client/resource-governor";
 import { useAppStore } from "@/lib/client/store";
 import { useToast } from "@/hooks/use-toast";
 import { faDigits } from "@/lib/jalali";
@@ -155,10 +157,10 @@ export function SuperListUpdate({ listId }: { listId: FourListId }) {
   const userRole = useAppStore((s) => s.user?.role ?? "CONSULTANT");
   const isOwner = userRole === "OWNER";
   const [slicing, setSlicing] = useState(false);
-  const m3PollTimer = useRef<ReturnType<typeof setInterval> | null>(null);
+  const m3PollTimer = useRef<GovernedTimerHandle | null>(null);
 
   useEffect(() => () => {
-    if (m3PollTimer.current) clearInterval(m3PollTimer.current);
+    if (m3PollTimer.current) m3PollTimer.current.stop();
   }, []);
 
   /* ─── حقیقت یکپارچهٔ چهار فهرست (۱۰ث حین اجرا · ۳۰ث سکون — عین PN-083) ─── */
@@ -262,12 +264,14 @@ export function SuperListUpdate({ listId }: { listId: FourListId }) {
         });
         if (res.running) {
           // پایش زنده تا پایان (عین الگوی قبلی صفحه) — سپس رویداد تازه‌سازی فهرست
-          if (m3PollTimer.current) clearInterval(m3PollTimer.current);
-          m3PollTimer.current = setInterval(async () => {
+          if (m3PollTimer.current) m3PollTimer.current.stop();
+          // DIR-RES-GOV-001 — تیک فوری + توقف در مخفی‌بودن + بازگشت پلکانی بر خطا
+          const m3Handle = createGovernedTimer(
+            async () => {
             try {
               const p = await api<TxSyncResponse>("/api/crm/transactions/sync");
               if (p.job && p.job.status !== "running") {
-                if (m3PollTimer.current) clearInterval(m3PollTimer.current);
+                if (m3PollTimer.current) m3PollTimer.current.stop();
                 m3PollTimer.current = null;
                 setSlicing(false);
                 toast({
@@ -284,7 +288,12 @@ export function SuperListUpdate({ listId }: { listId: FourListId }) {
             } catch {
               /* پایش بهترین-تلاش — تایمر ادامه می‌یابد */
             }
-          }, 3000);
+            return true;
+            },
+            3_000,
+            { immediateFirstTick: true, pauseWhenHidden: true, refreshOnVisible: true },
+          );
+          m3PollTimer.current = m3Handle;
           return; // slicing تا پایان کار برداشته نمی‌شود (دکمه زنده نشان دهد)
         }
       }

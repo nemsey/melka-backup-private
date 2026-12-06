@@ -25,6 +25,9 @@ import {
   type CustLogRowAggregate,
   type CreateCustomerLogInput,
 } from "./customer-log-types";
+// DIR-CUST-LOG-002/ب — ژورنال بقا: هر ثبت در دو فایل JSONL زنده می‌ماند و پس از
+// ریست سرور (حتی با rollback قدیمی‌تر DB) در بوت/خواندن دوباره درج می‌شود.
+import { appendCustomerLogJournal, ensureCustomerLogJournalReplayed } from "./customer-log-journal";
 
 export * from "./customer-log-types";
 
@@ -45,8 +48,11 @@ function toEntry(e: RequestEventRecord): CustLogEntry {
 
 // ===================== پرس‌وجوهای سرور =====================
 
-/** همهٔ ثبت‌های ستون ثبت — به‌ترتیب زمانی صعودی (خط زمانی کاشی مدیریت مشتری) */
+/** همهٔ ثبت‌های ستون ثبت — به‌ترتیب زمانی صعودی (خط زمانی کاشی مدیریت مشتری)
+ *  DIR-CUST-LOG-002/ب — پیش از خواندن، ژورنال بقا بازپخش می‌شود (ایدمپوتنت):
+ *  هر ثبت غایب از DB (ریست/rollback) همین‌جا خوددرمان می‌شود. */
 export async function listCustomerLogEntries(): Promise<CustLogEntry[]> {
+  await ensureCustomerLogJournalReplayed();
   const all = await db.requestEventRecord.findMany({
     where: { eventTypeId: { startsWith: CUST_LOG_PREFIX } },
     orderBy: { createdAt: "asc" },
@@ -54,10 +60,12 @@ export async function listCustomerLogEntries(): Promise<CustLogEntry[]> {
   return all.map(toEntry);
 }
 
-/** تجمع هر ردیف فهرست: شمار + آخرین ثبت (برای ستون ثبت فهرست درخواست) */
+/** تجمع هر ردیف فهرست: شمار + آخرین ثبت (برای ستون ثبت فهرست درخواست)
+ *  DIR-CUST-LOG-002/ب — همان ضمانت بازپخش پیش از خواندن (نمای دوم نوشتن دوبل) */
 export async function customerLogRowAggregates(rowIds: string[]): Promise<Map<string, CustLogRowAggregate>> {
   const map = new Map<string, CustLogRowAggregate>();
   if (rowIds.length === 0) return map;
+  await ensureCustomerLogJournalReplayed();
   const rows = await db.requestEventRecord.findMany({
     where: { eventTypeId: { startsWith: CUST_LOG_PREFIX }, requestId: { in: rowIds } },
     orderBy: { createdAt: "asc" },
@@ -111,7 +119,11 @@ export async function createCustomerLogEntry(input: CreateCustomerLogInput, acto
     },
     actorCode,
   );
-  return toEntry(event);
+  const entry = toEntry(event);
+  // DIR-CUST-LOG-002/ب — ژورنال بقا: پس از درج موفق DB، همان ثبت در دو فایل
+  // JSONL (کنار DB + قلعهٔ upload/.data) زنده می‌ماند — بهترین-تلاش و بی‌صدا.
+  appendCustomerLogJournal(entry, actorCode);
+  return entry;
 }
 
 /** کارت‌های اطلاعاتی درخواست برای دسته‌ای از شناسه‌ها (بهترین-تلاش) */

@@ -26,6 +26,8 @@ import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
 import { BellRing, HardDriveDownload, RefreshCw } from "lucide-react";
 import { api } from "@/lib/client/api";
+// DIR-RES-GOV-001 — پایش فرمانده‌شده (خامساً)
+import { useGovernedInterval } from "@/hooks/use-governed-interval";
 import { faDigits } from "@/lib/format";
 
 interface AlertView {
@@ -123,10 +125,10 @@ export function OpportunityJobsSection() {
   useEffect(() => { load(); }, [load]);
 
   // PN-083 — پایش زندهٔ خودکار: حین اجرا ۱۵s · سکون ۶۰s (پیشرفت پنهان نمی‌ماند)
-  useEffect(() => {
-    const t = setInterval(() => { void load(); }, hasRunning ? 15_000 : 60_000);
-    return () => clearInterval(t);
-  }, [load, hasRunning]);
+  // DIR-RES-GOV-001 — با تایمر فرمانده‌شده (خامساً): صفحهٔ مخفی = توقف کامل.
+  useGovernedInterval(() => {
+    void load();
+  }, hasRunning ? 15_000 : 60_000);
 
   const sortedJobs = [...jobs].sort((a, b) => {
     const ia = JOB_ORDER.indexOf(a.jobId);
