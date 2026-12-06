@@ -315,7 +315,15 @@ export function CustomerMgmtPage(_props: TilePageProps) {
                     <TableRow data-cust-mgmt-row={g.info.requestCode ?? key} className="cursor-pointer hover:bg-muted/50" onClick={() => toggleExpand(key)}>
                       {/* کددرخواست + متقاضی */}
                       <TableCell className="py-1.5">
-                        <button type="button" className="flex flex-col items-start gap-0.5 text-start" onClick={() => toggleExpand(key)} aria-expanded={isOpen}>
+                        <button
+                          type="button"
+                          className="flex flex-col items-start gap-0.5 text-start"
+                          onClick={(e) => {
+                            e.stopPropagation(); // ردیف والد هم toggle می‌کند — دوبار تعدیل نشود
+                            toggleExpand(key);
+                          }}
+                          aria-expanded={isOpen}
+                        >
                           <span className="inline-flex items-center gap-1.5 font-extrabold tabular-nums text-[12px]" dir="ltr">
                             <Hash className="w-3 h-3 text-sec-m2-700 dark:text-sec-m2-300 shrink-0" aria-hidden />
                             {faDigits(g.info.requestCode ?? "—")}
