@@ -476,7 +476,7 @@ describe("P6.5-02 — آینه DTO/ردیف (ترتیب کلیدها عین Sche
       // P6530/گام ۲ — دو ستون تازهٔ بازهٔ قیمت متقاضی (بعد از inputsJson)
       // P6547/گام دوم — سه ستون تازه: urgent/luxury/changeable (پس از جدیت مشتری)
       // PN-002/گام ۲ — ۲۱ ستون تازهٔ M2 در دنبالهٔ مدل (پس از normalizationVersion)
-      expect(keys.length).toBe(81); // events رابطه است — در findFirst نمی‌آید · PN-027 · ۵-پ-۱: +۳ نرمال · PN-039/گام ۴: +۱ ownerNote · PN-046/گام اول-۱: +۲ بودجه · PN-050 (دستور ۲): +۵ provenance
+      expect(keys.length).toBe(82); // events رابطه است — در findFirst نمی‌آید · PN-027 · ۵-پ-۱: +۳ نرمال · PN-039/گام ۴: +۱ ownerNote · PN-046/گام اول-۱: +۲ بودجه · PN-050 (دستور ۲): +۵ provenance · DIR-SUPER-STRUCT-001: +۱ syncStage
       // PN-039 (گام ۴) — یادداشت مالک بلافاصله پس از updatedAt
       expect(keys[keys.indexOf("updatedAt") + 1]).toBe("ownerNote");
       // PN-050 (دستور ۲) — پنج ستون provenance بلافاصله پس از ownerNote
@@ -534,7 +534,7 @@ describe("P6.5-02 — آینه DTO/ردیف (ترتیب کلیدها عین Sche
         "description", "detailsJson", "ownerMobile", "tenantId", "sourceRunId",
         "rawPrice", "rawPriceUnit", "rawArea", "rawOwnerName", "rawOwnerMobile",
         "rawSourceVersion", "extractedAt", "extractionBatchId", "normalizationVersion",
-        "syncedAt", "createdAt", "updatedAt",
+        "syncStage", "syncedAt", "createdAt", "updatedAt", // DIR-SUPER-STRUCT-001: +syncStage
         // PN-002/گام ۱ — ۱۴ ستون تازهٔ M1 (رهن/اجاره، بازدید، انتشار، شعبه ARM، …)
         "isRental", "depositPrice", "rentPrice", "viewCount", "imageCount",
         "addedToDivar", "addedToInsta", "isReposted", "isTarget", "armBranchTitle",

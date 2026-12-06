@@ -1,0 +1,21 @@
+{
+  "at": "2026-12-06T08:13:58",
+  "tiles": [
+    {
+      "label": "تغییرات",
+      "rendered": true,
+      "textLen": 878,
+      "shotKB": 82,
+      "consoleTail": "unknown flag '--lines' for console\nUsage: agent-browser console [--clear]",
+      "whiteScreen": false
+    },
+    {
+      "label": "تنظیمات",
+      "rendered": true,
+      "textLen": 12129,
+      "shotKB": 82,
+      "consoleTail": "unknown flag '--lines' for console\nUsage: agent-browser console [--clear]",
+      "whiteScreen": false
+    }
+  ]
+}

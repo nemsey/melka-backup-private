@@ -23,6 +23,9 @@ now() { date +%s; }
 RATE_MAX=20
 T=$(now); REQ_TIMES=("$T" "$T" "$T" "$T" "$T" "$T" "$T" "$T" "$T" "$T" "$T" "$T" "$T" "$T" "$T" "$T" "$T" "$T" "$T" "$T")
 SLEPT=0; sleep() { SLEPT=$((SLEPT+1)); echo "sleep-called:$1" >&2; }
+# PN-081 (ترمیم هارنس): rate_gate نسل تازه از stats_sleep (برش ≤۵ث) به‌جای sleep مستقیم
+# استفاده می‌کند — پل هارنس: stats_sleep → sleep شمرده تا شمارندهٔ مکث درست کار کند.
+stats_sleep() { sleep "$@"; }
 . /tmp/pn031i-rate-gate.fn
 rate_gate 2>/dev/null
 ck "rate_gate مکث گرفت (۲۰تماس/۶۰ث · نسل N)" "$SLEPT" "1"

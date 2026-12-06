@@ -1,0 +1,45 @@
+{
+  "at": "2026-12-06T08:02:15.717Z",
+  "probes": [
+    {
+      "label": "تطبیق با کدآگهی واقعی",
+      "ep": "/api/v1/matching?listingCode=59820&limit=5",
+      "status": 200,
+      "ms": 561,
+      "hint": "ok:true",
+      "body": "{\"ok\":true,\"result\":{\"direction\":\"listing_to_request\",\"listingCode\":\"59820\",\"requestId\":null,\"candidates\":[{\"requestId\":\"67a1c1abb2d6424c364dda55\",\"score\":0.96,\"hardPassed\":true,\"reasons\":[{\"factor\":\"فاصله قیمت\",\"value\":1,\"weight\":0.21,\"note\":\"بازهٔ "
+    },
+    {
+      "label": "مشاوره تطبیق با کدآگهی واقعی",
+      "ep": "/api/v1/smart-matching/advice?listingCode=59820",
+      "status": 200,
+      "ms": 71,
+      "hint": "ok:true",
+      "body": "{\"ok\":true,\"tile\":\"M5-smart-matching\",\"advice\":{\"decisionId\":\"adv-2026-12-06T08:02-59820-ADD_IMAGE\",\"recommendation\":\"برای آگهی نخستین عکس را بگذار\",\"narrative\":\"برای آگهی ۵۹۸۲۰ نخستین عکس را بگذار — اثر بر احتمال معامله: ۲۲ واحد. اثر hasImage+=۱ بر "
+    },
+    {
+      "label": "تطبیق با کددرخواست واقعی",
+      "ep": "/api/v1/matching?requestId=6ac3e2a5daa02efc1ec3a83f&limit=5",
+      "status": 200,
+      "ms": 126,
+      "hint": "ok:true",
+      "body": "{\"ok\":true,\"result\":{\"direction\":\"request_to_listing\",\"listingCode\":null,\"requestId\":\"53406\",\"candidates\":[{\"requestId\":\"6ac3e2a5daa02efc1ec3a83f\",\"score\":0.87,\"hardPassed\":true,\"reasons\":[{\"factor\":\"فاصله قیمت\",\"value\":1,\"weight\":0.21,\"note\":\"بازهٔ "
+    },
+    {
+      "label": "مشاوره فایل‌یابی با توکن دیوار واقعی",
+      "ep": "/api/v1/file-finder/advice?token=waP09u4M",
+      "status": 200,
+      "ms": 16,
+      "hint": "ok:true",
+      "body": "{\"ok\":true,\"tile\":\"file-finder\",\"advice\":{\"decisionId\":\"adv-2026-12-06T08:02-DIVAR:waP09u4M-ADD_IMAGE\",\"recommendation\":\"برای آگهی نخستین عکس را بگذار\",\"narrative\":\"برای آگهی DIVAR:waP۰۹u۴M نخستین عکس را بگذار — اثر بر احتمال معامله: ۲۲ واحد. اثر has"
+    },
+    {
+      "label": "گزارش ثبت مشتری با کددرخواست",
+      "ep": "/api/v1/customer-log?requestCode=53406",
+      "status": 200,
+      "ms": 2135,
+      "hint": "ok:true",
+      "body": "{\"ok\":true,\"entries\":[],\"requests\":[],\"properties\":[],\"stats\":{\"totalEntries\":0,\"uniqueRequests\":0,\"uniquePropertyCodes\":0,\"thisWeek\":0}}"
+    }
+  ]
+}

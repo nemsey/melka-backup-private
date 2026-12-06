@@ -56,9 +56,10 @@ const PATHS = {
  *  هم‌ترازی با BOOT_SECRET_KEYS درونی (src/lib/auth/boot-secrets.ts) +
  *  MELK_SYNC_MODE؛ کلیدهای دوران Worker عمداً خارج ماندند (پایین).
  *  MELK_ARM_PROXY_URL عمداً غایب است (حذف قطعی PN-033 · دوران Worker پایان یافت).
- *  MELK_RELAY_ALT_URL نیز عمداً غایب است — طبق قرارداد B-3/B-4 (pn033) کلیدهای
- *  دوران Worker در لایه‌های boot-secrets نمی‌نشینند؛ این کلید طبق PN-041-R فقط
- *  در env.platform.json / .env.local زندگی می‌کند. */
+ *  MELK_RELAY_ALT_URL از PN-066 (۲۰۲۶-۱۱-۰۳) جزو escrow بادوام است — هم‌تراز با
+ *  BOOT_SECRET_KEYS (src/lib/auth/boot-secrets.ts) تا پس از هر ریست خودکار
+ *  بازگردد؛ درس این ترمیم (PN-081): واگرایی دو فهرست باعث زدوده‌شدن کلید از
+ *  env.platform.json بعد از ریست پلتفرم شد (خطای B-1/B-3/ب-۷ تست‌ها). */
 const SECRET_FIELDS = [
   "MELK_TOKEN_KEY",
   "MASTER_ACCESS_CODE",
@@ -69,6 +70,7 @@ const SECRET_FIELDS = [
   "MELK_ARM_RELAY_MODE", // PN-031 · شورا-ن۰۳۷ — mobile
   "MELK_ARM_OFFLINE", // پرچم عملیاتی آزمون تونل (restore-only — غالباً خالی)
   "MELK_ARM_CIRCUIT_DISABLED", // PN-033 · شورا-ن۰۵۴ — خاموشی دائمی فیوز PN-029
+  "MELK_RELAY_ALT_URL", // PN-066 — مسیر جایگزین رله (واکر کلادفلر) · بادوام از escrow
 ] as const;
 
 /** پارامترهای KDF — scrypt سختِ حافظه (هر تلاش بروت‌فورس ~۱۰۰ms و پرهزینهٔ RAM) */

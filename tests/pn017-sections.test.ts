@@ -215,7 +215,7 @@ describe("PN-017 · جریان ارتقای پرسنل PM", () => {
     const created = await res.json();
     expect(created.user.role).toBe("EXPERT");
     const perms = await db.userPermission.findMany({ where: { userId: created.user.id } });
-    expect(perms.length).toBe(6); // EXPERT: شش کاشی
+    expect(perms.length).toBe(7); // EXPERT: هفت کاشی — DIR-CUST-LOG-001: +customer-mgmt (مدیریت مشتری)
 
     // ۲) دفترچه: پیوند ظاهر می‌شود
     const dir = await dirRoute.GET(await NR(`/api/admin/melk-users?q=${encodeURIComponent(TEST_PM_CODE)}`, { headers: hdr(token) }));

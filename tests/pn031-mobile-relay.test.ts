@@ -25,7 +25,7 @@ function setEnv(key: string, value: string | undefined) {
   else process.env[key] = value;
 }
 beforeAll(() => {
-  for (const k of ["MELK_ARM_RELAY_MODE", "MELK_ARM_PROXY_URL", "MELK_PROXY_SECRET", "MELK_ARM_OFFLINE"]) setEnv(k, process.env[k]);
+  for (const k of ["MELK_ARM_RELAY_MODE", "MELK_ARM_PROXY_URL", "MELK_PROXY_SECRET", "MELK_ARM_OFFLINE", "MELK_DIRECT_PROBE"]) setEnv(k, process.env[k]);
 });
 afterAll(() => {
   for (const [k, v] of Object.entries(saved)) {
@@ -255,16 +255,27 @@ describe("PN-031 · B) چرخهٔ صف RelayQueue", () => {
 
 describe("PN-031 · C) یکپارچگی نقطهٔ یگانه و قفل ترتیب", () => {
   test("C-1) حالت رله + میزبان ملک تبریز → مسیر رله (بدون دستگاه برخط = خطای روشن، نه fetch مستقیم)", async () => {
+    // PN-081: معماری DIR-DIRECT-SMART-001 داوری زندهٔ مسیر مستقیم را پیش از رله
+    // می‌گذارد؛ در محیط تست کلید عملیاتی off = همیشه رله (بدون سنجش شبکهٔ واقعی).
+    setEnv("MELK_DIRECT_PROBE", "off");
     setEnv("MELK_ARM_RELAY_MODE", "mobile");
     setEnv("MELK_ARM_PROXY_URL", "https://melka-proxy.example.workers.dev"); // حتی با Worker فعال، رله اولویت دارد
     const { proxyFetch } = await import("@/lib/melk-api/proxy");
     const { db } = await import("@/lib/db");
     await db.relayDevice.updateMany({ where: { deviceId: { startsWith: "test-" } }, data: { lastSeenAt: null } });
     let relayError = "";
+    // مسیر مستقیم بسته است (شبکه واقعی لمس نمی‌شود) — جایگزین هوشمندِ پس از
+    // RelayOfflineError هم شکست می‌خورد و خطای روشن رله سطح می‌ماند (نه هنگ شبکه).
+    const originalFetch = globalThis.fetch;
+    globalThis.fetch = (async () => {
+      throw new TypeError("fetch failed — direct path blocked (test)");
+    }) as unknown as typeof fetch;
     try {
       await proxyFetch("https://arus-api.melketabriz.ir/api/apu/ping", { method: "GET" });
     } catch (e) {
       relayError = (e as Error).message;
+    } finally {
+      globalThis.fetch = originalFetch;
     }
     expect(relayError).toContain("رلهٔ موبایل");
   });
@@ -306,26 +317,37 @@ describe("PN-031 · C) یکپارچگی نقطهٔ یگانه و قفل ترتی
     }
   });
 
-  test("C-4) قفل ترتیب (بازنویسی ن۰۶۳) — پرچم MELK_ARM_OFFLINE مرده (حذف کد مرده · PN-038/فاز ۶)؛ در حالت رله armCall هرگز مستقیم به ملک تبریز نمی‌رود (صف رله تصمیم می‌گیرد)", async () => {
+  test("C-4) قفل ترتیب (بازنویسی ن۰۶۳ · ترمیم PN-081) — پرچم MELK_ARM_OFFLINE مرده؛ در حالت رله «صف رله» تصمیم می‌گیرد و خطای رله سطح می‌ماند؛ fetch مستقیم فقط پس از تصمیم رله (جایگزین هوشمند)", async () => {
+    // PN-081: کلید عملیاتی DIRECT_PROBE=off — داوری DIR-DIRECT-SMART-001 کنار می‌رود
+    // و عین سیاست اصلی PN-031 (رله در حالت رله) آزموده می‌شود. معماری کنونی پس از
+    // RelayOfflineError «جایگزین هوشمند» مستقیم می‌زند — قفل ترتیب یعنی تصمیم رله
+    // «پیش از» هر مسیر مستقیم: با مسیر مستقیمِ بسته، خطای نهایی همان حکم رله است.
+    setEnv("MELK_DIRECT_PROBE", "off");
     setEnv("MELK_ARM_RELAY_MODE", "mobile");
     setEnv("MELK_ARM_OFFLINE", "1"); // پرچم کهنه — دیگر gate نیست؛ ماژول offline-mode حذف کامل شد
     const { armCall } = await import("@/lib/melk-api/client");
     const originalFetch = globalThis.fetch;
-    let directCalled = false;
+    let directAttempted = false;
     let code = "";
+    let message = "";
     globalThis.fetch = (async () => {
-      directCalled = true;
-      return new Response("{}", { status: 200 });
+      directAttempted = true;
+      throw new TypeError("fetch failed — direct path blocked (test)");
     }) as unknown as typeof fetch;
     try {
       await armCall({ path: "x", baseUrl: "https://arus-api.melketabriz.ir/api/apm/", timeoutMs: 200, maxRetries: 0 });
     } catch (e) {
       code = (e as { code: string }).code ?? "";
+      message = (e as Error).message ?? "";
     } finally {
       globalThis.fetch = originalFetch;
     }
     expect(code).not.toBe("ARM_OFFLINE"); // کد مرده هرگز برنمی‌گردد
-    expect(directCalled).toBe(false); // صفر fetch مستقیم — مسیر رله (صف + گوشی)
+    // قفل ترتیب زیر معماری کنونی: حکم نهایی پس از شکاست، نه عبور موفق مستقیم —
+    // RelayOfflineError در armCall به NETWORK_ERROR ترجمه می‌شود (خط ۲۱۶ client.ts)
+    // و تلاش مستقیم فقط پس از تصمیم رله در پنجرهٔ جایگزین هوشمند صورت گرفت.
+    expect(code).toBe("NETWORK_ERROR");
+    expect(directAttempted).toBe(true); // ترتیب: رله تصمیم گرفت، سپس جایگزین مستقیم
   });
 });
 

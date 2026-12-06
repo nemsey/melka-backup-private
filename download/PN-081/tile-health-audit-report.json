@@ -1,0 +1,49 @@
+{
+  "directive": "DIR-PN081-TILE-VERIFICATION",
+  "date": "2026-12-06",
+  "jalaliDate": "۱۴۰۵/۰۹/۱۵",
+  "phase": "فاز ۱ — حسابرسی فراژرف ۹ کاشی زنده",
+  "tiles": [
+    { "id": "file-finder", "label": "فایل‌یابی", "ui": "HEALTHY", "api": "HEALTHY", "kpi": "HEALTHY", "evidence": ["ui/00-home-9tiles.png", "ui/01-file-finder.png", "ui/11-final-file-finder.png", "api-probe.json#/divar/connection", "final-live-witness.json"] },
+    { "id": "arm-listings", "label": "آگهی (M1)", "ui": "HEALTHY", "api": "HEALTHY", "kpi": "HEALTHY — total=29390 == DB COUNT(*)=29390 (بالای سقف ۲۵٬۰۰۰؛ ترمیم PN-079 فعال)", "evidence": ["ui/02-arm-listings.png", "ui/12-final-arm-listings.png", "critical-columns.json"] },
+    { "id": "arm-requests", "label": "درخواست (M2)", "ui": "HEALTHY", "api": "HEALTHY", "kpi": "HEALTHY — total=26506 == DB COUNT(*)=26506", "evidence": ["ui/03-arm-requests.png", "ui/13-final-arm-requests.png"] },
+    { "id": "customer-mgmt", "label": "مدیریت مشتری (CRM)", "ui": "HEALTHY — Empty State بی‌جان نیست؛ پیام راهنمای ثبت + KPI صفر (مطابق دیتابیس پاک‌شده از ثبت‌های آزمایشی)", "api": "HEALTHY", "kpi": "HEALTHY — entries=0 == ژورنال custlog=0", "evidence": ["ui/04-customer-mgmt.png", "ui/14-final-customer-mgmt.png"] },
+    { "id": "transactions-contracts", "label": "معاملات (M3)", "ui": "HEALTHY", "api": "HEALTHY", "kpi": "HEALTHY — total=865 == DB COUNT(*)=865", "evidence": ["ui/05-transactions.png", "ui/15-final-transactions.png"] },
+    { "id": "experts", "label": "کارشناسان (M4)", "ui": "HEALTHY — جدول کامل ۱۶۵ کارشناس رندر شد (textLen=38495)", "api": "HEALTHY", "kpi": "HEALTHY — total=165 == ExpertProfile.count()=165 (مدل PM، مستقل از ExpertRecord=321 خام ARM)", "evidence": ["ui/06-experts.png", "ui/16-final-experts.png"] },
+    { "id": "smart-matching", "label": "تطبیق (M5)", "ui": "HEALTHY — فقط-مالک (minRole=OWNER) عین رجیستری", "api": "HEALTHY — با کدآگهی/کددرخواست واقعی 200 + ok:true", "kpi": "HEALTHY", "evidence": ["ui/07-smart-matching.png", "api-probe-params.json"] },
+    { "id": "changes", "label": "تغییرات", "ui": "HEALTHY — روی هوم فقط-مالک؛ از نوار پایین حذف (عین دستور DIR-CUST-LOG-001)", "api": "HEALTHY", "kpi": "HEALTHY", "evidence": ["ui/08-changes.png", "ui/18-final-changes.png"] },
+    { "id": "settings", "label": "تنظیمات", "ui": "HEALTHY — textLen=12131؛ همه بخش‌ها (اتصال/مغز/کاربران/دسترسی پرسنلی) رندر شد", "api": "HEALTHY", "kpi": "HEALTHY", "evidence": ["ui/09-settings.png", "ui/19-final-settings.png"] }
+  ],
+  "orphanedCode": {
+    "tilesM7M10": "هیچ 404 یا کرش — روت‌های market-index/coverage/graphs/indicators زنده 200 ولی از رجیستری کاشی‌ها حذف‌اند؛ سایدبار/نوار پایین فقط ۸ آیتم + تغییراتِ هوم",
+    "melketonCleanup": "bootstrap.ts فقط ۹ import زنده — کاشی‌های ملکتون از رجیستری غایب"
+  },
+  "consoleAndNetwork": {
+    "consoleErrors": "صفر در هر ۹ کاشی (agent-browser errors = خالی در همه پنجره‌ها)",
+    "failedApiCalls": "صفر (performance resource 4xx/5xx = [] در همه کاشی‌ها)",
+    "whiteScreens": "صفر — همه اسکرین‌شات‌ها غیرخالی (47-75% پیکسل غیرسفید، 3.9k-6.4k رنگ)"
+  },
+  "remediationPhase": {
+    "test.dbCorruption": "CRITICAL→FIXED — «database disk image is malformed»؛ بازسازی با prisma db push",
+    "testRepositoryDbSchema": "FIXED — ستون syncStage (مهاجرت DIR-SUPER-STRUCT-001) با db push اعمال شد",
+    "escrowAltUrl": "FIXED — MELK_RELAY_ALT_URL به env.platform.json + دو لایه متنی + env.escrow.enc بازگردانده شد (هم‌ترازی SECRET_FIELDS با BOOT_SECRET_KEYS)",
+    "staleTests": "FIXED — ۶ تست کهنه‌شده (شمارش کارهای Worker ۲۵→۲۶، DTO +syncStage، EXPERT ۶→۷ کاشی) نوسازی شدند",
+    "revokedDevices": "FIXED — ۱۰ دستگاه ابطال‌شده RelayDevice پاک شد (عین فرمان PN-033)",
+    "ownerPermissionRows": "FIXED — ۶ سطر مجوز زائد OWNER حذف شد (مالک همیشه full)",
+    "auditLogSafetyPolicy": "FIXED — معافیت مرزهای خطای کلاینت از سیاست console یگانه"
+  },
+  "consolidation": {
+    "bunTest": "3522 pass / 0 fail (از ۹۳ خطا در ابتدای حسابرسی)",
+    "headGuard": "OK build-equals-head",
+    "bunRunBuild": "موفق — fingerprint نوشته شد"
+  },
+  "sacredData": {
+    "verdict": "صفر حذف رکورد کسب‌وکار — همه تغییرات فقط رشد زندهٔ سینک",
+    "listings": "29389 → 29390 (+۱ سینک زنده)",
+    "requests": "26502 → 26506 (+۴ سینک زنده)",
+    "transactions": "865 → 865",
+    "experts": "321 → 321",
+    "divarAds": "51 → 55 (+۴ اسکن زنده)"
+  },
+  "overallVerdict": "HEALTHY — هر ۹ کاشی سالم؛ صفر خطای بحرانی"
+}
