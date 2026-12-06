@@ -1,0 +1,130 @@
+{
+  "phase": "after",
+  "at": "2026-12-06T20:41:53.432Z",
+  "probes": {
+    "M1-full-identity": {
+      "runs": [
+        {
+          "status": 200,
+          "ms": 1982,
+          "bytes": 26220842,
+          "encoding": "gzip"
+        },
+        {
+          "status": 200,
+          "ms": 1636,
+          "bytes": 26220842,
+          "encoding": "gzip"
+        },
+        {
+          "status": 200,
+          "ms": 1630,
+          "bytes": 26220842,
+          "encoding": "gzip"
+        }
+      ],
+      "medianMs": 1636,
+      "bytes": 26220842
+    },
+    "M2-full-identity": {
+      "runs": [
+        {
+          "status": 200,
+          "ms": 2733,
+          "bytes": 39030465,
+          "encoding": "gzip"
+        },
+        {
+          "status": 200,
+          "ms": 2467,
+          "bytes": 39030465,
+          "encoding": "gzip"
+        },
+        {
+          "status": 200,
+          "ms": 2386,
+          "bytes": 39030465,
+          "encoding": "gzip"
+        }
+      ],
+      "medianMs": 2467,
+      "bytes": 39030465
+    },
+    "M1-full-gzip": {
+      "status": 200,
+      "ms": 2033,
+      "bytes": 26220842,
+      "encoding": "br"
+    },
+    "M2-full-gzip": {
+      "status": 200,
+      "ms": 2468,
+      "bytes": 39030465,
+      "encoding": "br"
+    },
+    "/api/v1/divar/connection": {
+      "status": 200,
+      "ms": 13,
+      "bytes": 1608,
+      "encoding": "identity"
+    },
+    "/api/crm/arm-catalog/listings?limit=3": {
+      "status": 200,
+      "ms": 19,
+      "bytes": 3817,
+      "encoding": "identity"
+    },
+    "/api/crm/arm-catalog/requests?limit=3": {
+      "status": 200,
+      "ms": 16,
+      "bytes": 3479,
+      "encoding": "identity"
+    },
+    "/api/customer-log?limit=3": {
+      "status": 200,
+      "ms": 8,
+      "bytes": 137,
+      "encoding": "identity"
+    },
+    "/api/crm/transactions?limit=3": {
+      "status": 200,
+      "ms": 116,
+      "bytes": 6561,
+      "encoding": "identity"
+    },
+    "/api/experts?limit=3": {
+      "status": 200,
+      "ms": 22,
+      "bytes": 3510,
+      "encoding": "identity"
+    },
+    "/api/matching?limit=3": {
+      "status": 400,
+      "ms": 7,
+      "bytes": 71,
+      "encoding": "identity"
+    },
+    "/api/changes": {
+      "status": 200,
+      "ms": 30,
+      "bytes": 6294,
+      "encoding": "identity"
+    },
+    "/api/v1/crm/meta": {
+      "status": 200,
+      "ms": 10,
+      "bytes": 234,
+      "encoding": "identity"
+    },
+    "/api/version": {
+      "status": 200,
+      "ms": 4,
+      "bytes": 1198,
+      "encoding": "identity"
+    }
+  },
+  "kpi": {
+    "listingsTotal": 29397,
+    "requestsTotal": 26510
+  }
+}

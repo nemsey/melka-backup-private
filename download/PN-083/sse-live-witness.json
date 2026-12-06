@@ -1,0 +1,25 @@
+{
+  "status": 200,
+  "contentType": "text/event-stream; charset=utf-8",
+  "events": [
+    {
+      "name": "message",
+      "atMs": 27,
+      "dataLen": 0
+    },
+    {
+      "name": "ready",
+      "atMs": 27,
+      "dataLen": 54
+    },
+    {
+      "name": "changes-status",
+      "atMs": 60,
+      "dataLen": 1945
+    }
+  ],
+  "heartbeats": 2,
+  "bytesIn": 2103,
+  "listenedMs": 30000,
+  "summary": "3 رویداد · 2 نبض · 2103B در 30000ms"
+}
