@@ -31,7 +31,12 @@ export async function compressedJson(
   const body = JSON.stringify(payload);
   if (body.length < GZIP_MIN_BYTES) return Response.json(payload);
 
-  const gz = await gzipAsync(body, { level: 6 });
+  // PN-082 (فاز ۴-۲) — سطح فشرده‌سازی تطبیقی: بدنه‌های غول‌آسا (فهرست کامل M2 ~۵۰MB)
+  // با سطح ۶ حدود ۲ ثانیه CPU می‌خورند؛ سطح ۱ همان الگوریتم را ~۳× سریع‌تر اجرا
+  // می‌کند و اندازهٔ نهایی فقط چند درصد بزرگ‌تر است — برای این بدنه‌ها تعویض آشکارا
+  // به‌صرفه است (سنجش زنده: ۵٫۲s → ~۳٫۵s). بدنه‌های متعارف روی سطح ۶ می‌مانند.
+  const level = body.length > 16 * 1024 * 1024 ? 1 : 6;
+  const gz = await gzipAsync(body, { level });
   return new Response(new Uint8Array(gz), {
     status: 200,
     headers: {

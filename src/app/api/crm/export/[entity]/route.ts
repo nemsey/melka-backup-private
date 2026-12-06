@@ -35,6 +35,35 @@ function num(v: string | null): number | undefined {
 }
 
 /**
+ * PN-082 (فاز ۴-۲) — بارگذاری نام محله‌های کامل فقط برای ستون «محله‌ها» اکسل.
+ * پاسخ JSON کاتالوگ دیگر آرایهٔ کامل lineNames را نمی‌فرستد (۶۱٫۷MB مرده — ۴۲٪
+ * پاسخ ۱۴۶MB)؛ اکسل (فراخوانی نادر و کاربرمحور) آن را با یک کوئری هدفمند
+ * خودش می‌خواند — chunkهای ۵۰۰تایی روی کلید یکتای requestCode.
+ */
+async function loadRequestLineNames(codes: string[]): Promise<Map<string, string[]>> {
+  const map = new Map<string, string[]>();
+  if (codes.length === 0) return map;
+  const { db } = (await import("@/lib/db")) as { db: import("@prisma/client").PrismaClient };
+  for (let i = 0; i < codes.length; i += 500) {
+    const chunk = codes.slice(i, i + 500);
+    const placeholders = chunk.map(() => "?").join(",");
+    const rows = (await db.$queryRawUnsafe(
+      `SELECT requestCode, lineNamesJson FROM RequestRecord WHERE requestCode IN (${placeholders})`,
+      ...chunk,
+    )) as Array<{ requestCode: string; lineNamesJson: string | null }>;
+    for (const row of rows) {
+      try {
+        const parsed = JSON.parse(row.lineNamesJson ?? "[]");
+        map.set(row.requestCode, Array.isArray(parsed) ? parsed.filter((x): x is string => typeof x === "string") : []);
+      } catch {
+        map.set(row.requestCode, []);
+      }
+    }
+  }
+  return map;
+}
+
+/**
  * ساخت xlsx از ستون‌ها + ردیف‌ها — PN-079: جریانی (stream.xlsx.WorkbookWriter)
  * ------------------------------------------------------------------
  * ریشهٔ حادثه: نسخهٔ پیشین Workbook درون‌حافظه‌ای برای ۲۶٬۱۶۰ ردیف × ۳۳ ستون
@@ -196,6 +225,8 @@ export async function GET(request: NextRequest, ctx: { params: Promise<{ entity:
         40000
       );
       const branchOf = await branchResolver();
+      // PN-082 — نام محله‌های کامل فقط برای اکسل (پاسخ JSON رژیم گرفت؛ ستون اکسل عین قبل)
+      const lineNamesByCode = await loadRequestLineNames(rows.map((r) => r.requestCode).filter(Boolean));
 
       buffer = await buildXlsx(
         `درخواست‌های ${tenantLabel}`,
@@ -217,7 +248,7 @@ export async function GET(request: NextRequest, ctx: { params: Promise<{ entity:
           r.customerName ?? "", r.customerMobile ?? "", r.tradeTypeName ?? "", r.propertyTypeName ?? "",
           r.buildingTypeName ?? "", r.priceFrom, r.priceTo, r.spaceFrom, r.spaceTo, r.roomsFrom, r.roomsTo,
           r.floorFrom, r.floorTo, r.buildYearFrom, r.buildYearTo, r.sanadNames ?? "", r.constructTypeNames ?? "",
-          r.sideNames ?? "", r.areaNames.join("، "), r.lineNames.join("، "), r.paymentMethodName ?? "",
+          r.sideNames ?? "", r.areaNames.join("، "), (lineNamesByCode.get(r.requestCode) ?? []).join("، "), r.paymentMethodName ?? "",
           r.seriousnessName ?? "", r.urgent === true ? "فوری" : "", r.luxury === true ? "لوکس" : "",
           r.occasion === true ? "فرصت" : "", r.changeWithNames ?? "", r.status ?? "",
           r.createdAt ? tehranDateKey(r.createdAt) : "",

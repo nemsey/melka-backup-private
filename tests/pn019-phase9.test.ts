@@ -38,6 +38,9 @@ async function NR(u: string, init?: RequestInit) {
 beforeAll(async () => {
   await db.governanceCheckRecord.deleteMany({});
   await db.policyEvaluationRecord.deleteMany({});
+  // PN-082 (قانون ۲ — تثبیت): عین الگوی ایزوله‌سازی PN-081/PN-082 — شاهد BACKUP
+  // تازه، DELETEهای سایر تست‌های همین اجرا (test.db مشترک) را در GOV-DATA-002 می‌پوشاند.
+  await db.auditLog.create({ data: { action: "BACKUP_ROTATION", actor: "test:pn082-isolation", operation: "CREATE", detail: "{}" } });
 });
 afterAll(async () => {
   for (const t of createdSessions) await db.session.deleteMany({ where: { tokenHash: sha(t) } }).catch(() => undefined);
@@ -181,6 +184,10 @@ describe("PN-019/فاز۹ · بررسی ۱۵قاعده‌ای", () => {
     expect(code).toBe("GOVERNANCE_BLOCKED");
     expect(status).toBe(503);
     await db.auditLog.deleteMany({ where: { action: "DATA_REPAIR", actor: "test" } });
+    // PN-082 (قانون ۲ — تثبیت): شاهد BACKUP تازه بلافاصله پس از پاکسازی — DELETEهای
+    // موازی سایر فایل‌های تست (test.db مشترک) را در پنجرهٔ GOV-DATA-002 می‌پوشاند؛
+    // بی‌این، «پس از پاکسازی → عبور» در اجرای کامل سوئیت به‌طور تصادفی می‌شکست.
+    await db.auditLog.create({ data: { action: "BACKUP_ROTATION", actor: "test:pn082-isolation", operation: "CREATE", detail: "{}" } });
   });
 
   test("گیت حاکمیت: پس از پاکسازی → عبور", async () => {

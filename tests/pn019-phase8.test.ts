@@ -54,6 +54,11 @@ beforeAll(async () => {
   await db.actionPlanRecord.deleteMany({ where: { decisionId: { startsWith: "x" } } });
   await db.safetyCheckRecord.deleteMany({ where: {} });
   await db.shadowDecisionRun.deleteMany({ where: {} });
+  // PN-082 (قانون ۲ — تثبیت): عین الگوی ایزوله‌سازی PN-081 (pn022 ک-۲) —
+  // DELETEهای ثبت‌شده توسط تست‌های پیشینِ همین اجرا (test.db مشترک) پنجرهٔ
+  // هفت‌روزهٔ GOV-DATA-002 را آلوده می‌کنند و دروازهٔ حاکمیت ساخت تصمیم را
+  // می‌بندد؛ شاهد BACKUP تازه (هم‌اکنون) همهٔ آن‌ها را پوشش می‌دهد.
+  await db.auditLog.create({ data: { action: "BACKUP_ROTATION", actor: "test:pn082-isolation", operation: "CREATE", detail: "{}" } });
 });
 afterAll(async () => {
   for (const t of createdSessions) await db.session.deleteMany({ where: { tokenHash: sha(t) } }).catch(() => undefined);

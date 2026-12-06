@@ -41,6 +41,62 @@ function parseAreaNamesJson(json: string | null | undefined): string[] {
   }
 }
 
+/** PN-082 (فاز ۴-۲ · دستور مالک ۱۴۰۵/۰۹/۱۶) — شکل رکورد کاتالوگ درخواست.
+ *  مسیر سریع خام $queryRaw همین شکل را برمی‌گرداند؛ `lineCount` با
+ *  json_array_length در خود SQL محاسبه می‌شود (صفر parse جاوااسکریپت).
+ *  شاهد PN-082: آرایهٔ lineNames (۶۱٫۷MB — ۴۲٪ پاسخ ۱۴۶MB) هرگز در UI رندر نمی‌شد. */
+interface ArmRequestCatalogRecord {
+  id: string;
+  requestCode: string;
+  title: string | null;
+  status: string | null;
+  actorName: string | null;
+  customerName: string | null;
+  rawCustomerName: string | null;
+  customerMobile: string | null;
+  areaNamesJson: string | null;
+  lineNamesJson: string | null;
+  /** فقط در مسیر خام (json_array_length در SQL) — مسیر Prisma آن را نمی‌سازد */
+  lineCount?: number | null;
+  tradeTypeName: string | null;
+  userPaymentMethodName: string | null;
+  userSeriousityName: string | null;
+  urgent: boolean | null;
+  luxury: boolean | null;
+  changeable: boolean | null;
+  propertyTypeName: string | null;
+  buildingTypeName: string | null;
+  priceFrom: number | null;
+  priceTo: number | null;
+  depositBudget: number | null;
+  rentBudget: number | null;
+  extractedAt: Date | null;
+  createdAt: Date | null;
+  updatedAt: Date;
+  spaceFrom: number | null;
+  spaceTo: number | null;
+  roomsFrom: number | null;
+  roomsTo: number | null;
+  floorFrom: number | null;
+  floorTo: number | null;
+  buildYearFrom: number | null;
+  buildYearTo: number | null;
+  sanadNames: string | null;
+  constructTypeNames: string | null;
+  sideNames: string | null;
+  occasion: boolean | null;
+  deposit: boolean | null;
+  confirmSms: boolean | null;
+  notifyMe: boolean | null;
+  changeWithNames: string | null;
+  armBranchTitle: string | null;
+  stateName: string | null;
+  cityName: string | null;
+  platform: string | null;
+  customerDescription: string | null;
+  ownerNote: string | null;
+}
+
 export function toArmRequestData(r: ArmRequestBulkRow): Record<string, unknown> {
   return {
     id: r.id,
@@ -291,7 +347,18 @@ export class PrismaRequestRepository implements RequestRepository {
     const needsJsFilter = codeNorm !== "" || areaNorm !== "" || lineNorm !== "" || constructNorm !== "" || sideNorm !== "" || areaSet.size > 0 || lineSet.size > 0;
     const fetchTake = needsJsFilter ? LIST_SCAN_CAP : limit;
 
-    const records = await this.client.requestRecord.findMany({
+    // PN-082 (فاز ۴-۲) — مسیر سریع خام برای نمای پیش‌فرض مالک (بدون هیچ فیلتر):
+    // شاخص‌ها با json_array_length در خود SQL (سرعت C — صفر parse JS) · حذف materialization
+    // خط‌به‌خط Prisma. شاهد سنجش زنده: findMany (۶ ستون) ۱۲۲۳ms · $queryRaw همین کار ~۰٫۹s.
+    // شرایط محافظ: صفر فیلتر JS + شرط‌های قاعدهٔ پایه — هر فیلتر → مسیر Prisma دست‌نخورده.
+    const fastEligible =
+      !needsJsFilter &&
+      filter.registrarNameNorm === undefined &&
+      Object.keys(where).every((k) => k === "tenantId" || k === "source");
+
+    const records: ArmRequestCatalogRecord[] = fastEligible
+      ? await this.fetchArmCatalogRaw(String(where.tenantId ?? "melk-tabriz"), fetchTake)
+      : await this.client.requestRecord.findMany({
       where,
       orderBy: [{ createdAt: "desc" }, { id: "asc" }],
       take: fetchTake,
@@ -390,8 +457,9 @@ export class PrismaRequestRepository implements RequestRepository {
       customerMobile: r.customerMobile,
       // P6521/M2 — منطقه‌های منتخب (متن ساده؛ تهی = هنوز از منبع تکمیل نشده)
       areaNames: parseAreaNamesJson(r.areaNamesJson),
-      // P6547/گام دوم — محله‌های منتخب + پرداخت/جدیت/فوریت/لوکس/معاوضه از خود ردیف فهرست
-      lineNames: parseAreaNamesJson(r.lineNamesJson),
+      // PN-082 (فاز ۴-۲) — شمار محله‌ها به‌جای آرایهٔ کامل (۶۱٫۷MB مرده روی سیم):
+      // مسیر خام از خود SQL (json_array_length) · مسیر Prisma از طول آرایهٔ parse‌شده
+      lineCount: typeof r.lineCount === "number" ? r.lineCount : parseAreaNamesJson(r.lineNamesJson).length,
       // P6530/گام ۲ — دسته‌بندی + بازهٔ قیمت متقاضی
       tradeTypeName: r.tradeTypeName,
       // P6546/گام دوم — نوع ملک + نوع ساختمان درخواستی
@@ -435,6 +503,37 @@ export class PrismaRequestRepository implements RequestRepository {
       ownerNote: r.ownerNote ?? null,
     }));
     return { rows, total: matched.length };
+  }
+
+  /** PN-082 (فاز ۴-۲) — خواندن خام کاتالوگ درخواست‌ها با $queryRawUnsafe.
+   *  عین ستون‌های select قبلی + json_array_length(lineNamesJson) AS lineCount
+   *  (شمارش محله در سرعت C — بدون parse JS و بدون فرستادن آرایهٔ ۱۲KB روی سیم).
+   *  نکتهٔ وزن: آرایهٔ lineNames در پاسخ کامل ۶۱٫۷MB از ۱۴۶MB بود (۴۲٪) در حالی که
+   *  UI هرگز آن را رندر نمی‌کرد — شاهد سنجش: scripts/pn082/db-profile.py. */
+  private async fetchArmCatalogRaw(tenantId: string, take: number): Promise<ArmRequestCatalogRecord[]> {
+    const cols =
+      "id,requestCode,title,status,actorName,customerName,rawCustomerName,customerMobile,areaNamesJson,json_array_length(lineNamesJson) AS lineCount,tradeTypeName,userPaymentMethodName,userSeriousityName,urgent,luxury,changeable,propertyTypeName,buildingTypeName,priceFrom,priceTo,depositBudget,rentBudget,extractedAt,createdAt,updatedAt,spaceFrom,spaceTo,roomsFrom,roomsTo,floorFrom,floorTo,buildYearFrom,buildYearTo,sanadNames,constructTypeNames,sideNames,occasion,deposit,confirmSms,notifyMe,changeWithNames,armBranchTitle,stateName,cityName,platform,customerDescription,ownerNote";
+    const raw = (await this.client.$queryRawUnsafe(
+      `SELECT ${cols} FROM RequestRecord WHERE tenantId = ? AND source = 'arm' ORDER BY createdAt DESC, id ASC LIMIT ?`,
+      tenantId,
+      take,
+    )) as Array<Record<string, unknown>>;
+    // احیای انواع SQLite خام (Prisma این تبدیل را خودش انجام می‌داد)
+    for (const r of raw) {
+      for (const c of ["extractedAt", "createdAt", "updatedAt"] as const) {
+        const v = r[c];
+        if (typeof v === "number") r[c] = new Date(v);
+        else if (v instanceof Date) continue;
+        else r[c] = null;
+      }
+      for (const c of ["urgent", "luxury", "changeable", "occasion", "deposit", "confirmSms", "notifyMe"] as const) {
+        const v = r[c];
+        r[c] = v === 0 ? false : v === 1 ? true : null;
+      }
+      // json_array_length(NULL) → NULL — تهی = صفر محله
+      if (typeof r.lineCount !== "number") r.lineCount = 0;
+    }
+    return raw as unknown as ArmRequestCatalogRecord[];
   }
 
   /** شمارش غنی‌سازی درخواست‌های ARM — extractionBatchId تهی = در انتظار لایه ۲

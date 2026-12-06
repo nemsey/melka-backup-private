@@ -143,17 +143,19 @@ function methodBody(src: string, signature: string): string {
 }
 
 describe("PN-039 §ث — قانون دادهٔ مقدس و ownerNote", () => {
-  test("ث-۱) مخزن آگهی: SELECT+نقشه+updateOwnerNote (۸ رخداد) — مسیر upsertBulk دست‌نخورده", () => {
+  test("ث-۱) مخزن آگهی: SELECT+نقشه+updateOwnerNote (۱۰ رخداد) — مسیر upsertBulk دست‌نخورده", () => {
     // SELECT (۱) + نقشه (۲ در یک سطر) + متد مالک updateOwnerNote (۵) = ۸ — سینک upsertBulk صفر رخداد
+    // PN-082: +۲ رخداد تازه در مسیر خواندن خام (interface مسیر سریع + رشتهٔ SELECT خام) — دیدهٔ مقدس است، نوشته نیست
     const count = (PROP_REPO.match(/ownerNote/g) ?? []).length;
-    expect(count).toBe(8);
+    expect(count).toBe(10);
     // مسیر همگام‌سازی سینک هرگز ستون مالک را نمی‌نویسد (قانون دادهٔ مقدس)
     expect(methodBody(PROP_REPO, "async upsertBulk(")).not.toContain("ownerNote");
   });
 
-  test("ث-۲) مخزن درخواست: SELECT+نقشه+updateOwnerNote (۸ رخداد) — مسیر upsertArmBulk دست‌نخورده", () => {
+  test("ث-۲) مخزن درخواست: SELECT+نقشه+updateOwnerNote (۱۰ رخداد) — مسیر upsertArmBulk دست‌نخورده", () => {
+    // PN-082: +۲ رخداد تازه در مسیر خواندن خام (interface مسیر سریع + رشتهٔ SELECT خام)
     const count = (REQ_REPO.match(/ownerNote/g) ?? []).length;
-    expect(count).toBe(8);
+    expect(count).toBe(10);
     expect(methodBody(REQ_REPO, "async upsertArmBulk(")).not.toContain("ownerNote");
   });
 

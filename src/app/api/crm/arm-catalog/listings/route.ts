@@ -40,6 +40,8 @@ import { compressedJson } from "@/lib/http/compressed-json";
 // P6530/گام ۱ — شعبه: زنجیرهٔ تفکیک چهار شعبهٔ ملک تبریز
 import { resolveExpertBranch, TABRIZ_BRANCHES, BRANCH_UNSET } from "@/lib/branches";
 import { readOwnerBranchMap, readPmBranchMap } from "@/lib/branch-store";
+// PN-082 (فاز ۴-۲ · دستور مالک ۱۴۰۵/۰۹/۱۶) — کش ۶۰ثانیه‌ای KPIهای کاشی
+import { cachedKpi, stableFilterKey } from "@/lib/http/kpi-cache";
 
 // PN-027 · ۵-پ-۴ — کش ۵ دقیقه‌ای غنی‌سازی هدفمند جست‌وجوی کد (جلسهٔ ۰۳۴)
 const ENRICH_CACHE_TTL_MS = 5 * 60 * 1000;
@@ -168,7 +170,10 @@ export async function GET(request: NextRequest) {
     // PN-079 — شمارش حقیقی با همان فیلترهای SQL (بدون سقف ردیف): KPI «کل آگهی‌های ملک تبریز"
     // از این عدد تغذیه می‌شود؛ پیش از این total = filtered.length بود که با رسیدن کاتالوگ
     // به سقف، آمار را به ۲۵٬۰۰۰ سنجاق می‌کرد (شکایت مالک: «یک ماه است تغییر نمی‌کند»).
-    const trueTotal = await repo.countArmCatalog(catalogFilter);
+    const trueTotal = await cachedKpi(
+      ["listings-total", tenantId, stableFilterKey(catalogFilter as unknown as Record<string, unknown>)],
+      () => repo.countArmCatalog(catalogFilter),
+    );
 
     // ---- P6530/گام ۱ + P6547/گام یک-۵ — شعبهٔ کارشناس هر ردیف (زنجیرهٔ تفکیک: PM ← مالک ← کسب‌وکار) ----
     const [ownerMap, experts, pmBranchMap] = await Promise.all([
@@ -205,9 +210,12 @@ export async function GET(request: NextRequest) {
     await witnessScopedRead(guard, "property", total, access.isOwnerRead, ownerLoginPath(guard));
 
     // PN-046/گام اول-۱ — تجمع‌ها tenant-scoped: بینش وضعیت/غنی‌سازی هر داشبورد از دادهٔ خودش
-    const counts = await repo.countEnrichment(tenantId);
+    // PN-082 — کش ۶۰s: توزیع/غنی‌سازی KPI هر ثانیه تغییر نمی‌کنند (شمارش زنده پس از هر پنجرهٔ کش)
+    const { counts, breakdown } = await cachedKpi(["listings-kpi", tenantId], async () => {
+      const [c, b] = await Promise.all([repo.countEnrichment(tenantId), repo.statusBreakdown(tenantId)]);
+      return { counts: c, breakdown: b };
+    });
     // P6530/گام ۱ — بینش توزیع ده‌حالته (بند ۳ — همیشه از کل کاتالوگ، مستقل از فیلتر فعال)
-    const breakdown = await repo.statusBreakdown(tenantId);
     const statusCounts = rollupStatusCounts(breakdown.map((b) => [b.status, b.count] as [string | null, number]));
 
     // ---- P6530/گام ۱ — وضعیت بروزرسانی (بند ۴.۲: تاریخ/ساعت دقیق آخرین بروزرسانی + نقطهٔ ادامه) ----
