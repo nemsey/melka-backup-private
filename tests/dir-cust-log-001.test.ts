@@ -23,6 +23,7 @@ const ROOT = "/home/z/my-project";
 const read = (p: string) => readFileSync(`${ROOT}/${p}`, "utf8");
 
 const REQ_PAGE = read("src/core/tiles/tiles/arm-request/ArmRequestsPage.tsx");
+const LST_PAGE = read("src/core/tiles/tiles/arm-listing/ArmListingsPage.tsx");
 const REQ_DIALOG = read("src/core/tiles/tiles/arm-request/CustomerLogDialog.tsx");
 const CATALOG_ROUTE = read("src/app/api/crm/arm-catalog/requests/route.ts");
 const LOG_TYPES = read("src/lib/request/customer-log-types.ts");
@@ -57,14 +58,18 @@ describe("DIR-CUST-LOG-001 · گام اول — پابرجایی حذف ستون
 /* ═══════════ گام دوم-اولاً — ستون ثبت فهرست درخواست ═══════════ */
 
 describe("DIR-CUST-LOG-001 · گام دوم-اولاً — ستون «ثبت» فهرست درخواست", () => {
-  test("۲-۱ سرستون «ثبت» موجود است و پیش از «اطلاعات» (قانون ساختاری: اطلاعات/یادداشت دو ستون آخر)", () => {
-    const sabtHead = REQ_PAGE.indexOf("data-cust-log-head");
+  test("۲-۱ [DIR-CUST-LOG-002] سرستون «ثبت» = ستون عادی مابین «قیمت» و «مناطق» · «اطلاعات» آخرین ستون", () => {
+    const priceHead = REQ_PAGE.indexOf('<TableHead className="min-w-40">{"قیمت"}</TableHead>');
+    const sabtHead = REQ_PAGE.indexOf('<TableHead className="min-w-36">ثبت</TableHead>');
+    const areaHead = REQ_PAGE.indexOf('<TableHead className="min-w-36">مناطق</TableHead>');
     const infoHead = REQ_PAGE.indexOf('<TableHead className="w-24">اطلاعات</TableHead>');
-    const dateHead = REQ_PAGE.indexOf('>تاریخ ثبت</TableHead>');
-    expect(sabtHead).toBeGreaterThan(-1);
-    expect(infoHead).toBeGreaterThan(-1);
-    expect(sabtHead).toBeGreaterThan(dateHead);
-    expect(sabtHead).toBeLessThan(infoHead);
+    expect(priceHead).toBeGreaterThan(-1);
+    expect(sabtHead).toBeGreaterThan(priceHead);
+    expect(areaHead).toBeGreaterThan(sabtHead);
+    expect(infoHead).toBeGreaterThan(areaHead);
+    // عادی بودن: هیچ کلاس/اتریبیوت چسبندگی روی سرستون نیست
+    expect(REQ_PAGE.includes("custlog-sticky-col")).toBe(false);
+    expect(REQ_PAGE.includes("data-cust-log-head")).toBe(false);
   });
 
   test("۲-۲ سه گزینهٔ پیش‌فرض به ترتیب مالک + پیش‌فرض = پیشنهاد", () => {
@@ -88,15 +93,15 @@ describe("DIR-CUST-LOG-001 · گام دوم-اولاً — ستون «ثبت» �
     expect(REQ_PAGE).toContain("setLogTarget({ row: r }); setLogOpen(true);");
   });
 
-  test("۲-۵ چسبندگی چهارجهته — CSS: sticky + افست ۱۷۶px (مجاور ستون یادداشت) + z-index + پس‌زمینه پوشاننده", () => {
-    expect(CSS).toContain(".custlog-sticky-col");
-    // ES2017 — بدون پرچم s؛ [\s\S] همان کار را می‌کند
-    expect(CSS).toMatch(/\.custlog-sticky-col\s*\{[^}]*position:\s*sticky/);
-    expect(CSS).toMatch(/\.custlog-sticky-col\s*\{[^}]*left:\s*176px/);
-    expect(CSS).toMatch(/thead \.custlog-sticky-col\s*\{[^}]*z-index:\s*20/);
-    expect(CSS).toMatch(/tr:hover \.custlog-sticky-col\s*\{[^}]*background:\s*var\(--muted\)/);
-    // سرستونِ جدول خودش sticky عمودی است (قانون فهرست‌ها) → چهارجهتهٔ کامل
+  test("۲-۵ [DIR-CUST-LOG-002] غیرچسبنده — کلاس‌های sticky بازنشسته؛ فقط thead عمودی از قانون جدول", () => {
+    // بلاک‌های CSS حذف شده‌اند (فقط ذکر تاریخی در کامنت بازنشستگی)
+    expect(CSS).not.toMatch(/\.custlog-sticky-col\s*\{/);
+    expect(CSS).not.toMatch(/\.pn045-sticky-note\s*\{/);
+    // سرستونِ جدول خودش sticky عمودی است (قانون فهرست‌ها) — پابرجا
     expect(read("src/components/ui/table.tsx")).toContain("sticky top-0 z-10 bg-card");
+    // صفحه‌های فهرست هیچ کلاس چسبندهٔ ستونی ندارند
+    expect(REQ_PAGE.includes("custlog-sticky-col")).toBe(false);
+    expect(LST_PAGE.includes("pn045-sticky-note")).toBe(false);
   });
 
   test("۲-۶ ردیف فهرست تجمع ثبت را می‌گیرد (custLogCount/custLogLatest از روت کاتالوگ)", () => {

@@ -138,13 +138,18 @@ export function RelaySetupSection() {
     if (role === "OWNER") void loadStatus();
   }, [role, loadStatus]);
 
-  /** DIR-RELAY-FIX-001 (دستور ۲ · شورا): تایمر معکوس انقضای کد نصب — هر ثانیه */
-  useEffect(() => {
-    if (!enroll) return;
-    setNowMs(Date.now());
-    const t = setInterval(() => setNowMs(Date.now()), 1_000);
-    return () => clearInterval(t);
-  }, [enroll]);
+  /** DIR-RELAY-FIX-001 (دستور ۲ · شورا): تایمر معکوس انقضای کد نصب — هر ثانیه
+   *  DIR-RES-GOV-001: با فرماندار (خامساً) — صفحهٔ مخفی = توقف تیک ۱ثانیه‌ای؛
+   *  بازگشت کاربر = بیدارپاشی فوری (poke خودکار) و زمانِ واقعی را می‌گیرد. */
+  useGovernedInterval(
+    () => {
+      setNowMs(Date.now());
+      return true;
+    },
+    // فقط حین ثبت‌نام فعال (۱ث) — بی‌ثبت‌نام عملاً خاموش (۱ ساعت)
+    enroll ? 1_000 : 3_600_000,
+    { pauseWhenHidden: true, immediateFirstTick: true, refreshOnVisible: true },
+  );
 
   const onlineCount = status?.devices.filter((d) => d.online).length ?? 0;
   const relayAlive = health ? health.verdict !== "red" : onlineCount > 0;
