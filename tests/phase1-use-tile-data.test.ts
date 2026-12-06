@@ -240,17 +240,21 @@ describe("P1-01d / useTileData — قرارداد رفتاری", () => {
 });
 
 describe("P1-01d / useTileData — ادعاهای ساختاری (grep)", () => {
-  test("هر ۷ صفحه CRM (P6.5-11: بازدیدها حذف؛ سه‌گانه ادغام شد) از useTileData استفاده می‌کنند", async () => {
+  test("صفحات CRM از useTileData استفاده می‌کنند — ExpertsPage از PN-083 (بند ۲-۳) به useQuery/staleTime ۵ دقیقه کوچ کرد", async () => {
     const { readFileSync } = await import("node:fs");
     const { join } = await import("node:path");
     const TILES = "/home/z/my-project/src/core/tiles/tiles";
     const pages = [
       "transactions-contracts/TransactionsTab.tsx",
-      "experts/ExpertsPage.tsx",
         ];
     for (const p of pages) {
       expect(readFileSync(join(TILES, p), "utf8")).toContain("useTileData(");
     }
+    // PN-083 (بند ۲-۳): فهرست کم‌تغییر کارشناسان با TanStack staleTime ۵ دقیقه —
+    // جابجایی بین کاشی‌ها = خواندن از کش، صفر درخواست مجدد (حکم مالک ۱۴۰۵/۰۹/۱۷)
+    const experts = readFileSync(join(TILES, "experts/ExpertsPage.tsx"), "utf8");
+    expect(experts).toContain("useQuery({");
+    expect(experts).toContain("staleTime: 5 * 60_000");
   });
 
   test("صفر الگوی دستی load/toast قدیمی در ۷ صفحه (setLoading + toast در catch)", async () => {
