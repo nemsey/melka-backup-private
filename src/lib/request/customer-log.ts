@@ -66,12 +66,25 @@ export async function customerLogRowAggregates(rowIds: string[]): Promise<Map<st
   const map = new Map<string, CustLogRowAggregate>();
   if (rowIds.length === 0) return map;
   await ensureCustomerLogJournalReplayed();
-  const rows = await db.requestEventRecord.findMany({
-    where: { eventTypeId: { startsWith: CUST_LOG_PREFIX }, requestId: { in: rowIds } },
-    orderBy: { createdAt: "asc" },
-    select: { requestId: true, eventTypeId: true, date: true, hour: true, propertyCode: true, createdAt: true },
-  });
-  for (const r of rows) {
+  // PN-082 (فاز ۴-۲) — ریشهٔ گلوگاه M2: این کوئری با IN روی ۲۶٬۵۱۰ شناسه می‌شد
+  // (SQL با ۲۶k bind پارامتر — سنگین و نزدیک سقف متغیرهای SQLite). جدول رویدادهای
+  // ثبت مشتری ریز است (فقط ثبت‌های مالک) — برای فهرست‌های بزرگ، کل رویدادهای
+  // custlog خوانده و در JS فیلتر می‌شوند: همان نتیجه، میلی‌ثانیه‌ها به‌جای صدها.
+  const fetchRows: Array<{ requestId: string; eventTypeId: string; date: string | null; hour: string | null; propertyCode: string | null; createdAt: Date }> =
+    rowIds.length > 500
+      ? await db.requestEventRecord.findMany({
+          where: { eventTypeId: { startsWith: CUST_LOG_PREFIX } },
+          orderBy: { createdAt: "asc" },
+          select: { requestId: true, eventTypeId: true, date: true, hour: true, propertyCode: true, createdAt: true },
+        })
+      : await db.requestEventRecord.findMany({
+          where: { eventTypeId: { startsWith: CUST_LOG_PREFIX }, requestId: { in: rowIds } },
+          orderBy: { createdAt: "asc" },
+          select: { requestId: true, eventTypeId: true, date: true, hour: true, propertyCode: true, createdAt: true },
+        });
+  const idSet = rowIds.length > 500 ? new Set(rowIds) : null;
+  for (const r of fetchRows) {
+    if (idSet && !idSet.has(r.requestId)) continue;
     const prev = map.get(r.requestId);
     map.set(r.requestId, {
       count: (prev?.count ?? 0) + 1,

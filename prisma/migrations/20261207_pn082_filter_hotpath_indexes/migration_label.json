@@ -1,0 +1,16 @@
+{
+  "directive": "PN-082",
+  "label": "ایندکس‌های فیلترهای پرمصرف M1/M2",
+  "owner_order_date": "1405-09-16",
+  "law": "14-additive-only",
+  "tables": ["PropertyRecord", "RequestRecord"],
+  "indexes": [
+    "PropertyRecord(tradeTypeName)",
+    "PropertyRecord(areaName)",
+    "PropertyRecord(propertyTypeName)",
+    "PropertyRecord(meterage)",
+    "RequestRecord(tradeTypeName)",
+    "RequestRecord(propertyTypeName)",
+    "RequestRecord(buildingTypeName)"
+  ]
+}

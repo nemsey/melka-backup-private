@@ -691,6 +691,11 @@ model PropertyRecord {
   @@index([realtorNameNorm])
   @@index([ownerSearchNorm])
   @@index([addressSearchNorm])
+  // PN-082 (فاز ۴-۲ · ۱۴۰۵/۰۹/۱۶) — فیلترهای پرمصرف فهرست M1 (بدون این‌ها فیلترها Table-scan می‌شوند)
+  @@index([tradeTypeName])
+  @@index([areaName])
+  @@index([propertyTypeName])
+  @@index([meterage])
 }
 
 /// P6.5-02 (§۲.۳ طراحی) — رجیستری مشتریان مشتق (خریدار/فروشنده/درخواست‌دهنده/مالک)؛ افزودنی.
@@ -1513,6 +1518,10 @@ model RequestRecord {
   // PN-050 (دستور ۲) — ایندکس‌های provenance
   @@index([lastSyncedAt])
   @@index([lastModifiedAt])
+  // PN-082 (فاز ۴-۲ · ۱۴۰۵/۰۹/۱۶) — فیلترهای پرمصرف فهرست M2 (دسته‌بندی/نوع ملک/نوع ساختمان)
+  @@index([tradeTypeName])
+  @@index([propertyTypeName])
+  @@index([buildingTypeName])
 }
 
 /// رویداد درخواست — «ثبت رویداد» عین خود سامانه (request-events/create):

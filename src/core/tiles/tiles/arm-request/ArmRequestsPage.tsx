@@ -99,7 +99,8 @@ interface RequestRow {
   /** DIR-CUST-LOG-002 — «یادداشت» از فهرست حذف شد؛ فیلد API دست‌نخورده ماند */
   ownerNote: string | null;
   areaNames: string[];
-  lineNames: string[];
+  /** PN-082 (فاز ۴-۲) — شمار محله‌ها (آرایهٔ کامل lineNames از سیم حذف شد: ۶۱٫۷MB مرده) */
+  lineCount: number;
   branch: string;
   enrichedAt: string | null;
   createdAt: string | null;

@@ -240,8 +240,10 @@ export interface ArmRequestCatalogRow {
   customerMobile: string | null;
   /** P6521/M2 — منطقه‌های منتخب (متن ساده؛ تهی = هنوز از منبع تکمیل نشده) */
   areaNames: string[];
-  /** P6547/گام دوم — محله‌های منتخب (line[] خود ردیف فهرست ARM) */
-  lineNames: string[];
+  /** PN-082 (فاز ۴-۲) — شمار محله‌های منتخب (json_array_length(lineNamesJson)).
+   * پیش از این کل آرایهٔ lineNames (تا ۱۲٫۵KB در ردیف‌های تمام-منطقه — ۶۱٫۷MB از پاسخ ۱۴۶MB!)
+   * فرستاده می‌شد در حالی که UI هرگز آن را رندر نمی‌کرد و ایجنت فقط «غیرتهی بودن» را می‌خواست. */
+  lineCount: number;
   /** P6530/گام ۲ — دسته‌بندی درخواست (خرید/پیش خرید/رهن و اجاره/مشارکت در ساخت) */
   tradeTypeName: string | null;
   /** P6546/گام دوم — نوع ملک درخواستی (از جزئیات ARM) */

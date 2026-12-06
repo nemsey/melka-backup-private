@@ -1,0 +1,70 @@
+{
+  "law": "1-sacred-data",
+  "checkedAt": "",
+  "sacred": [
+    {
+      "table": "PropertyRecord",
+      "before": 29395,
+      "after": 29397,
+      "status": "GROWN-NATURALLY",
+      "delta": 2
+    },
+    {
+      "table": "RequestRecord",
+      "before": 26510,
+      "after": 26510,
+      "status": "IDENTICAL",
+      "delta": 0
+    },
+    {
+      "table": "ExpertRecord",
+      "before": 321,
+      "after": 321,
+      "status": "IDENTICAL",
+      "delta": 0
+    },
+    {
+      "table": "TransactionRecord",
+      "before": 865,
+      "after": 865,
+      "status": "IDENTICAL",
+      "delta": 0
+    },
+    {
+      "table": "ExpertProfile",
+      "before": 166,
+      "after": 166,
+      "status": "IDENTICAL",
+      "delta": 0
+    },
+    {
+      "table": "ContractRecord",
+      "before": 2,
+      "after": 2,
+      "status": "IDENTICAL",
+      "delta": 0
+    },
+    {
+      "table": "SpecialPropertyRecord",
+      "before": 77,
+      "after": 77,
+      "status": "IDENTICAL",
+      "delta": 0
+    },
+    {
+      "table": "ListingRecord",
+      "before": 1,
+      "after": 1,
+      "status": "IDENTICAL",
+      "delta": 0
+    }
+  ],
+  "shrunkTables": [
+    {
+      "table": "RequestEventRecord",
+      "before": 5,
+      "after": 3,
+      "delta": -2
+    }
+  ]
+}

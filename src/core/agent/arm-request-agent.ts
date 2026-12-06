@@ -124,7 +124,7 @@ export class ArmRequestAgent extends BaseLearningAgent {
         { title: "قیمت (از)", filled: sample.rows.filter((r) => (r.priceFrom ?? 0) > 0).length, total: n, fillPath: "خود ردیف فهرست ARM (totalPrice_from)" },
         { title: "قیمت (تا)", filled: sample.rows.filter((r) => (r.priceTo ?? 0) > 0).length, total: n, fillPath: "خود ردیف فهرست ARM (totalPrice_to)" },
         { title: "مناطق", filled: sample.rows.filter((r) => r.areaNames.length > 0).length, total: n, fillPath: "خود ردیف فهرست ARM (area[])" },
-        { title: "محله‌ها", filled: sample.rows.filter((r) => r.lineNames.length > 0).length, total: n, fillPath: "خود ردیف فهرست ARM (line[])" },
+        { title: "محله‌ها", filled: sample.rows.filter((r) => r.lineCount > 0).length, total: n, fillPath: "خود ردیف فهرست ARM (line[])" },
         { title: "نوع ملک درخواستی", filled: sample.rows.filter((r) => r.propertyTypeName?.trim()).length, total: n, fillPath: "خود ردیف فهرست ARM (propertyType)" },
         { title: "نوع ساختمان", filled: sample.rows.filter((r) => r.buildingTypeName?.trim()).length, total: n, fillPath: "خود ردیف فهرست ARM (buildingType)" },
         { title: "دسته‌بندی", filled: sample.rows.filter((r) => r.tradeTypeName?.trim()).length, total: n, fillPath: "خود ردیف فهرست ARM (tradeType)" },

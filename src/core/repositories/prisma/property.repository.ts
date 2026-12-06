@@ -25,6 +25,48 @@ import { normalizeFilterInput } from "@/lib/normalize-input";
  *  آمار KPI را به ۲۵٬۰۰۰ سنجاق کرده بود و ردیف‌های قدیمی‌تر از فهرست حذف می‌کرد. */
 const LIST_SCAN_CAP = 40_000;
 
+/** PN-082 (فاز ۴-۲ · دستور مالک ۱۴۰۵/۰۹/۱۶) — شکل رکورد کاتالوگ (عین ستون‌های select قبلی).
+ *  مسیر سریع خام ($queryRaw) همین شکل را با احیای انواع (epoch-ms → Date · 0/1 → boolean)
+ *  برمی‌گرداند تا نگاشت ردیف‌ها عین کد قبلی روی هر دو مسیر کار کند. */
+interface ArmCatalogRecord {
+  id: string;
+  propertyCode: string;
+  title: string | null;
+  status: string | null;
+  ownerName: string | null;
+  rawOwnerName: string | null;
+  ownerMobile: string | null;
+  price: number | null;
+  pricePerMeter: number | null;
+  tradeTypeName: string | null;
+  propertyTypeName: string | null;
+  meterage: number | null;
+  rooms: number | null;
+  floor: number | null;
+  buildYear: number | null;
+  address: string | null;
+  areaName: string | null;
+  lineName: string | null;
+  extractedAt: Date | null;
+  createdAt: Date | null;
+  updatedAt: Date;
+  isRental: boolean | null;
+  depositPrice: number | null;
+  rentPrice: number | null;
+  viewCount: number | null;
+  imageCount: number | null;
+  addedToDivar: boolean | null;
+  addedToInsta: boolean | null;
+  isReposted: boolean | null;
+  isTarget: boolean | null;
+  armBranchTitle: string | null;
+  stateName: string | null;
+  cityName: string | null;
+  publicUrl: string | null;
+  statusDate: Date | null;
+  ownerNote: string | null;
+}
+
 function toPropertyData(p: PropertyBulkInput): Record<string, unknown> {
   return {
     id: p.id,
@@ -215,7 +257,18 @@ export class PrismaPropertyRecordRepository implements PropertyRecordRepository 
     // با فیلتر JS، کل کاتالوگ اسکن می‌شود (قانون فهرست: تمام ردیف‌ها؛ سقف = گارد ایمنی سرور)
     const fetchTake = needsJsFilter ? LIST_SCAN_CAP : limit;
 
-    const records = await this.client.propertyRecord.findMany({
+    // PN-082 (فاز ۴-۲) — مسیر سریع خام برای نمای پیش‌فرض مالک (بدون هیچ فیلتر):
+    // سنجش زنده: prisma.findMany برای ۲۹٬۳۹۷ ردیف ۱۳۰۵ms صرف materialization خط‌به-خط
+    // می‌کرد؛ همان SELECT با $queryRaw ۶۷۳ms است (شاهد: scripts/pn082/queryraw-profile.ts).
+    // شرایط محافظ: صفر فیلتر JS + شرط tenant یگانه — هر فیلتر/دامنهٔ کاربری → مسیر Prisma دست‌نخورده.
+    const fastEligible =
+      !needsJsFilter &&
+      filter.registrarNameNorm === undefined &&
+      Object.keys(where).every((k) => k === "tenantId");
+
+    const records: ArmCatalogRecord[] = fastEligible
+      ? await this.fetchArmCatalogRaw(String(where.tenantId ?? "melk-tabriz"), fetchTake)
+      : await this.client.propertyRecord.findMany({
       where,
       orderBy: [{ createdAt: "desc" }, { id: "asc" }],
       take: fetchTake,
@@ -320,6 +373,34 @@ export class PrismaPropertyRecordRepository implements PropertyRecordRepository 
       ownerNote: r.ownerNote ?? null,
     }));
     return { rows, total: matched.length };
+  }
+
+  /** PN-082 (فاز ۴-۲) — خواندن خام کاتالوگ: عین select قبلی با $queryRawUnsafe.
+   *  Prisma برای هر ۲۹k ردیف شیء typed می‌سازد (~۱٫۳s)؛ موتور خام SQLite همین
+   *  خواندن را در ~۰٫۶s انجام می‌دهد. انواع احیا می‌شوند: تاریخ epoch-ms → Date ·
+   *  بولین 0/1 → boolean — خروجی از نظر نوع عین findMany قبلی است. */
+  private async fetchArmCatalogRaw(tenantId: string, take: number): Promise<ArmCatalogRecord[]> {
+    const cols =
+      "id,propertyCode,title,status,ownerName,rawOwnerName,ownerMobile,price,pricePerMeter,tradeTypeName,propertyTypeName,meterage,rooms,floor,buildYear,address,areaName,lineName,extractedAt,createdAt,updatedAt,isRental,depositPrice,rentPrice,viewCount,imageCount,addedToDivar,addedToInsta,isReposted,isTarget,armBranchTitle,stateName,cityName,publicUrl,statusDate,ownerNote";
+    const raw = (await this.client.$queryRawUnsafe(
+      `SELECT ${cols} FROM PropertyRecord WHERE tenantId = ? ORDER BY createdAt DESC, id ASC LIMIT ?`,
+      tenantId,
+      take,
+    )) as Array<Record<string, unknown>>;
+    // احیای انواع SQLite خام (Prisma این تبدیل را خودش انجام می‌داد)
+    for (const r of raw) {
+      for (const c of ["extractedAt", "createdAt", "updatedAt", "statusDate"] as const) {
+        const v = r[c];
+        if (typeof v === "number") r[c] = new Date(v);
+        else if (v instanceof Date) continue;
+        else r[c] = null;
+      }
+      for (const c of ["isRental", "addedToDivar", "addedToInsta", "isReposted", "isTarget"] as const) {
+        const v = r[c];
+        r[c] = v === 0 ? false : v === 1 ? true : null;
+      }
+    }
+    return raw as unknown as ArmCatalogRecord[];
   }
 
   /** P6521/M1 — توزیع وضعیت‌های خام برای بینش شش‌حالته (groupBy status)

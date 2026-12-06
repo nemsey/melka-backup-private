@@ -1,0 +1,31 @@
+{
+  "directive": "PN-082",
+  "finishedAt": "2026-12-06T19:42Z",
+  "build": "{\"buildId\":\"e0345ed-20261206-1937\",\"builtAt\":\"2026-12-06T19:37:11.126Z\",\"gitSha\":\"e0345ed\",\"env\":\"production\",\"source\":\"baked\",\"runtime\":\"nodejs\",\"serverTime\":\"2026-12-06T19:40:18.407Z\",\"fingerprint\":",
+  "finalTimings": {
+    "listings-identity": "200 2.101986s 33539109B",
+    "listings-gzip-browser": "200 2.049431s 4534677B",
+    "requests-identity": "200 2.866280s 50640187B",
+    "requests-gzip-browser": "200 3.169600s 5490730B"
+  },
+  "tilesSmoke": {
+    "file-finder": "200 0.015220s 1608B",
+    "arm-listings": "200 0.103931s 4541B",
+    "arm-requests": "200 0.203702s 4769B",
+    "customer-mgmt": "200 0.009786s 137B",
+    "transactions": "200 0.114958s 6561B",
+    "experts": "200 0.055780s 112785B",
+    "smart-matching": "200 0.043820s 6297B",
+    "changes": "200 0.027174s 6297B",
+    "settings": "200 0.011372s 234B"
+  },
+  "repoTar": {
+    "md5": "b5a6ae6bf172bd3b7c3e834e97f22174",
+    "bytes": 2613063680
+  },
+  "git": {
+    "head": "e0345ed",
+    "pushed": "a7f91b5..e0345ed main -> main (melka-backup-private)"
+  },
+  "tests": "3522 pass / 0 fail (170 files)"
+}

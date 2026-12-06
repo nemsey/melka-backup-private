@@ -1,0 +1,39 @@
+{
+  "purpose": "test-residue cleanup per tests/ dir-cust-log-002 (expect zero)",
+  "rows": [
+    {
+      "id": "cmxbyze9p0001njj9b4r1zyc2",
+      "requestId": "6b1519dc15219e843e445e26",
+      "eventTypeId": "custlog:پیشنهاد",
+      "eventTypeName": "پیشنهاد",
+      "eventTypeFlagsJson": "{\"needTime\":true,\"needHour\":true,\"needProperty\":true}",
+      "date": "2026-12-06",
+      "hour": "18:31",
+      "propertyCode": "59956",
+      "armPropertyId": null,
+      "message": ". در حال بازدید بود گفت تماس میگیرم",
+      "armSyncJson": null,
+      "armSyncedAt": null,
+      "armEventId": null,
+      "actorCode": "OWNER",
+      "createdAt": 1796569313533
+    },
+    {
+      "id": "cmxbz3el30001nj0u2dwt5jku",
+      "requestId": "6b143785a83c21a7255ef03c",
+      "eventTypeId": "custlog:پیشنهاد",
+      "eventTypeName": "پیشنهاد",
+      "eventTypeFlagsJson": "{\"needTime\":true,\"needHour\":true,\"needProperty\":true}",
+      "date": "2026-12-06",
+      "hour": "18:34",
+      "propertyCode": "59956",
+      "armPropertyId": null,
+      "message": "قرارشد ۱۷ آذر هماهنگ بشیم",
+      "armSyncJson": null,
+      "armSyncedAt": null,
+      "armEventId": null,
+      "actorCode": "OWNER",
+      "createdAt": 1796569500568
+    }
+  ]
+}

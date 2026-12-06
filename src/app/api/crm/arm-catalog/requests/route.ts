@@ -24,6 +24,8 @@ import { NextRequest } from "next/server";
 import { MelkApiError } from "@/lib/melk-api/types";
 import { errorResponse, requireSessionAsync } from "@/lib/auth/guard";
 import { tenantDbValue } from "@/lib/tenants";
+// PN-082 (فاز ۴-۲ · دستور مالک ۱۴۰۵/۰۹/۱۶) — کش ۶۰ثانیه‌ای KPI کل (unstable_cache)
+import { cachedKpi, stableFilterKey } from "@/lib/http/kpi-cache";
 import { requireTileAccessFor } from "@/lib/access/personnel-access";
 import { ownerLoginPath, resolveEntityAccess, catalogUserScope } from "@/lib/access/scope";
 import { witnessScopedRead } from "@/lib/audit";
@@ -172,7 +174,11 @@ export async function GET(request: NextRequest) {
     };
     const { rows, total } = await repo.listArmCatalog(catalogFilter, limit);
     // PN-079 — شمارش حقیقی با همان فیلترهای SQL (بدون سقف ردیف) برای KPI «کل درخواست‌های ملک تبریز»
-    const trueTotal = await repo.countArmCatalog(catalogFilter);
+    // PN-082 — شمارش با کش ۶۰s (کلید = اثر انگشت همان فیلترها؛ پس از هر پنجره دوباره COUNT زنده)
+    const trueTotal = await cachedKpi(
+      ["requests-total", tenantId, stableFilterKey(catalogFilter as unknown as Record<string, unknown>)],
+      () => repo.countArmCatalog(catalogFilter),
+    );
 
     // ---- P6530/گام ۲ + P6547/گام دوم — شعبهٔ کارشناس هر ردیف (زنجیرهٔ تفکیک: PM ← مالک ← کسب‌وکار) ----
     const [ownerMap, experts, pmBranchMap] = await Promise.all([
