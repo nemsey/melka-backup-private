@@ -78,19 +78,20 @@ describe("PN-020 §الف — M1: حذف سه ستون + سال بدون کام�
     }
   });
 
-  test("الف-۳-ب) جلسهٔ ۰۳۳ (دستور مالک — ثانیاً/ب+ت): ستون «آخرین فعالیت» حذف + ترتیب ستون‌ها به‌ترتیب تازه", () => {
+  test("الف-۳-ب) [DIR-CUST-LOG-002] «آخرین فعالیت» حذف + یادداشت حذف + ترتیب تازه (اطلاعات = آخرین)", () => {
     // حذف کامل ستون (سرستون + سلول)
     expect(M1_SRC).not.toContain(">آخرین فعالیت</TableHead>");
+    expect(M1_SRC).not.toContain("<OwnerNoteCell");
     // ترتیب الزامی مالک (ن۰۶۴) برای شاخهٔ تبریز (PN-046: تفکیک tenant — helper) +
-    // PN-045/فاز ۲و۳ (ن۰۸۹): «اطلاعات» ماقبل آخر و «یادداشت» آخرین ستون (چسبنده — RTL)
+    // DIR-CUST-LOG-002 (دستور مالک ۱۴۰۵/۰۹/۱۵): «یادداشت» حذف؛ «اطلاعات» آخرین ستون
     const headers = heads(M1_SRC, "tabriz");
     expect(headers).toEqual([
       "ردیف", "کد آگهی", "کارشناس", "شعبه", "نوع ملک", "دسته‌بندی", "وضعیت آگهی", "مالک", "قیمت",
-      "قیمت هر متر", "رهن / اجاره", "آدرس ملک", "متراژ", "اتاق", "طبقه", "ساخت", "بازدید", "لینک", "تاریخ وضعیت", "تاریخ ثبت", "اطلاعات", "یادداشت",
+      "قیمت هر متر", "رهن / اجاره", "آدرس ملک", "متراژ", "اتاق", "طبقه", "ساخت", "بازدید", "لینک", "تاریخ وضعیت", "تاریخ ثبت", "اطلاعات",
     ]);
-    // ترتیب بدنه هم منطبق است: لینک (۱۲) → تاریخ وضعیت (۱۳) → تاریخ ثبت (۱۴) → یادداشت (۱۵ — آخرین ستون)
+    // ترتیب بدنه هم منطبق است: لینک (۱۲) → تاریخ وضعیت (۱۳) → تاریخ ثبت (۱۴) → اطلاعات (۱۵ — آخرین ستون)
     expect(M1_SRC).toMatch(/r\.publicUrl[\s\S]*?<\/TableCell>[\s\S]*?<TableCell className="text-muted-foreground whitespace-nowrap text-\[10px\]">\s*\{r\.statusDate/);
-    expect(M1_SRC).toMatch(/\{r\.statusDate \? faDateTime\(r\.statusDate\) : "—"\}[\s\S]*?\{r\.createdAt \? faDateTime\(r\.createdAt\) : "—"\}[\s\S]*?<OwnerNoteCell/);
+    expect(M1_SRC).toMatch(/\{r\.statusDate \? faDateTime\(r\.statusDate\) : "—"\}[\s\S]*?\{r\.createdAt \? faDateTime\(r\.createdAt\) : "—"\}[\s\S]*?<InfoButton type="listing"/);
   });
 
   test("الف-۳-پ) (ن۰۶۴/گام ۵) ستون «وضعیت آگهی» بلافاصله بعد از دسته‌بندی است (شاخهٔ تبریز — PN-046 helper)", () => {
@@ -160,16 +161,17 @@ describe("PN-020 §ب — M2: رنگی سه ستون + سال بدون کاما 
     expect(M2_SRC).not.toMatch(/faNumber\(r\.buildYear(From|To)\)/);
   });
 
-  test("ب-۶) تاریخ ثبت + ثبت پیش از اطلاعات/یادداشت + یادداشت آخرین ستون فهرست است (بند ۴ دستور + PN-039/گام ۴ + PN-045/046 + DIR-CUST-LOG-001)", () => {
-    // سرستون‌ها (تک-tenant — PN-059): «اطلاعات» ماقبل آخر و «یادداشت» آخرین (سنجاق چپ — RTL)
-    // DIR-CUST-LOG-001 (گام دوم-اولاً): ستون «ثبت» چسبنده مابین تاریخ ثبت و اطلاعات است
+  test("ب-۶) [DIR-CUST-LOG-002] تاریخ ثبت آخرین ستون داده‌ای + اطلاعات ماقبل آخر؛ ثبت عادی بین قیمت و مناطق؛ بدون یادداشت", () => {
+    // سرستون‌ها (تک-tenant — PN-059): «اطلاعات» آخرین ستون؛ «یادداشت» حذف شد
+    // DIR-CUST-LOG-002 (دستور مالک ۱۴۰۵/۰۹/۱۵): «ثبت» = ستون عادی مابین «قیمت» و «مناطق»
     {
       const headers = heads(M2_SRC, "tabriz");
       expect(headers.length).toBeGreaterThan(10);
-      expect(headers[headers.length - 1]).toBe("یادداشت");
-      expect(headers[headers.length - 2]).toBe("اطلاعات");
-      expect(headers[headers.length - 3]).toBe("ثبت");
-      expect(headers[headers.length - 4]).toBe("تاریخ ثبت");
+      expect(headers[headers.length - 1]).toBe("اطلاعات");
+      expect(headers[headers.length - 2]).toBe("تاریخ ثبت");
+      expect(headers).not.toContain("یادداشت");
+      expect(headers.indexOf("ثبت")).toBe(headers.indexOf("قیمت") + 1);
+      expect(headers.indexOf("مناطق")).toBe(headers.indexOf("ثبت") + 1);
     }
   });
 
