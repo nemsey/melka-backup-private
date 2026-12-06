@@ -32,9 +32,13 @@ async function main(): Promise<void> {
   // ۲) اتصال DB (تنبل — همان کلاینت رسمی برنامه)
   const { db } = await import("@/lib/db");
 
-  // ۲-پ) PN-050 · دستور ۵ — پراگماهای دوام: journal_mode=WAL(محلی)/DELETE(FUSE)
-  // + synchronous=FULL + wal_autocheckpoint=100 (ایدمپوتنت — شکست بوت را نمی‌ایستاند)
+  // ۲-پ) PN-083 (Hyper-Opt · بند ۱-۱) — تیونینگ موتور SQLite روی اتصال Worker:
+  // cache_size=-64000 (64MB) · mmap=256MB · temp_store=MEMORY · synchronous=FULL (خط قرمز)
+  // + دوام PN-050: journal_mode=WAL(محلی)/DELETE(FUSE) + wal_autocheckpoint=100
   try {
+    const { optimizeSqliteOnBoot } = await import("@/lib/db-optimize");
+    const opt = await optimizeSqliteOnBoot(db);
+    console.log(`[worker] ✓ PN-083 تیونینگ موتور: ${opt.applied.join(" · ")}`);
     const { ensureDurabilityPragmas } = await import("@/lib/db");
     const pragmas = await ensureDurabilityPragmas(db);
     console.log(`[worker] ✓ PN-050 دوام دیسک: journal_mode=${pragmas.journalMode} · synchronous=FULL · wal_autocheckpoint=100`);

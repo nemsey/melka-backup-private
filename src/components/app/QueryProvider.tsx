@@ -18,10 +18,13 @@ import { useEffect, useState, type ReactNode } from 'react'
 
 const PERSIST_KEY = 'melka-query-cache-v1'
 
-export function QueryProvider({ children }: { children: ReactNode }) {
-  const [client] = useState(() => {
+/** PN-083 (۲-۳) — کلاینت یگانهٔ فرایند (سکوی ماژول — کش پایدار میان mounts) */
+let globalQueryClient: QueryClient | null = null
+
+export function getGlobalQueryClient(): QueryClient {
+  if (!globalQueryClient) {
     // ⊙ صافِ ناب — صفر دسترسی به browser API (SSR/prerender امن)
-    return new QueryClient({
+    globalQueryClient = new QueryClient({
       defaultOptions: {
         queries: {
           staleTime: 60_000, // SWR: در بازهٔ تازگی → کش فوری + revalidate پس‌زمینه
@@ -31,7 +34,12 @@ export function QueryProvider({ children }: { children: ReactNode }) {
         },
       },
     })
-  })
+  }
+  return globalQueryClient
+}
+
+export function QueryProvider({ children }: { children: ReactNode }) {
+  const [client] = useState(() => getGlobalQueryClient())
 
   // هیدرات آفلاین — فقط سمت کلاینت (useEffect هرگز در SSR اجرا نمی‌شود)
   useEffect(() => {

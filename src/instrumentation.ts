@@ -102,9 +102,10 @@ export async function register(): Promise<void> {
     });
   }
 
-  // ---------- ۱-پ) PN-041-R (شورا-ن۰۶۸ · فاز ۴): بهینه‌سازی SQLite در بوت ----------
-  // چهار پراگمای مصوب (busy_timeout=10000 · cache_size=-20000 · mmap_size=256MB
-  // · synchronous=NORMAL) + wal_autocheckpoint — روی اتصال یگانه در هر بوت.
+  // ---------- ۱-پ) PN-041-R + PN-083 (Hyper-Opt): بهینه‌سازی SQLite در بوت ----------
+  // پراگماهای تیون‌شده (busy_timeout=10000 · cache_size=-64000 · mmap_size=256MB
+  // · temp_store=MEMORY · synchronous=FULL) + wal_autocheckpoint — روی اتصال یگانه در هر بوت.
+  // PN-083 بند ۱-۱: کش ۶۴MB + مرتب‌سازی در RAM. خط قرمز: WAL/synchronous=FULL پابرجا.
   // شکست هرگز بوت را نمی‌شکند (بهترین-تلاش + شاهد لاگ).
   {
     const { optimizeSqliteOnBoot } = await import("@/lib/db-optimize");

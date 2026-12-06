@@ -16,6 +16,7 @@ import type {
   ArmRequestCatalogRow,
   BulkUpsertOptions,
   BulkWriteStats,
+  CatalogProjection,
   EnrichmentCounts,
   PendingEnrichmentRow,
 } from "./bulk-write.repository";
@@ -30,7 +31,7 @@ export interface RequestRepository {
   /** P6.5-03 — درج/به‌روزرسانی انبوه درخواست‌های ARM (source='arm'؛ کلید طبیعی requestCode) */
   upsertArmBulk(rows: ArmRequestBulkRow[], opts: BulkUpsertOptions): Promise<BulkWriteStats>;
   /** P6.5-10 — کاتالوگ تک‌صفحه‌ای درخواست‌های ARM با فیلتر کد/نام کارشناس (جدیدترین اول) */
-  listArmCatalog(filter: ArmRequestCatalogFilter, limit: number): Promise<{ rows: ArmRequestCatalogRow[]; total: number }>;
+  listArmCatalog(filter: ArmRequestCatalogFilter, limit: number, projection?: CatalogProjection): Promise<{ rows: ArmRequestCatalogRow[]; total: number }>;
   /** PN-079 — شمارش حقیقی کاتالوگ درخواست با همان فیلترهای SQL (COUNT — بدون واکشی ردیف؛ بدون سقف) */
   countArmCatalog(filter: ArmRequestCatalogFilter): Promise<number>;
   /** P6530/گام ۲ (بند ۳) — توزیع وضعیت‌های خام درخواست‌های ARM برای بینش شش‌حالته

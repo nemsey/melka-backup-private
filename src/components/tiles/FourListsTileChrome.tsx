@@ -73,7 +73,11 @@ export function withFourListsChrome(
         </QueryProvider>
         {/* DIR-DESC-CLEANUP-001/ثانیاً — نوار «دسترسی سریع» M1-M5 حذف شد */}
         <TileIdentityHeader tenantKind={tenantKind} />
-        <Page {...props} />
+        {/* PN-083 (بند ۲-۳) — صفحهٔ کاشی نیز زیر همان QueryClient یگانه:
+            staleTime ۵ دقیقه‌ای داده‌های کم‌تغییر (کارشناسان) میان جابجایی کاشی‌ها زنده می‌ماند */}
+        <QueryProvider>
+          <Page {...props} />
+        </QueryProvider>
       </div>
     )
     Wrapped.displayName = `FourListsTileChrome(${tileId})`

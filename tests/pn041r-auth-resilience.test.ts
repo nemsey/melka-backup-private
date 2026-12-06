@@ -143,15 +143,21 @@ describe("PN-041-R · D) اسکریپت رلهٔ نسل L", () => {
   });
 });
 
-describe("PN-041-R · E) بهینه‌سازی SQLite (پراگماهای بوت)", () => {
-  test("E-1 ماژول با پنج پراگمای مصوب", async () => {
+describe("PN-041-R · E) بهینه‌سازی SQLite (پراگماهای بوت — نوسازی PN-083)", () => {
+  test("E-1 ماژول با پراگماهای مصوب PN-083 (Hyper-Opt · ۱۴۰۵/۰۹/۱۷)", async () => {
     const { optimizeSqliteOnBoot } = await import("@/lib/db-optimize");
     expect(typeof optimizeSqliteOnBoot).toBe("function");
     const src = read("src/lib/db-optimize.ts");
     expect(src).toContain("busy_timeout=10000");
-    expect(src).toContain("cache_size=-20000");
+    // PN-083 بند ۱-۱ — کش ۶۴MB (ارتفاع از ۲۰MB)
+    expect(src).toContain("cache_size=-64000");
+    expect(src).not.toContain("cache_size=-20000");
     expect(src).toContain("mmap_size=268435456");
-    expect(src).toContain("synchronous=NORMAL");
+    // PN-083 بند ۱-۱ — مرتب‌سازی/گروه‌بندی در RAM
+    expect(src).toContain("temp_store=MEMORY");
+    // خط قرمز PN-083 — WAL/synchronous=FULL هرگز خاموش نمی‌شود
+    expect(src).toContain("synchronous=FULL");
+    expect(src).not.toContain("synchronous=NORMAL");
     expect(src).toContain("wal_autocheckpoint=1000");
   });
 

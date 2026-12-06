@@ -41,7 +41,7 @@ import { compressedJson } from "@/lib/http/compressed-json";
 import { resolveExpertBranch, TABRIZ_BRANCHES, BRANCH_UNSET } from "@/lib/branches";
 import { readOwnerBranchMap, readPmBranchMap } from "@/lib/branch-store";
 // PN-082 (فاز ۴-۲ · دستور مالک ۱۴۰۵/۰۹/۱۶) — کش ۶۰ثانیه‌ای KPIهای کاشی
-import { cachedKpi, stableFilterKey } from "@/lib/http/kpi-cache";
+import { cachedKpi, cachedKpiServer, stableFilterKey } from "@/lib/http/kpi-cache";
 
 // PN-027 · ۵-پ-۴ — کش ۵ دقیقه‌ای غنی‌سازی هدفمند جست‌وجوی کد (جلسهٔ ۰۳۴)
 const ENRICH_CACHE_TTL_MS = 5 * 60 * 1000;
@@ -166,11 +166,12 @@ export async function GET(request: NextRequest) {
       // PN-049 — دامنهٔ حساب کاربری (مالک: undefined = صفر فیلتر)
       registrarNameNorm: catalogScope.kind === "OWN" ? catalogScope.nameNorm : undefined,
     };
-    const { rows, total } = await repo.listArmCatalog(catalogFilter, limit);
+    // PN-083 (بند ۱-۳) — نمای ui: فقط ستون‌های نمایش‌یافته در جدول فهرست (پاسخ سبک‌تر)
+    const { rows, total } = await repo.listArmCatalog(catalogFilter, limit, "ui");
     // PN-079 — شمارش حقیقی با همان فیلترهای SQL (بدون سقف ردیف): KPI «کل آگهی‌های ملک تبریز"
     // از این عدد تغذیه می‌شود؛ پیش از این total = filtered.length بود که با رسیدن کاتالوگ
     // به سقف، آمار را به ۲۵٬۰۰۰ سنجاق می‌کرد (شکایت مالک: «یک ماه است تغییر نمی‌کند»).
-    const trueTotal = await cachedKpi(
+    const trueTotal = await cachedKpiServer(
       ["listings-total", tenantId, stableFilterKey(catalogFilter as unknown as Record<string, unknown>)],
       () => repo.countArmCatalog(catalogFilter),
     );

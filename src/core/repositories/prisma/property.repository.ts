@@ -10,6 +10,7 @@ import type { Prisma } from "@prisma/client";
 import type {
   ArmListingCatalogFilter,
   ArmListingCatalogRow,
+  CatalogProjection,
   EnrichmentCounts,
   PendingEnrichmentRow,
   PropertyBulkInput,
@@ -24,6 +25,21 @@ import { normalizeFilterInput } from "@/lib/normalize-input";
  *  PN-079 — ارتقای ۲۵٬۰۰۰ → ۴۰٬۰۰۰: کاتالوگ از ۲۵٬۰۰۰ عبور کرد (۲۸٬۶۶۸) و سقف کهنه
  *  آمار KPI را به ۲۵٬۰۰۰ سنجاق کرده بود و ردیف‌های قدیمی‌تر از فهرست حذف می‌کرد. */
 const LIST_SCAN_CAP = 40_000;
+
+/** PN-083 (بند ۱-۳) — ستون‌های مردهٔ نمایش در نمای «ui» واکشی نمی‌شوند (سنجش rg زنده = صفر استفاده) */
+const M1_UI_DROP_COLUMNS: ReadonlySet<string> = new Set([
+  "imageCount", "addedToDivar", "addedToInsta", "isReposted", "isTarget",
+  "armBranchTitle", "stateName", "cityName", "ownerNote", "updatedAt", "extractedAt",
+]);
+
+/** ستون‌های کوئری خام نمای کامل (پیش‌فرض — عین رفتار قبل) */
+const M1_FULL_COLS =
+  "id,propertyCode,title,status,ownerName,rawOwnerName,ownerMobile,price,pricePerMeter,tradeTypeName,propertyTypeName,meterage,rooms,floor,buildYear,address,areaName,lineName,extractedAt,createdAt,updatedAt,isRental,depositPrice,rentPrice,viewCount,imageCount,addedToDivar,addedToInsta,isReposted,isTarget,armBranchTitle,stateName,cityName,publicUrl,statusDate,ownerNote";
+
+/** ستون‌های کوئری خام نمای ui — همان فهرست منهای ستون‌های مردهٔ نمایش */
+const M1_UI_COLS = M1_FULL_COLS.split(",")
+  .filter((c) => !M1_UI_DROP_COLUMNS.has(c))
+  .join(",");
 
 /** PN-082 (فاز ۴-۲ · دستور مالک ۱۴۰۵/۰۹/۱۶) — شکل رکورد کاتالوگ (عین ستون‌های select قبلی).
  *  مسیر سریع خام ($queryRaw) همین شکل را با احیای انواع (epoch-ms → Date · 0/1 → boolean)
@@ -240,7 +256,9 @@ export class PrismaPropertyRecordRepository implements PropertyRecordRepository 
    * PN-079 — total برگشتی = شمارش ردیف‌های واکشی‌شده (سقف‌خور)؛ شمارش حقیقی ← countArmCatalog. */
   async listArmCatalog(
     filter: ArmListingCatalogFilter,
-    limit: number
+    limit: number,
+    /** PN-083 (بند ۱-۳) — «ui» = فقط ستون‌های فهرست (روت M1) · «full» = همه (پیش‌فرض: اکسل/ایجنت) */
+    projection: CatalogProjection = "full"
   ): Promise<{ rows: ArmListingCatalogRow[]; total: number }> {
     const where = this.buildArmCatalogWhere(filter);
 
@@ -267,51 +285,12 @@ export class PrismaPropertyRecordRepository implements PropertyRecordRepository 
       Object.keys(where).every((k) => k === "tenantId");
 
     const records: ArmCatalogRecord[] = fastEligible
-      ? await this.fetchArmCatalogRaw(String(where.tenantId ?? "melk-tabriz"), fetchTake)
+      ? await this.fetchArmCatalogRaw(String(where.tenantId ?? "melk-tabriz"), fetchTake, projection)
       : await this.client.propertyRecord.findMany({
       where,
       orderBy: [{ createdAt: "desc" }, { id: "asc" }],
       take: fetchTake,
-      select: {
-        id: true,
-        propertyCode: true,
-        title: true,
-        status: true,
-        ownerName: true,
-        rawOwnerName: true,
-        ownerMobile: true,
-        price: true,
-        pricePerMeter: true,
-        tradeTypeName: true,
-        propertyTypeName: true,
-        meterage: true,
-        rooms: true,
-        floor: true,
-        buildYear: true,
-        address: true,
-        areaName: true,
-        lineName: true,
-        extractedAt: true,
-        createdAt: true,
-        updatedAt: true,
-        // PN-002 گام ۱ — ستون‌های تازه
-        isRental: true,
-        depositPrice: true,
-        rentPrice: true,
-        viewCount: true,
-        imageCount: true,
-        addedToDivar: true,
-        addedToInsta: true,
-        isReposted: true,
-        isTarget: true,
-        armBranchTitle: true,
-        stateName: true,
-        cityName: true,
-        publicUrl: true,
-        statusDate: true,
-        // PN-039 (گام ۴) — یادداشت مالک (فقط از مسیر PATCH مالک نوشته می‌شود)
-        ownerNote: true,
-      },
+      select: this.armCatalogSelect(projection),
     });
 
     // P6525 — تطبیق نرمال‌شده: نتیجهٔ فارسی = لاتین = عربی (ارقام) و ي = ی، ك = ک (حروف)
@@ -375,13 +354,61 @@ export class PrismaPropertyRecordRepository implements PropertyRecordRepository 
     return { rows, total: matched.length };
   }
 
+  /** PN-083 (بند ۱-۳) — select پراگماتیک: نمای «ui» ستون‌های مردهٔ نمایش را واکشی نمی‌کند.
+   *  نگاشت ردیف‌ها همان می‌ماند — فیلد غایب = undefined = در JSON حذف می‌شود. */
+  private armCatalogSelect(projection: CatalogProjection): Prisma.PropertyRecordSelect {
+    const select: Prisma.PropertyRecordSelect = {
+      id: true,
+      propertyCode: true,
+      title: true,
+      status: true,
+      ownerName: true,
+      rawOwnerName: true,
+      ownerMobile: true,
+      price: true,
+      pricePerMeter: true,
+      tradeTypeName: true,
+      propertyTypeName: true,
+      meterage: true,
+      rooms: true,
+      floor: true,
+      buildYear: true,
+      address: true,
+      areaName: true,
+      lineName: true,
+      extractedAt: true,
+      createdAt: true,
+      updatedAt: true,
+      // PN-002 گام ۱ — ستون‌های تازه
+      isRental: true,
+      depositPrice: true,
+      rentPrice: true,
+      viewCount: true,
+      imageCount: true,
+      addedToDivar: true,
+      addedToInsta: true,
+      isReposted: true,
+      isTarget: true,
+      armBranchTitle: true,
+      stateName: true,
+      cityName: true,
+      publicUrl: true,
+      statusDate: true,
+      // PN-039 (گام ۴) — یادداشت مالک (فقط از مسیر PATCH مالک نوشته می‌شود)
+      ownerNote: true,
+    };
+    if (projection === "full") return select;
+    for (const col of M1_UI_DROP_COLUMNS) delete (select as Record<string, unknown>)[col];
+    return select;
+  }
+
   /** PN-082 (فاز ۴-۲) — خواندن خام کاتالوگ: عین select قبلی با $queryRawUnsafe.
    *  Prisma برای هر ۲۹k ردیف شیء typed می‌سازد (~۱٫۳s)؛ موتور خام SQLite همین
    *  خواندن را در ~۰٫۶s انجام می‌دهد. انواع احیا می‌شوند: تاریخ epoch-ms → Date ·
-   *  بولین 0/1 → boolean — خروجی از نظر نوع عین findMany قبلی است. */
-  private async fetchArmCatalogRaw(tenantId: string, take: number): Promise<ArmCatalogRecord[]> {
-    const cols =
-      "id,propertyCode,title,status,ownerName,rawOwnerName,ownerMobile,price,pricePerMeter,tradeTypeName,propertyTypeName,meterage,rooms,floor,buildYear,address,areaName,lineName,extractedAt,createdAt,updatedAt,isRental,depositPrice,rentPrice,viewCount,imageCount,addedToDivar,addedToInsta,isReposted,isTarget,armBranchTitle,stateName,cityName,publicUrl,statusDate,ownerNote";
+   *  بولین 0/1 → boolean — خروجی از نظر نوع عین findMany قبلی است.
+   *  PN-083 (بند ۱-۳): projection="ui" ستون‌های مردهٔ نمایش را از خود SQL حذف می‌کند. */
+  private async fetchArmCatalogRaw(tenantId: string, take: number, projection: CatalogProjection = "full"): Promise<ArmCatalogRecord[]> {
+    const cols = projection === "ui" ? M1_UI_COLS : M1_FULL_COLS;
     const raw = (await this.client.$queryRawUnsafe(
       `SELECT ${cols} FROM PropertyRecord WHERE tenantId = ? ORDER BY createdAt DESC, id ASC LIMIT ?`,
       tenantId,
@@ -390,12 +417,14 @@ export class PrismaPropertyRecordRepository implements PropertyRecordRepository 
     // احیای انواع SQLite خام (Prisma این تبدیل را خودش انجام می‌داد)
     for (const r of raw) {
       for (const c of ["extractedAt", "createdAt", "updatedAt", "statusDate"] as const) {
+        if (!(c in r)) continue; // PN-083 بند ۱-۳ — ستون غایب (نمای ui) بازنشانی نمی‌شود
         const v = r[c];
         if (typeof v === "number") r[c] = new Date(v);
         else if (v instanceof Date) continue;
         else r[c] = null;
       }
       for (const c of ["isRental", "addedToDivar", "addedToInsta", "isReposted", "isTarget"] as const) {
+        if (!(c in r)) continue; // PN-083 بند ۱-۳ — ستون غایب (نمای ui) بازنشانی نمی‌شود
         const v = r[c];
         r[c] = v === 0 ? false : v === 1 ? true : null;
       }

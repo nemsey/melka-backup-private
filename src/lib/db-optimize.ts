@@ -1,5 +1,5 @@
 /**
- * PN-041-R (شورا-ن۰۶۸ · فاز ۴) — بهینه‌سازی SQLite در هر بوت
+ * PN-041-R (شورا-ن۰۶۸ · فاز ۴) + PN-083 (Hyper-Optimization · ۱۴۰۵/۰۹/۱۷) — تیونینگ عمیق موتور
  * ---------------------------------------------------------------------------
  * بند ۴.۱/۴.۲/۴.۳ سند: چهار پراگمای مصوب شورا:
  *   · busy_timeout = 10000  — مهلت قفل نوشتن (۱۰ ثانیه)
@@ -26,9 +26,13 @@ export interface SqliteOptimizeResult {
 
 const PRAGMAS: ReadonlyArray<{ sql: string; label: string }> = [
   { sql: "PRAGMA busy_timeout=10000", label: "busy_timeout=10000" },
-  { sql: "PRAGMA cache_size=-20000", label: "cache_size=-20000 (20MB)" },
+  // PN-083 بند ۱-۱ — کش ۶۴MB (ارتفاع از ۲۰MB)
+  { sql: "PRAGMA cache_size=-64000", label: "cache_size=-64000 (64MB)" },
   { sql: "PRAGMA mmap_size=268435456", label: "mmap_size=268435456 (256MB)" },
-  { sql: "PRAGMA synchronous=NORMAL", label: "synchronous=NORMAL" },
+  // PN-083 بند ۱-۱ — مرتب‌سازی/گروه‌بندی در RAM
+  { sql: "PRAGMA temp_store=MEMORY", label: "temp_store=MEMORY" },
+  // خط قرمز PN-083 — synchronous=FULL (هم‌راستا با ensureDurabilityPragmas PN-050)
+  { sql: "PRAGMA synchronous=FULL", label: "synchronous=FULL" },
   { sql: "PRAGMA wal_autocheckpoint=1000", label: "wal_autocheckpoint=1000" },
 ];
 

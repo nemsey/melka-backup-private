@@ -138,6 +138,15 @@ export async function POST(request: NextRequest) {
 
     await audit("CUSTOMER_LOG_CREATE", guard.personnelCode, `${CUST_LOG_PREFIX}${action} request=${requestId} property=${propertyCode}`);
 
+    // PN-083 (بخش ۴) — رانش رویداد زنده: مشترک‌های SSE کاشی مدیریت مشتری
+    // (و هر نمای دیگر ستون ثبت) بدون Refresh/Poll خودکار تازه می‌شوند.
+    try {
+      const { publishSse } = await import("@/lib/sse/bus");
+      publishSse("customer-log-changed", { requestId, action, propertyCode, actor: guard.personnelCode });
+    } catch {
+      /* رویداد زنده بهترین-تلاش است — ثبت داده هرگز به آن وابسته نیست */
+    }
+
     // «نوشتن دوبل» در سطح داده: همان ثبت، هم در ستون ثبت ردیف فهرست درخواست
     // ظاهر می‌شود (تجمع ردیف) و هم در خط زمانی کاشی مدیریت مشتری — یک ذخیره، دو نما.
     return Response.json({

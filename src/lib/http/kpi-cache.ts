@@ -46,3 +46,55 @@ export function stableFilterKey(obj: Record<string, unknown>): string {
     .sort();
   return JSON.stringify(keys.map((k) => [k, obj[k]]));
 }
+
+/**
+ * PN-083 (بند ۳-۳ · دستور مالک ۱۴۰۵/۰۹/۱۷) — کش سروری unstable_cache(revalidate: 60)
+ * ---------------------------------------------------------------------------
+ * حکم مالک: «برای KPIهای بالای کاشی‌ها از unstable_cache استفاده کنید و تگ
+ * revalidate: 60 بگذارید — هزار کاربر همزمان فقط یک بار کوئری COUNT را می‌زنند.»
+ *
+ * ریشهٔ شکست پیشین (سنجش PN-082): unstable_cache روی closureِ تازهٔ هر درخواست
+ * بسته می‌شد → هویت تابع هر بار تغییر می‌کرد → MISS همیشگی. درمان اینجا:
+ * رجیستری درون-ماژولی — برای هر «کلید یگانه» فقط یک تابعِ unstable_cache
+ * ساخته و برای عمر پروسه بازاستفاده می‌شود (هویت پایدار → HIT واقعی).
+ *
+ * · revalidate=60 → همان پنجرهٔ کش ۶۰ثانیه‌ای m2AggCache/kpi-cache.
+ * · compute فقط در نخستین ساخت دیم می‌شود؛ برای کلید یکسان منطق محاسبه
+ *   قطعی است (شمار COUNT با همان فیلترها) — پس بازاستفاده امن است.
+ * · در ران‌تایم بدون دیتاکش (تست/اسکریپت) به cachedKpi درون‌فرایندی برمی‌گردد
+ *   (fallback صادقانه — سنجش‌پذیر و هرگز خطا نمی‌سازد).
+ */
+const unstableKpiFns = new Map<string, () => Promise<unknown>>();
+
+type UnstableCacheFn = typeof import("next/cache").unstable_cache;
+
+export async function cachedKpiServer<T>(keyParts: string[], compute: () => Promise<T>): Promise<T> {
+  const key = ["pn083-kpi", ...keyParts].join("\u241F");
+  // ران‌تایم غیر-Next (تست/اسکریپت) — fallback درون‌فرایندی (عین m2AggCache)
+  let unstableCache: UnstableCacheFn | undefined;
+  try {
+    ({ unstable_cache: unstableCache } = await import("next/cache"));
+  } catch {
+    unstableCache = undefined;
+  }
+  if (typeof unstableCache !== "function") {
+    return cachedKpi(keyParts, compute);
+  }
+  let fn = unstableKpiFns.get(key) as (() => Promise<T>) | undefined;
+  if (!fn) {
+    // نخستین دیده‌شدن کلید → ساخت یک‌بارهٔ تابع unstable_cache (هویت پایدار از این‌جا)
+    try {
+      const wrapped = unstableCache(compute, [key], { revalidate: 60, tags: ["pn083-kpi"] });
+      fn = wrapped as unknown as () => Promise<T>;
+      unstableKpiFns.set(key, fn as () => Promise<unknown>);
+    } catch {
+      // زمینهٔ رندر در دسترس نیست — fallback صادقانه
+      return cachedKpi(keyParts, compute);
+    }
+  }
+  try {
+    return await fn();
+  } catch {
+    return cachedKpi(keyParts, compute);
+  }
+}

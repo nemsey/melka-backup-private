@@ -15,7 +15,7 @@
  * منبع داده: GET /api/customer-log (همان ذخیرهٔ ستون ثبت — یک منبع، دو نما).
  */
 
-import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -23,6 +23,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { usePullToRefresh, PtrIndicator } from "@/hooks/use-pull-to-refresh";
+// PN-083 (بخش ۴) — کانال SSE برای تازه‌سازی خودکار ثبت‌ها (Push به‌جای Refresh/Poll)
+import { useLiveEvents } from "@/hooks/use-live-events";
 import { useToast } from "@/hooks/use-toast";
 import { HeartHandshake, RefreshCw, Loader2, Hash, UserRound, Phone, Banknote, ClipboardCheck, Building2, Search, ChevronDown, ChevronUp, Plus } from "lucide-react";
 import { api, ApiClientError } from "@/lib/client/api";
@@ -98,6 +100,24 @@ export function CustomerMgmtPage(_props: TilePageProps) {
   useEffect(() => {
     void load();
   }, [load]);
+
+  // PN-083 (بخش ۴) — پروتکل تغییرات زنده برای کاشی مدیریت مشتری:
+  // ثبت تازه (POST customer-log از هر دو کاشی ثبت/مدیریت) با SSE فوراً Push می‌شود
+  // → این کاشی خودش را debounce‌شده تازه می‌کند — بدون Refresh دستی و بدون Poll.
+  const refreshDebounce = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useLiveEvents(["customer-log"], {
+    onEvent: (name) => {
+      if (name !== "customer-log-changed") return;
+      if (refreshDebounce.current) clearTimeout(refreshDebounce.current);
+      refreshDebounce.current = setTimeout(() => void load(), 600);
+    },
+    onReopen: () => void load(),
+  });
+  useEffect(() => {
+    return () => {
+      if (refreshDebounce.current) clearTimeout(refreshDebounce.current);
+    };
+  }, []);
 
   const { ptrRef, refreshing: ptrSpinning } = usePullToRefresh(() => void load());
 

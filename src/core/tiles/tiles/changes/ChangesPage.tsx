@@ -10,7 +10,7 @@
  *   ۲) کددرخواست — تغییر در کد · حذف کد
  */
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -20,6 +20,8 @@ import type { TilePageProps } from "@/core/tiles/tile-contract";
 import { api, ApiClientError } from "@/lib/client/api";
 // DIR-RES-GOV-001 — نبض فرمانده‌شده (خامساً): توقف در مخفی‌بودن + backoff
 import { useGovernedInterval } from "@/hooks/use-governed-interval";
+// PN-083 (بخش ۴) — کانال SSE: سرور تغییرات را Push می‌کند، نه کلاینت Poll
+import { useLiveEvents } from "@/hooks/use-live-events";
 import { toggleCapacitySessionResilient, type CapacityAction } from "@/lib/changes/capacity-client";
 import { faNumber } from "@/lib/format";
 import { useToast } from "@/hooks/use-toast";
@@ -55,6 +57,8 @@ export function ChangesPage({ userRole }: TilePageProps) {
   const [toggling, setToggling] = useState(false);
   // DIR-FF-CAP-502/ثالثاً — پیشرفت تلاش مجدد خودکار روی خطای گذرای ۵۰۲/۵۰۴ دروازه
   const [capacityRetry, setCapacityRetry] = useState<{ attempt: number; total: number } | null>(null);
+  // PN-083 (بخش ۴) — وضعیت سلامت SSE: سالم = نبض ۱۵ث خاموش · مرده = fallback فرمانده‌شده
+  const sseAlive = useRef(true);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -72,9 +76,41 @@ export function ChangesPage({ userRole }: TilePageProps) {
     load();
   }, [load]);
 
-  // DIR-RES-GOV-001 — نبض ۱۵ثانیه‌ای وضعیت با تایمر فرمانده‌شده (خامساً دستور
-  // مالک): صفحهٔ مخفی = توقف کامل؛ بازگشت کاربر = نبض فوری؛ خطای پیاپی = backoff.
+  // PN-083 (بخش ۴) — پروتکل تغییرات زنده: Push به‌جای Poll —
+  // سرور با SSE وضعیت فشرده را فقط هنگام «تغییر واقعی» می‌راند؛ ترافیک انتظارِ
+  // قبلی (GET کامل ۶KB هر ۱۵ث × هر کلاینت) → نبض ~۲۰ث چندبایتی + رویداد ریز.
+  useLiveEvents(["changes"], {
+    onEvent: (name, data) => {
+      if (name === "changes-status") {
+        const d = data as { session?: Partial<SessionView>; relay?: ChangesStatus["relay"]; priorityQueue?: ChangesStatus["priorityQueue"] };
+        setStatus((prev) =>
+          prev
+            ? {
+                ...prev,
+                session: d.session
+                  ? { ...prev.session, ...d.session, maxMs: prev.session?.maxMs ?? 3_600_000 }
+                  : prev.session,
+                relay: d.relay ?? prev.relay,
+                priorityQueue: d.priorityQueue ?? prev.priorityQueue,
+              }
+            : prev,
+        );
+      }
+    },
+    // لایهٔ ۲ خوددرمانی — مرگ قطعی SSE → نبض فرمانده‌شدهٔ ۱۵ث برمی‌گردد
+    onFallback: () => {
+      sseAlive.current = false;
+    },
+    onReopen: () => {
+      sseAlive.current = true;
+      void load();
+    },
+  });
+
+  // DIR-RES-GOV-001 — نبض ۱۵ثانیه‌ای فقط وقتی SSE مُرده است (fallback خوددرمان).
+  // تایمر فرمانده‌شده هر ۱۵ث تیک می‌زند اما در سلامتِ SSE صفر بارگیری است.
   useGovernedInterval(() => {
+    if (sseAlive.current) return; // SSE زنده — نیازی به Poll نیست
     void load();
   }, 15_000);
 

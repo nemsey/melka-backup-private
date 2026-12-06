@@ -71,13 +71,22 @@ async function loadRequestLineNames(codes: string[]): Promise<Map<string, string
  * دانلود اکسل هر فهرست بزرگ = مرگ سرور و ۵۰۲ لبه. WorkbookWriter ردیف‌ها را
  * پشت‌سرهم در فایل موقت می‌نویسد و حافظه تقریباً ثابت می‌ماند.
  */
-async function buildXlsx(
+/**
+ * PN-083 (بند ۳-۲ · دستور مالک ۱۴۰۵/۰۹/۱۷) — ارسال جریانی فایل اکسل:
+ * فایل موقتِ WorkbookWriter (که از پیش ردیف‌به‌ردیف روی دیسک نوشته می‌شد) حالا
+ * مستقیماً با createReadStream → Web ReadableStream به مرورگر فرستاده می‌شود —
+ * کل فایل دیگر به‌صورت یک Buffer بزرگ در RAM سرور نمی‌نشیند (پیشگیریٔ OOM).
+ * پاک‌سازی پوشهٔ موقت با «close» جریان (مصرف کامل یا لغو کلاینت).
+ */
+async function buildXlsxStreamed(
   sheetName: string,
   columns: Array<{ header: string; width?: number }>,
   rows: Array<Array<string | number | null>>
-): Promise<Buffer> {
+): Promise<ReadableStream<Uint8Array>> {
   const ExcelJS = (await import("exceljs")).default;
-  const { mkdtemp, readFile, rm } = await import("fs/promises");
+  const { mkdtemp, rm } = await import("fs/promises");
+  const { createReadStream } = await import("node:fs");
+  const { Readable } = await import("node:stream");
   const { tmpdir } = await import("os");
   const path = await import("path");
   const dir = await mkdtemp(path.join(tmpdir(), "melka-export-"));
@@ -104,10 +113,16 @@ async function buildXlsx(
       row.commit();
     }
     await wb.commit();
-    return await readFile(file);
-  } finally {
+  } catch (err) {
     await rm(dir, { recursive: true, force: true }).catch(() => {});
+    throw err;
   }
+  // ارسال جریانی + پاک‌سازی در بسته‌شدن (کامل یا لغو)
+  const nodeStream = createReadStream(file);
+  nodeStream.on("close", () => {
+    void rm(dir, { recursive: true, force: true }).catch(() => {});
+  });
+  return Readable.toWeb(nodeStream) as unknown as ReadableStream<Uint8Array>;
 }
 
 /** شعبهٔ کارشناس — زنجیرهٔ تفکیک مشترک با روت‌های فهرست */
@@ -166,7 +181,7 @@ export async function GET(request: NextRequest, ctx: { params: Promise<{ entity:
   const todayKey = tehranDateKey(new Date());
 
   try {
-    let buffer: Buffer;
+    let buffer: ReadableStream<Uint8Array>;
     let filename: string;
 
     if (entity === "listings") {
@@ -187,7 +202,7 @@ export async function GET(request: NextRequest, ctx: { params: Promise<{ entity:
       );
       const branchOf = await branchResolver();
 
-      buffer = await buildXlsx(
+      buffer = await buildXlsxStreamed(
         `آگهی‌های ${tenantLabel}`,
         [
           { header: "ردیف", width: 8 }, { header: "کد آگهی", width: 12 }, { header: "عنوان", width: 30 },
@@ -228,7 +243,7 @@ export async function GET(request: NextRequest, ctx: { params: Promise<{ entity:
       // PN-082 — نام محله‌های کامل فقط برای اکسل (پاسخ JSON رژیم گرفت؛ ستون اکسل عین قبل)
       const lineNamesByCode = await loadRequestLineNames(rows.map((r) => r.requestCode).filter(Boolean));
 
-      buffer = await buildXlsx(
+      buffer = await buildXlsxStreamed(
         `درخواست‌های ${tenantLabel}`,
         [
           { header: "ردیف", width: 8 }, { header: "کد درخواست", width: 12 }, { header: "عنوان", width: 30 },
@@ -273,7 +288,7 @@ export async function GET(request: NextRequest, ctx: { params: Promise<{ entity:
       ]);
       const propRegistrarByCode = new Map(propertyRegistrars.map((p) => [p.propertyCode, p.registrarName?.trim() || ""]));
       const reqRegistrarByCode = new Map(requestRegistrars.map((r) => [r.requestCode, r.registrarName?.trim() || ""]));
-      buffer = await buildXlsx(
+      buffer = await buildXlsxStreamed(
         `معاملات ${tenantLabel}`,
         [
           { header: "ردیف", width: 8 }, { header: "کد ملک", width: 12 }, { header: "کارشناس ثبت‌کننده آگهی", width: 22 },
@@ -298,7 +313,7 @@ export async function GET(request: NextRequest, ctx: { params: Promise<{ entity:
       // شمارش متقاطع آگهی (شاهکار M4) — PN-012 BLOCK 1: از سرویس
       const listingCount = await expertListingCounts();
 
-      buffer = await buildXlsx(
+      buffer = await buildXlsxStreamed(
         `کارشناسان ${tenantLabel}`,
         [
           { header: "ردیف", width: 8 }, { header: "کد پرسنلی", width: 14 }, { header: "نام و نام خانوادگی", width: 24 },
@@ -318,11 +333,13 @@ export async function GET(request: NextRequest, ctx: { params: Promise<{ entity:
       return errorResponse(new MelkApiError("NOT_FOUND", "موجودیت پشتیبانی‌نشده.", 404, false));
     }
 
-    return new Response(new Uint8Array(buffer), {
+    // PN-083 بند ۳-۲ — جریان فایل به مرورگر (transfer-encoding: chunked · حافظهٔ سرور ~ثابت)
+    return new Response(buffer, {
       headers: {
         "content-type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
         "content-disposition": `attachment; filename="${filename}"`,
         "cache-control": "no-store",
+        "x-export-streamed": "pn083-3-2",
       },
     });
   } catch (err) {
