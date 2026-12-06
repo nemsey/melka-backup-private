@@ -5899,3 +5899,21 @@ published_build_id: 9f96b9e-20261110-0605 (بیلد رسمی از HEAD همین 
 **فاز ۲ — ۹ ترمیم ریشه‌ای:** دوشیدگی test.db (۶۷ خطا) → بازسازی · test-repository.db شِما (syncStage) · بازگردانی سه‌لایه MELK_RELAY_ALT_URL (هم‌ترازی SECRET_FIELDS==BOOT_SECRET_KEYS) · ۶ تست کهنه (Worker ۲۶ · DTO · EXPERT ۷ کاشی) · ۱۰ دستگاه ابطالی + ۶ مجوز زائد OWNER پاک · پل stats_sleep هارنس · معافیت مرز خطا در لاگ‌گارد · ایزوله‌سازی watch/K-2 · سازگاری PN-031-C با DIR-DIRECT-SMART-001.
 
 **فاز ۳:** bun test **۳۵۲۲/۰** (از ۹۳) · head-guard OK · build موفق · repo.tar ۲.۶GB تازه · دادهٔ مقدس: صفر حذف (+۵ رشد زنده) · شواهد: ۱۹+ شات + ۷ JSON + گزارش دوگانه در download/PN-081/ · کامیت 3b106f3 پوش به melka-backup/main.
+
+## ۲۰۲۶-۱۲-۰۶ — PN-083 (Hyper-Optimization · ۱۴۰۵/۰۹/۱۷): تیونینگ عمیق چهار لایه + رستاخیز شاهد
+
+**دستور مالک (P0):** «فراتر از کارکرد، به سوی بی‌نقصی» — دیتابیس تا آخرین توان · مرورگر تا کوچک‌ترین بایت · شبکه تا فشرده‌ترین پیلود · SSE جای Poll.
+
+**لایهٔ ۱ (موتور):** پراگماهای بوت (سرور+Worker): cache_size **-64000 (۶۴MB)** · temp_store=**MEMORY** · mmap ۲۵۶MB · synchronous=**FULL** (خط قرمز) — شاهد لاگ زنده. **دو ایندکس ترکیبی** (tenantId, createdAt DESC, id) + (tenantId, source, createdAt DESC, id) با مهاجرت افزودنی → EXPLAIN: SCAN+TEMP B-TREE → **SEARCH با ایندکس پوششی** (مرتب‌سازی ۲۹k/۲۶k ردیف در هر خواندن حذف شد · صفحهٔ اول <۲ms). **پرتابل ui** (CatalogProjection): ۱۱/۱۸ ستون مردهٔ نمایش از SQL حذف — M1 ۳۳٫۵→۲۶٫۲MB · M2 ۵۰٫۶→۳۹٫۰MB؛ اکسل/ایجنت full.
+
+**لایهٔ ۲ (UI):** رندر مجازی شاهد (≤۳۰ ردیف DOM) · Initial JS ۶۳۸KB (کف چارچوب ~۵۹۵KB — خط قرمز) · **صفر کد مردهٔ ملکتون** (شکار ۵۷ چانک clean) · ExpertsPage → useQuery با **staleTime ۵ دقیقه** + QueryClient سکوی ماژول.
+
+**لایهٔ ۳ (شبکه):** Brotli پلکانی (M2 روی سیم gzip ۵٫۴۹MB → br **۳٫۳MB = -۴۰٪**) · **استریم**: کاتالوک سریالایز تکه‌ای از جریان zlib + اکسل createReadStream + مولد تنبل ردیف‌ها (قلهٔ RSS اکسل ۱٫۴۲→۱٫۲۳GB، بدون OOM) · **cachedKpiServer** با unstable_cache(revalidate:60, tags pn083-kpi) — رجیستری هویت پایدار (درمان MISS همیشگی PN-082).
+
+**لایهٔ ۴ (SSE):** /api/events (+v1 آینه · مانیفست ۱۲۵) · ناشرها: customer-log/نشست ظرفیت/چرخ‌چرخان ۱۵ث فقط-هنگام-تغییر · useLiveEvents با fallback خوددرمان · **ChangesPage: Push به‌جای Poll** (نبض ۱۵ث فقط در مرگ SSE) · CustomerMgmt: تازه‌سازی خودکار. شاهد زنده: ۳۰s انتظار = ۲,۱۰۲B در برابر ۱۲,۶۰۰B → **-۸۳٪** (بیکاری خالص >-۹۹٪).
+
+**قوانین:** ۱) ۶ جدول پایه IDENTICAL (۲۹۳۹۷/۲۶۵۱۰/۸۶۵/۳۲۱/۱۶۶/۳) · ۲) **۳۵۳۸/۰ ×۲ پیاپی** + tsc صفر · ۳) **RESURRECTION COMPLETE در ۱۰۱s** با پراگماهای PN-083 در بوتِ رستاخیز · repo.tar تازه md5=3841952306a88a5646271a88ca3ce94e · ۴) preview PASS (buildId=176ac7e-20261206-2120=HEAD) · شواهد download/PN-083 (۹ شاهد) · کامیت‌ها 5be9c78→c16f466→176ac7e پوش.
+
+**حادثهٔ صادقانه:** reset-guard یک‌بار درخت را به HEAD برگرداند (درس ثبت‌شده) — درمان: اسکریپت بازاعمال اتمی (scripts/pn083/apply-all-edits*.py) + قانون طلایی «هر بستهٔ ویرایش، بلافاصله commit+push» (سه کامیت زنده در طول جلسه).
+
+**گزارش کامل:** download/PN-083/PN-083-HYPER-OPT-REPORT.md · preview_build_id: 176ac7e-20261206-2120

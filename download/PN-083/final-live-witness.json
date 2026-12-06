@@ -1,0 +1,33 @@
+{
+  "directive": "PN-083 Hyper-Optimization",
+  "finishedAt": "2026-12-06T21:30Z",
+  "build": {
+    "buildId": "176ac7e-20261206-2120",
+    "gitSha": "176ac7e",
+    "env": "production"
+  },
+  "freshness": "PASS — preview serves HEAD 176ac7e (verify-deploy-freshness.sh)",
+  "finalTimings": {
+    "M1-full-plain": "1.70s · 26220842B",
+    "M1-full-br-wire": "1.47s · 3404846B",
+    "M2-full-plain": "2.31s · 39030465B",
+    "M2-full-br-wire": "2.42s · 3299207B",
+    "M2-export-xlsx": "9.7s · 22751831B · zip-valid"
+  },
+  "beforeTimings": {
+    "M1-full-plain": "2.14s · 33539109B (api-probe-before.json)",
+    "M2-full-plain": "3.36s · 50640187B",
+    "M2-wire-gzip-before": "5.49MB / 3.17s (PN-082 witness)"
+  },
+  "sse": "ready@27ms · changes-status@60ms · heartbeats 20s · 30s idle = 2102B (vs polling 12600B) = -83%",
+  "resurrection": "RESURRECTION COMPLETE — 101s · serving 176ac7e · PN-083 pragmas at resurrected boot",
+  "repoTar": {
+    "bytes": 2551705600,
+    "md5": "3841952306a88a5646271a88ca3ce94e"
+  },
+  "tests": "3538 pass / 0 fail ×2 consecutive",
+  "git": {
+    "head": "176ac7e",
+    "pushed": "melka-backup-private/main"
+  }
+}

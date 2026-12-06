@@ -4,22 +4,22 @@
   "events": [
     {
       "name": "message",
-      "atMs": 27,
+      "atMs": 38,
       "dataLen": 0
     },
     {
       "name": "ready",
-      "atMs": 27,
+      "atMs": 38,
       "dataLen": 54
     },
     {
       "name": "changes-status",
-      "atMs": 60,
-      "dataLen": 1945
+      "atMs": 38,
+      "dataLen": 1944
     }
   ],
   "heartbeats": 2,
-  "bytesIn": 2103,
+  "bytesIn": 2102,
   "listenedMs": 30000,
-  "summary": "3 رویداد · 2 نبض · 2103B در 30000ms"
+  "summary": "3 رویداد · 2 نبض · 2102B در 30000ms"
 }
