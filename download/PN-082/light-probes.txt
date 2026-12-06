@@ -1,0 +1,36 @@
+=== 1) EMPTY/IMPOSSIBLE FILTERS (must be 200 + zero rows + no crash) ===
+  /api/crm/arm-catalog/listings?meterageFrom=1000&meterageTo=1001 → 200 rows=15 total=15
+  /api/crm/arm-catalog/listings?priceFrom=999999999999&priceTo=999999999999 → 200 rows=0 total=0
+  /api/crm/arm-catalog/listings?code=ZZNOEXIST999 → 200 rows=0 total=29397
+  /api/crm/arm-catalog/requests?dateFrom=2031-01-01&dateTo=2031-01-02 → 200 rows=0 total=0
+  /api/crm/arm-catalog/requests?customerName=%D8%B2%D8%B2%D8%B2-999 → 200 rows=0 total=0
+  /api/crm/arm-catalog/listings?area=%D9%85%D8%AD%D9%84%D9%87-%D9%86%D8%A7%D9%85%D9%88%D8%AC%D9%88%D8%AF → 200 rows=0 total=29397
+
+=== 2) DELETED MELKETUN ROUTES (must be 404/403, never 200-with-data) ===
+  /dashboard/melketun → HTTP 404
+  /api/melketun/listings → HTTP 404
+  /api/v1/melketun/listings → HTTP 404
+  /api/melketun/requests → HTTP 404
+  /api/v1/melketun → HTTP 404
+  /dashboard/malkatoon → HTTP 404
+  /api/malkatoon/listings → HTTP 404
+
+=== 3) TILE API PROBES (200 OK + JSON) ===
+  /api/v1/divar/connection → 200 0.009297s total=True
+  /api/v1/divar/settings → 200 0.006604s total=True
+  /api/v1/divar/locations → 200 0.006803s total=True
+  /api/crm/arm-catalog/listings?limit=3 → 200 0.097077s total=29397
+  /api/crm/arm-catalog/requests?limit=3 → 200 0.134004s total=26510
+  /api/v1/customer-log?limit=3 → 200 0.008534s total=True
+  /api/crm/transactions?limit=3 → 200 0.120845s total=865
+  /api/v1/experts → 200 0.018730s total=166
+  /api/v1/matching?limit=3 → 400 0.006360s total=False
+  /api/v1/changes → 200 0.030818s total=True
+  /api/v1/crm/meta → 200 0.010109s total=True
+  /api/v1/runtime/health → 200 0.059380s total=True
+  /api/v1/crm/data-freshness → 200 0.086642s total=True
+  /api/v1/intelligence/status → 200 1.200006s total=True
+
+=== 4) KPI vs COUNT(*) — صفحات سبک ===
+listings KPI total = 29397
+requests KPI total = 26510
