@@ -116,7 +116,8 @@ describe("DIR-CUST-LOG-002 · ثالثاً-ب — ژورنال بقا: هر ثب
     expect(JOURNAL).toContain("appendCustomerLogJournal");
     expect(JOURNAL).toContain("replayCustomerLogJournal");
     expect(JOURNAL).toContain("ensureCustomerLogJournalReplayed");
-    expect(JOURNAL).toContain("replayPromise");
+    expect(JOURNAL).toContain("replayInflight");
+    expect(JOURNAL).toContain("REPLAY_MIN_INTERVAL_MS"); // آزادسازی قفل پس از پایان — خوددرمانی rollback درون‌فرایندی
     expect(JOURNAL).toContain("appendFileSync");
   });
 

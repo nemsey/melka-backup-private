@@ -65,8 +65,22 @@ function journalDir(): string {
 }
 
 const PRIMARY_JOURNAL = () => `${journalDir()}/custlog-journal.jsonl`;
-/** قلعهٔ بقا (ossfs پایدار) — بهترین-تلاش؛ هرگز مسیر اصلی را نمی‌شکند */
-const FORTRESS_JOURNAL = "upload/.data/custlog-journal.jsonl";
+
+/** ریشهٔ مخزن از مسیر DB زنده (پیمایش به بالای دایرکتوری db) — قطعی در standalone (cwd=درخت زنده) */
+function repoRootFromDb(): string {
+  const dir = journalDir(); // /home/z/my-project/db (یا "db")
+  const slash = dir.lastIndexOf("/");
+  if (slash > 0) return dir.slice(0, slash); // /home/z/my-project
+  return ".";
+}
+
+/** قلعهٔ بقا (ossfs پایدار) — دو مسیر: مطلقِ ریشهٔ مخزن + نسبیِ cwd (هر دو بهترین-تلاش) */
+const FORTRESS_JOURNALS = (): string[] => {
+  const root = repoRootFromDb();
+  const abs = root === "." ? "upload/.data/custlog-journal.jsonl" : `${root}/upload/.data/custlog-journal.jsonl`;
+  const cwdRel = "upload/.data/custlog-journal.jsonl";
+  return abs === cwdRel ? [abs] : [abs, cwdRel];
+};
 
 // ===================== نوشتن (append-only) =====================
 
@@ -94,12 +108,17 @@ export function appendCustomerLogJournal(entry: CustLogEntry, actorCode: string)
   } catch {
     // ژورنال هرگز ثبتِ اصلی را نمی‌شکند — بی‌صدا
   }
-  try {
-    const fs = require("node:fs") as typeof import("node:fs");
-    fs.mkdirSync("upload/.data", { recursive: true });
-    fs.appendFileSync(FORTRESS_JOURNAL, text, "utf8");
-  } catch {
-    // قلعهٔ بقا بهترین-تلاش است (ossfs می‌تواند غایب/کند باشد)
+  // قلعهٔ بقا (FUSE/ossfs — کند می‌تواند باشد):
+  // نوشتن asyncِ آتش‌بی‌کار با thread-pool — هرگز مسیر درخواست را نمی‌بلعد
+  // (درس دکترین PN-041-R: FUSE در مسیر داغِ هم‌گام ممنوع).
+  const fsAsync = require("node:fs/promises") as typeof import("node:fs/promises");
+  for (const target of FORTRESS_JOURNALS()) {
+    void fsAsync
+      .mkdir(target.slice(0, target.lastIndexOf("/")), { recursive: true })
+      .then(() => fsAsync.appendFile(target, text, "utf8"))
+      .catch(() => {
+        /* قلعهٔ بقا بهترین-تلاش است (ossfs می‌تواند غایب/کند باشد) */
+      });
   }
 }
 
@@ -130,8 +149,19 @@ function readJournalLines(path: string): CustLogJournalLine[] {
   return out;
 }
 
-/** قفل تک‌نمونهٔ بازپخش — هم‌زمانی دوباره‌کاری صفر */
-let replayPromise: Promise<{ restored: number; journalLines: number }> | null = null;
+/** قفل تک‌نمونهٔ هم‌زمانی: فقط فراخوان‌های هم‌زمان یک اجرا را به اشتراک می‌گذارند.
+ *  پس از پایان، قفل آزاد می‌شود تا «rollback حین کارِ سرور» (بازگردانی DB زیر
+ *  فرایند زنده — سناریوی recovery-guard) در خواندن بعدی نیز خوددرمان شود. */
+let replayInflight: Promise<{ restored: number; journalLines: number }> | null = null;
+
+/** نشانگر آخرین اجرا — برای پرهیز از اجرای بی‌فایدهٔ پشت‌سرهم وقتی ژورنال و DB پایدارند */
+let lastReplayAt = 0;
+const REPLAY_MIN_INTERVAL_MS = 1_000;
+
+/** آیا اجرای دوبارهٔ فوری لازم است؟ (کندترین مسیر: هر خواندن — بیمهٔ rollback درون‌فرایندی) */
+function shouldReplayNow(): boolean {
+  return replayInflight === null && Date.now() - lastReplayAt >= REPLAY_MIN_INTERVAL_MS;
+}
 
 /**
  * بازپخش ژورنال در DB — ایدمپوتنت:
@@ -139,10 +169,11 @@ let replayPromise: Promise<{ restored: number; journalLines: number }> | null = 
  * زمان اصلی (createdAt) و همهٔ فیلدها عیناً بازمی‌گردند.
  */
 export function replayCustomerLogJournal(): Promise<{ restored: number; journalLines: number }> {
-  if (replayPromise) return replayPromise;
-  replayPromise = (async () => {
+  if (replayInflight) return replayInflight;
+  if (!shouldReplayNow()) return Promise.resolve({ restored: 0, journalLines: -1 });
+  replayInflight = (async () => {
     const lines = new Map<string, CustLogJournalLine>();
-    for (const p of [PRIMARY_JOURNAL(), FORTRESS_JOURNAL]) {
+    for (const p of [PRIMARY_JOURNAL(), ...FORTRESS_JOURNALS()]) {
       for (const l of readJournalLines(p)) {
         if (!lines.has(l.id)) lines.set(l.id, l);
       }
@@ -150,14 +181,21 @@ export function replayCustomerLogJournal(): Promise<{ restored: number; journalL
     if (lines.size === 0) return { restored: 0, journalLines: 0 };
 
     const ids = [...lines.keys()];
-    const present = new Set<string>();
-    for (let i = 0; i < ids.length; i += 200) {
-      const slice = ids.slice(i, i + 200);
-      const rows = await db.requestEventRecord.findMany({
-        where: { id: { in: slice } },
+    // یک پرس‌وجوی یگانه برای همهٔ idهای موجودِ prefix (به‌جای برش‌های ۲۰۰تایی —
+    // مسیر داغِ روت کاتالوگ در هر GET نباید N پرس‌وجو بخرد)
+    const presentRows =
+      (await db.requestEventRecord.findMany({
+        where: { eventTypeId: { startsWith: CUST_LOG_PREFIX } },
         select: { id: true },
-      });
-      for (const r of rows) present.add(r.id);
+      })) ?? [];
+    const present = new Set<string>(presentRows.map((r) => r.id));
+    // idهای ژورنالِ خارج از prefix (ناممکن اما محافظت‌شده) هم پوشش داده شوند
+    if (ids.length > present.size) {
+      const extra = ids.filter((id) => !present.has(id)).slice(0, 200);
+      if (extra.length > 0) {
+        const rows = await db.requestEventRecord.findMany({ where: { id: { in: extra } }, select: { id: true } });
+        for (const r of rows) present.add(r.id);
+      }
     }
 
     let restored = 0;
@@ -213,10 +251,16 @@ export function replayCustomerLogJournal(): Promise<{ restored: number; journalL
     }
     return { restored, journalLines: lines.size };
   })().catch(() => ({ restored: 0, journalLines: 0 }));
-  return replayPromise;
+  // قفل هم‌زمانی — پس از پایان (هر نتیجه) آزاد می‌شود؛ مُهر زمانی نیز تازه می‌شود
+  const p = replayInflight;
+  void p.then(() => {
+    replayInflight = null;
+    lastReplayAt = Date.now();
+  });
+  return p;
 }
 
-/** اطمینان از اجرای یک‌بارِ بازپخش در طول عمر فرایند — پیش از هر خواندن */
+/** پیش از هر خواندن — بازپخشِ خوددرمان (هر خواندن؛ هم‌زمانی با قفل تک‌نمونه) */
 export function ensureCustomerLogJournalReplayed(): Promise<void> {
   return replayCustomerLogJournal().then(() => undefined);
 }
