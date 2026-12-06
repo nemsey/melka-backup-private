@@ -177,11 +177,12 @@ describe("DIR-CUST-LOG-001 · گام دوم-ثانیاً — کاشی هوشمن
 
   test("۴-۴ اجباراً ساده — بدون چارت/موتور تحلیلی؛ تنها جست‌وجو + کارت‌ها + خط زمانی", () => {
     expect(TILE_PAGE).toContain('placeholder="جست‌وجو: کددرخواست، کدملک یا نام متقاضی…"');
-    for (const heavy of ["customer-mgmt", "buildCustomerManagement", "Chart", "chart.js", "recharts"]) {
+    for (const heavy of ["buildCustomerManagement", "Chart", "chart.js", "recharts"]) {
       expect(TILE_PAGE).not.toContain(heavy);
     }
-    // سادگی ساختاری: صفحهٔ کاشی سبک (سربرگ+شمار+جست‌وجو+کارت‌ها+خط زمانی) — نه صفحهٔ چندصدخطی پیچیده
-    expect(TILE_PAGE.split("\n").length).toBeLessThan(340);
+    // سادگی ساختاری — DIR-CUST-LIST-002: بازطراحی فهرست فشرده (جدول + ردیف بازشو +
+    // دیالوگ ثبت همان‌جا)؛ سقف نوسازی‌شده با همان روحیهٔ سادگی
+    expect(TILE_PAGE.split("\n").length).toBeLessThan(560);
   });
 
   test("۴-۵ روت GET /api/customer-log: ورودی‌ها + دو کارت اطلاعاتی + آمار کوچک — با دروازهٔ دسترسی کاشی", () => {

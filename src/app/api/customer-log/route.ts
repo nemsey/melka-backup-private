@@ -74,9 +74,11 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   const guard = await requireSessionAsync(request);
   if (guard instanceof MelkApiError) return errorResponse(guard);
-  // ستون ثبت در فهرست درخواست است — همان دروازهٔ دسترسی فهرست درخواست
-  const tileErr = await requireTileAccessFor(guard, "arm-requests");
-  if (tileErr instanceof MelkApiError) return errorResponse(tileErr);
+  // DIR-CUST-LIST-002 — ثبت از دو نما: ستون ثبت فهرست درخواست «و» فهرست کاشی مدیریت
+  // مشتری — دسترسی کافی است کاربر به «هر یک» از این دو کاشی دسترسی داشته باشد.
+  const tileA = await requireTileAccessFor(guard, "arm-requests");
+  const tileB = await requireTileAccessFor(guard, "customer-mgmt");
+  if (tileA instanceof MelkApiError && tileB instanceof MelkApiError) return errorResponse(tileA);
 
   let body: Record<string, unknown>;
   try {

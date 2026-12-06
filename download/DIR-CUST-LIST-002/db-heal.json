@@ -1,0 +1,101 @@
+{
+  "when_utc": "2026-12-06T00:41:12.286648+00:00",
+  "mode": "heal",
+  "quick_check_before": [
+    "wrong # of entries in index AgentMemory_tileId_createdAt_idx",
+    "wrong # of entries in index sqlite_autoindex_AgentMemory_1",
+    "wrong # of entries in index Session_tokenHash_key",
+    "wrong # of entries in index sqlite_autoindex_Session_1",
+    "NULL value in AgentMemory.createdAt",
+    "NULL value in AgentMemory.createdAt",
+    "NULL value in AgentMemory.createdAt",
+    "NULL value in AgentMemory.createdAt",
+    "NULL value in AgentMemory.createdAt",
+    "NULL value in AgentMemory.createdAt",
+    "NULL value in AgentMemory.createdAt",
+    "NUMERIC value in Session.role",
+    "NULL value in Session.createdAt",
+    "NULL value in Session.lastSeenAt",
+    "NUMERIC value in Session.role",
+    "NUMERIC value in Session.armUserType",
+    "NULL value in Session.lastSeenAt",
+    "NUMERIC value in Session.role",
+    "NUMERIC value in Session.armUserType",
+    "NULL value in Session.lastSeenAt",
+    "NUMERIC value in Session.role",
+    "NUMERIC value in Session.armUserType",
+    "NULL value in Session.lastSeenAt",
+    "NUMERIC value in Session.role",
+    "NUMERIC value in Session.armUserType",
+    "NULL value in Session.lastSeenAt",
+    "NUMERIC value in Session.role",
+    "NULL value in Session.createdAt",
+    "NULL value in Session.lastSeenAt",
+    "NUMERIC value in Session.role",
+    "NUMERIC value in Session.armUserType",
+    "NULL value in Session.lastSeenAt",
+    "NUMERIC value in Session.role",
+    "NULL value in Session.createdAt",
+    "NULL value in Session.lastSeenAt",
+    "NUMERIC value in Session.role",
+    "NULL value in Session.createdAt",
+    "NULL value in Session.lastSeenAt",
+    "NUMERIC value in Session.role",
+    "NUMERIC value in Session.armUserType"
+  ],
+  "drain": {
+    "freelist_before": 0,
+    "freelist_after_drain": 0,
+    "bytes_drained": 1048576
+  },
+  "flagged_tables": [
+    "AgentMemory",
+    "Session"
+  ],
+  "scan_before": {},
+  "rebuilds": {
+    "AgentMemory": {
+      "rows_before": 2451,
+      "rows_copied": 2449,
+      "rows_lost": 2,
+      "skipped": {
+        "garbage": 7,
+        "windows": 0,
+        "bad_utf8": 0
+      },
+      "strategy": "copy+schema-surgery+reconnect+rename"
+    },
+    "Session": {
+      "rows_before": 416,
+      "rows_copied": 416,
+      "rows_lost": 0,
+      "skipped": {
+        "garbage": 4,
+        "windows": 0,
+        "bad_utf8": 0
+      },
+      "strategy": "copy+schema-surgery+reconnect+rename"
+    }
+  },
+  "schema_version_bumped_to": 63,
+  "vacuum": {
+    "ok": true,
+    "seconds": 1.9,
+    "bytes_after": 359985152
+  },
+  "quick_check_after": [
+    "ok"
+  ],
+  "scan_after": {},
+  "counts": {
+    "RequestRecord": 26486,
+    "RequestEventRecord": 3,
+    "custlog": 0,
+    "OpportunityAlert": 6605,
+    "RelayQueue": 1943,
+    "DivarAd": 43,
+    "AuditLog": 38566,
+    "freelist": 0
+  },
+  "success": false
+}
