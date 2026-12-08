@@ -234,6 +234,11 @@ export class PrismaRequestRepository implements RequestRepository {
       sourceRunId: opts.sourceRunId,
       // P6.5-10 — RequestRecord ستون syncedAt ندارد (کشف تست؛ رفع خطای Unknown argument)
       touchSyncedAt: false,
+      // CONSTITUTION-2.1 · قانون ۱۹ — دروازهٔ برنده در تصادم (updated_at مبدا vs lastSyncedAt)؛
+      // فقط ردیف‌های کاتالوگ ARM (mapArmRequestListRow) armUpdatedAt دارند.
+      authority: {
+        rowTimestamp: (r) => (r as ArmRequestBulkRow).armUpdatedAt ?? null,
+      },
     });
   }
 

@@ -242,6 +242,11 @@ def main() -> int:
 
     live = sqlite3.connect(str(live_path))
     live.execute("PRAGMA foreign_keys=OFF;")
+    # CONSTITUTION-2.1 · قانون ۱۰ (ترمیم P-۱) — UNION موازی: فرایندهای موازی که
+    # همزمان به live می‌نویسند با busy_timeout صف‌بندی می‌شوند (نه شکست فوریِ
+    # database is locked)؛ هر تراکنش همچنان اتمی per-source است. 300s > سقف
+    # UNION_TIMEOUT_S (240s) تا صفِ چند-نویسنده هرگز کم نیاورد.
+    live.execute("PRAGMA busy_timeout = 300000;")
 
     # ایمنی کرش = تراکنش اتمی per-source (ROLLBACK خودکار). quick_check کامل
     # (۹۲۵MB) فقط با پرچم صریح — در بوت، سرعت حیاتی است و is_sqlite/rowcount

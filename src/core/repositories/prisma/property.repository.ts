@@ -167,6 +167,12 @@ export class PrismaPropertyRecordRepository implements PropertyRecordRepository 
       updateRow: (data) =>
         this.client.propertyRecord.update({ where: { propertyCode: data.propertyCode as string }, data: data as Prisma.PropertyRecordUpdateInput }),
       sourceRunId: opts.sourceRunId,
+      // CONSTITUTION-2.1 · قانون ۱۹ — دروازهٔ برنده در تصادم (updated_at مبدا vs lastSyncedAt)
+      // فقط ردیف‌های کاتالوگ ARM (mapArmPropertyListRow) armUpdatedAt دارند؛ غنی‌سازی/
+      // ملکتون بدون آن عین رفتار پیشین می‌مانند.
+      authority: {
+        rowTimestamp: (p) => (p as PropertyBulkInput).armUpdatedAt ?? null,
+      },
     });
   }
 

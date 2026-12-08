@@ -264,6 +264,39 @@ union_one() {
   return 1
 }
 
+# ─── CONSTITUTION-2.1 · قانون ۱۰ (ترمیم P-۱) — UNION موازی (دستور ۳ مالک) ───
+# «مرحله UNION دیتابیس‌ها را به جای اینکه سریالی انجام دهی، با Process های
+#  موازی (&) در Bash انجام بده.» هر لایه در فرایند خودش؛ نویسنده‌های همزمان
+# با busy_timeout=300s داخل merge_union.py صف‌بندی می‌شوند (نه شکست فوری).
+# ترتیب مهم نیست — UNION افزودنی/INSERT OR IGNORE است (جابه‌جایی‌پذیر)؛ گارد
+# شمارش (کاهش ممنوع) پس از wait همه اجرا می‌شود. خروجی هر فرایند در لاگ جدا؛
+# پس از پایان به‌ترتیب برچسب در لاگ اصلی می‌نشیند (شواهد تمیز).
+UNION_PARALLEL_TMP=""
+union_parallel() {
+  # $@ = مشخصات «مسیر::برچسب» — ردیف تهی/نامعتبر عین union_one رد می‌شود
+  UNION_PARALLEL_TMP="$(mktemp -d 2>/dev/null || echo "/tmp/union-par-$$")"
+  local _pids=() _labels=() _logs=() i=0 spec path label log rc_any=0
+  for spec in "$@"; do
+    [ -n "$spec" ] || continue
+    path="${spec%%::*}"; label="${spec##*::}"
+    [ -n "$path" ] && [ "$path" != "$label" ] || continue
+    log="$UNION_PARALLEL_TMP/$i.log"
+    ( union_one "$path" "$label" ) >"$log" 2>&1 &
+    _pids+=("$!"); _labels+=("$label"); _logs+=("$log"); i=$((i + 1))
+  done
+  # انتظار برای همه — هیچ شکستی زنجیره را نمی‌شکند (عین پیشینِ || true)
+  for pid in ${_pids[@]+"${_pids[@]}"}; do
+    wait "$pid" || rc_any=1
+  done
+  # شواهد به‌ترتیب برچسب‌ها روی لاگ اصلی — عین خواندن سریالی پیشین
+  for k in $(seq 0 $((${#_logs[@]} - 1)) 2>/dev/null); do
+    [ -f "${_logs[$k]}" ] && cat "${_logs[$k]}"
+  done
+  rm -rf "$UNION_PARALLEL_TMP" 2>/dev/null || true
+  echo "  ⚡ UNION موازی: ${#_pids[@]} لایه در ${#_pids[@]} فرایند همزمان (قانون ۱۰ · نسخهٔ ۲.۱)"
+  return 0
+}
+
 if is_sqlite "$LIVE"; then
   LC=$(rowcount "$LIVE")
   echo "  ✓ دیتابیس زندهٔ سالم ($LC آگهی) — صفر مداخله روی رکوردهای موجود (قانون بقا · PN-050)"
@@ -279,18 +312,26 @@ if is_sqlite "$LIVE"; then
     LPR=$(echo "$LCNT" | awk '{print $1}')
     LRQ=$(echo "$LCNT" | awk '{print $2}')
     if [ "$MPR" != "-1" ] && { [ "${MPR:-0}" -gt "${LPR:-0}" ] || [ "${MRQ:-0}" -gt "${LRQ:-0}" ]; }; then
-      union_one "$MIRROR_HOT" "آینهٔ داغ" || true
+      MIRROR_UNION_SPEC="$MIRROR_HOT::آینهٔ داغ"
     else
+      MIRROR_UNION_SPEC=""
       echo "  ℹ️ آینهٔ داغ پرتر از زنده نیست ($MCOUNT در برابر $LCNT) — skip UNION (صرفه‌جویی زمان)"
     fi
   else
+    MIRROR_UNION_SPEC=""
     echo "  ℹ️ آینهٔ داغ ناموجود — skip"
   fi
-  # UNION افزودنی: هر لایه فقط «می‌افزاید» — رکورد موجود هرگز بازنویسی نمی‌شود
-  if is_sqlite "$FORT"; then union_one "$FORT" "قلعه" || true; else echo "  ⚠️ قلعه نامعتبر/ناموجود — skip"; fi
-  if [ -n "$R" ]; then union_one "$R" "چرخشی" || true; else echo "  ⚠️ چرخشی نامعتبر/ناموجود — skip"; fi
-  if [ -n "$C" ]; then union_one "$C" "مقدس" || true; else echo "  ℹ️ اسنپ‌شات مقدسِ ناخالی یافت نشد"; fi
-  if [ -n "$S" ]; then union_one "$S" "بقا" || true; else echo "  ℹ️ بستهٔ بقا لازم نبود (لایه‌های دیگر حاضرند یا ناموجودند)"; fi
+  # UNION افزودنی موازی (قانون ۱۰ · نسخهٔ ۲.۱): هر لایه فقط «می‌افزاید» — رکورد
+  # موجود هرگز بازنویسی نمی‌شود؛ ترتیب لایه‌ها بی‌اهمیت است (جابه‌جایی‌پذیر).
+  # مشخصات «مسیر::برچسب» — مسیرهای این لایه‌ها فاصله ندارند (کنترل‌شده).
+  UNION_SPECS=""
+  [ -n "$MIRROR_UNION_SPEC" ] && UNION_SPECS="$MIRROR_UNION_SPEC"
+  if is_sqlite "$FORT"; then UNION_SPECS="${UNION_SPECS:+$UNION_SPECS }$FORT::قلعه"; else echo "  ⚠️ قلعه نامعتبر/ناموجود — skip"; fi
+  if [ -n "$R" ]; then UNION_SPECS="${UNION_SPECS:+$UNION_SPECS }$R::چرخشی"; else echo "  ⚠️ چرخشی نامعتبر/ناموجود — skip"; fi
+  if [ -n "$C" ]; then UNION_SPECS="${UNION_SPECS:+$UNION_SPECS }$C::مقدس"; else echo "  ℹ️ اسنپ‌شات مقدسِ ناخالی یافت نشد"; fi
+  if [ -n "$S" ]; then UNION_SPECS="${UNION_SPECS:+$UNION_SPECS }$S::بقا"; else echo "  ℹ️ بستهٔ بقا لازم نبود (لایه‌های دیگر حاضرند یا ناموجودند)"; fi
+  # shellcheck disable=SC2086
+  [ -n "$UNION_SPECS" ] && union_parallel $UNION_SPECS || true
   LC2=$(rowcount "$LIVE")
   if [ "$LC2" -lt "$LC" ]; then
     echo "❌ FATAL: UNION شمارش را کاهش داد ($LC → $LC2) — نقض قانون بقا؛ توقف"
@@ -325,14 +366,18 @@ if ! is_sqlite "$LIVE"; then
   else
     echo "  ⚠️ هشدار: هیچ دیتابیس معتبری یافت نشد. سرور با دیتابیس خالی بالا می‌آید."
   fi
-  # بوت‌استرپ موفق → UNION با بقیهٔ لایه‌ها (مبنای بوت‌استرپ حذف می‌شود — خودش در live است)
+  # بوت‌استرپ موفق → UNION موازی با بقیهٔ لایه‌ها (قانون ۱۰ · نسخهٔ ۲.۱ —
+  # مبنای بوت‌استرپ حذف می‌شود — خودش در live است)
   if is_sqlite "$LIVE" && [ -n "$SRC" ]; then
-    { [ -n "$RESCUE" ] && [ "$SRC" != "$RESCUE" ] && is_sqlite "$RESCUE" && union_one "$RESCUE" "نجات"; } || true
-    { [ "$SRC" != "$MIRROR_HOT" ] && is_sqlite "$MIRROR_HOT" && union_one "$MIRROR_HOT" "آینهٔ داغ"; } || true
-    { [ "$SRC" != "$FORT" ] && is_sqlite "$FORT" && union_one "$FORT" "قلعه"; } || true
-    { [ -n "$R" ] && [ "$SRC" != "$R" ] && union_one "$R" "چرخشی"; } || true
-    { [ -n "$C" ] && [ "$SRC" != "$C" ] && union_one "$C" "مقدس"; } || true
-    { [ -n "$S" ] && [ "$SRC" != "$S" ] && union_one "$S" "بقا"; } || true
+    BOOT_SPECS=""
+    { [ -n "$RESCUE" ] && [ "$SRC" != "$RESCUE" ] && is_sqlite "$RESCUE" && BOOT_SPECS="${BOOT_SPECS:+$BOOT_SPECS }$RESCUE::نجات"; } || true
+    { [ "$SRC" != "$MIRROR_HOT" ] && is_sqlite "$MIRROR_HOT" && BOOT_SPECS="${BOOT_SPECS:+$BOOT_SPECS }$MIRROR_HOT::آینهٔ داغ"; } || true
+    { [ "$SRC" != "$FORT" ] && is_sqlite "$FORT" && BOOT_SPECS="${BOOT_SPECS:+$BOOT_SPECS }$FORT::قلعه"; } || true
+    { [ -n "$R" ] && [ "$SRC" != "$R" ] && BOOT_SPECS="${BOOT_SPECS:+$BOOT_SPECS }$R::چرخشی"; } || true
+    { [ -n "$C" ] && [ "$SRC" != "$C" ] && BOOT_SPECS="${BOOT_SPECS:+$BOOT_SPECS }$C::مقدس"; } || true
+    { [ -n "$S" ] && [ "$SRC" != "$S" ] && BOOT_SPECS="${BOOT_SPECS:+$BOOT_SPECS }$S::بقا"; } || true
+    # shellcheck disable=SC2086
+    [ -n "$BOOT_SPECS" ] && union_parallel $BOOT_SPECS || true
     echo "  ✓ پس از UNION با بقیهٔ لایه‌ها: $(rowcount "$LIVE") آگهی"
   fi
 fi
