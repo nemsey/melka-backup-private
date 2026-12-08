@@ -1,0 +1,144 @@
+{
+  "summary": {
+    "generatedAt": "2026-12-08T22:40:50Z",
+    "constitution": "ADV-MELKA-CONSTITUTION-2.0",
+    "total": 18,
+    "pass": 15,
+    "partial": 3,
+    "fail": 0,
+    "sacredCounts": {
+      "PropertyRecord": 29464,
+      "RequestRecord": 26533,
+      "TransactionRecord": 870,
+      "ExpertRecord": 322
+    }
+  },
+  "laws": [
+    {
+      "law": 1,
+      "title": "قانون ضد-شکنندگی داده (UNION + گارد مقدس)",
+      "status": "PASS",
+      "witness": "resurrect-ultimate.sh:26 | scripts/recovery/sacred-data-guard.ts",
+      "note": ""
+    },
+    {
+      "law": 2,
+      "title": "قانون حقیقت مطلق (COUNT(*) منبع یگانه)",
+      "status": "PASS",
+      "witness": "db/custom.db COUNT(*): PropertyRecord=29464 · RequestRecord=26533 · TransactionRecord=870 · ExpertRecord=322 | src/app/api/crm/arm-catalog/listings/route.ts:115 | src/core/repositories/prisma/request.repository.ts:347",
+      "note": "KPI==DB در PN-081 راستی‌آزمایی شد (download/PN-081/tile-health-audit-report.json)."
+    },
+    {
+      "law": 3,
+      "title": "قانون تفکیک مقدس هویت (جدول‌های مستقل)",
+      "status": "PASS",
+      "witness": "prisma/schema.prisma: model User@L1175 · model ExpertProfile@L1093 · model RequestRecord@L1356 · model CustomerRecord@L706 · model PersonnelAccess@L1157",
+      "note": ""
+    },
+    {
+      "law": 4,
+      "title": "قانون تغییرپذیری مبدا (کاشی تغییرات)",
+      "status": "PASS",
+      "witness": "src/lib/changes/executor.ts:30",
+      "note": ""
+    },
+    {
+      "law": 5,
+      "title": "قانون صفر-اعتماد به خودکارسازی (Propose→Approve)",
+      "status": "PASS",
+      "witness": "db: GovernanceCheckRecord + RepairProposalRecord (پیشنهاد→تایید) | src/lib/changes/executor.ts:55",
+      "note": "پاسخ به DIAG-DATA-003 نیز بر همین الگو است (خودکارسازی ممنوع، راه‌اندازی دستی)."
+    },
+    {
+      "law": 6,
+      "title": "قانون شفافیت و توضیح‌پذیری",
+      "status": "PASS",
+      "witness": "src/lib/logger/index.ts + src/lib/services/self-diagnosis-service.ts:133",
+      "note": ""
+    },
+    {
+      "law": 7,
+      "title": "قانون تقویت یادگیری (Regression Tests)",
+      "status": "PASS",
+      "witness": "tests/: 170 فایل تست خودکار (آخرین اجرا ۳۵۳۸ pass در PN-083)",
+      "note": ""
+    },
+    {
+      "law": 8,
+      "title": "قانون صفر-هزینه و استقلال ابزاری",
+      "status": "PASS",
+      "witness": "package.json: 93 خط · وابستگی پولی یافت‌شده: صفر (SQLite+Prisma متن‌باز)",
+      "note": ""
+    },
+    {
+      "law": 9,
+      "title": "قانون صفر-قطعی (Socket-Master + Blue/Green)",
+      "status": "PASS",
+      "witness": "scripts/pn054/socket-master.py:83 | scripts/heal-deploy.sh:79",
+      "note": ""
+    },
+    {
+      "law": 10,
+      "title": "قانون قلاب طلایی و خود-ترمیمی",
+      "status": "PARTIAL",
+      "witness": "resurrect-ultimate.sh (۵۶۱ خط · UNION) | resurrect-daemon.log@2026-12-08",
+      "note": "هدف قانون: <۶۰s · آخرین اندازه‌گیری PN-083: ۱۰۱s → شکاف زمانی (پیشنهاد P-۱). رستاخیز خودکار خودش کار می‌کند (شواهد در بوت)."
+    },
+    {
+      "law": 11,
+      "title": "قانون مدیریت خطای انسانی-شبکه‌ای (Offline Queue)",
+      "status": "PASS",
+      "witness": "db: RelayQueue + RelayDevice | src/lib/relay/health.ts",
+      "note": ""
+    },
+    {
+      "law": 12,
+      "title": "قانون اولویت‌بندی آبشاری (LCPP P0→P1)",
+      "status": "PASS",
+      "witness": "src/lib/melk-api/sync-stage.ts:19",
+      "note": ""
+    },
+    {
+      "law": 13,
+      "title": "قانون حالت مخفی‌کاری (رفتار انسانی)",
+      "status": "PASS",
+      "witness": "src/lib/melk-api/relay.ts:577",
+      "note": ""
+    },
+    {
+      "law": 14,
+      "title": "قانون حداقل‌سازی منابع (ایندکس+فشرده‌سازی+Select)",
+      "status": "PASS",
+      "witness": "ایندکس‌ها: PropertyRecord=17 · RequestRecord=17 | PRAGMA synchronous=2 · journal=wal | src/lib/db-optimize.ts:34",
+      "note": ""
+    },
+    {
+      "law": 15,
+      "title": "قانون تغییرناپذیری لاگ‌ها",
+      "status": "PARTIAL",
+      "witness": "src/lib/request/customer-log-journal.ts:8 | db: AuditLog",
+      "note": "ژورنال/حسابرسی تنها-افزوده زنده است؛ اما «زنجیرهٔ هش (Hash-chained)» پیاده نشده → پیشنهاد P-۲ (قانون ۵: منتظر تایید مالک)."
+    },
+    {
+      "law": 16,
+      "title": "قانون شاهد قبل از ادعا (SHA256+JSON)",
+      "status": "PASS",
+      "witness": "download/**/SHA256SUMS: 38 فایل | src/lib/services/self-diagnosis-service.ts:136",
+      "note": ""
+    },
+    {
+      "law": 17,
+      "title": "قانون بقای اسناد (گیت‌هاب + repo.tar)",
+      "status": "PARTIAL",
+      "witness": "remotes: melka-backup, origin | /home/sync/repo.tar: 2433MB @2026-12-06 | status: ## main",
+      "note": "repo.tar در لحظهٔ حسابرسی از کامیت قانون اساسی قدیمی است — همان جلسه پس از پوش تازه‌سازی می‌شود (پایین همین گزارش)."
+    },
+    {
+      "law": 18,
+      "title": "قانون انسان‌محوری نهایی (مالک در راس)",
+      "status": "PASS",
+      "witness": "src/lib/services/master-auth.ts + src/lib/services/governance-service.ts:198",
+      "note": ""
+    }
+  ]
+}
