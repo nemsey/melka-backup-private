@@ -1,0 +1,34 @@
+{
+  "M1|gzip": {
+    "ms": 1788,
+    "encoding": "gzip",
+    "wireBytes": 26220842,
+    "decodedBytes": 26220842,
+    "source": "app-stream",
+    "streamChunked": "pn083-3-2"
+  },
+  "M1|gzip, deflate, br": {
+    "ms": 3437,
+    "encoding": "br",
+    "wireBytes": 26220842,
+    "decodedBytes": 26220842,
+    "source": "app-stream",
+    "streamChunked": "pn083-3-2"
+  },
+  "M2|gzip": {
+    "ms": 6007,
+    "encoding": "gzip",
+    "wireBytes": 39030465,
+    "decodedBytes": 39030465,
+    "source": "app-stream",
+    "streamChunked": "pn083-3-2"
+  },
+  "M2|gzip, deflate, br": {
+    "ms": 5485,
+    "encoding": "br",
+    "wireBytes": 39030465,
+    "decodedBytes": 39030465,
+    "source": "app-stream",
+    "streamChunked": "pn083-3-2"
+  }
+}

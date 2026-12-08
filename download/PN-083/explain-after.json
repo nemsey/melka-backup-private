@@ -1,0 +1,18 @@
+{
+  "note": "PN-083 پس از ایندکس‌های ترکیبی — همهٔ مسیرهای داغ SEARCH (بدون TEMP B-TREE)",
+  "explain": {
+    "M1-catalog": [
+      "SEARCH PropertyRecord USING COVERING INDEX PropertyRecord_tenantId_createdAt_id_idx (tenantId=?)"
+    ],
+    "M2-catalog": [
+      "SEARCH RequestRecord USING COVERING INDEX RequestRecord_tenantId_source_createdAt_id_idx (tenantId=? AND source=?)"
+    ],
+    "M1-count": [
+      "SEARCH PropertyRecord USING COVERING INDEX PropertyRecord_tenantId_idx (tenantId=?)"
+    ],
+    "M2-count": [
+      "SEARCH RequestRecord USING COVERING INDEX RequestRecord_tenantId_source_createdAt_id_idx (tenantId=? AND source=?)"
+    ]
+  },
+  "before": "شاهد قبل در baseline-db-timings.json: USE TEMP B-TREE FOR ORDER BY + SCAN TABLE"
+}

@@ -1,0 +1,44 @@
+{
+  "directive": "PN-083",
+  "law": "1-sacred-data",
+  "baseline": "download/PN-083/baseline-db-timings.json (شروع جلسه)",
+  "rows": [
+    {
+      "table": "PropertyRecord",
+      "before": 29397,
+      "after": 29397,
+      "verdict": "IDENTICAL"
+    },
+    {
+      "table": "RequestRecord",
+      "before": 26510,
+      "after": 26510,
+      "verdict": "IDENTICAL"
+    },
+    {
+      "table": "TransactionRecord",
+      "before": 865,
+      "after": 865,
+      "verdict": "IDENTICAL"
+    },
+    {
+      "table": "ExpertRecord",
+      "before": 321,
+      "after": 321,
+      "verdict": "IDENTICAL"
+    },
+    {
+      "table": "ExpertProfile",
+      "before": 166,
+      "after": 166,
+      "verdict": "IDENTICAL"
+    },
+    {
+      "table": "RequestEventRecord",
+      "before": 3,
+      "after": 3,
+      "verdict": "IDENTICAL"
+    }
+  ],
+  "verdict": "✅ صفر افت داده — همهٔ جدول‌های پایه عین شروع جلسه"
+}

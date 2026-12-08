@@ -1,0 +1,26 @@
+top - 21:25:57 up  4:07,  0 users,  load average: 0.38, 0.80, 0.91
+Tasks:  16 total,   1 running,  15 sleeping,   0 stopped,   0 zombie
+%Cpu(s):  5.0 us,  0.0 sy,  0.0 ni, 90.0 id,  5.0 wa,  0.0 hi,  0.0 si,  0.0 st 
+MiB Mem :   4041.6 total,    876.9 free,   1341.2 used,   1982.2 buff/cache     
+MiB Swap:      0.0 total,      0.0 free,      0.0 used.   2700.4 avail Mem 
+
+  PID USER      PR  NI    VIRT    RES    SHR S  %CPU  %MEM     TIME+ COMMAND
+    1 root      20   0    2564     96      0 S   0.0   0.0   0:00.37 tini
+    2 root      20   0 1268012  17424   3692 S   0.0   0.4   0:05.14 caddy
+  934 root      20   0  207832  12096      0 S   0.0   0.3   0:00.06 uv
+  957 root      20   0    4188    684    252 S   0.0   0.0   0:00.00 bash
+  976 root      20   0 1485804  16728      0 S   0.0   0.4   0:00.20 MainThread
+ 1008 root      20   0 1205448 124692   5388 S   0.0   3.0   0:50.43 python
+ 1897 z         20   0    4576   2000   1564 S   0.0   0.0   0:02.08 bash
+16697 z         20   0    4576   3284   2876 S   0.0   0.1   0:00.00 bash
+16765 z         20   0   39804  17440   8776 S   0.0   0.4   0:00.13 python3
+16766 z         20   0 2671364 728836 115288 S   0.0  17.6   0:23.04 next-serv+
+17074 z         20   0   71.1g 338744 187252 S   0.0   8.2   0:01.19 bun
+17166 z         20   0    2968   1096   1004 S   0.0   0.0   0:00.00 sleep
+17173 root      20   0    2672   1112   1016 S   0.0   0.0   0:00.00 sh
+17174 root      20   0    7424   4156   3708 S   0.0   0.1   0:00.00 su
+17176 z         20   0    4444   3132   2864 S   0.0   0.1   0:00.00 bash
+17178 z         20   0    7824   4688   2852 R   0.0   0.1   0:00.00 top
+16765 17440  0.0       03:51 python3 /home/z/my-project/scripts/pn054/socket-master.py
+16766 728836 9.9       03:51 next-server (v16.1.3)
+17074 338744 2.3       00:50 bun --smol /home/z/my-project/scripts/runtime/worker.ts

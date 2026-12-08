@@ -81,7 +81,7 @@ async function loadRequestLineNames(codes: string[]): Promise<Map<string, string
 async function buildXlsxStreamed(
   sheetName: string,
   columns: Array<{ header: string; width?: number }>,
-  rows: Array<Array<string | number | null>>
+  rows: Iterable<Array<string | number | null>> // PN-083 — مولد تنبل: آرایهٔ نقشه‌شده در RAM نمی‌نشیند
 ): Promise<ReadableStream<Uint8Array>> {
   const ExcelJS = (await import("exceljs")).default;
   const { mkdtemp, rm } = await import("fs/promises");
@@ -216,17 +216,23 @@ export async function GET(request: NextRequest, ctx: { params: Promise<{ entity:
           { header: "اینستا", width: 8 }, { header: "بازنشر", width: 8 }, { header: "وضعیت", width: 20 },
           { header: "تاریخ وضعیت", width: 16 }, { header: "آخرین فعالیت", width: 16 },
         ],
-        rows.map((r, i) => [
-          i + 1, r.propertyCode, r.title ?? "", r.realtorName ?? "", branchOf(r.realtorName),
-          r.ownerName ?? "", r.ownerMobile ?? "", r.tradeTypeName ?? "", r.propertyTypeName ?? "",
-          r.price, r.depositPrice, r.rentPrice, r.pricePerMeter, r.meterage, r.rooms, r.floor, r.buildYear,
-          r.address ?? "", r.stateName ?? "", r.cityName ?? "", r.areaName ?? "", r.lineName ?? "",
-          r.viewCount, r.imageCount, r.addedToDivar === true ? "بله" : r.addedToDivar === false ? "خیر" : "",
-          r.addedToInsta === true ? "بله" : r.addedToInsta === false ? "خیر" : "",
-          r.isReposted === true ? "بله" : "",
-          r.status ?? "", r.statusDate ? tehranDateKey(r.statusDate) : "",
-          r.updatedAt ? tehranDateKey(r.updatedAt) : "",
-        ])
+        // PN-083 (بند ۳-۲) — مولد تنبل: آرایهٔ ۲۹k×۳۳ نقشه‌شده دیگر یکجا در RAM نمی‌نشیند
+        (function* () {
+          for (let i = 0; i < rows.length; i++) {
+            const r = rows[i];
+            yield [
+              i + 1, r.propertyCode, r.title ?? "", r.realtorName ?? "", branchOf(r.realtorName),
+              r.ownerName ?? "", r.ownerMobile ?? "", r.tradeTypeName ?? "", r.propertyTypeName ?? "",
+              r.price, r.depositPrice, r.rentPrice, r.pricePerMeter, r.meterage, r.rooms, r.floor, r.buildYear,
+              r.address ?? "", r.stateName ?? "", r.cityName ?? "", r.areaName ?? "", r.lineName ?? "",
+              r.viewCount, r.imageCount, r.addedToDivar === true ? "بله" : r.addedToDivar === false ? "خیر" : "",
+              r.addedToInsta === true ? "بله" : r.addedToInsta === false ? "خیر" : "",
+              r.isReposted === true ? "بله" : "",
+              r.status ?? "", r.statusDate ? tehranDateKey(r.statusDate) : "",
+              r.updatedAt ? tehranDateKey(r.updatedAt) : "",
+            ];
+          }
+        })()
       );
       filename = `melka-listings-${todayKey}.xlsx`;
     } else if (entity === "requests") {
@@ -258,16 +264,22 @@ export async function GET(request: NextRequest, ctx: { params: Promise<{ entity:
           { header: "فوری", width: 8 }, { header: "لوکس", width: 8 }, { header: "فرصت", width: 8 },
           { header: "معاوضه با", width: 18 }, { header: "وضعیت", width: 20 }, { header: "تاریخ ثبت", width: 12 },
         ],
-        rows.map((r, i) => [
-          i + 1, r.requestCode, r.title ?? "", r.actorName ?? "", branchOf(r.actorName),
-          r.customerName ?? "", r.customerMobile ?? "", r.tradeTypeName ?? "", r.propertyTypeName ?? "",
-          r.buildingTypeName ?? "", r.priceFrom, r.priceTo, r.spaceFrom, r.spaceTo, r.roomsFrom, r.roomsTo,
-          r.floorFrom, r.floorTo, r.buildYearFrom, r.buildYearTo, r.sanadNames ?? "", r.constructTypeNames ?? "",
-          r.sideNames ?? "", r.areaNames.join("، "), (lineNamesByCode.get(r.requestCode) ?? []).join("، "), r.paymentMethodName ?? "",
-          r.seriousnessName ?? "", r.urgent === true ? "فوری" : "", r.luxury === true ? "لوکس" : "",
-          r.occasion === true ? "فرصت" : "", r.changeWithNames ?? "", r.status ?? "",
-          r.createdAt ? tehranDateKey(r.createdAt) : "",
-        ])
+        // PN-083 (بند ۳-۲) — مولد تنبل عین listings
+        (function* () {
+          for (let i = 0; i < rows.length; i++) {
+            const r = rows[i];
+            yield [
+              i + 1, r.requestCode, r.title ?? "", r.actorName ?? "", branchOf(r.actorName),
+              r.customerName ?? "", r.customerMobile ?? "", r.tradeTypeName ?? "", r.propertyTypeName ?? "",
+              r.buildingTypeName ?? "", r.priceFrom, r.priceTo, r.spaceFrom, r.spaceTo, r.roomsFrom, r.roomsTo,
+              r.floorFrom, r.floorTo, r.buildYearFrom, r.buildYearTo, r.sanadNames ?? "", r.constructTypeNames ?? "",
+              r.sideNames ?? "", r.areaNames.join("، "), (lineNamesByCode.get(r.requestCode) ?? []).join("، "), r.paymentMethodName ?? "",
+              r.seriousnessName ?? "", r.urgent === true ? "فوری" : "", r.luxury === true ? "لوکس" : "",
+              r.occasion === true ? "فرصت" : "", r.changeWithNames ?? "", r.status ?? "",
+              r.createdAt ? tehranDateKey(r.createdAt) : "",
+            ];
+          }
+        })()
       );
       filename = `melka-requests-${todayKey}.xlsx`;
     } else if (entity === "transactions") {

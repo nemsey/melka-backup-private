@@ -1,0 +1,115 @@
+{
+  "phase": "after",
+  "routes": {
+    "/": {
+      "initialJsBytes": 653323,
+      "initialJsKB": 638.0,
+      "scriptCount": 11,
+      "files": [
+        {
+          "file": "/_next/static/chunks/0f4fcbb8cc1c92cf.js",
+          "bytes": 2557
+        },
+        {
+          "file": "/_next/static/chunks/2e9c5333df59f348.js",
+          "bytes": 224737
+        },
+        {
+          "file": "/_next/static/chunks/452a3479b1b93bbe.js",
+          "bytes": 30941
+        },
+        {
+          "file": "/_next/static/chunks/48f9b985a0932929.js",
+          "bytes": 24750
+        },
+        {
+          "file": "/_next/static/chunks/4caecea5309517c3.js",
+          "bytes": 158174
+        },
+        {
+          "file": "/_next/static/chunks/5451d5a1d73d0817.js",
+          "bytes": 8132
+        },
+        {
+          "file": "/_next/static/chunks/9550d8ec97b453e1.js",
+          "bytes": 36271
+        },
+        {
+          "file": "/_next/static/chunks/9e1b18fb60e4eb4e.js",
+          "bytes": 27783
+        },
+        {
+          "file": "/_next/static/chunks/a6dad97d9634a72d.js",
+          "bytes": 112594
+        },
+        {
+          "file": "/_next/static/chunks/d69fbadf86731474.js",
+          "bytes": 17187
+        },
+        {
+          "file": "/_next/static/chunks/turbopack-92d94191453da2e0.js",
+          "bytes": 10197
+        }
+      ],
+      "htmlBytes": 14809
+    },
+    "/dashboard": {
+      "error": "HTTP Error 404: Not Found"
+    }
+  },
+  "deadCodeHunt": {
+    "chunkCount": 57,
+    "totalStaticJsBytes": 3710147,
+    "deadCodeHits": {}
+  },
+  "topChunks": [
+    {
+      "file": "static/chunks/c815b0535771876f.js",
+      "bytes": 459584
+    },
+    {
+      "file": "static/chunks/8e065152d9703a66.js",
+      "bytes": 418934
+    },
+    {
+      "file": "static/chunks/57669d62043919b5.js",
+      "bytes": 256848
+    },
+    {
+      "file": "static/chunks/fdd384ddefc161bc.js",
+      "bytes": 241504
+    },
+    {
+      "file": "static/chunks/2e9c5333df59f348.js",
+      "bytes": 224737
+    },
+    {
+      "file": "static/chunks/034945ea23f7a8ce.js",
+      "bytes": 198038
+    },
+    {
+      "file": "static/chunks/ae2e325ea4494259.js",
+      "bytes": 158184
+    },
+    {
+      "file": "static/chunks/4caecea5309517c3.js",
+      "bytes": 158174
+    },
+    {
+      "file": "static/chunks/9d79e5144a23cf01.js",
+      "bytes": 136497
+    },
+    {
+      "file": "static/chunks/a6dad97d9634a72d.js",
+      "bytes": 112594
+    },
+    {
+      "file": "static/chunks/2e155cf521a86b9f.js",
+      "bytes": 111112
+    },
+    {
+      "file": "static/chunks/03259de78feca4fe.js",
+      "bytes": 92421
+    }
+  ]
+}
