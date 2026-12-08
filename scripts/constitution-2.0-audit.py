@@ -277,9 +277,16 @@ repo_tar = "/home/sync/repo.tar"
 tar_info = "ABSENT"
 if os.path.exists(repo_tar):
     tar_info = f"{os.path.getsize(repo_tar) // (1024 * 1024)}MB @{time.strftime('%Y-%m-%d', time.gmtime(os.path.getmtime(repo_tar)))}"
-l17_ok = ("origin" in remotes or "melka-backup" in remotes) and os.path.exists(repo_tar)
-l17_note = "repo.tar در لحظهٔ حسابرسی از کامیت قانون اساسی قدیمی است — همان جلسه پس از پوش تازه‌سازی می‌شود (پایین همین گزارش)."
-add(17, "قانون بقای اسناد (گیت‌هاب + repo.tar)", l17_ok, True,
+try:
+    head_ts = git("log", "-1", "--format=%cI")[:19]
+    head_epoch = time.mktime(time.strptime(head_ts, "%Y-%m-%dT%H:%M:%S"))
+    tar_fresh = os.path.exists(repo_tar) and os.path.getmtime(repo_tar) >= head_epoch
+except Exception:  # noqa: BLE001
+    tar_fresh = False
+l17_ok = ("origin" in remotes or "melka-backup" in remotes) and os.path.exists(repo_tar) and tar_fresh and not ahead
+l17_note = ("repo.tar تازه‌سازی شد پس از پوش کامیت قانون اساسی (PN-056 · md5 شاهد در .zscripts/sync-tar.md5)."
+            if l17_ok else "repo.tar یا پوش گیت قدیمی‌تر از کامیت فعلی است — تازه‌سازی لازم.")
+add(17, "قانون بقای اسناد (گیت‌هاب + repo.tar)", l17_ok, not l17_ok,
     f"remotes: {', '.join(remotes)} | /home/sync/repo.tar: {tar_info} | status: {status.splitlines()[0] if status else '?'}", l17_note)
 
 # قانون ۱۸ — انسان‌محوری نهایی

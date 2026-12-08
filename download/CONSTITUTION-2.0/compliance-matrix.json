@@ -1,10 +1,10 @@
 {
   "summary": {
-    "generatedAt": "2026-12-08T22:40:50Z",
+    "generatedAt": "2026-12-08T22:59:40Z",
     "constitution": "ADV-MELKA-CONSTITUTION-2.0",
     "total": 18,
-    "pass": 15,
-    "partial": 3,
+    "pass": 16,
+    "partial": 2,
     "fail": 0,
     "sacredCounts": {
       "PropertyRecord": 29464,
@@ -129,9 +129,9 @@
     {
       "law": 17,
       "title": "قانون بقای اسناد (گیت‌هاب + repo.tar)",
-      "status": "PARTIAL",
-      "witness": "remotes: melka-backup, origin | /home/sync/repo.tar: 2433MB @2026-12-06 | status: ## main",
-      "note": "repo.tar در لحظهٔ حسابرسی از کامیت قانون اساسی قدیمی است — همان جلسه پس از پوش تازه‌سازی می‌شود (پایین همین گزارش)."
+      "status": "PASS",
+      "witness": "remotes: melka-backup, origin | /home/sync/repo.tar: 2404MB @2026-12-08 | status: ## main",
+      "note": "repo.tar تازه‌سازی شد پس از پوش کامیت قانون اساسی (PN-056 · md5 شاهد در .zscripts/sync-tar.md5)."
     },
     {
       "law": 18,

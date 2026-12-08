@@ -1,6 +1,6 @@
 # ماتریس انطباق قانون اساسی ۲.۰ (ADV-MELKA-CONSTITUTION-2.0)
 
-> تاریخ حسابرسی: 2026-12-08T22:40:50Z · موتور راستی‌آزمایی: `scripts/constitution-2.0-audit.py` (قانون ۱۶)
+> تاریخ حسابرسی: 2026-12-08T22:59:40Z · موتور راستی‌آزمایی: `scripts/constitution-2.0-audit.py` (قانون ۱۶)
 > شمارش‌های مقدس زنده (منبع حقیقت): آگهی 29464 · درخواست 26533 · معاملات 870 · کارشناسان 322
 
 | # | قانون | وضعیت | شاهد دیجیتال |
@@ -21,7 +21,7 @@
 | 14 | قانون حداقل‌سازی منابع (ایندکس+فشرده‌سازی+Select) | سبز — منطبق | `ایندکس‌ها: PropertyRecord=17 · RequestRecord=17 | PRAGMA synchronous=2 · journal=wal | src/lib/db-optimize.ts:34` |
 | 15 | قانون تغییرناپذیری لاگ‌ها | ناقص — پیشنهاد | `src/lib/request/customer-log-journal.ts:8 | db: AuditLog` |
 | 16 | قانون شاهد قبل از ادعا (SHA256+JSON) | سبز — منطبق | `download/**/SHA256SUMS: 38 فایل | src/lib/services/self-diagnosis-service.ts:136` |
-| 17 | قانون بقای اسناد (گیت‌هاب + repo.tar) | ناقص — پیشنهاد | `remotes: melka-backup, origin | /home/sync/repo.tar: 2433MB @2026-12-06 | status: ## main` |
+| 17 | قانون بقای اسناد (گیت‌هاب + repo.tar) | سبز — منطبق | `remotes: melka-backup, origin | /home/sync/repo.tar: 2404MB @2026-12-08 | status: ## main` |
 | 18 | قانون انسان‌محوری نهایی (مالک در راس) | سبز — منطبق | `src/lib/services/master-auth.ts + src/lib/services/governance-service.ts:198` |
 
 ## شکاف‌ها و پیشنهادها (قانون ۵ — بدون تایید مالک اعمال نمی‌شوند)
@@ -31,5 +31,5 @@
 
 ## جمع‌بندی
 
-**15 قانون سبز · 3 قانون ناقص (با پیشنهاد) · 0 شکست — از 18 قانون.**
+**16 قانون سبز · 2 قانون ناقص (با پیشنهاد) · 0 شکست — از 18 قانون.**
 هیچ خط قرمزی (WAL · synchronous=FULL · ساختار ۹ کاشی) نقض نشده است.
