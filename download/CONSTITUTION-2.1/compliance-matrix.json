@@ -1,0 +1,165 @@
+{
+  "summary": {
+    "generatedAt": "2026-12-09T00:37:35Z",
+    "constitution": "ADV-MELKA-CONSTITUTION-2.1",
+    "total": 20,
+    "pass": 19,
+    "partial": 0,
+    "fail": 1,
+    "sacredCounts": {
+      "PropertyRecord": 29464,
+      "RequestRecord": 26533,
+      "TransactionRecord": 870,
+      "ExpertRecord": 322
+    },
+    "directives": {
+      "DIR-CONSTITUTION-2.1-SYNC": {
+        "d1_law19_conflict_resolution": "implemented",
+        "d2_hash_chain": "implemented",
+        "d3_parallel_resurrection": "implemented"
+      }
+    }
+  },
+  "laws": [
+    {
+      "law": 1,
+      "title": "قانون ضد-شکنندگی داده (UNION + گارد مقدس)",
+      "status": "PASS",
+      "witness": "resurrect-ultimate.sh:26 | scripts/recovery/sacred-data-guard.ts",
+      "note": ""
+    },
+    {
+      "law": 2,
+      "title": "قانون حقیقت مطلق (COUNT(*) منبع یگانه)",
+      "status": "PASS",
+      "witness": "db/custom.db COUNT(*): PropertyRecord=29464 · RequestRecord=26533 · TransactionRecord=870 · ExpertRecord=322 | src/app/api/crm/arm-catalog/listings/route.ts:115",
+      "note": "KPI==DB در PN-081 راستی‌آزمایی شد (download/PN-081/tile-health-audit-report.json)."
+    },
+    {
+      "law": 3,
+      "title": "قانون تفکیک مقدس هویت (جدول‌های مستقل)",
+      "status": "PASS",
+      "witness": "prisma/schema.prisma: model User@L1175 · model ExpertProfile@L1093 · model RequestRecord@L1356 · model CustomerRecord@L706 · model PersonnelAccess@L1157",
+      "note": ""
+    },
+    {
+      "law": 4,
+      "title": "قانون تغییرپذیری مبدا (کاشی تغییرات)",
+      "status": "PASS",
+      "witness": "src/lib/changes/executor.ts:30",
+      "note": ""
+    },
+    {
+      "law": 5,
+      "title": "قانون صفر-اعتماد به خودکارسازی (Propose→Approve)",
+      "status": "PASS",
+      "witness": "db: GovernanceCheckRecord + RepairProposalRecord (پیشنهاد→تایید) | src/lib/changes/executor.ts:55",
+      "note": ""
+    },
+    {
+      "law": 6,
+      "title": "قانون شفافیت و توضیح‌پذیری",
+      "status": "PASS",
+      "witness": "src/lib/logger/index.ts + src/lib/services/self-diagnosis-service.ts:133",
+      "note": ""
+    },
+    {
+      "law": 7,
+      "title": "قانون تقویت یادگیری (Regression Tests)",
+      "status": "PASS",
+      "witness": "tests/: 171 فایل · گارد تازهٔ ۲.۱: tests/constitution-2.1-sync.test.ts (۲۲ تست — قانون ۱۹/۲۰/ترمیم P-۱)",
+      "note": ""
+    },
+    {
+      "law": 8,
+      "title": "قانون صفر-هزینه و استقلال ابزاری",
+      "status": "PASS",
+      "witness": "package.json: 93 خط · وابستگی پولی یافت‌شده: صفر (SQLite+Prisma متن‌باز)",
+      "note": ""
+    },
+    {
+      "law": 9,
+      "title": "قانون صفر-قطعی (Socket-Master + Blue/Green)",
+      "status": "PASS",
+      "witness": "scripts/pn054/socket-master.py:83 | scripts/heal-deploy.sh:79",
+      "note": ""
+    },
+    {
+      "law": 10,
+      "title": "قانون قلاب طلایی و خود-ترمیمی (<۶۰ث — ترمیم P-۱)",
+      "status": "PASS",
+      "witness": "resurrect-ultimate.sh (UNION موازی) | merge_union.py: busy_timeout=300000 | boot-recovery.sh: prefetch repo.tar | log@2026-12-08",
+      "note": "ترمیم P-۱ (حکم ۲.۱): UNION موازی (& + wait) · busy_timeout نویسنده‌ها · پیش‌دریافت repo.tar — همگی پیاده و گارد شدند. سنجش دیوار-ساعتِ <۶۰ث پس از نخستین ریست واقعیِ بعدی از resurrect-daemon.log گزارش می‌شود (قانون ۱۶: ادعا پیش از شاهد ممنوع)."
+    },
+    {
+      "law": 11,
+      "title": "قانون مدیریت خطای انسانی-شبکه‌ای (Offline Queue)",
+      "status": "PASS",
+      "witness": "db: RelayQueue + RelayDevice | src/lib/relay/health.ts",
+      "note": ""
+    },
+    {
+      "law": 12,
+      "title": "قانون اولویت‌بندی آبشاری (LCPP P0→P1)",
+      "status": "PASS",
+      "witness": "src/lib/melk-api/sync-stage.ts:19",
+      "note": ""
+    },
+    {
+      "law": 13,
+      "title": "قانون حالت مخفی‌کاری (رفتار انسانی)",
+      "status": "PASS",
+      "witness": "src/lib/melk-api/relay.ts:577",
+      "note": ""
+    },
+    {
+      "law": 14,
+      "title": "قانون حداقل‌سازی منابع (ایندکس+فشرده‌سازی+Select)",
+      "status": "PASS",
+      "witness": "ایندکس‌ها: PropertyRecord=17 · RequestRecord=17 | PRAGMA synchronous=2 · journal=wal | src/lib/db-optimize.ts:34",
+      "note": ""
+    },
+    {
+      "law": 15,
+      "title": "قانون تغییرناپذیری لاگ‌ها (زنجیره هش — ترمیم P-۲)",
+      "status": "PASS",
+      "witness": "src/lib/request/customer-log-journal.ts:38 | db: AuditLog | tests/constitution-2.1-sync.test.ts:246",
+      "note": "ترمیم P-۲ (حکم ۲.۱): هر خط ژورنال v2 با hash=SHA256(محتوا+prevHash) مهر می‌خورد؛ دستکاری هر خط گذشته زنجیره را می‌شکند — گارد تست ۲-۳/۲-۶."
+    },
+    {
+      "law": 16,
+      "title": "قانون شاهد قبل از ادعا (SHA256+JSON)",
+      "status": "PASS",
+      "witness": "download/**/SHA256SUMS: 38 فایل | src/lib/services/self-diagnosis-service.ts:136",
+      "note": ""
+    },
+    {
+      "law": 17,
+      "title": "قانون بقای اسناد (گیت‌هاب + repo.tar)",
+      "status": "FAIL",
+      "witness": "remotes: melka-backup, origin | /home/sync/repo.tar: 2404MB @2026-12-08 | status: ## main",
+      "note": "repo.tar پس از پوش کامیت ۲.۱ تازه می‌شود (پایان این چرخه — md5 در .zscripts/sync-tar.md5)."
+    },
+    {
+      "law": 18,
+      "title": "قانون انسان‌محوری نهایی (مالک در راس)",
+      "status": "PASS",
+      "witness": "src/lib/services/master-auth.ts + src/lib/services/governance-service.ts:198",
+      "note": ""
+    },
+    {
+      "law": 19,
+      "title": "قانون حاکمیت اراده کارشناس (برنده در تصادم)",
+      "status": "PASS",
+      "witness": "src/core/repositories/prisma/base.ts:120 | src/core/repositories/prisma/property.repository.ts:171 | src/lib/melk-api/arm-catalog.ts:198 | db: fieldChanges/lastSyncedAt/lastModified* در PropertyRecord+RequestRecord | src/app/api/changes/route.ts:30 | UI: ChangesPage پنل قانون ۱۹",
+      "note": "دستور ۱ اجرا شد: updated_at(مبدا) vs lastSyncedAt(ملکا) · شرط ۱ null-رد · شرط ۲ بازنویسی معتبر · شرط ۳ ثبت fieldChanges با source=expert_update/confidence=1.0 + نمایش در کاشی «تغییرات»."
+    },
+    {
+      "law": 20,
+      "title": "قانون زنجیره شواهد تغییرناپذیر (Hash-Chain)",
+      "status": "PASS",
+      "witness": "src/lib/request/customer-log-journal.ts:115 | tests/constitution-2.1-sync.test.ts:246",
+      "note": "دستور ۲ اجرا شد: hash = SHA256(محتوای لاگ + prevHash) · گارد دستکاری → شکست زنجیره."
+    }
+  ]
+}

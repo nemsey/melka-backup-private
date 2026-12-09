@@ -1,0 +1,75 @@
+{
+  "generatedAt": "2026-12-09T00:37:20Z",
+  "directive": "DIR-CONSTITUTION-2.1-SYNC · بخش ۳-۳ — سینک واقعی با دادهٔ جدید ملک تبریز (شاهد عینی)",
+  "sacredCounts": {
+    "PropertyRecord": 29464,
+    "RequestRecord": 26533,
+    "TransactionRecord": 870,
+    "ExpertRecord": 322
+  },
+  "law19_watermarks_live": {
+    "PropertyRecord_lastSyncedAt": 100,
+    "RequestRecord_lastSyncedAt": 600,
+    "PropertyRecord_expert_update": 0,
+    "RequestRecord_expert_update": 0,
+    "note": "مهرهای lastSyncedAt توسط نخستین تیک‌های دیمن کاتالوگِ کدِ تازه (build 46196c9) از رلهٔ ترموکسِ برخطِ مالک با updated_at واقعی ردیف‌های سامانهٔ ملک تبریز نوشته شدند. ارادهٔ کارشناس (expert_update) با نخستین تغییر واقعی کارشناس در مبدا به‌طور خودکار ثبت و در کاشی «تغییرات» نمایش داده می‌شود."
+  },
+  "law19_samples": {
+    "listings": [
+      {
+        "propertyCode": "62226",
+        "lastSyncedAt": 1796750048649,
+        "lastModifiedBy": null,
+        "lastModifiedAt": null
+      },
+      {
+        "propertyCode": "62259",
+        "lastSyncedAt": 1796749904536,
+        "lastModifiedBy": null,
+        "lastModifiedAt": null
+      },
+      {
+        "propertyCode": "62312",
+        "lastSyncedAt": 1796749529874,
+        "lastModifiedBy": null,
+        "lastModifiedAt": null
+      }
+    ],
+    "requests": [
+      {
+        "requestCode": "51527",
+        "lastSyncedAt": 1796329817603,
+        "lastModifiedBy": null
+      },
+      {
+        "requestCode": "51528",
+        "lastSyncedAt": 1796329817603,
+        "lastModifiedBy": null
+      },
+      {
+        "requestCode": "51529",
+        "lastSyncedAt": 1796329817603,
+        "lastModifiedBy": null
+      }
+    ]
+  },
+  "syncCheckpoints": {
+    "listings": {
+      "lastCompletedPage": 120,
+      "totalPages": 240,
+      "age_s": 15.8
+    },
+    "requests": {
+      "lastCompletedPage": 34,
+      "totalPages": 436,
+      "age_s": 1425.8
+    }
+  },
+  "relayLive": {
+    "relayDevicesOnline_5min": 1,
+    "relayJobsLast30min": 401
+  },
+  "buildId": "46196c9-20261209-0000",
+  "gitSha": "46196c9",
+  "networkNote": "ارسال مستقیم sandbox→ARM ناممکن (timeout) — سینک واقعی از مسیر طراحی‌شدهٔ رلهٔ ترموکس (قانون ۱۱) انجام شد؛ دیمن کاتالوگ هر ۱ دقیقه تیک می‌زند."
+}
