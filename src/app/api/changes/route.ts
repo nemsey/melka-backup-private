@@ -26,6 +26,8 @@ import {
   PROPERTY_TYPE_IDS,
 } from "@/lib/changes/variables";
 import { relayOverview, relayModeActive } from "@/lib/melk-api/relay";
+// CONSTITUTION-2.1 · قانون ۱۹ — فید بروزرسانی کارشناسان سامانهٔ مبدا در کاشی «تغییرات»
+import { expertUpdatesFeed } from "@/lib/changes/expert-updates";
 
 export const dynamic = "force-dynamic";
 
@@ -56,6 +58,15 @@ export async function GET(request: NextRequest) {
   // DIR-FF-TILE-003 — خلوص روت‌ها (P2-03): شمارش در لایهٔ lib انجام می‌شود
   const priorityQueue = await changesPriorityQueueSnapshot();
 
+  // CONSTITUTION-2.1 · قانون ۱۹ (شرط ۳) — فید تغییرات پذیرفته‌شدهٔ کارشناسان
+  // (source="expert_update" · confidence=1.0) — بهترین-تلاش؛ هرگز وضعیت را نمی‌شکند
+  let expertUpdates: Awaited<ReturnType<typeof expertUpdatesFeed>> = [];
+  try {
+    expertUpdates = await expertUpdatesFeed();
+  } catch {
+    /* فید بهترین-تلاش است — بقیهٔ وضعیت دست‌نخورده می‌ماند */
+  }
+
   return Response.json({
     ok: true,
     session: {
@@ -64,6 +75,7 @@ export async function GET(request: NextRequest) {
     },
     relay,
     priorityQueue,
+    expertUpdates,
     variables: {
       owner: OWNER_IDENTITY,
       location: LOCATION_IDS,

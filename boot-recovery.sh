@@ -116,6 +116,24 @@ RPID=$!
 disown 2>/dev/null || true
 note "resurrect-ultimate.sh اسپاون شد (PID $RPID · خروجی والد: $RES_LOG · لاگ اصلی: $REPO/resurrect-daemon.log)"
 
+# ─── CONSTITUTION-2.1 · قانون ۱۰ (ترمیم P-۱ · دستور ۳) — پیش‌دریافت repo.tar ───
+# «در زمان بوت، فایل repo.tar همزمان با UNION لایه‌های دیگر دانلود (پیش‌دریافت) شود»:
+# خواندن پس‌زمینه‌ای کامل /home/sync/repo.tar هم‌زمان با رستاخیز — هم کش صفحهٔ
+# پلتفرم می‌گرم می‌کند (دسترسی بعدی میلی‌ثانیه‌ای) و هم شاهد سرعت خواندن بوت ثبت
+# می‌شود. هرگز مسیر رستاخیز را نمی‌بلعد (فرایند جدا · dd to /dev/null).
+PREFETCH_LOG="$LOG_DIR/repo-tar-prefetch.log"
+if [ -f /home/sync/repo.tar ] && ! pgrep -f "repo-tar-prefetch-dd" >/dev/null 2>&1; then
+  setsid nohup bash -c '
+    TAG="repo-tar-prefetch-dd"
+    T0=$(date +%s)
+    BS=$(stat -c%s /home/sync/repo.tar 2>/dev/null || echo 0)
+    dd if=/home/sync/repo.tar of=/dev/null bs=4M status=none 2>/dev/null
+    T1=$(date +%s)
+    printf "[prefetch %s] %s bytes در %ss (%sMB/s) — کش صفحه گرم شد\n" "$(date -u +%FT%TZ)" "$BS" "$((T1-T0))" "$(( T1-T0 > 0 ? BS/1048576/(T1-T0) : BS/1048576 ))"
+  ' >>"$PREFETCH_LOG" 2>&1 &
+  note "پیش‌دریافت repo.tar در پس‌زمینه آغاز شد (همزمان با UNION — قانون ۱۰/۲.۱)"
+fi
+
 # هرس خودمان: ۱۰ لاگ رستاخیز آخر کافی است (ضد تورم مانت پایدار)
 ls -t "$LOG_DIR"/resurrect-*.log 2>/dev/null | tail -n +11 | xargs -r rm -f --
 

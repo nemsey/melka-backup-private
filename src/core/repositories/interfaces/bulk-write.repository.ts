@@ -35,6 +35,10 @@ export interface PropertyBulkInput {
   id: string;
   /** کدآگهی ARM — کلید طبیعی یکتا */
   propertyCode: string;
+  /** CONSTITUTION-2.1 · قانون ۱۹ — updated_at ردیف فهرست مبدا (ملک تبریز)؛
+   * فقط mapArmPropertyListRow آن را می‌نویسد (سینک کاتالوگ)؛ غنی‌سازی/ملکتون تهی
+   * می‌گذارند = دروازهٔ قانون ۱۹ خاموش (رفتار میراثی). هرگز به Prisma نمی‌رسد. */
+  armUpdatedAt?: Date | null;
   title?: string | null;
   status?: string | null;
   ownerCode?: string | null;
@@ -96,6 +100,9 @@ export interface ArmRequestBulkRow {
   id: string;
   /** کد درخواست ARM — کلید طبیعی یکتا (ستون افزودنی P6.5-03) */
   requestCode: string;
+  /** CONSTITUTION-2.1 · قانون ۱۹ — updated_at ردیف فهرست مبدا (ملک تبریز)؛
+   * فقط mapArmRequestListRow آن را می‌نویسد. هرگز به Prisma نمی‌رسد. */
+  armUpdatedAt?: Date | null;
   customerName?: string | null;
   customerMobile?: string | null;
   status?: string | null;

@@ -194,6 +194,8 @@ export function mapArmPropertyListRow(row: RawRow): PropertyBulkInput | null {
   return {
     id: id ?? propertyCode!,
     propertyCode: propertyCode ?? id!,
+    // CONSTITUTION-2.1 · قانون ۱۹ — updated_at ردیف فهرست مبدا: سیگنال «کارشناس تغییر داده است»
+    armUpdatedAt: pickDate(row.updatedAt),
     title: pickStr(row, ["title"]),
     status: currentStatusName(row),
     ownerCode: null, // کد پرسنلی کارشناس در ردیف فهرست نیست — دامنهٔ property تجمیعی است
@@ -399,6 +401,8 @@ export function mapArmRequestListRow(row: RawRow, typeMaps?: TypeMaps): ArmReque
   return {
     id: id ?? requestCode!,
     requestCode: requestCode ?? id!,
+    // CONSTITUTION-2.1 · قانون ۱۹ — updated_at ردیف فهرست مبدا: سیگنال «کارشناس تغییر داده است»
+    armUpdatedAt: pickDate(row.updatedAt),
     customerName: relatedCustomer,
     customerMobile: null,
     status: currentStatusName(row),

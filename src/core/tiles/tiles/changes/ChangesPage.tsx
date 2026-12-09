@@ -27,6 +27,28 @@ import { faNumber } from "@/lib/format";
 import { useToast } from "@/hooks/use-toast";
 import { RequestChangesPanel } from "./RequestChangesPanel";
 import { ListingChangesPanel } from "./ListingChangesPanel";
+// CONSTITUTION-2.1 · قانون ۱۹ — پنل بروزرسانی کارشناسان مبدا در کاشی «تغییرات»
+import { UserCheck } from "lucide-react";
+
+interface ExpertFieldChangeView {
+  field: string;
+  from: unknown;
+  to: unknown;
+  kind: string;
+  source: string;
+  confidence: number;
+  at: string;
+  runId: string;
+}
+
+interface ExpertUpdateItemView {
+  entity: "listing" | "request";
+  code: string;
+  title: string | null;
+  by: string | null;
+  at: string | null;
+  changes: ExpertFieldChangeView[];
+}
 
 interface SessionView {
   active: boolean;
@@ -47,6 +69,7 @@ interface ChangesStatus {
     queue: { pending: number; dispatched: number; done24h: number; failed24h: number; expired24h: number };
   };
   priorityQueue: { changes: number; interactive: number; bulk: number } | null;
+  expertUpdates?: ExpertUpdateItemView[];
   role: string;
 }
 
@@ -140,6 +163,7 @@ export function ChangesPage({ userRole }: TilePageProps) {
   const s = status?.session;
   const relay = status?.relay;
   const pq = status?.priorityQueue;
+  const exUpdates = status?.expertUpdates ?? [];
   const remainingMin = s?.expiresInMs != null ? Math.max(0, Math.ceil(s.expiresInMs / 60_000)) : null;
 
   return (
@@ -224,6 +248,55 @@ export function ChangesPage({ userRole }: TilePageProps) {
           </div>
           <p className="text-[10px] text-muted-foreground">
             در صورت قطعی گذرای دروازهٔ preview (خطای ۵۰۲)، کلیدها خودکار تا ۶ بار تلاش مجدد می‌کنند — عملیات ایمنِ تکرارپذیر است و داده‌ای تکراری نمی‌سازد.
+          </p>
+        </CardContent>
+      </Card>
+
+      {/* ── CONSTITUTION-2.1 · قانون ۱۹: بروزرسانی کارشناسان مبدا ── */}
+      <Card>
+        <CardHeader className="pb-2">
+          <CardTitle className="text-sm flex items-center gap-2">
+            <UserCheck className="h-4 w-4 text-emerald-600" />
+            بروزرسانی‌های اعمال‌شدهٔ کارشناسان ملک تبریز
+            <Badge className="bg-emerald-600 hover:bg-emerald-600" variant="default">
+              {faNumber(exUpdates.length)} رکورد
+            </Badge>
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-2">
+          {exUpdates.length === 0 ? (
+            <p className="text-xs text-muted-foreground">
+              هنوز بروزرسانی انسانیِ تازه‌ای از سامانهٔ مبدا (updated_at جدیدتر از آخرین سینک) اعمال نشده است — با نخستین سینک پس از تغییر کارشناس، اینجا نمایش داده می‌شود.
+            </p>
+          ) : (
+            <div className="space-y-2 max-h-56 overflow-y-auto">
+              {exUpdates.map((u) => (
+                <div key={`${u.entity}-${u.code}`} className="rounded-lg border border-border bg-background/60 p-2 text-xs">
+                  <div className="flex items-center justify-between gap-2 flex-wrap">
+                    <div className="flex items-center gap-1.5 font-medium">
+                      <Badge variant="secondary" className="text-[10px]">{u.entity === "listing" ? "آگهی" : "درخواست"}</Badge>
+                      <span className="font-mono" dir="ltr">{u.code}</span>
+                    </div>
+                    <div className="text-[10px] text-muted-foreground" dir="ltr">
+                      {u.at ? new Date(u.at).toLocaleString("fa-IR") : "—"} · اطمینان ۱٫۰
+                    </div>
+                  </div>
+                  <ul className="mt-1.5 space-y-1">
+                    {u.changes.slice(-4).reverse().map((c, i) => (
+                      <li key={`${c.field}-${i}`} className="flex items-center gap-1.5 flex-wrap">
+                        <span className="font-mono text-[10px] text-muted-foreground" dir="ltr">{c.field}</span>
+                        <span className="text-[10px] line-through opacity-60" dir="ltr">{String(c.from)}</span>
+                        <span dir="ltr">←</span>
+                        <span className="font-medium" dir="ltr">{String(c.to)}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+            </div>
+          )}
+          <p className="text-[10px] text-muted-foreground">
+            قانون ۱۹: تغییر معتبر کارشناس مبدا (updated_at جدیدتر) بازنویسی می‌شود؛ دادهٔ کهنه/تکراری هرگز مقدار موجود را بازنویسی نمی‌کند (دادهٔ مقدس).
           </p>
         </CardContent>
       </Card>

@@ -25,6 +25,7 @@
 import { db } from "@/lib/db";
 import { logEvent } from "@/lib/logger";
 import { resolveLiveDbPath } from "@/lib/db";
+import { createHash } from "node:crypto";
 import {
   CUST_LOG_PREFIX,
   type CustLogAction,
@@ -32,10 +33,13 @@ import {
   type CreateCustomerLogInput,
 } from "./customer-log-types";
 
-/** نسخهٔ قالب خط ژورنال */
-const JOURNAL_VERSION = 1;
+/** نسخهٔ قالب خط ژورنال — ۲ = زنجیره هش‌دار (CONSTITUTION-2.1 · قانون ۲۰) */
+const JOURNAL_VERSION = 2;
+/** prevHash خط آغازین زنجیره — مبدأ پذیرفته‌شدهٔ زنجیره هش (قانون ۲۰) */
+export const GENESIS_PREV_HASH = "";
 
-/** یک خط ژورنال — هر آنچه برای بازسازی کامل رکورد لازم است */
+/** یک خط ژورنال — هر آنچه برای بازسازی کامل رکورد لازم است
+ *  قانون ۲۰: hash = SHA256(محتوای خط بی‌هش + prevHash) — زنجیره هش */
 export interface CustLogJournalLine {
   v: number;
   /** شناسهٔ رکورد RequestEventRecord (ایدمپوتنتِ بازپخش) */
@@ -50,6 +54,10 @@ export interface CustLogJournalLine {
   createdAt: string;
   /** کد کاربر ثبت‌کننده */
   actorCode: string;
+  /** قانون ۲۰ — هش خط پیشین (خط آغازین: "") */
+  prevHash?: string;
+  /** قانون ۲۰ — هش این خط: SHA256(محتوای خط بی‌هش + prevHash) */
+  hash?: string;
 }
 
 // ===================== مسیرها (رام‌شده به دیتابیس زنده) =====================
@@ -82,14 +90,42 @@ const FORTRESS_JOURNALS = (): string[] => {
   return abs === cwdRel ? [abs] : [abs, cwdRel];
 };
 
-// ===================== نوشتن (append-only) =====================
+// ===================== زنجیره هش (CONSTITUTION-2.1 · قانون ۲۰) =====================
 
 /**
- * افزودن یک ثبت تازه به ژورنال‌ها — بهترین-تلاش، بی‌صدا در شکست.
- * هم‌زمان مقصد اصلی (همان دیسک DB) و پس از آن بهترین-تلاش قلعهٔ بقا.
+ * محتوای تجمعیِ یک خط برای هش‌گذاری — کلیدها به‌ترتیب پایدار؛ hash/prevHash خودش
+ * مستثنی‌اند (هشِ «محتوا + prevHash» است، نه هشِ هش).
  */
-export function appendCustomerLogJournal(entry: CustLogEntry, actorCode: string): void {
-  const line: CustLogJournalLine = {
+function chainPayload(line: Omit<CustLogJournalLine, "hash" | "prevHash">): string {
+  return JSON.stringify({
+    v: line.v,
+    id: line.id,
+    requestId: line.requestId,
+    action: line.action,
+    date: line.date ?? null,
+    hour: line.hour ?? null,
+    propertyCode: line.propertyCode ?? null,
+    note: line.note ?? null,
+    createdAt: line.createdAt,
+    actorCode: line.actorCode,
+  });
+}
+
+/** هش خط ژورنال = SHA256(محتوای لاگ + prevHash) — عین متن قانون ۲۰ */
+export function computeJournalLineHash(
+  line: Omit<CustLogJournalLine, "hash" | "prevHash">,
+  prevHash: string,
+): string {
+  return createHash("sha256").update(chainPayload(line) + prevHash, "utf8").digest("hex");
+}
+
+/** سازندهٔ خط زنجیره‌دار کامل (v2) از رکورد ثبت + هش خط پیشین */
+export function buildChainedJournalLine(
+  entry: Omit<CustLogEntry, "id"> & { id: string },
+  actorCode: string,
+  prevHash: string,
+): CustLogJournalLine {
+  const base: Omit<CustLogJournalLine, "hash" | "prevHash"> = {
     v: JOURNAL_VERSION,
     id: entry.id,
     requestId: entry.requestId,
@@ -101,6 +137,84 @@ export function appendCustomerLogJournal(entry: CustLogEntry, actorCode: string)
     createdAt: entry.createdAt,
     actorCode,
   };
+  const hash = computeJournalLineHash(base, prevHash);
+  return { ...base, prevHash, hash };
+}
+
+/**
+ * وارسی زنجیره هش خطوط ژورنال (خطوط v2) — قانون ۲۰:
+ * هر خط باید hash = SHA256(محتوا + prevHash) بدهد و prevHash آن = hash خط پیشین.
+ * خطوط قدیمی v1 پشت سر هم در آغاز فایل مجازند (میراث پیش از قانون ۲۰).
+ * خروجی: {ok, chained, brokenAtIndex} — null یعنی زنجیره سالم.
+ */
+export function verifyJournalChain(lines: CustLogJournalLine[]): {
+  ok: boolean;
+  chained: number;
+  brokenAtIndex: number | null;
+  reason: string | null;
+} {
+  const firstChained = lines.findIndex((l) => l.v >= 2);
+  if (firstChained === -1) {
+    return { ok: true, chained: 0, brokenAtIndex: null, reason: "no-v2-lines" };
+  }
+  for (let i = firstChained; i < lines.length; i += 1) {
+    const l = lines[i];
+    if (l.v < 2) {
+      return { ok: false, chained: i - firstChained, brokenAtIndex: i, reason: "v1-after-v2" };
+    }
+    const prevHash = i === firstChained ? GENESIS_PREV_HASH : lines[i - 1].hash ?? "";
+    const expected = computeJournalLineHash(l, prevHash);
+    if (typeof l.hash !== "string" || l.hash !== expected) {
+      return { ok: false, chained: i - firstChained, brokenAtIndex: i, reason: "hash-mismatch" };
+    }
+    if (i > firstChained && l.prevHash !== lines[i - 1].hash) {
+      return { ok: false, chained: i - firstChained, brokenAtIndex: i, reason: "prevhash-broken" };
+    }
+  }
+  return { ok: true, chained: lines.length - firstChained, brokenAtIndex: null, reason: null };
+}
+
+/** آخرین هش زنجیره از روی دیسک (بافت دنبالهٔ فایل — هرگز کل فایل نمی‌آید) */
+function lastChainHashFromDisk(path: string): string {
+  try {
+    const fs = require("node:fs") as typeof import("node:fs");
+    const size = fs.statSync(path).size;
+    const fh = fs.openSync(path, "r");
+    try {
+      const len = Math.min(4096, size);
+      const buf = Buffer.alloc(len);
+      fs.readSync(fh, buf, 0, len, Math.max(0, size - len));
+      const tail = buf.toString("utf8");
+      const rows = tail.split("\n").filter((s) => s.trim());
+      for (let i = rows.length - 1; i >= 0; i -= 1) {
+        try {
+          const parsed = JSON.parse(rows[i]) as CustLogJournalLine;
+          if (parsed && typeof parsed.hash === "string" && parsed.hash.length === 64) return parsed.hash;
+          // خط پیشین v1 (بدون هش) — زنجیره از این نقطه آغاز می‌شود (genesis)
+          if (parsed && typeof parsed.id === "string") return GENESIS_PREV_HASH;
+        } catch {
+          /* خط ناقص دنبالهٔ فایل — سطر بعدی */
+        }
+      }
+      return GENESIS_PREV_HASH;
+    } finally {
+      fs.closeSync(fh);
+    }
+  } catch {
+    return GENESIS_PREV_HASH;
+  }
+}
+
+// ===================== نوشتن (append-only + زنجیره هش) =====================
+
+/**
+ * افزودن یک ثبت تازه به ژورنال‌ها — بهترین-تلاش، بی‌صدا در شکست.
+ * هم‌زمان مقصد اصلی (همان دیسک DB) و پس از آن بهترین-تلاش قلعهٔ بقا.
+ * قانون ۲۰: هر خط با hash = SHA256(محتوا + prevHash خط پیشین) مهر می‌شود.
+ */
+export function appendCustomerLogJournal(entry: CustLogEntry, actorCode: string): void {
+  const prevHash = lastChainHashFromDisk(PRIMARY_JOURNAL());
+  const line = buildChainedJournalLine(entry, actorCode, prevHash);
   const text = JSON.stringify(line) + "\n";
   try {
     const fs = require("node:fs") as typeof import("node:fs");
@@ -120,6 +234,19 @@ export function appendCustomerLogJournal(entry: CustLogEntry, actorCode: string)
         /* قلعهٔ بقا بهترین-تلاش است (ossfs می‌تواند غایب/کند باشد) */
       });
   }
+}
+
+/** وارسی زنجیره هش ژورنال اصلی روی دیسک — شاهد حسابرسی قانون ۲۰ */
+export function verifyCustomerLogJournalChain(): {
+  ok: boolean;
+  chained: number;
+  brokenAtIndex: number | null;
+  reason: string | null;
+  file: string;
+} {
+  const lines = readJournalLines(PRIMARY_JOURNAL());
+  const result = verifyJournalChain(lines);
+  return { ...result, file: PRIMARY_JOURNAL() };
 }
 
 // ===================== بازپخش (خوددرمانِ ریست سرور) =====================
