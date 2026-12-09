@@ -1,6 +1,6 @@
 # ماتریس انطباق قانون اساسی ۲.۱ (ADV-MELKA-CONSTITUTION-2.1)
 
-> تاریخ حسابرسی: 2026-12-09T00:37:35Z · موتور راستی‌آزمایی: `scripts/constitution-2.1-audit.py` (قانون ۱۶)
+> تاریخ حسابرسی: 2026-12-09T00:40:00Z · موتور راستی‌آزمایی: `scripts/constitution-2.1-audit.py` (قانون ۱۶)
 > شمارش‌های مقدس زنده (منبع حقیقت): آگهی 29464 · درخواست 26533 · معاملات 870 · کارشناسان 322
 
 | # | قانون | وضعیت | شاهد دیجیتال |
@@ -20,8 +20,8 @@
 | 13 | قانون حالت مخفی‌کاری (رفتار انسانی) | سبز — منطبق | `src/lib/melk-api/relay.ts:577` |
 | 14 | قانون حداقل‌سازی منابع (ایندکس+فشرده‌سازی+Select) | سبز — منطبق | `ایندکس‌ها: PropertyRecord=17 · RequestRecord=17 | PRAGMA synchronous=2 · journal=wal | src/lib/db-optimize.ts:34` |
 | 15 | قانون تغییرناپذیری لاگ‌ها (زنجیره هش — ترمیم P-۲) | سبز — منطبق | `src/lib/request/customer-log-journal.ts:38 | db: AuditLog | tests/constitution-2.1-sync.test.ts:246` |
-| 16 | قانون شاهد قبل از ادعا (SHA256+JSON) | سبز — منطبق | `download/**/SHA256SUMS: 38 فایل | src/lib/services/self-diagnosis-service.ts:136` |
-| 17 | قانون بقای اسناد (گیت‌هاب + repo.tar) | شکست | `remotes: melka-backup, origin | /home/sync/repo.tar: 2404MB @2026-12-08 | status: ## main` |
+| 16 | قانون شاهد قبل از ادعا (SHA256+JSON) | سبز — منطبق | `download/**/SHA256SUMS: 39 فایل | src/lib/services/self-diagnosis-service.ts:136` |
+| 17 | قانون بقای اسناد (گیت‌هاب + repo.tar) | سبز — منطبق | `remotes: melka-backup, origin | /home/sync/repo.tar: 2509MB @2026-12-09 | status: ## main` |
 | 18 | قانون انسان‌محوری نهایی (مالک در راس) | سبز — منطبق | `src/lib/services/master-auth.ts + src/lib/services/governance-service.ts:198` |
 | 19 | قانون حاکمیت اراده کارشناس (برنده در تصادم) | سبز — منطبق | `src/core/repositories/prisma/base.ts:120 | src/core/repositories/prisma/property.repository.ts:171 | src/lib/melk-api/arm-catalog.ts:198 | db: fieldChanges/lastSyncedAt/lastModified* در PropertyRecord+RequestRecord | src/app/api/changes/route.ts:30 | UI: ChangesPage پنل قانون ۱۹` |
 | 20 | قانون زنجیره شواهد تغییرناپذیر (Hash-Chain) | سبز — منطبق | `src/lib/request/customer-log-journal.ts:115 | tests/constitution-2.1-sync.test.ts:246` |
@@ -34,5 +34,5 @@
 
 ## جمع‌بندی
 
-**19 قانون سبز · 0 قانون ناقص (با پیشنهاد) · 1 شکست — از 20 قانون.**
+**20 قانون سبز · 0 قانون ناقص (با پیشنهاد) · 0 شکست — از 20 قانون.**
 هیچ خط قرمزی (WAL · synchronous=FULL · ساختار ۹ کاشی) نقض نشده است.

@@ -1,11 +1,11 @@
 {
   "summary": {
-    "generatedAt": "2026-12-09T00:37:35Z",
+    "generatedAt": "2026-12-09T00:40:00Z",
     "constitution": "ADV-MELKA-CONSTITUTION-2.1",
     "total": 20,
-    "pass": 19,
+    "pass": 20,
     "partial": 0,
-    "fail": 1,
+    "fail": 0,
     "sacredCounts": {
       "PropertyRecord": 29464,
       "RequestRecord": 26533,
@@ -130,15 +130,15 @@
       "law": 16,
       "title": "قانون شاهد قبل از ادعا (SHA256+JSON)",
       "status": "PASS",
-      "witness": "download/**/SHA256SUMS: 38 فایل | src/lib/services/self-diagnosis-service.ts:136",
+      "witness": "download/**/SHA256SUMS: 39 فایل | src/lib/services/self-diagnosis-service.ts:136",
       "note": ""
     },
     {
       "law": 17,
       "title": "قانون بقای اسناد (گیت‌هاب + repo.tar)",
-      "status": "FAIL",
-      "witness": "remotes: melka-backup, origin | /home/sync/repo.tar: 2404MB @2026-12-08 | status: ## main",
-      "note": "repo.tar پس از پوش کامیت ۲.۱ تازه می‌شود (پایان این چرخه — md5 در .zscripts/sync-tar.md5)."
+      "status": "PASS",
+      "witness": "remotes: melka-backup, origin | /home/sync/repo.tar: 2509MB @2026-12-09 | status: ## main",
+      "note": "repo.tar تازه (پس از کامیت ۲.۱)."
     },
     {
       "law": 18,
