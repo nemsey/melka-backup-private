@@ -5962,3 +5962,15 @@ published_build_id: 9f96b9e-20261110-0605 (بیلد رسمی از HEAD همین 
 
 
 **preview_build_id:** 8527790-20261209-0042 (گارد تازگی PASS روی همان HEAD — کامیت‌های سندیِ پس از کامیتِ کد 46196c9 طبق عرف PN-083/2.0؛ بیلد نهایی از HEAD همان کدِ رانتی بازتولید و دیپلوی شد). شواهد نهایی: download/CONSTITUTION-2.1/ (compliance-matrix ۲۰/۲۰ + real-sync-witness + SHA256SUMS) · repo.tar تازه md5=dcbf59990902411324e65fe1ae700d0f.
+
+## ۲۰۲۶-۱۲-۱۰ — DIR-OWNER-MOBILE-001: شاهکار کشف زندهٔ موبایل مالک دپارتمان‌ها + تفکیک بینش M1 (دستور مالک · ۱۴۰۵/۰۹/۲۲)
+
+**گام اول (تفکیک بینش):** بینش «اطلاعات مالک و آدرس تکمیل‌شده» به «اطلاعات مالک» (نام+موبایل) و «آدرس تکمیل‌شده» تفکیک شد — کاشی M1 اکنون پنج KPI کارت (grid-cols-5) با چیپ‌های تفکیکی دپارتمانی؛ ایجنت مولتی‌بینش، روت arm-catalog و شرح کاشی هم‌سو شدند. شاهد زندهٔ DOM (نشست مالک): اطلاعات مالک ۸۹٪ = ۲۹٬۰۳۲/۳۲٬۵۶۹ (تبریز ۲۹٬۰۳۲/۲۹٬۵۳۹؛ سه دپارتمان ۰٪ صادقانه) · آدرس ۸۹٪ = ۲۹٬۰۴۷ (کلانشهر ۶۱۳/۶۱۳ · رویال‌ملک ۲۰۰/۲۰۰ · آذرملک ۲٬۲۱۷/۲٬۲۱۷ — هر سه ۱۰۰٪).
+
+**گام دوم (کشف فراکامل سامانه‌ها — شواهد زنده):** کشف بزرگ: Swagger زندهٔ هر دو API کلانشهر/رویال‌ملک در `api.{…}.com/api/docs` (swagger-ui-init.js — ۲۴۷ اندپوینت · ۲۱۲ اسکیما؛ همکدبیس بایت‌به‌بایت) + brute-force آذرملک v1 (Fastify). موبایل مالک دقیقاً مکانیابی شد: v2 `estate/get?estateId=` → `relations.owners[]` (UserBaseDto: firstName/lastName/phoneNumber/ownershipPercentage) + رجیستری `user/owner/getList` (Bearer JWT · ورود `user/login` {phoneNumber, code|password})؛ v1 آذرملک `admin/owner/getList` + `admin/estate/get?id=` (هدر authorization خام — ورود REST ندارد، پنل app.jahatcrm.ir Server Action). API عمومی عمداً مالک را پنهان می‌کند (PublicEstateDto بدون فیلد مالک؛ صفحهٔ وب فقط موبایل کارشناس؛ ۴۰۱/۴۰۰ زندهٔ همهٔ مسیرهای احرازشده مستند شد). جست‌وجوی env/escrow: هیچ اعتبارنامه‌ای موجود نیست — فعال‌سازی با اعتبارنامهٔ مالک.
+
+**موتور کشف زنده (فوق پیشرفته):** `src/lib/integrations/jahat/owner-discovery.ts` — ورود → پیمایش رجیستری مالکین (۵۰/صفحه) → نگاشت آگهی‌های هر مالک به کاتالوگ M1 → نوشتن rawOwnerName/ownerMobile/ownerSearchNorm با وصلهٔ غیرتهی (قانون ۴) + مدخل fieldChanges با kind=owner_discovery (قرارداد PN-050). روت `/api/crm/departments/owner-discovery` (GET وضعیت · POST اجرا — فقط OWNER) + آینهٔ v1؛ کارت «کشف زندهٔ موبایل مالک» در تنظیمات (اعتبارنامه فقط حافظهٔ فرم/env MELK_DEPT_* — هرگز DB)؛ SyncJobKind «owner-discovery» + JOB_IDS dept-owner-*. صداقت قانون ۱۶: بی‌اعتبارنامه = ran:false/credentials-missing — صفر جعل؛ موبایل کارشناس هرگز جا زده نمی‌شود.
+
+**آزمون و دیپلوی:** tests/dir-owner-mobile-001.test.ts — ۱۶/۱۶ سبز (تفکیک بینش · اندپوینت‌های کشف‌شده · نرمال‌سازی ۰۹/۹۸۹/فارسی · تجزیهٔ دفاعی دوجهته · صداقت بی‌اعتبارنامه)؛ dir-m1-dept-001 + pn087-departments پس از هم‌سازی سبز؛ tsc صفر خطا؛ بیلد production موفق و سرور standalone با بیلد جدید بالا آمد (preview-check: ready)؛ بازبینی بصری VLM: پنج KPI + کارت کشف زنده سالم.
+
+**مستندات:** AGENTS.md §۸-ث · docs/DEPARTMENTS-INTEGRATION.md §۱۰ · download/DIR-OWNER-MOBILE-001/ (REPORT.md + discovery-evidence.json + ksh-swagger-spec.json + m1-kpi-live-dom.json + screens/).

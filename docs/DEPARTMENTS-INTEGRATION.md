@@ -100,3 +100,12 @@ src/core/runtime/jobs.ts               ← چرخهٔ Worker (پیش‌فرض ۶
 - **ثانیاً:** آدرس آذرملک — کشف زنده: categoryTree آذرملک پنج‌سطحی است [دسته، دستهٔ اصلی، نوع ملک، منطقه، **محله**] و المان پنجم پیش‌تر دور ریخته می‌شد. مپر اکنون `lineName=t[4]` + آدرس «approximateAddress || منطقه، محله» را می‌گیرد؛ وصلهٔ عمق (estate/get) از allParents منطقه/محله/آدرس پر می‌کند. بک‌فیل زنده ۱۴۰۵/۰۹/۲۲: **۲٬۲۱۴/۲٬۲۱۴ آدرس (۱۰۰٪)** (پیش از این ۱۱ رکورد). شواهد: `scripts/dir-m1-dept/backfill-azarmelk-address.ts` + `download/DIR-M1-DEPT-001/`.
 - **ثالثاً:** از کاشی M1 حذف شدند: بینش توزیع وضعیت ده‌حالته + جدول ۱۰ کارشناسان پرآگهی + جدول ۱۰ قطب‌های عرضه + جدول پوشش اطلاعات فهرست (و دامنه‌های TOP_EXPERTS/REGION/COVERAGE از ایجنت) — فیلتر وضعیت/اکسل/دادهٔ status ماندگارند.
 - **گام اول همان دستور:** کاشی «تطبیق» + بخش «هشدار فرصت» تنظیمات حذف فراکامل شد (حذف نما — موتور/وزن‌ها/ردّها مقدس) — جزئیات: `AGENTS.md` §۸-ت. گارد: `tests/dir-m1-dept-001.test.ts`.
+
+---
+
+## ۱۰. DIR-OWNER-MOBILE-001 (دستور مالک ۱۴۰۵/۰۹/۲۲ — «شاهکار») — تفکیک بینش + کشف زندهٔ موبایل مالک
+
+- **گام اول:** بینش «اطلاعات مالک و آدرس تکمیل‌شده» به دو بینش مستقل تبدیل شد — «اطلاعات مالک» (نام+موبایل ← ownerComplete) و «آدرس تکمیل‌شده» (← addressComplete). کاشی M1: پنج KPI کارت (`lg:grid-cols-5`) با چیپ‌های تفکیکی هر دپارتمان. شاهد زنده: اطلاعات مالک ۸۹٪ (۲۹٬۰۳۲/۳۲٬۵۶۹) · آدرس ۸۹٪ (۲۹٬۰۴۷) — کلانشهر/رویال‌ملک/آذرملک: آدرس ۱۰۰٪، مالک ۰٪ صادقانه.
+- **گام دوم (کشف فراکامل):** Swagger زندهٔ کلانشهر/رویال‌ملک کشف شد (`api.{…}.com/api/docs` — ۲۴۷ اندپوینت/۲۱۲ اسکیما · همکدبیس عین هم) + آذرملک brute-force. **موبایل مالک مکانیابی شد**: v2 `GET estate/get?estateId=` → `relations.owners[].phoneNumber` (UserBaseDto) و رجیستری `GET user/owner/getList` (Bearer) · v1 `GET admin/owner/getList` + `admin/estate/get?id=` (authorization). ورود v2: `POST user/login` {phoneNumber, code|password} → JWT. آذرملک ورود REST ندارد (پنل app.jahatcrm.ir — Server Action) → توکن مستقیم.
+- **موتور:** `src/lib/integrations/jahat/owner-discovery.ts` + روت `/api/crm/departments/owner-discovery` (GET/POST) + کارت «کشف زندهٔ موبایل مالک» در تنظیمات + SyncJobKind `owner-discovery`. نوشتن با وصلهٔ غیرتهی (قانون ۴) + fieldChanges با kind=`owner_discovery`. بی‌اعتبارنامه = صادقانه ran:false (قانون ۱۶). اعتبارنامه فقط فرم/env (`MELK_DEPT_{KSH,RML,AZM}_*`) — هرگز DB.
+- **شواهد:** `download/DIR-OWNER-MOBILE-001/` (REPORT.md · discovery-evidence.json · ksh-swagger-spec.json · m1-kpi-live-dom.json · screens/) · **گارد:** `tests/dir-owner-mobile-001.test.ts` (۱۶ تست).

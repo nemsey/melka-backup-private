@@ -231,8 +231,9 @@ export async function GET(request: NextRequest) {
     // P6530/گام ۱ — بینش توزیع ده‌حالته (بند ۳ — همیشه از کل کاتالوگ، مستقل از فیلتر فعال)
     const statusCounts = rollupStatusCounts(breakdown.map((b) => [b.status, b.count] as [string | null, number]));
 
-    // DIR-M1-DEPT-001 (اولاً · دستور مالک «تغییرات در کاشی‌ها/گام دوم-اولاً) — آمار به
-    // تفکیک دپارتمان برای چهار بینش/KPI کارت M1 (کل · مالک+آدرس · امروز · کارشناسان فعال).
+    // DIR-M1-DEPT-001 (اولاً · دستور مالک «تغییرات در کاشی‌ها/گام دوم-اولاً) + DIR-OWNER-INSIGHT-SPLIT-001
+    // (گام اول) — آمار به تفکیک دپارتمان برای پنج بینش/KPI کارت M1 (کل · اطلاعات مالک ·
+    // آدرس تکمیل‌شده · امروز · کارشناسان فعال).
     // همیشه هر چهار دپارتمان — مستقل از فیلتر جاری؛ semantic صادقانهٔ میدانی از ستون‌های رکورد
     // (قانون ۱۶ — شواهد زندهٔ ۱۴۰۵/۰۹/۲۲: تبریز ۲۹٬۵۳۹/مالک+آدرس ۲۵٬۵۸۷ · کلانشهر ۶۰۹ آدرس ۶۰۹ ·
     // رویال‌ملک ۱۹۵/۱۹۵ · آذرملک ۲٬۲۱۴/آدرس ۱۱ پیش از بک‌فیل گام دوم-ثانیاً).
@@ -256,7 +257,8 @@ export async function GET(request: NextRequest) {
         limit,
         enrichment: counts,
         statusCounts,
-        // DIR-M1-DEPT-001 (اولاً) — آمار چهار KPI به تفکیک دپارتمان (هر چهار دپارتمان، صادقانهٔ میدانی)
+        // DIR-M1-DEPT-001 (اولاً) + DIR-OWNER-INSIGHT-SPLIT-001 (گام اول) — آمار پنج KPI
+        // به تفکیک دپارتمان (هر چهار دپارتمان، صادقانهٔ میدانی)
         departmentStats,
         branches: {
           registry: TABRIZ_BRANCHES,
@@ -278,7 +280,8 @@ export async function GET(request: NextRequest) {
         dataSource: {
           system: "سامانه مدیریت آگهی و درخواست ملک تبریز (ARM)",
           layer1: "فهرست کامل آگهی‌ها — کد، عنوان، کارشناس، وضعیت، قیمت، دسته‌بندی، موقعیت",
-          layer2: `مالک و آدرس دقیق (منطقه، کوی، پلاک) — ${counts.complete} از ${counts.total} تکمیل شده`,
+          // DIR-OWNER-INSIGHT-SPLIT-001 (گام اول) — دو بُعد مستقل: مالک (نام+موبایل) · آدرس
+          layer2: `اطلاعات مالک (نام + موبایل) و آدرس دقیق (منطقه، کوی، پلاک) — زنجیرهٔ عین سامانه — ${counts.complete} از ${counts.total} تکمیل شده`,
         },
       },
       request.headers.get("accept-encoding")

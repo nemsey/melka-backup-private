@@ -1,0 +1,127 @@
+{
+ "directive": "DIR-OWNER-MOBILE-001 — شاهکار: کشف زندهٔ موبایل مالک دپارتمان‌های کلانشهر/رویال‌ملک/آذرملک",
+ "date": "۱۴۰۵/۰۹/۲۲ (2026-12-10 UTC)",
+ "swagger_discovery": {
+  "kalanshahr": {
+   "docs_url": "https://api.kalanshahr.com/api/docs",
+   "spec_file": "ksh-swagger-spec.json (استخراج‌شده از swagger-ui-init.js — 559067 بایت)",
+   "endpoint_count": 247,
+   "schemas_count": 212
+  },
+  "royalmelk": {
+   "docs_url": "https://api.royalmelk.com/api/docs",
+   "note": "همکدبیس عین کلانشهر — swagger-ui-init.js بایت‌به‌بایت یکسان (559067 بایت)",
+   "spec_file": "rml-swagger-init.js"
+  },
+  "azarmelk": {
+   "note": "لهجهٔ v1 (Fastify) — Swagger ندارد؛ اندپوینت‌های admin با brute-force زنده کشف شدند"
+  }
+ },
+ "owner_mobile_location": {
+  "v2_estate_get": {
+   "endpoint": "GET /api/v1/estate/get?estateId={uuid} (Bearer)",
+   "schema_chain": "GetEstateResponseDto → data.estate (EstateDetailsDto) → relations (EstateRelationsDto) → owners[] (UserBaseDto)",
+   "UserBaseDto_fields": [
+    "id",
+    "firstName",
+    "lastName",
+    "phoneNumber",
+    "avatar",
+    "userCode",
+    "ownershipPercentage"
+   ]
+  },
+  "v2_owner_registry": {
+   "endpoint": "GET /api/v1/user/owner/getList?page&limit&search (Bearer)",
+   "schema": "GetOwnersListResponseDto → data[] (OwnerListItem: {user: UserProfileDto, estates})"
+  },
+  "v1_admin_endpoints": [
+   "GET /api/v1/admin/owner/getList?page&limit (هدر authorization خام — کشف brute-force)",
+   "GET /api/v1/admin/estate/get?id={uuid} (هدر authorization خام)"
+  ]
+ },
+ "login": {
+  "v2": {
+   "endpoint": "POST /api/v1/user/login",
+   "LoginDto_fields": [
+    "phoneNumber",
+    "code",
+    "password",
+    "token",
+    "firstName",
+    "lastName"
+   ],
+   "response": "AuthTokenResponseDto {accessToken, refreshToken} (Bearer JWT)",
+   "live_probe": "بدون اعتبارنه/غلط: 400 «درخواست نامعتبر است» — اندپوینت زنده است"
+  },
+  "v1_azarmelk": {
+   "finding": "مسیر REST ورود ندارد (404 همهٔ کاندیدها)؛ ورود از پنل پلتفرم app.jahatcrm.ir (Server Action — فراخوانی REST-neutral)",
+   "platform_api_found": [
+    "/api/v1/platform/signup/otp",
+    "/api/v1/platform/auth/agencies",
+    "/api/v1/platform/auth/switch"
+   ],
+   "implication": "توکن authorization از پنل به env MELK_DEPT_AZM_TOKEN یا فرم تنظیمات داده می‌شود"
+  }
+ },
+ "live_401_probes": [
+  "GET api.kalanshahr.com/api/v1/estate/get?estateId={uuid} → 401 «دسترسی نامعتبر است»",
+  "GET api.kalanshahr.com/api/v1/estate/getList?page=1&limit=2 → 401",
+  "GET api.kalanshahr.com/api/v1/user/owner/getList?page=1&limit=2 → 401",
+  "GET api.royalmelk.com/api/v1/estate/get?estateId={uuid} → 401 (عین کلانشهر)",
+  "GET api.azarmelk.com/api/v1/admin/estate/get?id={uuid} → 400 «headers must have required property 'authorization'» (Fastify — اندپوینت هست)",
+  "GET api.azarmelk.com/api/v1/admin/owner/getList → 400 «headers must have required property 'authorization'»"
+ ],
+ "public_api_owner_absence": {
+  "PublicEstateDto_fields": [
+   "advisers",
+   "approximateAddress",
+   "buildYear",
+   "category",
+   "createdAt",
+   "customFields",
+   "defaultImage",
+   "description",
+   "direction",
+   "ejarePrice",
+   "estateCode",
+   "exchangeDescription",
+   "files",
+   "floor",
+   "floorCount",
+   "floorUnitCount",
+   "id",
+   "isExchangeable",
+   "location",
+   "metrage",
+   "metragePrice",
+   "parkingCount",
+   "rahnPrice",
+   "roomCount",
+   "title",
+   "totalPrice",
+   "unitCount",
+   "updatedAt"
+  ],
+  "finding": "PublicEstateDto هیچ فیلد مالک ندارد — API عمومی عمداً مالک را پنهان می‌کند",
+  "customFields_check": "customFields آگهی زنده فقط ویژگی‌های ملکی است (پارکینگ/بالکن/…) — شمارهٔ مالک نیست",
+  "website_page_check": "kalanshahr.com/listings/{uuid} (412KB HTML) — تنها موبایل موجود در صفحه: 09144367127 (موبایل کارشناسِ فایل، نه مالک)",
+  "azarmelk_search_check": "azarmelk.com/search — هیچ فیلد مالک؛ فقط شمارهٔ ثابت خود دپارتمان"
+ },
+ "credentials_search": {
+  "env": ".env / .env.local / env.platform.json — هیچ اعتبارنامهٔ دپارتمانی موجود نیست",
+  "conclusion": "فعال‌سازی کشف زنده نیازمند اعتبارنامهٔ مالک: موبایل+رمز یا کد OTP (v2) · توکن authorization از پنل (آذرملک v1) — از فرم تنظیمات یا env"
+ },
+ "engine_implementation": {
+  "module": "src/lib/integrations/jahat/owner-discovery.ts",
+  "api_route": "/api/crm/departments/owner-discovery (GET وضعیت · POST اجرا) + آینهٔ v1",
+  "settings_card": "کارت «کشف زندهٔ موبایل مالک» در تنظیمات — بخش دپارتمان‌ها",
+  "writes": "PropertyRecord: rawOwnerName + ownerMobile + ownerSearchNorm + fieldChanges(kind=owner_discovery) + مهرها — وصلهٔ غیرتهی (قانون ۴)",
+  "honesty": "بی‌اعتبارنامه = ran:false + reason=credentials-missing — صفر جعل (قانون ۱۶)"
+ },
+ "live_ui_evidence": {
+  "m1_kpi_dom": "m1-kpi-live-dom.json — پنج کارت: کل ۳۲٬۵۶۹ · اطلاعات مالک ۸۹٪ (۲۹٬۰۳۲) · آدرس تکمیل‌شده ۸۹٪ (۲۹٬۰۴۷) · امروز ۴۳ · کارشناسان ۳۳۰",
+  "departments_honest_zeros": "کلانشهر ۰/۶۱۳ · رویال‌ملک ۰/۲۰۰ · آذرملک ۰/۲٬۲۱۷ — نام+موبایل؛ آدرس هر سه ۱۰۰٪",
+  "screens": "screens/*.png — ۰۳ (پنج KPI) · ۰۷ (کارت کشف زنده در تنظیمات)"
+ }
+}

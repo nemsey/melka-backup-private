@@ -13,7 +13,7 @@
 
 import type { PrismaClient } from "@prisma/client";
 
-export type SyncJobKind = "catalog" | "enrichment" | "sync";
+export type SyncJobKind = "catalog" | "enrichment" | "sync" | "owner-discovery";
 export type SyncJobStatus = "idle" | "running" | "paused" | "done" | "failed";
 
 export interface JobStateUpsertInput {
@@ -64,6 +64,13 @@ export const JOB_IDS = {
   deptKalanshahr: "dept-kalanshahr",
   deptRoyalmelk: "dept-royalmelk",
   deptAzarmelk: "dept-azarmelk",
+  /**
+   * DIR-OWNER-MOBILE-001 (گام دوم · شاهکار) — وضعیت «کشف زندهٔ موبایل مالک» هر
+   * دپارتمان: روت owner-discovery و کارت تنظیمات از همین ردیف‌ها تغذیه می‌شوند.
+   */
+  deptOwnerKalanshahr: "dept-owner-kalanshahr",
+  deptOwnerRoyalmelk: "dept-owner-royalmelk",
+  deptOwnerAzarmelk: "dept-owner-azarmelk",
 } as const;
 
 export class JobStateService {

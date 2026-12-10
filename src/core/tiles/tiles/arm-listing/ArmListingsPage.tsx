@@ -7,6 +7,11 @@
  *   · اولاً: چهار بینش/KPI کارت (کل آگهی‌ها · اطلاعات مالک و آدرس تکمیل‌شده ·
  *     آگهی امروز · کارشناسان فعال) آمار را «به تفکیک دپارتمان‌ها» نمایش می‌دهند
  *     (چیپ‌های چهارگانه از departmentStats سرور — semantic صادقانهٔ میدانی).
+ * DIR-OWNER-INSIGHT-SPLIT-001 (گام اول · دستور مالک ۱۴۰۵/۰۹/۲۲ — «شاهکار»):
+ *   بینش «اطلاعات مالک و آدرس تکمیل‌شده» به دو بینش مستقل تبدیل شد:
+ *   · «اطلاعات مالک» — نام مالک + موبایل مالک (rawOwnerName + ownerMobile)
+ *   · «آدرس تکمیل‌شده» — آدرس ملک (address)
+ *   → پنج KPI کارت؛ شمارش هر یک صادقانه از ستون‌های واقعی رکورد است.
  *   · ثالثاً (حذف فراکامل): بینش «توزیع وضعیت آگهی‌ها (نظام ده‌حالته)» +
  *     جدول ۱۰ کارشناسان پرآگهی ملک تبریز + جدول ۱۰ قطب‌های عرضه آگه در مناطق
  *     تبریز + جدول پوشش اطلاعات فهرست — همه حذف شدند (فقط نما؛ داده/فیلتر وضعیت/
@@ -131,9 +136,10 @@ interface Enrichment {
   complete: number;
 }
 
-/** DIR-M1-DEPT-001 (اولاً) — آمار کاتالوگ به تفکیک دپارتمان (چهار KPI کارت M1):
- *  کل · مالک+آدرس تکمیل‌شده · آگهی امروز · کارشناسان فعال — semantic صادقانهٔ میدانی
- *  از ستون‌های واقعی رکورد (rawOwnerName/ownerMobile/address) — قانون ۱۶. */
+/** DIR-M1-DEPT-001 (اولاً) + DIR-OWNER-INSIGHT-SPLIT-001 (گام اول) — آمار کاتالوگ به
+ * تفکیک دپارتمان (پنج KPI کارت M1):
+ *  کل · اطلاعات مالک (نام+موبایل) · آدرس تکمیل‌شده · آگهی امروز · کارشناسان فعال —
+ *  semantic صادقانهٔ میدانی از ستون‌های واقعی رکورد (rawOwnerName/ownerMobile/address) — قانون ۱۶. */
 interface DepartmentStatRow {
   tenantId: string;
   total: number;
@@ -385,21 +391,41 @@ export function ArmListingsPage({ settings, onSettingsChange: _osc, userRole, on
   const ownerAddrComplete = ownerAddrScope.reduce((acc, s) => acc + s.ownerAddressComplete, 0);
   const ownerAddrTotal = ownerAddrScope.reduce((acc, s) => acc + s.total, 0);
   const coveragePct = ownerAddrTotal > 0 ? Math.round((ownerAddrComplete / ownerAddrTotal) * 100) : 0;
-  // DIR-M1-DEPT-001 — چهاره خرده‌آمار تفکیکی برای کارت‌های KPI (کل · مالک+آدرس · امروز · کارشناسان)
+  // DIR-OWNER-INSIGHT-SPLIT-001 (گام اول) — دو بینش مستقل از همان departmentStats:
+  //   · اطلاعات مالک (نام + موبایل) ← ownerComplete (rawOwnerName + ownerMobile)
+  //   · آدرس تکمیل‌شده ← addressComplete (address)
+  // coveragePct ترکیبی فقط برای نوار «در حال تکمیل خودکار» (پیشرفت غنی‌سازی) ماند.
+  const ownerInfoComplete = ownerAddrScope.reduce((acc, s) => acc + s.ownerComplete, 0);
+  const addressComplete = ownerAddrScope.reduce((acc, s) => acc + s.addressComplete, 0);
+  const ownerInfoPct = ownerAddrTotal > 0 ? Math.round((ownerInfoComplete / ownerAddrTotal) * 100) : 0;
+  const addressPct = ownerAddrTotal > 0 ? Math.round((addressComplete / ownerAddrTotal) * 100) : 0;
+  // DIR-M1-DEPT-001 — خرده‌آمارهای تفکیکی برای کارت‌های KPI (کل · مالک · آدرس · امروز · کارشناسان)
   const deptTotalBreakdown: KpiBreakdownItem[] = TENANT_KEYS.map((k) => ({
     label: TENANT_FA[k],
     value: faNumber(deptStatBy(k)?.total ?? 0),
     chipClass: TENANT_CHIP_CLASS[k],
     title: `کل آگهی‌های ${TENANT_FA[k]}`,
   }));
-  const deptOwnerAddrBreakdown: KpiBreakdownItem[] = TENANT_KEYS.map((k) => {
+  // DIR-OWNER-INSIGHT-SPLIT-001 (گام اول) — تفکیک «اطلاعات مالک» (نام + موبایل)
+  const deptOwnerInfoBreakdown: KpiBreakdownItem[] = TENANT_KEYS.map((k) => {
     const s = deptStatBy(k);
-    const pct = s && s.total > 0 ? Math.round((s.ownerAddressComplete / s.total) * 100) : 0;
+    const pct = s && s.total > 0 ? Math.round((s.ownerComplete / s.total) * 100) : 0;
     return {
       label: TENANT_FA[k],
       value: `${faNumber(pct)}٪`,
       chipClass: TENANT_CHIP_CLASS[k],
-      title: `مالک+آدرس تکمیل‌شده ${TENANT_FA[k]}: ${faNumber(s?.ownerAddressComplete ?? 0)} از ${faNumber(s?.total ?? 0)}`,
+      title: `اطلاعات مالک ${TENANT_FA[k]}: ${faNumber(s?.ownerComplete ?? 0)} از ${faNumber(s?.total ?? 0)} — نام + موبایل`,
+    };
+  });
+  // DIR-OWNER-INSIGHT-SPLIT-001 (گام اول) — تفکیک «آدرس تکمیل‌شده»
+  const deptAddressBreakdown: KpiBreakdownItem[] = TENANT_KEYS.map((k) => {
+    const s = deptStatBy(k);
+    const pct = s && s.total > 0 ? Math.round((s.addressComplete / s.total) * 100) : 0;
+    return {
+      label: TENANT_FA[k],
+      value: `${faNumber(pct)}٪`,
+      chipClass: TENANT_CHIP_CLASS[k],
+      title: `آدرس تکمیل‌شده ${TENANT_FA[k]}: ${faNumber(s?.addressComplete ?? 0)} از ${faNumber(s?.total ?? 0)}`,
     };
   });
   const deptTodayBreakdown: KpiBreakdownItem[] = TENANT_KEYS.map((k) => ({
@@ -458,8 +484,10 @@ export function ArmListingsPage({ settings, onSettingsChange: _osc, userRole, on
       {/* ایجنت هوشمند یادگیرندهٔ مولتی‌بینش */}
       <AgentPanel tileId="arm-listings" />
 
-      {/* شاخص‌ها — رنگ بخش M1 (سبز یشمی) · DIR-M1-DEPT-001 (اولاً): آمار به تفکیک دپارتمان‌ها */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4" id="m1-kpi-section">
+      {/* شاخص‌ها — رنگ بخش M1 (سبز یشمی) · DIR-M1-DEPT-001 (اولاً): آمار به تفکیک دپارتمان‌ها
+          · DIR-OWNER-INSIGHT-SPLIT-001 (گام اول): بینش «اطلاعات مالک و آدرس تکمیل‌شده»
+          به دو بینش مستقل تفکیک شد — پنج کارت: کل · اطلاعات مالک · آدرس تکمیل‌شده · امروز · کارشناسان */}
+      <div className="grid grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-4" id="m1-kpi-section">
         <KpiCard
           label={"کل آگهی‌ها (چهار دپارتمان)"}
           value={loading ? undefined : faNumber(data?.total ?? 0)}
@@ -469,14 +497,25 @@ export function ArmListingsPage({ settings, onSettingsChange: _osc, userRole, on
           iconColorClassName="text-sec-m1-700"
           breakdown={loading ? undefined : deptTotalBreakdown}
         />
+        {/* DIR-OWNER-INSIGHT-SPLIT-001 (گام اول) — بینش «اطلاعات مالک» (نام + موبایل) */}
         <KpiCard
-          label={"اطلاعات مالک و آدرس تکمیل‌شده"}
-          value={loading ? undefined : `${faNumber(coveragePct)}٪`}
-          sub={loading ? undefined : `${faNumber(ownerAddrComplete)} از ${faNumber(ownerAddrTotal)} — نام مالک + موبایل + آدرس`}
+          label={"اطلاعات مالک"}
+          value={loading ? undefined : `${faNumber(ownerInfoPct)}٪`}
+          sub={loading ? undefined : `${faNumber(ownerInfoComplete)} از ${faNumber(ownerAddrTotal)} — نام مالک + موبایل مالک`}
           icon={Phone}
           iconWrapperClassName="bg-sec-m1-50"
           iconColorClassName="text-sec-m1-700"
-          breakdown={loading ? undefined : deptOwnerAddrBreakdown}
+          breakdown={loading ? undefined : deptOwnerInfoBreakdown}
+        />
+        {/* DIR-OWNER-INSIGHT-SPLIT-001 (گام اول) — بینش «آدرس تکمیل‌شده» */}
+        <KpiCard
+          label={"آدرس تکمیل‌شده"}
+          value={loading ? undefined : `${faNumber(addressPct)}٪`}
+          sub={loading ? undefined : `${faNumber(addressComplete)} از ${faNumber(ownerAddrTotal)} — آدرس ملک (منطقه، کوی، پلاک)`}
+          icon={MapPin}
+          iconWrapperClassName="bg-sec-m1-50"
+          iconColorClassName="text-sec-m1-700"
+          breakdown={loading ? undefined : deptAddressBreakdown}
         />
         <KpiCard
           label={"آگهی امروز"}

@@ -89,14 +89,16 @@ describe("DIR-M1-DEPT-001 · گام دوم-اولا — آمار تفکیکی د
     expect(route).toContain("departmentStats,");
   });
 
-  test("۲-۳) صفحه M1: چهار KPI کارت هرکدام breakdown دپارتمانی دارند", () => {
+  test("۲-۳) صفحه M1: پنج KPI کارت هرکدام breakdown دپارتمانی دارند (DIR-OWNER-INSIGHT-SPLIT-001)", () => {
     const page = read(`${TILES}/arm-listing/ArmListingsPage.tsx`);
     expect(page).toContain("deptTotalBreakdown");
-    expect(page).toContain("deptOwnerAddrBreakdown");
+    expect(page).toContain("deptOwnerInfoBreakdown");
+    expect(page).toContain("deptAddressBreakdown");
     expect(page).toContain("deptTodayBreakdown");
     expect(page).toContain("deptRealtorsBreakdown");
     expect(page).toContain('label={"کل آگهی‌ها (چهار دپارتمان)"}');
-    expect(page).toContain('label={"اطلاعات مالک و آدرس تکمیل‌شده"}');
+    expect(page).toContain('label={"اطلاعات مالک"}');
+    expect(page).toContain('label={"آدرس تکمیل‌شده"}');
     // شاخص مالک+آدرس صادقانهٔ میدانی (قانون ۱۶): rawOwnerName+ownerMobile+address
     expect(page).toContain("s.ownerAddressComplete");
     // KpiCard: prop جدید breakdown

@@ -72,9 +72,13 @@ export class ArmListingAgent extends BaseLearningAgent {
     }
 
     // ---- DIR-M1-DEPT-001 (اولاً): VOLUME — حجم کاتالوگ چهار دپارتمان به تفکیک ----
-    // پوشش صادقانهٔ میدانی (قانون ۱۶): رکوردهای دارای نام مالک + موبایل + آدرس.
+    // DIR-OWNER-INSIGHT-SPLIT-001 (گام اول): دو بینش مستقل — «اطلاعات مالک» (نام+موبایل)
+    // و «آدرس تکمیل‌شده» — هر یک صادقانه از ستون‌های واقعی رکورد (قانون ۱۶).
+    const ownerInfoAll = deptStats.reduce((acc, s) => acc + s.ownerComplete, 0);
+    const ownerInfoPct = totalAll > 0 ? Math.round((ownerInfoAll / totalAll) * 1000) / 10 : 0;
+    const addressAll = deptStats.reduce((acc, s) => acc + s.addressComplete, 0);
+    const addressPct = totalAll > 0 ? Math.round((addressAll / totalAll) * 1000) / 10 : 0;
     const ownerAddrAll = deptStats.reduce((acc, s) => acc + s.ownerAddressComplete, 0);
-    const ownerAddrPct = totalAll > 0 ? Math.round((ownerAddrAll / totalAll) * 1000) / 10 : 0;
     const deptLabel = (tenantId: string): string => {
       for (const k of TENANT_KEYS) if (TENANT_DB_VALUES[k] === tenantId) return TENANT_FA[k];
       return tenantId;
@@ -86,11 +90,13 @@ export class ArmListingAgent extends BaseLearningAgent {
       key: "al-volume",
       domain: "VOLUME",
       title: "حجم رجیستری آگهی‌ها به تفکیک دپارتمان (چهار دپارتمان)",
-      body: `کاتالوگ آگهی‌ها هم‌اکنون ${faNumber(totalAll)} آگهی را در بر می‌گیرد: ${volumeLines}. اطلاعات تماس مالک و آدرس (هر سه فیلد نام مالک + موبایل + آدرس) برای ${faNumber(ownerAddrAll)} آگهی (${faNumber(ownerAddrPct)}٪) تکمیل شده است — این شمارش صادقانه از ستون‌های واقعی رکورد است. برای ملک تبریز، زنجیرهٔ عین خود سامانه (properties/owner + properties/details) غنی‌سازی را پیش می‌برد؛ برای سه دپارتمان، آدرس از همان API عمومی (approximateAddress یا زنجیرهٔ منطقه/محله) استخراج می‌شود و اطلاعات مالک در API عمومی منتشر نمی‌شود (نیازمند اعتبارنامهٔ حساب مدیر دپارتمان — مسیر M2).`,
+      body: `کاتالوگ آگهی‌ها هم‌اکنون ${faNumber(totalAll)} آگهی را در بر می‌گیرد: ${volumeLines}. دو بینش مستقل: بینش اطلاعات مالک — نام مالک + موبایل مالک برای ${faNumber(ownerInfoAll)} آگهی (${faNumber(ownerInfoPct)}٪) تکمیل شده است؛ بینش آدرس تکمیل‌شده — آدرس برای ${faNumber(addressAll)} آگهی (${faNumber(addressPct)}٪). این شمارش صادقانه از ستون‌های واقعی رکورد است. برای ملک تبریز، زنجیرهٔ عین خود سامانه (properties/owner + properties/details) غنی‌سازی را پیش می‌برد؛ برای سه دپارتمان، آدرس از همان API عمومی (approximateAddress یا زنجیرهٔ منطقه/محله) استخراج می‌شود و موبایل مالک با «کشف زندهٔ موبایل مالک» (روت owner-discovery با اعتبارنامهٔ حساب مدیر دپارتمان — رجیستری user/owner/getList عین سامانه) استخراج می‌شود — پیش از آن صادقانه تهی است (هرگز موبایل کارشناس جا زده نمی‌شود).`,
       severity: "info",
       metrics: [
         { label: "کل آگهی‌ها", value: faNumber(totalAll) },
-        { label: "مالک+آدرس تکمیل‌شده", value: `${faNumber(ownerAddrPct)}٪` },
+        { label: "اطلاعات مالک", value: `${faNumber(ownerInfoPct)}٪` },
+        { label: "آدرس تکمیل‌شده", value: `${faNumber(addressPct)}٪` },
+        { label: "مالک+آدرس", value: faNumber(ownerAddrAll) },
         ...deptStats.map((s) => ({ label: deptLabel(s.tenantId), value: faNumber(s.total) })),
       ],
     });

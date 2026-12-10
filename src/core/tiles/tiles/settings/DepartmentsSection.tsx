@@ -16,9 +16,10 @@
 import { useCallback, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/hooks/use-toast";
-import { Loader2, RotateCcw, Building2, Globe, RefreshCw, Landmark, Home, Info } from "lucide-react";
+import { Loader2, RotateCcw, Building2, Globe, RefreshCw, Landmark, Home, Info, UserRoundSearch, Phone } from "lucide-react";
 import { api } from "@/lib/client/api";
 import { faDateTime, faNumber } from "@/lib/format";
 
@@ -57,11 +58,73 @@ interface SyncStageResponse {
   }>;
 }
 
+/** DIR-OWNER-MOBILE-001 (گام دوم · شاهکار) — وضعیت کشف زندهٔ موبایل مالک */
+interface OwnerCoverageRow {
+  key: string;
+  fa: string;
+  total: number;
+  ownerComplete: number;
+  ownerMobileOnly: number;
+}
+
+interface OwnerDiscoveryRunRow {
+  key: string;
+  fa: string;
+  status: string | null;
+  updatedAt: string | null;
+  detail: {
+    ran?: boolean;
+    loginMode?: string | null;
+    loginError?: string | null;
+    ownersAtSource?: number;
+    ownersWithMobile?: number;
+    estatesMatched?: number;
+    recordsUpdated?: number;
+    recordsNewlyFilled?: number;
+    recordsUnchanged?: number;
+    reason?: string;
+  } | null;
+}
+
+interface OwnerDiscoveryStatusResponse {
+  ok: boolean;
+  coverage: OwnerCoverageRow[];
+  runs: OwnerDiscoveryRunRow[];
+}
+
+interface OwnerDiscoveryStage {
+  department: string;
+  departmentFa: string;
+  ran: boolean;
+  reason?: string;
+  loginMode: string | null;
+  loginError: string | null;
+  ownersAtSource: number;
+  ownersWithMobile: number;
+  estatesMatched: number;
+  recordsUpdated: number;
+  recordsNewlyFilled: number;
+  recordsUnchanged: number;
+  estateIdsMissing: number;
+  errors: string[];
+  sample: Array<{ propertyCode: string; ownerName: string | null; ownerMobile: string | null }>;
+  durationMs: number;
+}
+
 export function DepartmentsSection() {
   const { toast } = useToast();
   const [data, setData] = useState<DepartmentsStatusResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [syncing, setSyncing] = useState(false);
+  // DIR-OWNER-MOBILE-001 — کشف زندهٔ موبایل مالک (شاهکار گام دوم)
+  const [ownerStatus, setOwnerStatus] = useState<OwnerDiscoveryStatusResponse | null>(null);
+  const [discovering, setDiscovering] = useState(false);
+  const [discoveryStages, setDiscoveryStages] = useState<OwnerDiscoveryStage[] | null>(null);
+  const [discoveryDept, setDiscoveryDept] = useState("kalanshahr");
+  const [credPhone, setCredPhone] = useState("");
+  const [credPassword, setCredPassword] = useState("");
+  const [credCode, setCredCode] = useState("");
+  const [credToken, setCredToken] = useState("");
 
   const load = useCallback(async () => {
     try {
@@ -74,9 +137,19 @@ export function DepartmentsSection() {
     }
   }, []);
 
+  const loadOwnerStatus = useCallback(async () => {
+    try {
+      const res = await api<OwnerDiscoveryStatusResponse>("/api/crm/departments/owner-discovery");
+      setOwnerStatus(res);
+    } catch {
+      // بی‌صدا — کارت کشف پوشش صادقانهٔ تهی نشان می‌دهد
+    }
+  }, []);
+
   useEffect(() => {
     void load();
-  }, [load]);
+    void loadOwnerStatus();
+  }, [load, loadOwnerStatus]);
 
   const runSync = useCallback(
     async (department: string) => {
@@ -106,6 +179,49 @@ export function DepartmentsSection() {
       }
     },
     [toast, load],
+  );
+
+  /** DIR-OWNER-MOBILE-001 (گام دوم · شاهکار) — اجرای کشف زندهٔ موبایل مالک:
+   *  اعتبارنامه فقط در حافظهٔ فرم است و در هیچ جایی ذخیره نمی‌شود؛ مستقیم به روت
+   *  owner-discovery فرستاده می‌شود و پس از اجرا فراموش می‌شود. */
+  const runOwnerDiscovery = useCallback(
+    async () => {
+      setDiscovering(true);
+      setDiscoveryStages(null);
+      try {
+        const credentials: Record<string, unknown> = {};
+        if (credPhone.trim()) credentials.phoneNumber = credPhone.trim();
+        if (credPassword.trim()) credentials.password = credPassword.trim();
+        if (credCode.trim()) credentials.code = credCode.trim();
+        if (credToken.trim()) credentials.token = credToken.trim();
+        const res = await api<{ ok: boolean; stages: OwnerDiscoveryStage[] }>("/api/crm/departments/owner-discovery", {
+          method: "POST",
+          body: { department: discoveryDept, credentials },
+          timeoutMs: 600_000,
+        });
+        setDiscoveryStages(res.stages ?? []);
+        const s0 = (res.stages ?? [])[0];
+        if (s0 && !s0.ran) {
+          toast({
+            title: "کشف زنده اجرا نشد",
+            description: s0.loginError ?? s0.reason ?? "اعتبارنامه لازم است — عدد جعل نمی‌شود (قانون ۱۶).",
+          });
+        } else if (s0) {
+          toast({
+            title: `کشف زندهٔ مالک ${s0.departmentFa} انجام شد`,
+            description: `${faNumber(s0.ownersAtSource)} مالک در منبع · ${faNumber(s0.estatesMatched)} آگهی منطبق · ${faNumber(s0.recordsNewlyFilled)} موبایل مالک تازه کشف شد.`,
+          });
+        }
+        setCredPassword("");
+        setCredCode("");
+        await loadOwnerStatus();
+      } catch (e) {
+        toast({ title: "خطا در کشف زندهٔ مالک", description: e instanceof Error ? e.message : "خطای نامشخص", variant: "destructive" });
+      } finally {
+        setDiscovering(false);
+      }
+    },
+    [toast, discoveryDept, credPhone, credPassword, credCode, credToken, loadOwnerStatus],
   );
 
   return (
@@ -213,13 +329,150 @@ export function DepartmentsSection() {
         </div>
       )}
 
+      {/* DIR-OWNER-MOBILE-001 (گام دوم · شاهکار) — کشف زندهٔ موبایل مالک دپارتمان‌ها */}
+      <div className="rounded-xl border border-emerald-200 bg-emerald-50/40 p-3 space-y-3" data-owner-discovery-card>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <UserRoundSearch className="w-5 h-5 text-emerald-700" aria-hidden />
+            <h3 className="text-sm font-bold text-emerald-900">کشف زندهٔ موبایل مالک (شاهکار DIR-OWNER-MOBILE-001)</h3>
+          </div>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="gap-1.5 h-7 text-[11px]"
+            onClick={() => void loadOwnerStatus()}
+            aria-label="بارگذاری مجدد پوشش مالک"
+          >
+            <RotateCcw className="w-3.5 h-3.5" aria-hidden /> پوشش مالک
+          </Button>
+        </div>
+
+        {/* پوشش زندهٔ «اطلاعات مالک» هر دپارتمان — از ستون‌های واقعی رکورد */}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+          {(ownerStatus?.coverage ?? []).map((c) => {
+            const pct = c.total > 0 ? Math.round((c.ownerComplete / c.total) * 100) : 0;
+            const run = ownerStatus?.runs?.find((r) => r.key === c.key) ?? null;
+            return (
+              <div key={c.key} className="rounded-lg border bg-card p-2.5 space-y-1" data-owner-coverage={c.key}>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-bold">{c.fa}</span>
+                  <span className="text-xs font-extrabold tabular-nums text-emerald-700">{faNumber(pct)}٪</span>
+                </div>
+                <p className="text-[10px] text-muted-foreground">
+                  نام + موبایل مالک: {faNumber(c.ownerComplete)} از {faNumber(c.total)} آگهی
+                </p>
+                <p className="text-[10px] text-muted-foreground">
+                  {run?.status === "done" && run?.detail?.recordsNewlyFilled !== undefined
+                    ? `آخرین کشف: ${faNumber(run.detail?.recordsNewlyFilled ?? 0)} موبایل تازه · ${faDateTime(run.updatedAt ?? "")}`
+                    : run?.status === "failed"
+                      ? `آخرین کشف: خطا — ${run.detail?.loginError ?? "اعتبارنامه"}`
+                      : "کشف زنده هنوز اجرا نشده — نیازمند اعتبارنامهٔ مدیر دپارتمان"}
+                </p>
+              </div>
+            );
+          })}
+        </div>
+
+        {/* انتخاب دپارتمان + اعتبارنامه (فقط حافظهٔ فرم — هرگز ذخیره نمی‌شود) */}
+        <div className="space-y-2">
+          <div className="flex flex-wrap gap-1.5">
+            {[
+              { key: "kalanshahr", fa: "کلانشهر" },
+              { key: "royalmelk", fa: "رویال ملک" },
+              { key: "azarmelk", fa: "آذرملک" },
+            ].map((d) => (
+              <Button
+                key={d.key}
+                type="button"
+                variant={discoveryDept === d.key ? "default" : "outline"}
+                size="sm"
+                className="h-7 text-[11px]"
+                onClick={() => setDiscoveryDept(d.key)}
+                aria-pressed={discoveryDept === d.key}
+              >
+                {d.fa}
+              </Button>
+            ))}
+          </div>
+          <p className="text-[10px] text-muted-foreground leading-relaxed">
+            {discoveryDept === "azarmelk"
+              ? "آذرملک (لهجهٔ v1) مسیر REST ورود ندارد — توکن authorization را از پنل پلتفرم (app.jahatcrm.ir پس از ورود، از هدر درخواست‌های api.azarmelk.com) در فیلد «توکن» بدهید یا در env با MELK_DEPT_AZM_TOKEN قرار دهید."
+              : "موبایل + رمز حساب مدیر دپارتمان (یا کد یک‌بارمصرف پیامکی) — ورود از POST /api/v1/user/login خود سامانه؛ رجیستری user/owner/getList عین سامانه موبایل مالک را می‌دهد."}
+          </p>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <Input
+              dir="ltr"
+              inputMode="tel"
+              placeholder={discoveryDept === "azarmelk" ? "— (آذرملک با توکن)" : "موبایل مدیر دپارتمان (۰۹…)"}
+              value={discoveryDept === "azarmelk" ? "" : credPhone}
+              disabled={discoveryDept === "azarmelk"}
+              onChange={(e) => setCredPhone(e.target.value)}
+              aria-label="موبایل حساب مدیر دپارتمان"
+              className="h-8 text-xs"
+            />
+            <Input
+              dir="ltr"
+              type="password"
+              placeholder={discoveryDept === "azarmelk" ? "توکن authorization از پنل پلتفرم" : "رمز یا کد یک‌بارمصرف"}
+              value={discoveryDept === "azarmelk" ? credToken : credPassword || credCode}
+              onChange={(e) => (discoveryDept === "azarmelk" ? setCredToken(e.target.value) : setCredPassword(e.target.value))}
+              aria-label="رمز/کد/توکن"
+              className="h-8 text-xs"
+            />
+          </div>
+          <Button
+            type="button"
+            size="sm"
+            className="gap-1.5 h-8 text-[11px] w-full"
+            disabled={discovering}
+            onClick={() => void runOwnerDiscovery()}
+            data-owner-discovery-run={discoveryDept}
+          >
+            {discovering ? <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden /> : <Phone className="w-3.5 h-3.5" aria-hidden />}
+            کشف زندهٔ موبایل مالک {discoveryDept === "kalanshahr" ? "کلانشهر" : discoveryDept === "royalmelk" ? "رویال ملک" : "آذرملک"}
+          </Button>
+        </div>
+
+        {/* نتیجهٔ زندهٔ کشف — شواهد عین منبع (قانون ۱۶) */}
+        {discoveryStages && discoveryStages.length > 0 && (
+          <div className="rounded-lg border bg-card p-2.5 space-y-1.5" data-owner-discovery-result>
+            {discoveryStages.map((s) => (
+              <div key={s.department} className="space-y-1">
+                {s.ran ? (
+                  <>
+                    <p className="text-[11px] font-bold text-emerald-800">
+                      {s.departmentFa}: {faNumber(s.ownersWithMobile)} مالکِ دارای موبایل در منبع · {faNumber(s.estatesMatched)} آگهی منطبق · {faNumber(s.recordsNewlyFilled)} موبایل مالک تازه · {faNumber(s.recordsUnchanged)} بی‌تغییر ({faNumber(s.durationMs / 1000)} ثانیه)
+                    </p>
+                    {s.sample.length > 0 && (
+                      <div className="max-h-36 overflow-y-auto rounded border bg-muted/30 p-1.5 text-[10px] leading-5" dir="rtl">
+                        {s.sample.map((x) => (
+                          <p key={x.propertyCode} className="truncate">
+                            <span className="font-mono">{x.propertyCode}</span> — {x.ownerName ?? "—"} · <span dir="ltr" className="font-mono">{x.ownerMobile ?? "—"}</span>
+                          </p>
+                        ))}
+                      </div>
+                    )}
+                    {s.errors.length > 0 && <p className="text-[10px] text-red-700">{faNumber(s.errors.length)} خطای جزئی — دفعهٔ بعد دوباره تلاش می‌شود.</p>}
+                  </>
+                ) : (
+                  <p className="text-[11px] text-amber-800">
+                    {s.departmentFa}: {s.loginError ?? s.reason ?? "کشف اجرا نشد — اعتبارنامه لازم است."}
+                  </p>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
       <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 flex items-start gap-2">
         <Info className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" aria-hidden />
         <p className="text-[11px] leading-relaxed text-amber-900">
           درخواست‌ها (M2) و معاملات (M3) این دپارتمان‌ها اندپوینت عمومی ندارند — استخراجشان نیازمند
-          اعتبارنامهٔ حساب مدیر هر دپارتمان است (X-Site-Token / Bearer). با در اختیار گذاشتن اعتبارنامه
-          از سوی مالک، همین موتور فعال می‌شود. رلهٔ ترموکس لازم نیست — هر سه API روی اینترنت عمومی
-          مستقیماً در دسترس‌اند (گام پنجم/ب دستور مالک).
+          اعتبارنامهٔ حساب مدیر هر دپارتمان است (X-Site-Token / Bearer). موبایل مالک (M1) همین بالا با
+          «کشف زنده» استخراج می‌شود — رجیستری user/owner/getList عین سامانه. رلهٔ ترموکس لازم نیست —
+          هر سه API روی اینترنت عمومی مستقیماً در دسترس‌اند (گام پنجم/ب دستور مالک).
         </p>
       </div>
     </div>
