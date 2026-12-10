@@ -478,6 +478,21 @@ export interface DepartmentCatalogStat {
   activeRealtors: number;
 }
 
+/** PN-084 (دستور ۳) — آمار استخراج اطلاعات مالک دپارتمان‌های سه‌گانه (KPI ششم M1):
+ *  شمارش صادقانه از ستون واقعی رکورد (ownerMobile — قانون ۱۶ — عدد جعل نمی‌شود). */
+export interface OwnerExtractionStat {
+  /** مقدار DB ستون tenantId (kalanshahr · royalmelk · azarmelk) */
+  tenantId: string;
+  fa: string;
+  /** رکوردهای واقعی دارای موبایل مالک (groupBy tenantId + _count) */
+  withOwnerMobile: number;
+  /** مالکان متمایز (groupBy tenantId × ownerMobile — شمارش واقعی) */
+  distinctOwners: number;
+  /** آخرین اجرای Worker استخراج (SyncJobState dept-extract-*) */
+  lastWorkerAt: string | null;
+  lastWorkerStatus: string | null;
+}
+
 /** ردیف در انتظار غنی‌سازی — شناسه ARM + کلید طبیعی (برش‌های لایه ۲) */
 export interface PendingEnrichmentRow {
   id: string;
@@ -503,6 +518,10 @@ export interface PropertyRecordRepository {
   /** DIR-M1-DEPT-001 (اولاً) — آمار کاتالوگ به تفکیک دپارتمان برای چهار KPI کارت M1
    *  (کل · مالک+آدرس · امروز · کارشناسان فعال) — همیشه هر چهار دپارتمان، مستقل از فیلتر. */
   departmentCatalogStats(dayStart: Date): Promise<DepartmentCatalogStat[]>;
+  /** PN-084 (دستور ۳) — آمار «اطلاعات مالک (دپارتمان‌های سه‌گانه)» برای KPI ششم M1:
+   *  شمار رکوردهای دارای موبایل مالک + مالکان متمایز + آخرین Worker استخراج
+   *  (dept-extract-*) — صادقانه از ستون واقعی رکورد (قانون ۱۶). */
+  ownerExtractionStats(): Promise<OwnerExtractionStat[]>;
   /** P6.5-10 — برش ردیف‌های در انتظار غنی‌سازی (جدیدترین اول؛ rowIds = هدفگذاری دقیق) */
   listPendingEnrichment(maxRows: number, rowIds?: string[]): Promise<PendingEnrichmentRow[]>;
   /** P6.5-11 (بند پ-۵) — تماس مالک ملک بر اساس کدآگهی‌ها (دسته‌ای؛ برای ستون‌های فهرست معاملات) */

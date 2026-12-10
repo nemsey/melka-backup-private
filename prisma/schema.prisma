@@ -1673,6 +1673,30 @@ model SyncJobState {
   @@index([jobKind, status])
 }
 
+/// PN-084 (DIR-OWNER-EXTRACTION-SUPREME · «دستور ۱» · ۱۴۰۵/۰۹/۲۳) — خزانهٔ اعتبارنامهٔ
+/// دپارتمان‌های جهات: راز (رمز عبور/کد/توکن) فقط رمزنگاری‌شده AES-256-GCM ذخیره می‌شود
+/// (دامنه‌جداشده dept-cred-enc از MELK_TOKEN_KEY) — هرگز متن‌ساده. قانون ۱۸:
+/// lastStatus = never_run | ok | auth_failed (۴۰۱/۴۰۳ → هشدار، نه توقف).
+model DepartmentCredential {
+  id          String    @id @default(uuid())
+  /// کلید دپارتمان: kalanshahr | royalmelk | azarmelk (یکتا)
+  department  String    @unique
+  /// موبایل حساب مدیر دپارتمان (حساس نیست — بازنمایی فرم)
+  username    String?
+  /// راز رمزنگاری‌شده AES-256-GCM (رمز عبور / کد یک‌بارمصرف / توکن)
+  encSecret   String
+  /// نوع راز: password | otp | token
+  secretKind  String    @default("password")
+  /// مود ورود آخرین احراز موفق: password | otp | token-direct
+  loginMode   String?
+  /// never_run | ok | auth_failed — قانون ۱۸ (خطای احراز = هشدار پنل، نه توقف)
+  lastStatus  String?
+  lastError   String?
+  lastLoginAt DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+}
+
 /// P6545/گام۱ (BLOCK 1.2) — سه گراف اصلی (جلسه ۰۰۷/۰۲۲/۰۳۰): گراف ملک، افراد، معاملات
 /// ذخیرهٔ generic در DB — هر گراف: nodes + edges + traverse + findPath + query.
 model GraphNode {

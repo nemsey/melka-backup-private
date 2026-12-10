@@ -242,6 +242,14 @@ export async function GET(request: NextRequest) {
       () => repo.departmentCatalogStats(new Date(tehranDayStartMs())),
     );
 
+    // PN-084 (دستور ۳) — KPI ششم «اطلاعات مالک (دپارتمان‌های سه‌گانه)»: شمار مالکان
+    // متمایز + رکوردهای دارای موبایل مالک + آخرین Worker استخراج (dept-extract-*) —
+    // صدقانه از ستون واقعی رکورد (قانون ۱۶ — بی‌اعتبارنامه صفر واقعی، صفر جعل).
+    const ownerExtraction = await cachedKpi(
+      ["listings-owner-extraction", "v1"],
+      () => repo.ownerExtractionStats(),
+    );
+
     // ---- P6530/گام ۱ — وضعیت بروزرسانی (بند ۴.۲: تاریخ/ساعت دقیق آخرین بروزرسانی + نقطهٔ ادامه) ----
     const checkpoint = await getIntegrationRepository()
       .getSyncCheckpoint("listings")
@@ -260,6 +268,8 @@ export async function GET(request: NextRequest) {
         // DIR-M1-DEPT-001 (اولاً) + DIR-OWNER-INSIGHT-SPLIT-001 (گام اول) — آمار پنج KPI
         // به تفکیک دپارتمان (هر چهار دپارتمان، صادقانهٔ میدانی)
         departmentStats,
+        // PN-084 (دستور ۳) — آمار KPI ششم: «اطلاعات مالک (دپارتمان‌های سه‌گانه)»
+        ownerExtraction,
         branches: {
           registry: TABRIZ_BRANCHES,
           filter: branchFilter ?? null,

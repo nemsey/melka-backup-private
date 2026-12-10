@@ -323,10 +323,16 @@ describe("CONSTITUTION-2.1 · بخش ۳ — ثبت و حاکمیت سند", () =
     expect(DOC).toContain("۶۰ ثانیه");
   });
 
-  test("۴-۲ AGENTS.md: سند مافوق ۲.۱ + حسابرسی ۲.۱ + گاردهای تازه", () => {
+  test("۴-۲ AGENTS.md: سند مافوق ۲.۲ (ارتقای شورا ۱۴۰۵/۰۹/۲۳) + اسناد اصیل ۲.۰/۲.۱ + گاردها", () => {
+    // نسخهٔ ۲.۲ — سند مافوق فعلی (قانون ۲۱ + تعلیق‌ها)؛ ارتقای §۰ طبق حکم شورا
+    expect(AGENTS).toContain("CONSTITUTION-2.2");
+    expect(AGENTS).toContain("قانون ۲۱ (فصل‌الخطاب تاییدیه شورا)");
+    // سلسله‌مراتب اسناد اصیل ۲.۰/۲.۱ عیناً ارجاع می‌شوند (قوانین ۱-۲۰ پابرجا)
     expect(AGENTS).toContain("CONSTITUTION-2.1");
-    expect(AGENTS).toContain("constitution-2.1-audit.py");
+    expect(AGENTS).toContain("CONSTITUTION-2.0");
     expect(AGENTS).toContain("constitution-2.1-sync.test.ts");
+    // گارد تازهٔ PN-084 (خزانه + Worker استخراج مالک) در §۰ ثبت شده
+    expect(AGENTS).toContain("dir-owner-extract-supreme-001.test.ts");
   });
 
   test("۴-۳ سند ۲.۰ عیناً پابرجاست (قوانین ۱-۱۸ بدون تغییر معنوی)", () => {

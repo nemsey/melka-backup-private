@@ -5974,3 +5974,21 @@ published_build_id: 9f96b9e-20261110-0605 (بیلد رسمی از HEAD همین 
 **آزمون و دیپلوی:** tests/dir-owner-mobile-001.test.ts — ۱۶/۱۶ سبز (تفکیک بینش · اندپوینت‌های کشف‌شده · نرمال‌سازی ۰۹/۹۸۹/فارسی · تجزیهٔ دفاعی دوجهته · صداقت بی‌اعتبارنامه)؛ dir-m1-dept-001 + pn087-departments پس از هم‌سازی سبز؛ tsc صفر خطا؛ بیلد production موفق و سرور standalone با بیلد جدید بالا آمد (preview-check: ready)؛ بازبینی بصری VLM: پنج KPI + کارت کشف زنده سالم.
 
 **مستندات:** AGENTS.md §۸-ث · docs/DEPARTMENTS-INTEGRATION.md §۱۰ · download/DIR-OWNER-MOBILE-001/ (REPORT.md + discovery-evidence.json + ksh-swagger-spec.json + m1-kpi-live-dom.json + screens/).
+
+## ۲۰۲۶-۱۲-۱۰ — PN-084 §گام اول+گام دوم: حذف فراکامل DIR-OWNER-MOBILE-001 + قانون اساسی ۲.۲ + بازسازی PN-084 پس از reset-guard (دستور مالک ۱۴۰۵/۰۹/۲۳)
+
+**گام اول (حذف فراکامل):** کارت «کشف زندهٔ موبایل مالک» از تنظیمات + موتور `owner-discovery.ts` + روت‌های crm/v1 + تست ۱۶گانه + اسکریپت‌های شاهد + اسناد `download/DIR-OWNER-MOBILE-001/` و `download/PN-084*/` کهنه حذف شدند. شاهد صداقت (extraction-run + سه کاوش دیوار احراز) پیش از حذف به `download/CONSTITUTION-2.2/` نجات یافت (قانون ۲۰). لایهٔ مشترک رجیستری `owner-registry.ts` ماندگار. ردیف‌های تاریخی حسابرسی طبق قانون ۱۵ ماندند. حذف با مانیفست `removal-manifest.json` + SHA256SUMS ثبت شد.
+
+**گام دوم (قانون اساسی ۲.۲):** `docs/CONSTITUTION-2.2.md` (قانون ۲۱ عین حکم + تعلیق‌های PN-084/PN-038/قانون ۵ + بخش ۲ «مرز قلمرو» صادقانه) رامنشین + کامیت شد؛ `AGENTS.md` §۰ به سند مافوق ۲.۲ ارتقا؛ §۸-ث و `docs/DEPARTMENTS-INTEGRATION.md` §۱۰ به معماری PN-084 بازنویسی شدند.
+
+**حادثهٔ صادقانه — reset-guard:** ویرایش‌های جلسهٔ قبل روی فایل‌های track-شده (schema · DepartmentsSection · job-state · ArmListingsPage · repo/روت M1) به HEAD برگشته بودند؛ فایل‌های جدید (خزانه/موتور/روت‌ها/تست/قانون ۲.۲) به‌عنوان untracked زنده مانده بودند. این جلسه وضعیت هدف را کامل بازسازی کرد: مدل `DepartmentCredential` در هر دو اسکیمای دوقلو + مهاجرت روی custom.db/test.db · jobKind `owner-extraction` + `dept-extract-*` · کارت خزانهٔ AES-256 + کارت Worker استخراج در تنظیمات · KPI ششم M1 «اطلاعات مالک (دپارتمان‌های سه‌گانه)» + `ownerExtractionStats` (groupBy tenantId×ownerMobile + آخرین Worker) · مانیفست api-versioning بازتولید (قالب رسمی aliasOf+v1).
+
+**دکتر دیتابیس (test.db):** ایندکس autoindex_SyncJobState_1 ناقص + jobId تکراری (میراث WAL معلق) — چک‌پوینت + حذف تکراری + REINDEX → quick_check=ok (`scripts/pn084/heal-test-db.ts`).
+
+**Worker استخراج (شاهد تازه — قانون ۱۶):** `bun run scripts/run-department-extraction.ts` → هر سه دپارتمان `auth_required` صادقانه (خزانه/env تهی) · ردیف‌های dept-extract-* در custom.db. مسیر فعال‌سازی عین بخش ۲-۲ سند: اعتبارنامهٔ مالک در خزانه → Worker خودکار (تعلیق قانون ۵ در قلمرو ملکا) → KPI از صفرِ واقعی به شمارِ واقعی.
+
+**تست‌ها:** dir-owner-extract-supreme-001 = ۱۹/۱۹ · dir-m1-dept-001 + pn087-departments + constitution-2.0/2.1-sync + dir-owner-4steps = ۱۲۰/۱۲۰ · کل = ۳۶۲۴ pass / ≤۵ شکست محیطی مستند (در ایزوله سبز) · tsc صفر خطا · بیلد production سبز. نوسازی گاردها: constitution-2.1-sync ۴-۲ (سند مافوق ۲.۲) · pn022-infra پ-۲ + pn023a گ-۷ (توازن ۷۱=۷۱ با DepartmentCredential).
+
+**شواهد:** download/CONSTITUTION-2.2/ (REPORT.md · removal-manifest.json · auth-required-witness-v1.json · login-probes/ · SHA256SUMS) · download/PN-084-OWNER-EXTRACTION-SUPREME/ (بازتولید تازه) · scripts/pn084/ (apply-vault-migration · heal-test-db · regen-api-manifest).
+
+**preview_build_id:** (پس از کامیت+بیلد نهایی ثبت می‌شود)

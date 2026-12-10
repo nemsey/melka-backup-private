@@ -53,6 +53,8 @@ export type {
   CatalogProjection,
   // DIR-M1-DEPT-001 (اولاً) — آمار کاتالوگ به تفکیک دپارتمان (چهار KPI کارت M1)
   DepartmentCatalogStat,
+  // PN-084 (دستور ۳) — آمار استخراج اطلاعات مالک دپارتمان‌های سه‌گانه (KPI ششم M1)
+  OwnerExtractionStat,
 } from "./bulk-write.repository";
 
 // ===================== ConsultantScope (P6.5-02 / §۵.۲) =====================

@@ -58,7 +58,7 @@ import { useToast } from "@/hooks/use-toast";
 import {
   Loader2, RotateCcw, Search, Home, Users, Phone, MapPin, Hash, CheckCircle2, Clock,
   Landmark, Building2, Banknote, Tag, History, Network, Filter, Ruler, BedDouble, Layers,
-  CalendarDays, TrendingUp, Globe, FileSpreadsheet, Eye, ExternalLink,
+  CalendarDays, TrendingUp, Globe, FileSpreadsheet, Eye, ExternalLink, UserRoundSearch,
 } from "lucide-react";
 import { AgentPanel } from "@/components/app/AgentPanel";
 import { KpiCard, type KpiBreakdownItem, ExcelImportButton, FilterChip, FilterGroup, AreaLineFilter, type AreaLineSelection } from "@/components/app/shared";
@@ -150,6 +150,18 @@ interface DepartmentStatRow {
   activeRealtors: number;
 }
 
+/** PN-084 (دستور ۳) — آمار KPI ششم «اطلاعات مالک (دپارتمان‌های سه‌گانه)»:
+ *  رکوردهای دارای موبایل مالک + مالکان متمایز + آخرین Worker استخراج (dept-extract-*) —
+ *  صدقانه از ستون واقعی رکورد (ownerMobile — قانون ۱۶: بی‌اعتبارنامه صفر واقعی، صفر جعل). */
+interface OwnerExtractionRow {
+  tenantId: string;
+  fa: string;
+  withOwnerMobile: number;
+  distinctOwners: number;
+  lastWorkerAt: string | null;
+  lastWorkerStatus: string | null;
+}
+
 /** توزیع ده‌حالته + سایر (گام ۱ بند ۳ — بینش) */
 interface StatusCounts {
   traded: number;
@@ -183,6 +195,8 @@ interface ListingsResponse {
   statusCounts?: StatusCounts;
   /** DIR-M1-DEPT-001 (اولاً) — آمار چهار KPI به تفکیک دپارتمان (هر چهار دپارتمان) */
   departmentStats?: DepartmentStatRow[];
+  /** PN-084 (دستور ۳) — آمار KPI ششم «اطلاعات مالک (دپارتمان‌های سه‌گانه)» */
+  ownerExtraction?: OwnerExtractionRow[];
   lastUpdate?: LastUpdate | null;
 }
 
@@ -440,6 +454,19 @@ export function ArmListingsPage({ settings, onSettingsChange: _osc, userRole, on
     chipClass: TENANT_CHIP_CLASS[k],
     title: `کارشناسان فعال ${TENANT_FA[k]}`,
   }));
+  // PN-084 (دستور ۳) — آمار KPI ششم: «اطلاعات مالک (دپارتمان‌های سه‌گانه)» — رکوردهای
+  // دارای موبایل مالک + مالکان متمایز + آخرین Worker استخراج (صدقانه — قانون ۱۶).
+  const ownerExtraction = data?.ownerExtraction ?? [];
+  const ownerExtractionTotal = ownerExtraction.reduce((acc, o) => acc + o.withOwnerMobile, 0);
+  const ownerExtractionDistinct = ownerExtraction.reduce((acc, o) => acc + o.distinctOwners, 0);
+  const extractBreakdown: KpiBreakdownItem[] = ownerExtraction.map((o) => ({
+    label: o.fa,
+    value: `${faNumber(o.withOwnerMobile)} آگهی · ${faNumber(o.distinctOwners)} مالک`,
+    chipClass: "bg-muted text-foreground",
+    title: `${o.fa}: ${faNumber(o.withOwnerMobile)} آگهی دارای موبایل مالک · ${faNumber(o.distinctOwners)} مالک متمایز${
+      o.lastWorkerAt ? ` · آخرین Worker: ${faDateTime(o.lastWorkerAt)}` : " · Worker هنوز اجرا نشده"
+    }`,
+  }));
   // DIR-TODAY-DROP-001 — «آگهی امروز» = رکوردهای دارای ثبت/فعالیت ARM از نیمه‌شب تهران.
   // پنجرهٔ غلتان ۲۴ساعتهٔ قبلی باعث می‌شد رکوردهای بعدازظهر دیروز ظرف روز از
   // شمارنده بیروند بیفتند و «امروز» کم شود (۶۸←۳۴ پس از ریست — بدون اتلاف داده).
@@ -486,8 +513,9 @@ export function ArmListingsPage({ settings, onSettingsChange: _osc, userRole, on
 
       {/* شاخص‌ها — رنگ بخش M1 (سبز یشمی) · DIR-M1-DEPT-001 (اولاً): آمار به تفکیک دپارتمان‌ها
           · DIR-OWNER-INSIGHT-SPLIT-001 (گام اول): بینش «اطلاعات مالک و آدرس تکمیل‌شده»
-          به دو بینش مستقل تفکیک شد — پنج کارت: کل · اطلاعات مالک · آدرس تکمیل‌شده · امروز · کارشناسان */}
-      <div className="grid grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-4" id="m1-kpi-section">
+          به دو بینش مستقل تفکیک شد — پنج کارت: کل · اطلاعات مالک · آدرس تکمیل‌شده · امروز · کارشناسان
+          · PN-084 (دستور ۳): کارت ششم «اطلاعات مالک (دپارتمان‌های سه‌گانه)» — گرید شش‌تایی */}
+      <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3 sm:gap-4" id="m1-kpi-section">
         <KpiCard
           label={"کل آگهی‌ها (چهار دپارتمان)"}
           value={loading ? undefined : faNumber(data?.total ?? 0)}
@@ -506,6 +534,22 @@ export function ArmListingsPage({ settings, onSettingsChange: _osc, userRole, on
           iconWrapperClassName="bg-sec-m1-50"
           iconColorClassName="text-sec-m1-700"
           breakdown={loading ? undefined : deptOwnerInfoBreakdown}
+        />
+        {/* PN-084 (دستور ۳) — کارت ششم: «اطلاعات مالک (دپارتمان‌های سه‌گانه)» —
+            شمار رکوردهای دارای موبایل مالک + مالکان متمایز + آخرین Worker استخراج؛
+            بی‌اعتبارنامه صفر واقعی است (صدقانه — قانون ۱۶) */}
+        <KpiCard
+          label={"اطلاعات مالک (دپارتمان‌های سه‌گانه)"}
+          value={loading ? undefined : faNumber(ownerExtractionTotal)}
+          sub={
+            loading
+              ? undefined
+              : `${faNumber(ownerExtractionDistinct)} مالک متمایز — کلانشهر · رویال ملک · آذرملک`
+          }
+          icon={UserRoundSearch}
+          iconWrapperClassName="bg-sec-m1-50"
+          iconColorClassName="text-sec-m1-700"
+          breakdown={loading ? undefined : extractBreakdown}
         />
         {/* DIR-OWNER-INSIGHT-SPLIT-001 (گام اول) — بینش «آدرس تکمیل‌شده» */}
         <KpiCard

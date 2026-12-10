@@ -7,21 +7,21 @@
 
 ---
 
-## ۰. قانون اساسی فرا-پیشرفته نسخهٔ ۲.۱ (حکم شورا — ۱۴۰۵/۰۹/۲۲)
+## ۰. قانون اساسی فرا-پیشرفته نسخهٔ ۲.۲ (حکم شورا — ۱۴۰۵/۰۹/۲۳)
 
-> **سند مافوق این فایل**: `docs/CONSTITUTION-2.1.md` (ADV-MELKA-CONSTITUTION-2.1 · ۲۰ قانون · ۵ کتاب).
-> با حکم شورا، از ۱۴۰۵/۰۹/۲۲ قانون اساسی نسخهٔ ۲.۰ (۱۸ قانون، عیناً پابرجا) با افزودن
-> قانون ۱۹ (حاکمیت اراده کارشناس) و قانون ۲۰ (زنجیره شواهد تغییرناپذیر) تکمیل شد و این
-> نسخهٔ ۲.۱ **لازم‌الاجرا و تغییرناپذیر** است (مگر با تایید کتبی مالک و شورا — قانون ۱۸).
+> **سند مافوق این فایل**: `docs/CONSTITUTION-2.2.md` (ADV-MELKA-CONSTITUTION-2.2).
+> با حکم شورا، از ۱۴۰۵/۰۹/۲۳ قانون اساسی نسخهٔ ۲.۲ **لازم‌الاجرا و تغییرناپذیر** است
+> (مگر با تایید کتبی مالک و شورا — قانون ۱۸). قوانین ۱ تا ۲۰ عیناً پابرجا؛
+> **قانون ۲۱ (فصل‌الخطاب تاییدیه شورا)** افزوده شد: تاییدیه شورا بالاترین سطح
+> احراز هویت در اکوسیستم ملکا است و جایگزین تمام توکن‌ها و رمزهای عبور (در قلمرو
+> ملکا — مرز قلمرو در بخش ۲ همان سند). همراه آن: تعلیق PN-084/PN-038 و قانون ۵
+> در قلمرو ملکا به‌دستور همان حکم.
 >
-> - متن کامل قوانین ۱-۱۸ عین نسخهٔ ۲.۰ است: `docs/CONSTITUTION-2.0.md` (سند اصیل).
-> - دستور اجرایی P0 همراه حکم: `DIR-CONSTITUTION-2.1-SYNC` (سه دستور: برنده در تصادم ·
->   زنجیره هش · موازی‌سازی رستاخیز) — بخش ۲ سند قانون اساسی ۲.۱.
+> - متن کامل قوانین ۱-۱۸: `docs/CONSTITUTION-2.0.md` · قوانین ۱۹-۲۰: `docs/CONSTITUTION-2.1.md` (اسناد اصیل).
 > - پروتکل‌های عملیاتی این فایل (زیر سند مافوق) به‌عنوان «پیاده‌سازی» قانون اساسی معتبر می‌مانند؛
 >   تعارض احتمالی = سند قانون اساسی برنده است.
-> - حسابرسی انطباق قابل‌تکرار: `python3 scripts/constitution-2.1-audit.py` → شواهد `download/CONSTITUTION-2.1/`.
-> - گاردهای دائمی تست: `tests/constitution-2.0.test.ts` + `tests/constitution-2.1-sync.test.ts` (قانون ۷).
-> - هر تغییر ساختاری/استراتژیک/پاکسازی = فقط «پیشنهاد» تا تایید مالک (قانون ۵ — صفر-اعتماد به خودکارسازی).
+> - حسابرسی انطباق قابل‌تکرار نسخه‌های ۲.۰/۲.۱: `scripts/constitution-2.{0,1}-audit.py` → شواهد `download/CONSTITUTION-2.{0,1}/`.
+> - گاردهای دائمی تست: `tests/constitution-2.0.test.ts` + `tests/constitution-2.1-sync.test.ts` + `tests/dir-owner-extract-supreme-001.test.ts` (قانون ۷).
 
 ---
 
@@ -139,12 +139,13 @@
 - **گام دوم-ثالثاً (حذف فراکامل):** بینش «توزیع وضعیت آگهی‌ها (نظام ده‌حالته)» + جدول ۱۰ کارشناسان پرآگهی + جدول ۱۰ قطب‌های عرضه + جدول پوشش اطلاعات فهرست از صفحه M1 حذف شدند؛ دامنه‌های متناظر (TOP_EXPERTS/REGION/COVERAGE) از ایجنت M1 خارج شد (VOLUME/FRESHNESS اکنون خود تفکیک دپارتمانی دارند). فیلتر وضعیت/اکسل/دادهٔ status دست‌نخورده.
 - **شواهد:** `download/DIR-M1-DEPT-001/live-witness.json` (departmentStats زنده — Σ=۳۲٬۵۵۷=total) + اسکرین‌شات‌های همان پوشه. **گارد:** `tests/dir-m1-dept-001.test.ts` (۱۶ تست — قانون ۷) + به‌روزرسانی ۱۶ فایل تست رگرسیون قدیمی.
 
-## ۸-ث. شاهکار کشف زندهٔ موبایل مالک دپارتمان‌ها + تفکیک بینش (DIR-OWNER-MOBILE-001 — دستور مالک ۱۴۰۵/۰۹/۲۲)
+## ۸-ث. Worker استخراج اطلاعات مالک دپارتمان‌ها (PN-084 DIR-OWNER-EXTRACTION-SUPREME — حکم شورا ۱۴۰۵/۰۹/۲۳ · حذف فراکامل DIR-OWNER-MOBILE-001)
 
-> **دستور مالک**: «گام اول: بینش اطلاعات مالک و آدرس تکمیل‌شده به دو بینش تبدیل گردد: بینش اطلاعات مالک و بینش آدرس تکمیل‌شده. گام دوم (شاهکار هوش مصنوعی): کشف زندهٔ موبایل مالک دپارتمان‌های کلانشهر و رویال ملک و آذرملک — سامانه‌های فوق را فراکامل و فراجامع و فراعمیق و چندوجهی و حرفه‌ای و فراژرف تجزیه و تحلیل کن و با نهایت دقت اطلاعات مالک را استخراج کن.»
+> **دستور مالک ۱۴۰۵/۰۹/۲۳**: گام اول — حذف فراکامل کارت «کشف زندهٔ موبایل مالک (DIR-OWNER-MOBILE-001)» از تنظیمات و
+> تمام اسناد مرتبط. گام دوم — حکم شورا: استخراج کامل اطلاعات مالک از دپارتمان‌های سه‌گانه با خزانهٔ اعتبارنامه + Worker مستقل.
 
-- **گام اول (تفکیک بینش):** بینش ترکیبی به دو بینش مستقل تبدیل شد — کاشی M1 اکنون **پنج KPI کارت**: کل آگهی‌ها · «اطلاعات مالک» (نام+موبایل ← ownerComplete) · «آدرس تکمیل‌شده» (address ← addressComplete) · آگهی امروز · کارشناسان فعال (grid پنج‌تایی + چیپ‌های تفکیکی `deptOwnerInfoBreakdown`/`deptAddressBreakdown` · ایجنت/روت/شرح کاشی هم‌سو). شاهد زندهٔ DOM: اطلاعات مالک ۸۹٪ (۲۹٬۰۳۲) · آدرس ۸۹٪ (۲۹٬۰۴۷) · هر سه دپارتمان: آدرس ۱۰۰٪، مالک ۰٪ صادقانه.
-- **گام دوم (کشف فراکامل سامانه‌ها):** کشف بزرگ — **Swagger زندهٔ هر دو API کلانشهر/رویال‌ملک** (`/api/docs` — ۲۴۷ اندپوینت · ۲۱۲ اسکیما · همکدبیس؛ مشخصات ذخیره شد) + brute-force آذرملک v1. **موبایل مالک دقیقاً مکانیابی شد**: v2 `estate/get?estateId=` → `relations.owners[]` (UserBaseDto: firstName/lastName/**phoneNumber**/ownershipPercentage) + رجیستری `user/owner/getList` (مالک+آگهی‌هایش، انبوه) — هر دو Bearer؛ v1 آذرملک `admin/owner/getList` + `admin/estate/get?id=` (هدر authorization خام). ورود v2: `POST /api/v1/user/login` {phoneNumber, code|password} → JWT. API عمومی عمداً مالک را پنهان می‌کند (PublicEstateDto بدون فیلد مالک — شواهد curl + صفحه وب فقط موبایل کارشناس). آذرملک ورود REST ندارد → پنل پلتفرم app.jahatcrm.ir (Server Action) → توکن مستقیم.
-- **موتور کشف زنده:** `src/lib/integrations/jahat/owner-discovery.ts` (login + پیمایش رجیستری ۵۰/صفحه + نگاشت آگهی‌های هر مالک به کاتالوگ M1 + نوشتن rawOwnerName/ownerMobile/ownerSearchNorm با وصلهٔ غیرتهی قانون ۴ + مدخل fieldChanges با kind=`owner_discovery`) + روت `/api/crm/departments/owner-discovery` (GET وضعیت/POST اجرا — فقط OWNER؛ اعتبارنامه فقط از فرم/env، هرگز DB) + کارت «کشف زندهٔ موبایل مالک» در تنظیمات + SyncJobKind `owner-discovery` (JOB_IDS dept-owner-*). صداقت قانون ۱۶: بی‌اعتبارنامه = `ran:false/credentials-missing` — صفر جعل؛ موبایل کارشناس هرگز جا زده نمی‌شود.
-- **فعال‌سازی (مالک):** تنظیمات → دپارتمان‌ها → کشف زنده: کلانشهر/رویال‌ملک = موبایل مدیر+رمز/OTP؛ آذرملک = توکن authorization پنل (یا env `MELK_DEPT_{KSH,RML,AZM}_{PHONE,PASSWORD,CODE,TOKEN}`).
-- **شواهد:** `download/DIR-OWNER-MOBILE-001/` (REPORT.md + discovery-evidence.json + ksh-swagger-spec.json + m1-kpi-live-dom.json + screens/). **گارد:** `tests/dir-owner-mobile-001.test.ts` (۱۶ تست — قانون ۷).
+- **حذف فراکامل (گام اول):** موتور `owner-discovery.ts` + روت‌های `owner-discovery` + کارت تنظیمات + تست + اسکریپت‌های شاهد + اسناد `download/DIR-OWNER-MOBILE-001/` و `download/PN-084*/` حذف شدند؛ لایهٔ مشترک رجیستری در `owner-registry.ts` ماندگار شد؛ ردیف‌های تاریخی حسابرسی (SyncJobState · fieldChanges) طبق قانون ۱۵ دست‌نخورده ماندند. شاهد صداقت (auth_required) در `download/CONSTITUTION-2.2/` محفوظ است.
+- **دستور ۱ (خزانه):** `department-vault.ts` + جدول `DepartmentCredential` (راز فقط AES-256-GCM — دامنه‌جداشده dept-cred-enc) + روت‌های `/api/crm/departments/credentials` (GET ماسک‌شده · POST ذخیرهٔ امن · DELETE — فقط OWNER) + فرم خزانه در تنظیمات (`data-department-vault-card`) با هشدار auth_failed (قانون ۱۸)؛ پشتیبان env `MELK_DEPT_{KSH,RML,AZM}_{PHONE,PASSWORD,CODE,TOKEN}`.
+- **دستور ۲ (موتور):** `owner-extractor.ts` روی `owner-registry.ts` (login v2 JWT / توکن خام v1 · پیمایش رجیستری ۵۰/صفحه · تأخیر انسانی ۱–۳ث — قانون ۱۳) · نگاشت با وصلهٔ غیرتهی (قانون ۴) + fieldChanges با kind=`owner_sync_from_department` · confidence=1.0. ۴۰۱/۴۰۳ → مارک auth_failed روی خزانه — نه توقف (قانون ۱۸). بی‌اعتبارنامه = صادقانه `auth_required` (قانون ۱۶).
+- **دستور ۳ (KPI + فیلتر):** کارت ششم M1 «اطلاعات مالک (دپارتمان‌های سه‌گانه)» (گرید شش‌تایی · `ownerExtractionStats` مخزن: رکوردهای دارای موبایل مالک + مالکان متمایز groupBy tenantId×ownerMobile + آخرین Worker) + فیلتر چندانتخابی «دپارتمان» (از PN-087).
+- **دستور ۴ (Worker):** `scripts/run-department-extraction.ts` (فرآیند مستقل) + روت `/api/crm/departments/owner-extraction` (POST = spawn bun · detached · unref — قانون ۹) + کارت اجرا در تنظیمات (`data-owner-extraction-card`). شواهد: `download/PN-084-OWNER-EXTRACTION-SUPREME/` (extraction-run.json · owners-extracted.md) + `download/CONSTITUTION-2.2/`. **گارد:** `tests/dir-owner-extract-supreme-001.test.ts` (قانون ۷).

@@ -1,0 +1,99 @@
+{
+  "directive": "DIR-OWNER-EXTRACTION-SUPREME (PN-084)",
+  "ranAt": "2026-12-10T14:42:25.250Z",
+  "department": "all",
+  "stages": [
+    {
+      "department": "kalanshahr",
+      "departmentFa": "کلانشهر",
+      "dialect": "v2-public",
+      "ran": false,
+      "credentialSource": null,
+      "loginMode": null,
+      "loginError": "اعتبارنامه در دسترس نیست — از فرم «تنظیمات → دپارتمان‌ها → اعتبارنامهٔ دپارتمان‌ها» ذخیره شود (خزانهٔ AES-256) یا در env (MELK_DEPT_*) قرار گیرد.",
+      "authWarning": false,
+      "ownersAtSource": 0,
+      "ownersWithMobile": 0,
+      "distinctOwners": 0,
+      "estatesMatched": 0,
+      "recordsUpdated": 0,
+      "recordsNewlyFilled": 0,
+      "recordsUnchanged": 0,
+      "estateIdsMissing": 0,
+      "pagesCrawled": 0,
+      "errors": [],
+      "owners": [],
+      "durationMs": 33,
+      "reason": "auth_required"
+    },
+    {
+      "department": "royalmelk",
+      "departmentFa": "رویال ملک",
+      "dialect": "v2-public",
+      "ran": false,
+      "credentialSource": null,
+      "loginMode": null,
+      "loginError": "اعتبارنامه در دسترس نیست — از فرم «تنظیمات → دپارتمان‌ها → اعتبارنامهٔ دپارتمان‌ها» ذخیره شود (خزانهٔ AES-256) یا در env (MELK_DEPT_*) قرار گیرد.",
+      "authWarning": false,
+      "ownersAtSource": 0,
+      "ownersWithMobile": 0,
+      "distinctOwners": 0,
+      "estatesMatched": 0,
+      "recordsUpdated": 0,
+      "recordsNewlyFilled": 0,
+      "recordsUnchanged": 0,
+      "estateIdsMissing": 0,
+      "pagesCrawled": 0,
+      "errors": [],
+      "owners": [],
+      "durationMs": 2,
+      "reason": "auth_required"
+    },
+    {
+      "department": "azarmelk",
+      "departmentFa": "آذرملک",
+      "dialect": "v1-client",
+      "ran": false,
+      "credentialSource": null,
+      "loginMode": null,
+      "loginError": "اعتبارنامه در دسترس نیست — از فرم «تنظیمات → دپارتمان‌ها → اعتبارنامهٔ دپارتمان‌ها» ذخیره شود (خزانهٔ AES-256) یا در env (MELK_DEPT_*) قرار گیرد.",
+      "authWarning": false,
+      "ownersAtSource": 0,
+      "ownersWithMobile": 0,
+      "distinctOwners": 0,
+      "estatesMatched": 0,
+      "recordsUpdated": 0,
+      "recordsNewlyFilled": 0,
+      "recordsUnchanged": 0,
+      "estateIdsMissing": 0,
+      "pagesCrawled": 0,
+      "errors": [],
+      "owners": [],
+      "durationMs": 2,
+      "reason": "auth_required"
+    }
+  ],
+  "coverageAfter": [
+    {
+      "key": "kalanshahr",
+      "fa": "کلانشهر",
+      "total": 614,
+      "ownerComplete": 0,
+      "ownerMobileOnly": 0
+    },
+    {
+      "key": "royalmelk",
+      "fa": "رویال ملک",
+      "total": 201,
+      "ownerComplete": 0,
+      "ownerMobileOnly": 0
+    },
+    {
+      "key": "azarmelk",
+      "fa": "آذرملک",
+      "total": 2217,
+      "ownerComplete": 0,
+      "ownerMobileOnly": 0
+    }
+  ]
+}

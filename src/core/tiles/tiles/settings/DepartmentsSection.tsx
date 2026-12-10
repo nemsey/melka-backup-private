@@ -1,16 +1,22 @@
 "use client";
 
 /**
- * بخش «دپارتمان‌های املاک (کلانشهر · رویال‌ملک · آذرملک)» در تنظیمات عمومی — PN-087
+ * بخش «دپارتمان‌های املاک (کلانشهر · رویال‌ملک · آذرملک)» در تنظیمات عمومی — PN-087 + PN-084
  * ---------------------------------------------------------------------------
- * دستور مالک ۱۴۰۵/۰۹/۲۱ (گام ششم): «در وضعیت اتصال اپلیکیشن، اتصال سامانه‌های فوق
- * را اضافه کن» — سه چراغ اتصال دپارتمان‌ها در نوار نشانگرها از همین بخش تغذیه
- * می‌شوند (/api/indicators)؛ این بخش مرکز عملیات سینک دپارتمان‌هاست:
+ * دستور مالک ۱۴۰۵/۰۹/۲۱ (گام ششم): سه چراغ اتصال دپارتمان‌ها در نوار نشانگرها از
+ * همین بخش تغذیه می‌شوند (/api/indicators)؛ این بخش مرکز عملیات سینک دپارتمان‌هاست:
  *   · وضعیت اتصال API هر دپارتمان + شمار رکورد M1 (آگهی) و M4 (کارشناسان)
  *   · آخرین سینک (SyncJobState «dept-<key>») + اجرای دستی سینک
- *   · M2 (درخواست) و M3 (معاملات): اندپوینت عمومی ندارند — با اعتبارنامهٔ
- *     حساب مدیر هر دپارتمان در آینده فعال می‌شوند (گام دوم — حکم ادامهٔ مالک)
+ *   · PN-084 (دستور ۱): خزانهٔ اعتبارنامهٔ دپارتمان‌ها — جدول DepartmentCredential با
+ *     رمزنگاری AES-256-GCM؛ فرم تنظیمات فقط نمای ماسک‌شده می‌بیند (راز هرگز بیرون
+ *     نمی‌آید)؛ پشتیبان env (MELK_DEPT_{KSH,RML,AZM}_{PHONE,PASSWORD,CODE,TOKEN}).
+ *   · PN-084 (دستور ۴): Worker استخراج اطلاعات مالک — اجرای پس‌زمینهٔ مستقل (قانون ۹ —
+ *     صفر-قطعی سرور) با اعتبارنامهٔ خزانه؛ بی‌اعتبارنامه = وضعیت صادقانهٔ «auth_required»
+ *     (قانون ۱۶ — عدد جعل نمی‌شود)؛ ۴۰۱/۴۰۳ → مارک auth_failed روی خزانه + هشدار (قانون ۱۸).
+ *   · M2 (درخواست) و M3 (معاملات): اندپوینت عمومی ندارند — با اعتبارنامهٔ حساب مدیر
+ *     هر دپارتمان فعال می‌شوند.
  * رلهٔ ترموکس لازم نیست (گام پنجم/ب): هر سه API روی اینترنت عمومی در دسترس‌اند.
+ * (کارت «کشف زندهٔ موبایل مالک DIR-OWNER-MOBILE-001» به دستور مالک ۱۴۰۵/۰۹/۲۳ حذف فراکامل شد.)
  */
 
 import { useCallback, useEffect, useState } from "react";
@@ -19,7 +25,7 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/hooks/use-toast";
-import { Loader2, RotateCcw, Building2, Globe, RefreshCw, Landmark, Home, Info, UserRoundSearch, Phone } from "lucide-react";
+import { Loader2, RotateCcw, Building2, Globe, RefreshCw, Landmark, Home, Info, ShieldCheck, Trash2, Play } from "lucide-react";
 import { api } from "@/lib/client/api";
 import { faDateTime, faNumber } from "@/lib/format";
 
@@ -58,7 +64,7 @@ interface SyncStageResponse {
   }>;
 }
 
-/** DIR-OWNER-MOBILE-001 (گام دوم · شاهکار) — وضعیت کشف زندهٔ موبایل مالک */
+/** پوشش «اطلاعات مالک» هر دپارتمان — کارت Worker استخراج (PN-084 «دستور ۴») از همین شکل تغذیه می‌شود */
 interface OwnerCoverageRow {
   key: string;
   fa: string;
@@ -67,64 +73,81 @@ interface OwnerCoverageRow {
   ownerMobileOnly: number;
 }
 
-interface OwnerDiscoveryRunRow {
+/** PN-084 («دستور ۱») — نمای ماسک‌شدهٔ اعتبارنامهٔ خزانه (بدون هیچ راز) */
+interface DepartmentCredentialViewRow {
+  key: string;
+  fa: string;
+  dialect: string;
+  configured: boolean;
+  username: string | null;
+  secretKind: string | null;
+  secretMask: string | null;
+  loginMode: string | null;
+  lastStatus: string | null;
+  lastError: string | null;
+  lastLoginAt: string | null;
+  updatedAt: string | null;
+}
+
+interface CredentialsResponse {
+  ok: boolean;
+  credentials: DepartmentCredentialViewRow[];
+}
+
+/** PN-084 («دستور ۴») — وضعیت Worker استخراج مالک (SyncJobState dept-extract-*) */
+interface OwnerExtractionRunRow {
   key: string;
   fa: string;
   status: string | null;
   updatedAt: string | null;
   detail: {
     ran?: boolean;
+    reason?: string;
+    stage?: string;
+    error?: string | null;
     loginMode?: string | null;
-    loginError?: string | null;
+    credentialSource?: string | null;
     ownersAtSource?: number;
     ownersWithMobile?: number;
+    distinctOwners?: number;
     estatesMatched?: number;
     recordsUpdated?: number;
     recordsNewlyFilled?: number;
-    recordsUnchanged?: number;
-    reason?: string;
+    pagesCrawled?: number;
+    at?: string;
   } | null;
 }
 
-interface OwnerDiscoveryStatusResponse {
+interface OwnerExtractionStatusResponse {
   ok: boolean;
   coverage: OwnerCoverageRow[];
-  runs: OwnerDiscoveryRunRow[];
+  runs: OwnerExtractionRunRow[];
 }
 
-interface OwnerDiscoveryStage {
-  department: string;
-  departmentFa: string;
-  ran: boolean;
-  reason?: string;
-  loginMode: string | null;
-  loginError: string | null;
-  ownersAtSource: number;
-  ownersWithMobile: number;
-  estatesMatched: number;
-  recordsUpdated: number;
-  recordsNewlyFilled: number;
-  recordsUnchanged: number;
-  estateIdsMissing: number;
-  errors: string[];
-  sample: Array<{ propertyCode: string; ownerName: string | null; ownerMobile: string | null }>;
-  durationMs: number;
-}
+const DEPT_OPTIONS: Array<{ key: string; fa: string }> = [
+  { key: "kalanshahr", fa: "کلانشهر" },
+  { key: "royalmelk", fa: "رویال ملک" },
+  { key: "azarmelk", fa: "آذرملک" },
+];
 
 export function DepartmentsSection() {
   const { toast } = useToast();
   const [data, setData] = useState<DepartmentsStatusResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [syncing, setSyncing] = useState(false);
-  // DIR-OWNER-MOBILE-001 — کشف زندهٔ موبایل مالک (شاهکار گام دوم)
-  const [ownerStatus, setOwnerStatus] = useState<OwnerDiscoveryStatusResponse | null>(null);
-  const [discovering, setDiscovering] = useState(false);
-  const [discoveryStages, setDiscoveryStages] = useState<OwnerDiscoveryStage[] | null>(null);
-  const [discoveryDept, setDiscoveryDept] = useState("kalanshahr");
-  const [credPhone, setCredPhone] = useState("");
-  const [credPassword, setCredPassword] = useState("");
-  const [credCode, setCredCode] = useState("");
-  const [credToken, setCredToken] = useState("");
+
+  // PN-084 («دستور ۱») — خزانهٔ اعتبارنامه (AES-256-GCM)
+  const [credViews, setCredViews] = useState<DepartmentCredentialViewRow[] | null>(null);
+  const [vaultDept, setVaultDept] = useState("kalanshahr");
+  const [vaultUsername, setVaultUsername] = useState("");
+  const [vaultPassword, setVaultPassword] = useState("");
+  const [vaultToken, setVaultToken] = useState("");
+  const [vaultSaving, setVaultSaving] = useState(false);
+
+  // PN-084 («دستور ۴») — Worker استخراج اطلاعات مالک
+  const [extractStatus, setExtractStatus] = useState<OwnerExtractionStatusResponse | null>(null);
+  const [extracting, setExtracting] = useState(false);
+  const [extractDept, setExtractDept] = useState("all");
 
   const load = useCallback(async () => {
     try {
@@ -137,19 +160,30 @@ export function DepartmentsSection() {
     }
   }, []);
 
-  const loadOwnerStatus = useCallback(async () => {
+  /** PN-084 («دستور ۱/۴») — بارگذاری خزانهٔ ماسک‌شده + وضعیت Worker استخراج */
+  const loadVault = useCallback(async () => {
     try {
-      const res = await api<OwnerDiscoveryStatusResponse>("/api/crm/departments/owner-discovery");
-      setOwnerStatus(res);
+      const res = await api<CredentialsResponse>("/api/crm/departments/credentials");
+      setCredViews(res.credentials ?? []);
     } catch {
-      // بی‌صدا — کارت کشف پوشش صادقانهٔ تهی نشان می‌دهد
+      // بی‌صدا — کارت خزانه حالت تهی صادقانه نشان می‌دهد
+    }
+  }, []);
+
+  const loadExtraction = useCallback(async () => {
+    try {
+      const res = await api<OwnerExtractionStatusResponse>("/api/crm/departments/owner-extraction");
+      setExtractStatus(res);
+    } catch {
+      // بی‌صدا — کارت Worker پوشش صادقانهٔ تهی نشان می‌دهد
     }
   }, []);
 
   useEffect(() => {
     void load();
-    void loadOwnerStatus();
-  }, [load, loadOwnerStatus]);
+    void loadVault();
+    void loadExtraction();
+  }, [load, loadVault, loadExtraction]);
 
   const runSync = useCallback(
     async (department: string) => {
@@ -181,48 +215,74 @@ export function DepartmentsSection() {
     [toast, load],
   );
 
-  /** DIR-OWNER-MOBILE-001 (گام دوم · شاهکار) — اجرای کشف زندهٔ موبایل مالک:
-   *  اعتبارنامه فقط در حافظهٔ فرم است و در هیچ جایی ذخیره نمی‌شود؛ مستقیم به روت
-   *  owner-discovery فرستاده می‌شود و پس از اجرا فراموش می‌شود. */
-  const runOwnerDiscovery = useCallback(
-    async () => {
-      setDiscovering(true);
-      setDiscoveryStages(null);
+  /** PN-084 («دستور ۱») — ذخیرهٔ امن اعتبارنامه در خزانهٔ AES-256-GCM:
+   *  راز فقط رمزنگاری‌شده در جدول DepartmentCredential می‌نشیند و هرگز در UI بازنمی‌گردد. */
+  const saveVault = useCallback(async () => {
+    setVaultSaving(true);
+    try {
+      const body =
+        vaultDept === "azarmelk"
+          ? { department: vaultDept, token: vaultToken.trim() }
+          : { department: vaultDept, username: vaultUsername.trim(), password: vaultPassword };
+      const res = await api<{ ok: boolean; credential: DepartmentCredentialViewRow | null }>("/api/crm/departments/credentials", {
+        method: "POST",
+        body,
+      });
+      const c = res.credential;
+      toast({
+        title: c?.configured ? `اعتبارنامهٔ ${c.fa} در خزانه ذخیره شد` : "ذخیره انجام نشد",
+        description: c?.configured
+          ? `راز ${c.secretKind === "token" ? "توکن" : "رمز"} با AES-256-GCM رمزنگاری شد (${c.secretMask ?? "—"}) — Worker استخراج آمادهٔ استفادهٔ آن است.`
+          : "ورودی را بازبینی کنید (موبایل ۰۹… + رمز برای کلانشهر/رویال‌ملک؛ توکن برای آذرملک).",
+      });
+      setVaultPassword("");
+      setVaultToken("");
+      await loadVault();
+    } catch (e) {
+      toast({ title: "خطا در ذخیرهٔ اعتبارنامه", description: e instanceof Error ? e.message : "خطای نامشخص", variant: "destructive" });
+    } finally {
+      setVaultSaving(false);
+    }
+  }, [toast, vaultDept, vaultUsername, vaultPassword, vaultToken, loadVault]);
+
+  const removeVault = useCallback(
+    async (deptKey: string) => {
       try {
-        const credentials: Record<string, unknown> = {};
-        if (credPhone.trim()) credentials.phoneNumber = credPhone.trim();
-        if (credPassword.trim()) credentials.password = credPassword.trim();
-        if (credCode.trim()) credentials.code = credCode.trim();
-        if (credToken.trim()) credentials.token = credToken.trim();
-        const res = await api<{ ok: boolean; stages: OwnerDiscoveryStage[] }>("/api/crm/departments/owner-discovery", {
-          method: "POST",
-          body: { department: discoveryDept, credentials },
-          timeoutMs: 600_000,
+        await api<{ ok: boolean }>("/api/crm/departments/credentials", {
+          method: "DELETE",
+          body: { department: deptKey },
         });
-        setDiscoveryStages(res.stages ?? []);
-        const s0 = (res.stages ?? [])[0];
-        if (s0 && !s0.ran) {
-          toast({
-            title: "کشف زنده اجرا نشد",
-            description: s0.loginError ?? s0.reason ?? "اعتبارنامه لازم است — عدد جعل نمی‌شود (قانون ۱۶).",
-          });
-        } else if (s0) {
-          toast({
-            title: `کشف زندهٔ مالک ${s0.departmentFa} انجام شد`,
-            description: `${faNumber(s0.ownersAtSource)} مالک در منبع · ${faNumber(s0.estatesMatched)} آگهی منطبق · ${faNumber(s0.recordsNewlyFilled)} موبایل مالک تازه کشف شد.`,
-          });
-        }
-        setCredPassword("");
-        setCredCode("");
-        await loadOwnerStatus();
+        toast({ title: "اعتبارنامه از خزانه حذف شد", description: "Worker استخراج تا ذخیرهٔ تازه، auth_required صادقانه گزارش می‌کند." });
+        await loadVault();
       } catch (e) {
-        toast({ title: "خطا در کشف زندهٔ مالک", description: e instanceof Error ? e.message : "خطای نامشخص", variant: "destructive" });
-      } finally {
-        setDiscovering(false);
+        toast({ title: "خطا در حذف اعتبارنامه", description: e instanceof Error ? e.message : "خطای نامشخص", variant: "destructive" });
       }
     },
-    [toast, discoveryDept, credPhone, credPassword, credCode, credToken, loadOwnerStatus],
+    [toast, loadVault],
   );
+
+  /** PN-084 («دستور ۴») — اجرای Worker استخراج در فرآیند مستقل (قانون ۹ — صفر-قطعی):
+   *  POST روت owner-extraction اسکریپت مستقل bun را spawn می‌کند؛ اعتبارنامه از خزانه/env. */
+  const runExtraction = useCallback(async () => {
+    setExtracting(true);
+    try {
+      const res = await api<{ ok: boolean; started: boolean; message: string }>("/api/crm/departments/owner-extraction", {
+        method: "POST",
+        body: { department: extractDept },
+      });
+      toast({ title: "Worker استخراج آغاز شد", description: res.message ?? "پیشرفت از وضعیت کار (dept-extract-*) دنبال می‌شود." });
+      // تازه‌سازی وضعیت پس از چند ثانیه — Worker در فرآیند جداگانه می‌نویسد
+      setTimeout(() => void loadExtraction(), 4_000);
+      setTimeout(() => void loadExtraction(), 15_000);
+      setTimeout(() => void loadExtraction(), 40_000);
+    } catch (e) {
+      toast({ title: "خطا در آغاز Worker استخراج", description: e instanceof Error ? e.message : "خطای نامشخص", variant: "destructive" });
+    } finally {
+      setExtracting(false);
+    }
+  }, [toast, extractDept, loadExtraction]);
+
+  const vaultDeptFa = DEPT_OPTIONS.find((d) => d.key === vaultDept)?.fa ?? "—";
 
   return (
     <div className="space-y-3">
@@ -329,95 +389,105 @@ export function DepartmentsSection() {
         </div>
       )}
 
-      {/* DIR-OWNER-MOBILE-001 (گام دوم · شاهکار) — کشف زندهٔ موبایل مالک دپارتمان‌ها */}
-      <div className="rounded-xl border border-emerald-200 bg-emerald-50/40 p-3 space-y-3" data-owner-discovery-card>
+      {/* PN-084 («دستور ۱») — خزانهٔ اعتبارنامهٔ دپارتمان‌ها (AES-256-GCM) */}
+      <div className="rounded-xl border border-emerald-200 bg-emerald-50/40 p-3 space-y-3" data-department-vault-card>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <UserRoundSearch className="w-5 h-5 text-emerald-700" aria-hidden />
-            <h3 className="text-sm font-bold text-emerald-900">کشف زندهٔ موبایل مالک (شاهکار DIR-OWNER-MOBILE-001)</h3>
+            <ShieldCheck className="w-5 h-5 text-emerald-700" aria-hidden />
+            <h3 className="text-sm font-bold text-emerald-900">اعتبارنامهٔ دپارتمان‌ها (خزانهٔ رمزنگاری‌شده AES-256)</h3>
           </div>
           <Button
             type="button"
             variant="ghost"
             size="sm"
             className="gap-1.5 h-7 text-[11px]"
-            onClick={() => void loadOwnerStatus()}
-            aria-label="بارگذاری مجدد پوشش مالک"
+            onClick={() => void loadVault()}
+            aria-label="بارگذاری مجدد وضعیت خزانه"
           >
-            <RotateCcw className="w-3.5 h-3.5" aria-hidden /> پوشش مالک
+            <RotateCcw className="w-3.5 h-3.5" aria-hidden /> خزانه
           </Button>
         </div>
 
-        {/* پوشش زندهٔ «اطلاعات مالک» هر دپارتمان — از ستون‌های واقعی رکورد */}
+        {/* وضعیت هر دپارتمان در خزانه — نمای ماسک‌شده (راز کامل هرگز بیرون نمی‌آید) */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-          {(ownerStatus?.coverage ?? []).map((c) => {
-            const pct = c.total > 0 ? Math.round((c.ownerComplete / c.total) * 100) : 0;
-            const run = ownerStatus?.runs?.find((r) => r.key === c.key) ?? null;
-            return (
-              <div key={c.key} className="rounded-lg border bg-card p-2.5 space-y-1" data-owner-coverage={c.key}>
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-bold">{c.fa}</span>
-                  <span className="text-xs font-extrabold tabular-nums text-emerald-700">{faNumber(pct)}٪</span>
-                </div>
-                <p className="text-[10px] text-muted-foreground">
-                  نام + موبایل مالک: {faNumber(c.ownerComplete)} از {faNumber(c.total)} آگهی
-                </p>
-                <p className="text-[10px] text-muted-foreground">
-                  {run?.status === "done" && run?.detail?.recordsNewlyFilled !== undefined
-                    ? `آخرین کشف: ${faNumber(run.detail?.recordsNewlyFilled ?? 0)} موبایل تازه · ${faDateTime(run.updatedAt ?? "")}`
-                    : run?.status === "failed"
-                      ? `آخرین کشف: خطا — ${run.detail?.loginError ?? "اعتبارنامه"}`
-                      : "کشف زنده هنوز اجرا نشده — نیازمند اعتبارنامهٔ مدیر دپارتمان"}
-                </p>
+          {(credViews ?? []).map((c) => (
+            <div key={c.key} className="rounded-lg border bg-card p-2.5 space-y-1" data-vault-row={c.key}>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-bold">{c.fa}</span>
+                {c.configured ? (
+                  <Badge variant="outline" className="text-[10px] border-emerald-300 text-emerald-700 bg-emerald-50">فعال</Badge>
+                ) : (
+                  <Badge variant="outline" className="text-[10px] text-muted-foreground">تهی</Badge>
+                )}
               </div>
-            );
-          })}
+              <p className="text-[10px] text-muted-foreground truncate" dir="ltr">{c.username ?? "—"}</p>
+              {c.configured && (
+                <p className="text-[10px] text-muted-foreground">
+                  راز: <span dir="ltr" className="font-mono">{c.secretMask ?? "—"}</span> ({c.secretKind === "token" ? "توکن" : c.secretKind === "otp" ? "کد یک‌بارمصرف" : "رمز"})
+                </p>
+              )}
+              {c.configured && c.lastLoginAt && <p className="text-[10px] text-muted-foreground">آخرین احراز موفق: {faDateTime(c.lastLoginAt)}</p>}
+              {c.lastStatus === "auth_failed" && (
+                <p className="text-[10px] text-red-700 leading-relaxed" data-vault-auth-warning>
+                  خطای احراز ۴۰۱/۴۰۳ (قانون ۱۸): {c.lastError ?? "اعتبارنامه پذیرفته نشد"} — راز تازه را در همین فرم ذخیره کنید تا Worker دوباره بکوشد.
+                </p>
+              )}
+              {c.configured && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="h-6 text-[10px] gap-1 text-red-700 hover:text-red-800"
+                  onClick={() => void removeVault(c.key)}
+                  aria-label={`حذف اعتبارنامهٔ ${c.fa} از خزانه`}
+                >
+                  <Trash2 className="w-3 h-3" aria-hidden /> حذف از خزانه
+                </Button>
+              )}
+            </div>
+          ))}
         </div>
 
-        {/* انتخاب دپارتمان + اعتبارنامه (فقط حافظهٔ فرم — هرگز ذخیره نمی‌شود) */}
-        <div className="space-y-2">
+        {/* فرم ذخیرهٔ امن — راز فقط با AES-256-GCM می‌نشیند (پشتیبان env: MELK_DEPT_*) */}
+        <div className="space-y-2" data-vault-form>
           <div className="flex flex-wrap gap-1.5">
-            {[
-              { key: "kalanshahr", fa: "کلانشهر" },
-              { key: "royalmelk", fa: "رویال ملک" },
-              { key: "azarmelk", fa: "آذرملک" },
-            ].map((d) => (
+            {DEPT_OPTIONS.map((d) => (
               <Button
                 key={d.key}
                 type="button"
-                variant={discoveryDept === d.key ? "default" : "outline"}
+                variant={vaultDept === d.key ? "default" : "outline"}
                 size="sm"
                 className="h-7 text-[11px]"
-                onClick={() => setDiscoveryDept(d.key)}
-                aria-pressed={discoveryDept === d.key}
+                onClick={() => setVaultDept(d.key)}
+                aria-pressed={vaultDept === d.key}
               >
                 {d.fa}
               </Button>
             ))}
           </div>
           <p className="text-[10px] text-muted-foreground leading-relaxed">
-            {discoveryDept === "azarmelk"
-              ? "آذرملک (لهجهٔ v1) مسیر REST ورود ندارد — توکن authorization را از پنل پلتفرم (app.jahatcrm.ir پس از ورود، از هدر درخواست‌های api.azarmelk.com) در فیلد «توکن» بدهید یا در env با MELK_DEPT_AZM_TOKEN قرار دهید."
-              : "موبایل + رمز حساب مدیر دپارتمان (یا کد یک‌بارمصرف پیامکی) — ورود از POST /api/v1/user/login خود سامانه؛ رجیستری user/owner/getList عین سامانه موبایل مالک را می‌دهد."}
+            {vaultDept === "azarmelk"
+              ? "آذرملک (لهجهٔ v1) مسیر REST ورود ندارد — توکن authorization را از پنل پلتفرم (app.jahatcrm.ir پس از ورود، از هدر درخواست‌های api.azarmelk.com) در فیلد توکن ذخیره کنید (یا env MELK_DEPT_AZM_TOKEN)."
+              : "موبایل + رمز حساب مدیر دپارتمان (یا کد یک‌بارمصرف پیامکی) — ورود از POST /api/v1/user/login خود سامانه؛ رجیستری user/owner/getList عین سامانه موبایل مالک را می‌دهد. پشتیبان env: MELK_DEPT_KSH_* / MELK_DEPT_RML_*."}
           </p>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
             <Input
               dir="ltr"
               inputMode="tel"
-              placeholder={discoveryDept === "azarmelk" ? "— (آذرملک با توکن)" : "موبایل مدیر دپارتمان (۰۹…)"}
-              value={discoveryDept === "azarmelk" ? "" : credPhone}
-              disabled={discoveryDept === "azarmelk"}
-              onChange={(e) => setCredPhone(e.target.value)}
+              placeholder={vaultDept === "azarmelk" ? "— (آذرملک با توکن)" : "موبایل حساب مدیر دپارتمان (۰۹…)"}
+              value={vaultDept === "azarmelk" ? "" : vaultUsername}
+              disabled={vaultDept === "azarmelk"}
+              onChange={(e) => setVaultUsername(e.target.value)}
               aria-label="موبایل حساب مدیر دپارتمان"
               className="h-8 text-xs"
             />
             <Input
               dir="ltr"
               type="password"
-              placeholder={discoveryDept === "azarmelk" ? "توکن authorization از پنل پلتفرم" : "رمز یا کد یک‌بارمصرف"}
-              value={discoveryDept === "azarmelk" ? credToken : credPassword || credCode}
-              onChange={(e) => (discoveryDept === "azarmelk" ? setCredToken(e.target.value) : setCredPassword(e.target.value))}
-              aria-label="رمز/کد/توکن"
+              placeholder={vaultDept === "azarmelk" ? "توکن authorization از پنل پلتفرم" : "رمز عبور حساب مدیر"}
+              value={vaultDept === "azarmelk" ? vaultToken : vaultPassword}
+              onChange={(e) => (vaultDept === "azarmelk" ? setVaultToken(e.target.value) : setVaultPassword(e.target.value))}
+              aria-label="رمز عبور یا توکن"
               className="h-8 text-xs"
             />
           </div>
@@ -425,54 +495,105 @@ export function DepartmentsSection() {
             type="button"
             size="sm"
             className="gap-1.5 h-8 text-[11px] w-full"
-            disabled={discovering}
-            onClick={() => void runOwnerDiscovery()}
-            data-owner-discovery-run={discoveryDept}
+            disabled={vaultSaving}
+            onClick={() => void saveVault()}
+            data-vault-save={vaultDept}
           >
-            {discovering ? <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden /> : <Phone className="w-3.5 h-3.5" aria-hidden />}
-            کشف زندهٔ موبایل مالک {discoveryDept === "kalanshahr" ? "کلانشهر" : discoveryDept === "royalmelk" ? "رویال ملک" : "آذرملک"}
+            {vaultSaving ? <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden /> : <ShieldCheck className="w-3.5 h-3.5" aria-hidden />}
+            ذخیرهٔ امن در خزانه — {vaultDeptFa} (AES-256-GCM)
+          </Button>
+        </div>
+      </div>
+
+      {/* PN-084 («دستور ۴») — Worker استخراج اطلاعات مالک (قانون ۹ — پس‌زمینهٔ مستقل) */}
+      <div className="rounded-xl border border-sky-200 bg-sky-50/40 p-3 space-y-3" data-owner-extraction-card>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <Play className="w-5 h-5 text-sky-700" aria-hidden />
+            <h3 className="text-sm font-bold text-sky-900">Worker استخراج اطلاعات مالک (پس‌زمینهٔ مستقل — قانون ۹)</h3>
+          </div>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="gap-1.5 h-7 text-[11px]"
+            onClick={() => void loadExtraction()}
+            aria-label="بارگذاری مجدد وضعیت Worker استخراج"
+          >
+            <RotateCcw className="w-3.5 h-3.5" aria-hidden /> وضعیت
           </Button>
         </div>
 
-        {/* نتیجهٔ زندهٔ کشف — شواهد عین منبع (قانون ۱۶) */}
-        {discoveryStages && discoveryStages.length > 0 && (
-          <div className="rounded-lg border bg-card p-2.5 space-y-1.5" data-owner-discovery-result>
-            {discoveryStages.map((s) => (
-              <div key={s.department} className="space-y-1">
-                {s.ran ? (
-                  <>
-                    <p className="text-[11px] font-bold text-emerald-800">
-                      {s.departmentFa}: {faNumber(s.ownersWithMobile)} مالکِ دارای موبایل در منبع · {faNumber(s.estatesMatched)} آگهی منطبق · {faNumber(s.recordsNewlyFilled)} موبایل مالک تازه · {faNumber(s.recordsUnchanged)} بی‌تغییر ({faNumber(s.durationMs / 1000)} ثانیه)
-                    </p>
-                    {s.sample.length > 0 && (
-                      <div className="max-h-36 overflow-y-auto rounded border bg-muted/30 p-1.5 text-[10px] leading-5" dir="rtl">
-                        {s.sample.map((x) => (
-                          <p key={x.propertyCode} className="truncate">
-                            <span className="font-mono">{x.propertyCode}</span> — {x.ownerName ?? "—"} · <span dir="ltr" className="font-mono">{x.ownerMobile ?? "—"}</span>
-                          </p>
-                        ))}
-                      </div>
-                    )}
-                    {s.errors.length > 0 && <p className="text-[10px] text-red-700">{faNumber(s.errors.length)} خطای جزئی — دفعهٔ بعد دوباره تلاش می‌شود.</p>}
-                  </>
-                ) : (
-                  <p className="text-[11px] text-amber-800">
-                    {s.departmentFa}: {s.loginError ?? s.reason ?? "کشف اجرا نشد — اعتبارنامه لازم است."}
-                  </p>
-                )}
+        {/* پوشش زندهٔ «اطلاعات مالک» هر دپارتمان — از ستون‌های واقعی رکورد + آخرین Worker */}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+          {(extractStatus?.coverage ?? []).map((c) => {
+            const pct = c.total > 0 ? Math.round((c.ownerComplete / c.total) * 100) : 0;
+            const run = extractStatus?.runs?.find((r) => r.key === c.key) ?? null;
+            return (
+              <div key={c.key} className="rounded-lg border bg-card p-2.5 space-y-1" data-owner-coverage={c.key}>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-bold">{c.fa}</span>
+                  <span className="text-xs font-extrabold tabular-nums text-sky-700">{faNumber(pct)}٪</span>
+                </div>
+                <p className="text-[10px] text-muted-foreground">
+                  نام + موبایل مالک: {faNumber(c.ownerComplete)} از {faNumber(c.total)} آگهی
+                </p>
+                <p className="text-[10px] text-muted-foreground">
+                  {run?.status === "done" && run?.detail?.recordsNewlyFilled !== undefined
+                    ? `آخرین Worker: ${faNumber(run.detail?.recordsNewlyFilled ?? 0)} موبایل تازه · ${faNumber(run.detail?.distinctOwners ?? 0)} مالک متمایز · ${faDateTime(run.updatedAt ?? "")}`
+                    : run?.status === "failed" || run?.detail?.stage === "login"
+                      ? `آخرین Worker: ${run?.detail?.reason === "auth_failed" ? "خطای احراز" : "auth_required"} — ${run?.detail?.error ?? "اعتبارنامه لازم است"}`
+                      : "Worker استخراج هنوز اجرا نشده — نیازمند اعتبارنامهٔ خزانه"}
+                </p>
               </div>
+            );
+          })}
+        </div>
+
+        {/* انتخاب دپارتمان + اجرای Worker مستقل (spawn bun · detached — قانون ۹) */}
+        <div className="space-y-2">
+          <div className="flex flex-wrap gap-1.5">
+            {[{ key: "all", fa: "هر سه دپارتمان" }, ...DEPT_OPTIONS].map((d) => (
+              <Button
+                key={d.key}
+                type="button"
+                variant={extractDept === d.key ? "default" : "outline"}
+                size="sm"
+                className="h-7 text-[11px]"
+                onClick={() => setExtractDept(d.key)}
+                aria-pressed={extractDept === d.key}
+              >
+                {d.fa}
+              </Button>
             ))}
           </div>
-        )}
+          <Button
+            type="button"
+            size="sm"
+            className="gap-1.5 h-8 text-[11px] w-full"
+            disabled={extracting}
+            onClick={() => void runExtraction()}
+            data-owner-extraction-run={extractDept}
+          >
+            {extracting ? <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden /> : <Play className="w-3.5 h-3.5" aria-hidden />}
+            اجرای Worker استخراج {extractDept === "all" ? "هر سه دپارتمان" : DEPT_OPTIONS.find((d) => d.key === extractDept)?.fa ?? ""}
+          </Button>
+          <p className="text-[10px] text-muted-foreground leading-relaxed">
+            اعتبارنامه از خزانهٔ بالا (یا env MELK_DEPT_*) خوانده می‌شود؛ بی‌اعتبارنامه = وضعیت صادقانهٔ «auth_required»
+            (قانون ۱۶ — عدد جعل نمی‌شود). Worker در فرآیند مستقل اجرا می‌شود (قانون ۹ — صفر-قطعی سرور) و با تأخیر
+            انسانی ۱–۳ ثانیه میان هر صفحهٔ رجیستری پیش می‌رود (قانون ۱۳).
+          </p>
+        </div>
       </div>
 
       <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 flex items-start gap-2">
         <Info className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" aria-hidden />
         <p className="text-[11px] leading-relaxed text-amber-900">
-          درخواست‌ها (M2) و معاملات (M3) این دپارتمان‌ها اندپوینت عمومی ندارند — استخراجشان نیازمند
-          اعتبارنامهٔ حساب مدیر هر دپارتمان است (X-Site-Token / Bearer). موبایل مالک (M1) همین بالا با
-          «کشف زنده» استخراج می‌شود — رجیستری user/owner/getList عین سامانه. رلهٔ ترموکس لازم نیست —
-          هر سه API روی اینترنت عمومی مستقیماً در دسترس‌اند (گام پنجم/ب دستور مالک).
+          درخواست‌ها (M2) و معاملات (M3) این دپارتمان‌ها اندپوینت عمومی ندارند — استخراجشان نیازمند اعتبارنامهٔ
+          حساب مدیر هر دپارتمان است (خزانهٔ همین بالا · X-Site-Token / Bearer). موبایل مالک (M1) با Worker استخراج
+          مالک (خزانهٔ رمزنگاری‌شده + رجیستری مالکین خودِ سامانه) تکمیل می‌شود — پیش از آن صادقانه تهی است
+          (هرگز موبایل کارشناس جا زده نمی‌شود). رلهٔ ترموکس لازم نیست — هر سه API روی اینترنت عمومی مستقیماً
+          در دسترس‌اند (گام پنجم/ب دستور مالک).
         </p>
       </div>
     </div>
