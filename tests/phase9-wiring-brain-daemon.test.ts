@@ -337,21 +337,22 @@ describe("PHASE 9 §۱۱ → PN-038 — هوم یک‌پارچه (گارد جه�
     await import("@/core/tiles/bootstrap");
   });
 
-  test("۱۱-۱ → PN-086 → DIR-FF-TILE-003 → DIR-CUST-LOG-001: هوم = نُه کاشی ریشه به ترتیب الزامی مالک (فایل‌یابی اول · مدیریت مشتری چهارم)", async () => {
+  test("۱۱-۱ → PN-086 → DIR-FF-TILE-003 → DIR-TILES-DELETE-001: هوم = هشت کاشی ریشه به ترتیب الزامی مالک (فایل‌یابی اول · مدیریت مشتری چهارم)", async () => {
     const { tileRegistry } = await import("@/core/tiles/tile-registry");
     expect(tileRegistry.listRoot("OWNER").map((t) => t.title)).toEqual([
-      "فایل یابی", "آگهی", "درخواست", "مدیریت مشتری", "معاملات", "کارشناسان", "تطبیق", "تغییرات", "تنظیمات",
+      "فایل یابی", "آگهی", "درخواست", "مدیریت مشتری", "معاملات", "کارشناسان", "تغییرات", "تنظیمات",
     ]); // DIR-FF-TILE-003 (دستور مالک ۱۴۰۵/۰۸/۳۰): فایل‌یابی بازسازی و اول شد؛ مغز ملکا در تنظیمات ادغام و کاشی‌اش حذف شد
     // DIR-CUST-LOG-001 (گزارش نهایی): کاشی هوشمند «مدیریت مشتری» چهارم — عین ترتیب دسترسی سریع مالک
+    // DIR-TILES-DELETE-001 (دستور مالک «تغییرات در کاشی‌ها»/گام اول): کاشی «تطبیق» حذف نما شد
   });
 
-  test("۱۱-۲ → PN-086 → DIR-FF-TILE-003 → DIR-CUST-LOG-001: ظرف tenant-dashboards منحل؛ نُه ریشهٔ هوم با ترتیب ثابت", async () => {
+  test("۱۱-۲ → PN-086 → DIR-FF-TILE-003 → DIR-TILES-DELETE-001: ظرف tenant-dashboards منحل؛ هشت ریشهٔ هوم با ترتیب ثابت", async () => {
     const { tileRegistry } = await import("@/core/tiles/tile-registry");
     expect(tileRegistry.get("management-dashboard")).toBeUndefined();
     expect(tileRegistry.listChildren("tenant-dashboards", "OWNER")).toEqual([]); // PN-086: ظرف منحل
     const roots = tileRegistry.listRoot("OWNER");
     // DIR-CUST-LOG-001: مدیریت مشتری با order 3.5 چهارم است (پس از درخواست، پیش از معاملات)
-    expect(roots.map((t) => t.order)).toEqual([1, 2, 3, 3.5, 4, 5, 6, 7, 8]);
+    expect(roots.map((t) => t.order)).toEqual([1, 2, 3, 3.5, 4, 5, 7, 8]);
   });
 
   test("۱۱-۳ → PN-03۸/۲.۲: ماژول صفحهٔ داشبورد مدیریتی فیزیکی حذف شد (داده DB مقدس)", () => {

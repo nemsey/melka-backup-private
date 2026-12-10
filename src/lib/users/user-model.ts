@@ -88,9 +88,10 @@ const ROLE_OPS: Record<UserRole, Pick<TilePermission, "canRead" | "canWrite" | "
 const ROLE_TILES: Record<UserRole, string[]> = {
   OWNER: ALL_TILE_IDS,
   MANAGER: ALL_TILE_IDS,
-  // EXPERT: هفت کاشی قابل‌مدیریت + دو کاشی آزاد (listing/request از PN-008 در دسترس همهٔ واردشده‌هاست — سطر مجوز لازم ندارد)
+  // EXPERT: شش کاشی قابل‌مدیریت + دو کاشی آزاد (listing/request از PN-008 در دسترس همهٔ واردشده‌هاست — سطر مجوز لازم ندارد)
   // DIR-CUST-LOG-001 (اصلاح ثانیاً): «مدیریت مشتری» افزوده شد — چهارم، عین ترتیب دسترسی سریع مالک
-  EXPERT: ["arm-listings", "arm-requests", "customer-mgmt", "transactions-contracts", "experts", "smart-matching", "file-finder"],
+  // DIR-TILES-DELETE-001: «smart-matching» حذف شد (کاشی تطبیق منحل — دستور مالک)
+  EXPERT: ["arm-listings", "arm-requests", "customer-mgmt", "transactions-contracts", "experts", "file-finder"],
   VIEWER: ALL_TILE_IDS,
   GUEST: [], // «فقط خانه» — بند ۵.۲.۲
 };

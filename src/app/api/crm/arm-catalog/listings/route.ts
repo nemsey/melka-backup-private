@@ -40,6 +40,8 @@ import { compressedJson } from "@/lib/http/compressed-json";
 // P6530/گام ۱ — شعبه: زنجیرهٔ تفکیک چهار شعبهٔ ملک تبریز
 import { resolveExpertBranch, TABRIZ_BRANCHES, BRANCH_UNSET } from "@/lib/branches";
 import { readOwnerBranchMap, readPmBranchMap } from "@/lib/branch-store";
+// DIR-M1-DEPT-001 (اولاً) — آمار چهار KPI کارت M1 به تفکیک دپارتمان (روز = نیمه‌شب تهران)
+import { tehranDayStartMs } from "@/lib/jalali";
 // PN-082 (فاز ۴-۲ · دستور مالک ۱۴۰۵/۰۹/۱۶) — کش ۶۰ثانیه‌ای KPIهای کاشی
 import { cachedKpi, cachedKpiServer, stableFilterKey } from "@/lib/http/kpi-cache";
 
@@ -229,6 +231,16 @@ export async function GET(request: NextRequest) {
     // P6530/گام ۱ — بینش توزیع ده‌حالته (بند ۳ — همیشه از کل کاتالوگ، مستقل از فیلتر فعال)
     const statusCounts = rollupStatusCounts(breakdown.map((b) => [b.status, b.count] as [string | null, number]));
 
+    // DIR-M1-DEPT-001 (اولاً · دستور مالک «تغییرات در کاشی‌ها/گام دوم-اولاً) — آمار به
+    // تفکیک دپارتمان برای چهار بینش/KPI کارت M1 (کل · مالک+آدرس · امروز · کارشناسان فعال).
+    // همیشه هر چهار دپارتمان — مستقل از فیلتر جاری؛ semantic صادقانهٔ میدانی از ستون‌های رکورد
+    // (قانون ۱۶ — شواهد زندهٔ ۱۴۰۵/۰۹/۲۲: تبریز ۲۹٬۵۳۹/مالک+آدرس ۲۵٬۵۸۷ · کلانشهر ۶۰۹ آدرس ۶۰۹ ·
+    // رویال‌ملک ۱۹۵/۱۹۵ · آذرملک ۲٬۲۱۴/آدرس ۱۱ پیش از بک‌فیل گام دوم-ثانیاً).
+    const departmentStats = await cachedKpi(
+      ["listings-dept-stats", "v2"],
+      () => repo.departmentCatalogStats(new Date(tehranDayStartMs())),
+    );
+
     // ---- P6530/گام ۱ — وضعیت بروزرسانی (بند ۴.۲: تاریخ/ساعت دقیق آخرین بروزرسانی + نقطهٔ ادامه) ----
     const checkpoint = await getIntegrationRepository()
       .getSyncCheckpoint("listings")
@@ -244,6 +256,8 @@ export async function GET(request: NextRequest) {
         limit,
         enrichment: counts,
         statusCounts,
+        // DIR-M1-DEPT-001 (اولاً) — آمار چهار KPI به تفکیک دپارتمان (هر چهار دپارتمان، صادقانهٔ میدانی)
+        departmentStats,
         branches: {
           registry: TABRIZ_BRANCHES,
           filter: branchFilter ?? null,

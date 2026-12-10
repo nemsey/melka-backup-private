@@ -324,12 +324,13 @@ describe("ثبت کاشی‌ها و ایجنت‌های جدید", () => {
     expect(tileRegistry.has("contracts")).toBe(false);
     expect(tileRegistry.has("finance-commission")).toBe(false);
 
-    // DIR-FF-TILE-003 + DIR-CUST-LOG-001 (گزارش نهایی): ترتیب نُه‌تایی هوم — فایل‌یابی ← آگهی ← درخواست ← مدیریت مشتری ← معاملات ← کارشناسان ← تطبیق ← تغییرات ← تنظیمات
+    // DIR-TILES-DELETE-001 (دستور مالک — «تغییرات در کاشی‌ها/گام اول): کاشی «تطبیق» حذف شد —
+    // ترتیب هشت‌تایی هوم: فایل‌یابی ← آگهی ← درخواست ← مدیریت مشتری ← معاملات ← کارشناسان ← تغییرات ← تنظیمات
     const ids = tileRegistry.listRoot("OWNER").map((t) => t.id);
     expect(ids).toEqual([
       "file-finder", "arm-listings", "arm-requests", "customer-mgmt", "transactions-contracts", "experts",
-      "smart-matching", "changes", "settings",
-    ]); // DIR-FF-TILE-003: هشت ریشه + DIR-CUST-LOG-001: مدیریت مشتری چهارم (عین ترتیب دسترسی سریع مالک)
+      "changes", "settings",
+    ]); // DIR-FF-TILE-003 + DIR-TILES-DELETE-001: هشت ریشه (تطبیق منحل — داده/موتور ماندگار)
     // PN-086: ظرف tenant-dashboards منحل شد — دیگر هیچ فرزندی ندارد
     expect(tileRegistry.listChildren("tenant-dashboards", "OWNER")).toEqual([]);
     // فایل‌یابی بازسازی شد (حکم تازهٔ مالک)؛ مغز ملکا و داشبورد ملک تبریز حذف‌اند (حذف نما — داده مقدس)
@@ -350,7 +351,9 @@ describe("ثبت کاشی‌ها و ایجنت‌های جدید", () => {
       const tile = tileRegistry.get(id)!;
       expect(tile.agent).not.toBeNull();
       expect(tile.agent!.tileId).toBe(id);
-      expect(tile.agent!.insightDomains.length).toBeGreaterThan(3);
+      // DIR-M1-DEPT-001 (ثالثاً): M1 سه دامنهٔ زنده دارد (VOLUME · FRESHNESS ·
+      // VISIT_ATTENTION) — TOP_EXPERTS/REGION/COVERAGE حذف شدند؛ حد ≥۳ حفظ شد
+      expect(tile.agent!.insightDomains.length).toBeGreaterThanOrEqual(3);
       expect(tile.agent!.capabilities).toContain("memory");
     }
   });

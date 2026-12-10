@@ -201,7 +201,7 @@ describe("DIR-CUST-LOG-001 · گام دوم-ثانیاً — کاشی هوشمن
 /* ═══════════ اصلاح ثانیاً — دسترسی سریع هشت‌تایی ═══════════ */
 
 describe("DIR-CUST-LOG-001 · اصلاح ثانیاً — نوار دسترسی سریع (فونت ریز، بدون تداخل)", () => {
-  test("۵-۱ دقیقاً هشت آیتم به ترتیب الزامی مالک", () => {
+  test("۵-۱ دقیقاً هفت آیتم به ترتیب الزامی مالک (DIR-TILES-DELETE-001: تطبیق حذف شد)", () => {
     const expected = [
       { id: "file-finder", label: "فایل‌یابی" },
       { id: "arm-listings", label: "آگهی" },
@@ -209,7 +209,6 @@ describe("DIR-CUST-LOG-001 · اصلاح ثانیاً — نوار دسترسی 
       { id: "customer-mgmt", label: "مدیریت مشتری" },
       { id: "transactions-contracts", label: "معاملات" },
       { id: "experts", label: "کارشناسان" },
-      { id: "smart-matching", label: "تطبیق" },
       { id: "settings", label: "تنظیمات" },
     ];
     const block = NAV.slice(NAV.indexOf("const ITEMS"), NAV.indexOf("export function BottomNav"));
@@ -219,10 +218,15 @@ describe("DIR-CUST-LOG-001 · اصلاح ثانیاً — نوار دسترسی 
     expect(labels).toEqual(expected.map((e) => e.label));
   });
 
-  test("۵-۲ کاشی «تغییرات» از نوار حذف شد", () => {
+  test("۵-۲ کاشی «تغییرات» و «تطبیق» از نوار حذف شد", () => {
     const block = NAV.slice(NAV.indexOf("const ITEMS"), NAV.indexOf("export function BottomNav"));
-    expect(block).not.toContain('"changes"');
-    expect(block).not.toContain("تغییرات");
+    const ids = [...block.matchAll(/id: "([^"]+)"/g)].map((m) => m[1]);
+    const labels = [...block.matchAll(/label: "([^"]+)"/g)].map((m) => m[1]);
+    expect(ids).not.toContain("changes");
+    expect(labels).not.toContain("تغییرات");
+    // DIR-TILES-DELETE-001 — تطبیق (دستور مالک «تغییرات در کاشی‌ها/گام اول")
+    expect(ids).not.toContain("smart-matching");
+    expect(labels).not.toContain("تطبیق");
   });
 
   test("۵-۳ فونت ریز و بدون تداخل — ۸.۵px + چرخش دوخطی مجاز (بدون whitespace-nowrap سرکوب‌کننده)", () => {

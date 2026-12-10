@@ -11,6 +11,7 @@ import type {
   ArmListingCatalogFilter,
   ArmListingCatalogRow,
   CatalogProjection,
+  DepartmentCatalogStat,
   EnrichmentCounts,
   PendingEnrichmentRow,
   PropertyBulkInput,
@@ -502,6 +503,73 @@ export class PrismaPropertyRecordRepository implements PropertyRecordRepository 
       this.client.propertyRecord.count({ where: { tenantId, extractionBatchId: null } }),
     ]);
     return { total, pending, complete: total - pending };
+  }
+
+  /** DIR-M1-DEPT-001 (اولاً · دستور مالک «تغییرات در کاشی‌ها/گام دوم») — آمار کاتالوگ
+   *  به تفکیک دپارتمان برای چهار KPI کارت M1:
+   *  کل آگهی‌ها · اطلاعات مالک و آدرس تکمیل‌شده · آگهی امروز · کارشناسان فعال.
+   *  semantic صادقانهٔ میدانی (قانون ۱۶): پوشش هر شاخص از ستون‌های واقعی رکورد —
+   *  rawOwnerName + ownerMobile (تماس مالک) و address (آدرس) — نه برچسب دستهٔ استخراج.
+   *  «امروز» با مرز نیمه‌شب تقویمی تهران (عین DIR-TODAY-DROP-001 — پارامتر dayStart).
+   *  همیشه هر چهار دپارتمان برگردانده می‌شود — مستقل از فیلتر جاری فهرست. */
+  async departmentCatalogStats(dayStart: Date): Promise<DepartmentCatalogStat[]> {
+    // tenantهای کاتالوگ (چهار دپارتمان رجیستری + هر tenant دیگرِ ممکن) — مقادیر DB یکتا
+    const tenantRows = await this.client.propertyRecord.groupBy({
+      by: ["tenantId"],
+      _count: { _all: true },
+    });
+    const tenants = tenantRows
+      .map((g) => g.tenantId)
+      .filter((t): t is string => t !== null && t !== "");
+    if (tenants.length === 0) return [];
+
+    const ownerFields = { rawOwnerName: { not: null }, ownerMobile: { not: null } } as const;
+    const [ownerCompleteRows, addressRows, bothRows, todayRows, realtorRows] = await Promise.all([
+      // تماس مالک کامل (نام + موبایل)
+      this.client.propertyRecord.groupBy({ by: ["tenantId"], where: { ...ownerFields }, _count: { _all: true } }),
+      // آدرس پر
+      this.client.propertyRecord.groupBy({ by: ["tenantId"], where: { address: { not: null } }, _count: { _all: true } }),
+      // مالک + آدرس هر دو (شاخص KPI «اطلاعات مالک و آدرس تکمیل‌شده»)
+      this.client.propertyRecord.groupBy({
+        by: ["tenantId"],
+        where: { ...ownerFields, address: { not: null } },
+        _count: { _all: true },
+      }),
+      // آگهی امروز (مرز نیمه‌شب تهران)
+      this.client.propertyRecord.groupBy({
+        by: ["tenantId"],
+        where: { tenantId: { in: tenants }, createdAt: { gte: dayStart } },
+        _count: { _all: true },
+      }),
+      // کارشناسان فعال — گروه (tenantId × ownerName) بعد شمارش متمایز در JS
+      this.client.propertyRecord.groupBy({
+        by: ["tenantId", "ownerName"],
+        where: { tenantId: { in: tenants }, ownerName: { not: null } },
+      }),
+    ]);
+
+    const map = (rows: Array<{ tenantId: string | null; _count: { _all: number } }>) =>
+      new Map(rows.map((r) => [r.tenantId ?? "", r._count._all]));
+    const ownerComplete = map(ownerCompleteRows);
+    const addressComplete = map(addressRows);
+    const bothComplete = map(bothRows);
+    const today = map(todayRows);
+    const realtorsByTenant = new Map<string, number>();
+    for (const r of realtorRows) {
+      if (r.tenantId === null || !r.ownerName) continue;
+      realtorsByTenant.set(r.tenantId, (realtorsByTenant.get(r.tenantId) ?? 0) + 1);
+    }
+    const totalByTenant = new Map(tenantRows.map((g) => [g.tenantId ?? "", g._count._all]));
+
+    return tenants.map((t) => ({
+      tenantId: t,
+      total: totalByTenant.get(t) ?? 0,
+      ownerComplete: ownerComplete.get(t) ?? 0,
+      addressComplete: addressComplete.get(t) ?? 0,
+      ownerAddressComplete: bothComplete.get(t) ?? 0,
+      todayCount: today.get(t) ?? 0,
+      activeRealtors: realtorsByTenant.get(t) ?? 0,
+    }));
   }
 
   /** برش ردیف‌های در انتظار غنی‌سازی — جدیدترین اول (بیشترین ارزش فوری) */

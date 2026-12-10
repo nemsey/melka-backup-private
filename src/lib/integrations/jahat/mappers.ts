@@ -58,6 +58,22 @@ export function filesCount(files: unknown): number | null {
   return null;
 }
 
+/** DIR-M1-DEPT-001 (ثانیاً · دستور مالک: «اطلاعات ستون مالک و آدرس برای تمام
+ *  دپارتمان‌ها به هر طریق ممکن»): آدرس آذربالمل از زنجیرهٔ موقعیت خود منبع —
+ *  approximateAddress خام (وقتی پر است) وگرنه «منطقه، محله» از categoryTree
+ *  (هر دو دادهٔ عین منبع‌اند — صفر جعل؛ شواهد زنده: approximateAddress در ۲۲۰۳
+ *  از ۲۲۱۴ رکورد فهرست تهی است و زنجیره [منطقه، محله] همیشه موجود است). */
+export function v1LocationAddress(
+  approximateAddress: string | null | undefined,
+  region: string | null,
+  neighborhood: string | null,
+): string | null {
+  const direct = approximateAddress?.trim();
+  if (direct) return direct;
+  const parts = [region?.trim(), neighborhood?.trim()].filter(Boolean) as string[];
+  return parts.length > 0 ? parts.join("، ") : null;
+}
+
 /* ═══════════════════════════ زنجیرهٔ دستهٔ v2 → (دسته‌بندی، نوع ملک، منطقه، محله) ═══════════════════════════ */
 
 export interface CategoryDerived {
@@ -86,7 +102,10 @@ export function deriveCategoryV2(cat: JahatCategoryNodeV2 | null | undefined): C
   };
 }
 
-/** v1 — categoryTree آرایهٔ خطی [دسته‌بندی، دستهٔ اصلی، نوع ملک، محله]؛ leaf خود category */
+/** v1 — categoryTree آرایهٔ خطی [دسته‌بندی، دستهٔ اصلی، نوع ملک، منطقه، محله]؛ leaf خود category
+ *  DIR-M1-DEPT-001 (ثانیاً · دستور مالک: استخراج آدرس به هر طریق ممکن — شواهد زندهٔ
+ *  ۱۴۰۵/۰۹/۲۲: getList آذرملک ۵ سطح دارد — المان چهارم = منطقه و المان پنجم = محله؛
+ *  پیش از این المان پنجم (محله — مثل «زعفرانیه»/«خیابان معلم») دور ریخته می‌شد!) */
 export function deriveCategoryV1(
   tree: Array<{ name?: string | null }> | null | undefined,
   leafName?: string | null,
@@ -95,8 +114,8 @@ export function deriveCategoryV1(
   return {
     tradeTypeName: t[0] ?? null,
     propertyTypeName: t[2] ?? null,
-    areaName: t[3] ?? null, // آذرملک سه‌سطحی است — آخرین گره = محله/منطقه
-    lineName: null,
+    areaName: t[3] ?? t[t.length - 1] ?? null, // آذرملک: المان چهارم = منطقه (سقوط به آخرین گره در زنجیرهٔ سه‌سطحی)
+    lineName: t[4] ?? leafName?.trim() ?? null, // DIR-M1-DEPT-001: المان پنجم = محله — دیگر دور ریخته نمی‌شود
     categoryId: null,
   };
 }
@@ -164,6 +183,8 @@ export function mapEstateV2ToProperty(dept: JahatDepartment, e: JahatEstateV2): 
 
 export function mapEstateV1ToProperty(dept: JahatDepartment, e: JahatEstateV1): PropertyBulkInput {
   const cat = deriveCategoryV1(e.categoryTree, e.category?.name);
+  // DIR-M1-DEPT-001 (ثانیاً) — آدرس از زنجیرهٔ موقعیت خود منبع (approximateAddress || منطقه، محله)
+  const address = v1LocationAddress(e.approximateAddress, cat.areaName, cat.lineName);
   return {
     id: String(e.id),
     propertyCode: `${dept.codePrefix}${e.estateCode}`,
@@ -177,7 +198,8 @@ export function mapEstateV1ToProperty(dept: JahatDepartment, e: JahatEstateV1): 
     ownerName: null,
     areaName: cat.areaName,
     lineName: cat.lineName,
-    address: e.approximateAddress?.trim() || null,
+    // DIR-M1-DEPT-001 (ثانیاً) — آدرس: approximateAddress خام وگرنه «منطقه، محله» (دادهٔ عین منبع)
+    address,
     propertyTypeId: e.category?.id ?? null,
     propertyTypeName: cat.propertyTypeName,
     tradeTypeId: null,
@@ -212,7 +234,11 @@ export function mapEstateV1ToProperty(dept: JahatDepartment, e: JahatEstateV1): 
 
 /* ═══════════════════════════ وصلهٔ عمق آذرملک (estate/get) — غنی‌سازی لایه ۲ ═══════════════════════════ */
 
-/** وصلهٔ غیرتهی از جزئیات — فقط فیلدهای تازه/عمیق (rooms/view/description/کارشناس) */
+/** وصلهٔ غیرتهی از جزئیات — فقط فیلدهای تازه/عمیق (کارشناس/آدرس/محله)
+ *  DIR-M1-DEPT-001 (ثانیاً · دستور مالک: «اطلاعات ستون مالک و آدرس برای تمام دپارتمان‌ها
+ *  به هر طریق ممکن»): جزئیات estate/get آذربالمل زنجیرهٔ موقعیت را با خود می‌آورد —
+ *  allParents[0] = منطقه و category = محلهٔ برگ؛ وصله اکنون منطقه/محله/آدرس را
+ *  هم پر می‌کند (approximateAddress خام یا «منطقه، محله» — عین منبع، صفر جعل). */
 export function mapEstateV1DetailPatch(dept: JahatDepartment, d: JahatEstateV1): {
   patch: Record<string, unknown>;
   adviserPhone: string | null;
@@ -227,6 +253,13 @@ export function mapEstateV1DetailPatch(dept: JahatDepartment, d: JahatEstateV1):
   const patch: Record<string, unknown> = {};
   if (adviserName) patch.ownerName = adviserName;
   if (adviser?.phoneNumber) patch.ownerCode = `${dept.codePrefix}adv-${adviser.phoneNumber}`;
+  // DIR-M1-DEPT-001 (ثانیاً) — موقعیت از جزئیات: allParents[0] = منطقه · category = محله
+  const region = d.allParents?.[0]?.name?.trim() || null;
+  const neighborhood = d.category?.name?.trim() || null;
+  if (region) patch.areaName = region;
+  if (neighborhood) patch.lineName = neighborhood;
+  const detailAddress = v1LocationAddress(d.approximateAddress, region, neighborhood);
+  if (detailAddress) patch.address = detailAddress;
   if (d.roomCount !== undefined && d.roomCount !== null) patch.rooms = toNum(d.roomCount);
   if (d.floorCount !== undefined && d.floorCount !== null) patch.floor = parseFloor(d.floor);
   if (d.viewCount !== undefined && d.viewCount !== null) patch.viewCount = toNum(d.viewCount);

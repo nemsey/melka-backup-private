@@ -2,76 +2,11 @@
   "case": "PN-001",
   "block": "2.1",
   "witness": "گام پنجم — اطلاعات کامل گزینه‌ها",
-  "generatedAt": "2026-12-09T23:53:01.089Z",
+  "generatedAt": "2026-12-10T09:07:51.149Z",
   "realMatches": [
     {
-      "listingCode": "11457",
+      "listingCode": "30911",
       "top": [
-        {
-          "code": "29312",
-          "score": 0.92,
-          "ownerName": "خانم تقوی",
-          "mobile": "09143169934",
-          "region": "ویلاشهر، رجایی شهر، ولیعصر",
-          "priceFrom": 7000000000,
-          "priceTo": 90000000000,
-          "freshness": "2026-12-03T16:03:28.976Z"
-        },
-        {
-          "code": "30073",
-          "score": 0.92,
-          "ownerName": "اقای  اقدسی",
-          "mobile": "09144060184",
-          "region": "ایل گلی، فردوس، ولیعصر",
-          "priceFrom": 6000000000,
-          "priceTo": 70000000000,
-          "freshness": "2026-12-03T09:01:50.749Z"
-        },
-        {
-          "code": "38598",
-          "score": 0.91,
-          "ownerName": "رضایی",
-          "mobile": "09141034514",
-          "region": "ولیعصر",
-          "priceFrom": 10000000000,
-          "priceTo": 130000000000,
-          "freshness": "2026-12-03T06:29:19.021Z"
-        },
-        {
-          "code": "38915",
-          "score": 0.9,
-          "ownerName": "مرتضی  ف",
-          "mobile": "09055705354",
-          "region": "آبرسان، ابوریحان، ارتش",
-          "priceFrom": 3000000000,
-          "priceTo": 4250000000000,
-          "freshness": "2026-12-03T06:29:18.573Z"
-        },
-        {
-          "code": "39131",
-          "score": 0.9,
-          "ownerName": "علیزاده",
-          "mobile": "09126890048",
-          "region": "ولیعصر",
-          "priceFrom": 20000000000,
-          "priceTo": 50000000000,
-          "freshness": "2026-12-03T06:29:18.231Z"
-        }
-      ]
-    },
-    {
-      "listingCode": "11651",
-      "top": [
-        {
-          "code": "38915",
-          "score": 0.73,
-          "ownerName": "مرتضی  ف",
-          "mobile": "09055705354",
-          "region": "آبرسان، ابوریحان، ارتش",
-          "priceFrom": 3000000000,
-          "priceTo": 4250000000000,
-          "freshness": "2026-12-03T06:29:18.573Z"
-        },
         {
           "code": "19147",
           "score": 0.51,
@@ -80,7 +15,22 @@
           "region": null,
           "priceFrom": null,
           "priceTo": null,
-          "freshness": "2026-12-09T23:44:43.242Z"
+          "freshness": "2026-12-10T08:51:35.669Z"
+        }
+      ]
+    },
+    {
+      "listingCode": "31420",
+      "top": [
+        {
+          "code": "19147",
+          "score": 0.51,
+          "ownerName": null,
+          "mobile": null,
+          "region": null,
+          "priceFrom": null,
+          "priceTo": null,
+          "freshness": "2026-12-10T08:51:35.669Z"
         },
         {
           "code": "19114",
@@ -90,7 +40,7 @@
           "region": null,
           "priceFrom": null,
           "priceTo": null,
-          "freshness": "2026-12-09T23:44:34.285Z"
+          "freshness": "2026-12-10T08:51:25.609Z"
         },
         {
           "code": "19104",
@@ -100,7 +50,7 @@
           "region": null,
           "priceFrom": null,
           "priceTo": null,
-          "freshness": "2026-12-09T23:44:34.282Z"
+          "freshness": "2026-12-10T08:51:25.607Z"
         },
         {
           "code": "19279",
@@ -110,22 +60,32 @@
           "region": null,
           "priceFrom": null,
           "priceTo": null,
-          "freshness": "2026-12-09T23:41:33.888Z"
+          "freshness": "2026-12-10T08:50:11.858Z"
+        },
+        {
+          "code": "19305",
+          "score": 0.51,
+          "ownerName": null,
+          "mobile": null,
+          "region": null,
+          "priceFrom": null,
+          "priceTo": null,
+          "freshness": "2026-12-10T08:50:01.822Z"
         }
       ]
     },
     {
-      "listingCode": "11652",
+      "listingCode": "31421",
       "top": [
         {
-          "code": "38915",
-          "score": 0.73,
-          "ownerName": "مرتضی  ف",
-          "mobile": "09055705354",
-          "region": "آبرسان، ابوریحان، ارتش",
-          "priceFrom": 3000000000,
-          "priceTo": 4250000000000,
-          "freshness": "2026-12-03T06:29:18.573Z"
+          "code": "19329",
+          "score": 0.68,
+          "ownerName": null,
+          "mobile": null,
+          "region": null,
+          "priceFrom": null,
+          "priceTo": null,
+          "freshness": "2026-12-10T08:49:42.198Z"
         },
         {
           "code": "19147",
@@ -135,7 +95,7 @@
           "region": null,
           "priceFrom": null,
           "priceTo": null,
-          "freshness": "2026-12-09T23:44:43.242Z"
+          "freshness": "2026-12-10T08:51:35.669Z"
         },
         {
           "code": "19114",
@@ -145,7 +105,7 @@
           "region": null,
           "priceFrom": null,
           "priceTo": null,
-          "freshness": "2026-12-09T23:44:34.285Z"
+          "freshness": "2026-12-10T08:51:25.609Z"
         },
         {
           "code": "19104",
@@ -155,7 +115,7 @@
           "region": null,
           "priceFrom": null,
           "priceTo": null,
-          "freshness": "2026-12-09T23:44:34.282Z"
+          "freshness": "2026-12-10T08:51:25.607Z"
         },
         {
           "code": "19279",
@@ -165,22 +125,32 @@
           "region": null,
           "priceFrom": null,
           "priceTo": null,
-          "freshness": "2026-12-09T23:41:33.888Z"
+          "freshness": "2026-12-10T08:50:11.858Z"
         }
       ]
     },
     {
-      "listingCode": "11653",
+      "listingCode": "31604",
       "top": [
         {
-          "code": "38915",
-          "score": 0.73,
-          "ownerName": "مرتضی  ف",
-          "mobile": "09055705354",
-          "region": "آبرسان، ابوریحان، ارتش",
-          "priceFrom": 3000000000,
-          "priceTo": 4250000000000,
-          "freshness": "2026-12-03T06:29:18.573Z"
+          "code": "19305",
+          "score": 0.6,
+          "ownerName": null,
+          "mobile": null,
+          "region": null,
+          "priceFrom": null,
+          "priceTo": null,
+          "freshness": "2026-12-10T08:50:01.822Z"
+        },
+        {
+          "code": "19303",
+          "score": 0.6,
+          "ownerName": null,
+          "mobile": null,
+          "region": null,
+          "priceFrom": null,
+          "priceTo": null,
+          "freshness": "2026-12-10T08:50:01.818Z"
         },
         {
           "code": "19147",
@@ -190,7 +160,7 @@
           "region": null,
           "priceFrom": null,
           "priceTo": null,
-          "freshness": "2026-12-09T23:44:43.242Z"
+          "freshness": "2026-12-10T08:51:35.669Z"
         },
         {
           "code": "19114",
@@ -200,7 +170,7 @@
           "region": null,
           "priceFrom": null,
           "priceTo": null,
-          "freshness": "2026-12-09T23:44:34.285Z"
+          "freshness": "2026-12-10T08:51:25.609Z"
         },
         {
           "code": "19104",
@@ -210,33 +180,13 @@
           "region": null,
           "priceFrom": null,
           "priceTo": null,
-          "freshness": "2026-12-09T23:44:34.282Z"
-        },
-        {
-          "code": "19279",
-          "score": 0.51,
-          "ownerName": null,
-          "mobile": null,
-          "region": null,
-          "priceFrom": null,
-          "priceTo": null,
-          "freshness": "2026-12-09T23:41:33.888Z"
+          "freshness": "2026-12-10T08:51:25.607Z"
         }
       ]
     },
     {
-      "listingCode": "11654",
+      "listingCode": "31656",
       "top": [
-        {
-          "code": "38915",
-          "score": 0.73,
-          "ownerName": "مرتضی  ف",
-          "mobile": "09055705354",
-          "region": "آبرسان، ابوریحان، ارتش",
-          "priceFrom": 3000000000,
-          "priceTo": 4250000000000,
-          "freshness": "2026-12-03T06:29:18.573Z"
-        },
         {
           "code": "19147",
           "score": 0.51,
@@ -245,7 +195,7 @@
           "region": null,
           "priceFrom": null,
           "priceTo": null,
-          "freshness": "2026-12-09T23:44:43.242Z"
+          "freshness": "2026-12-10T08:51:35.669Z"
         },
         {
           "code": "19114",
@@ -255,7 +205,7 @@
           "region": null,
           "priceFrom": null,
           "priceTo": null,
-          "freshness": "2026-12-09T23:44:34.285Z"
+          "freshness": "2026-12-10T08:51:25.609Z"
         },
         {
           "code": "19104",
@@ -265,7 +215,7 @@
           "region": null,
           "priceFrom": null,
           "priceTo": null,
-          "freshness": "2026-12-09T23:44:34.282Z"
+          "freshness": "2026-12-10T08:51:25.607Z"
         },
         {
           "code": "19279",
@@ -275,7 +225,17 @@
           "region": null,
           "priceFrom": null,
           "priceTo": null,
-          "freshness": "2026-12-09T23:41:33.888Z"
+          "freshness": "2026-12-10T08:50:11.858Z"
+        },
+        {
+          "code": "19305",
+          "score": 0.51,
+          "ownerName": null,
+          "mobile": null,
+          "region": null,
+          "priceFrom": null,
+          "priceTo": null,
+          "freshness": "2026-12-10T08:50:01.822Z"
         }
       ]
     }

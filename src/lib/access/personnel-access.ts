@@ -28,7 +28,7 @@ export const MANAGEABLE_TILES: Array<{ id: string; title: string }> = [
   { id: "customer-mgmt", title: "مدیریت مشتری" },
   { id: "transactions-contracts", title: "معاملات" },
   { id: "experts", title: "کارشناسان" },
-  { id: "smart-matching", title: "تطبیق" },
+  // DIR-TILES-DELETE-001 (دستور مالک — «تغییرات در کاشی‌ها/گام اول): «تطبیق» حذف شد
 ];
 
 export type AccessLevel = "full" | "limited" | "none";

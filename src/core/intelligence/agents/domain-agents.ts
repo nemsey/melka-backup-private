@@ -302,7 +302,9 @@ export class LocalRequestIntelligentAgent extends DomainIntelligentAgent {
   }
 }
 
-/** تطبیق هوشمند M5 — چهار کاشی مدیریتی */
+/** تطبیق هوشمند M5 — ایجنت دامنه‌ای (DIR-TILES-DELETE-001: کاشی منحل؛ ایجنت دامنه‌ای
+ *  عین الگوی Market/Coverage — ماندگار برای دسترسی تاریخچهٔ یادگیری/گراف از مسیر API؛
+ *  موتور تطبیق، وزن‌ها و ردّها در پایگاه/کتابخانه مقدس‌اند — قانون دادهٔ مقدس) */
 export class MatchingIntelligentAgent extends DomainIntelligentAgent {
   readonly name = "ایجنت تطبیق هوشمند ملک تبریز";
   readonly tileId = "smart-matching";
@@ -321,6 +323,7 @@ export class MatchingIntelligentAgent extends DomainIntelligentAgent {
     return { propertyNeighbors: propertyNeighbors.length, requestNeighbors: requestNeighbors.length };
   }
 }
+
 
 /** شاخص بازار M6 — چهار کاشی مدیریتی */
 export class MarketIntelligentAgent extends DomainIntelligentAgent {

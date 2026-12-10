@@ -73,7 +73,7 @@ describe("PN-016 · مدل دامنهٔ کاربران", () => {
   test("ماتریس پیش‌فرض: EXPERT شش کاشیِ قابل‌مدیریت با خواندن/نوشتن/خروجی — بدون حذف/همگام", async () => {
     const { defaultPermissionsForRole } = await import("@/lib/users/user-model");
     const expert = defaultPermissionsForRole("EXPERT");
-    expect(expert.length).toBe(7); // DIR-CUST-LOG-001: هفت کاشی (مدیریت مشتری افزوده شد)
+    expect(expert.length).toBe(6); // DIR-CUST-LOG-001 + DIR-TILES-DELETE-001: شش کاشی (تطبیق حذف شد)
     for (const p of expert) {
       expect(p.canRead).toBe(true);
       expect(p.canWrite).toBe(true);
@@ -86,7 +86,7 @@ describe("PN-016 · مدل دامنهٔ کاربران", () => {
   test("ماتریس پیش‌فرض: VIEWER فقط خواندن · GUEST هیچ", async () => {
     const { defaultPermissionsForRole } = await import("@/lib/users/user-model");
     const viewer = defaultPermissionsForRole("VIEWER");
-    expect(viewer.length).toBe(7); // DIR-FF-TILE-003: شش کاشی + DIR-CUST-LOG-001: مدیریت مشتری (چهارم)
+    expect(viewer.length).toBe(6); // DIR-FF-TILE-003 + DIR-CUST-LOG-001 + DIR-TILES-DELETE-001: شش کاشی (تطبیق حذف)
     expect(viewer.every((p) => p.canRead && !p.canWrite && !p.canDelete && !p.canExport && !p.canSync)).toBe(true);
     expect(defaultPermissionsForRole("GUEST")).toHaveLength(0);
   });
@@ -103,7 +103,7 @@ describe("PN-016 · مدل دامنهٔ کاربران", () => {
 
 /* ═══════ ۲) رجیستری User در resolveAllowedTiles ═══════ */
 describe("PN-016 · resolveAllowedTiles با رجیستری User", () => {
-  test("کاربر EXPERT → هر ۷ کاشی (full با بازگشت فایل‌یابی + مدیریت مشتری)؛ بدون رکورد User → همان رفتار قدیمی none", async () => {
+  test("کاربر EXPERT → هر ۶ کاشی (full با بازگشت فایل‌یابی + مدیریت مشتری)؛ بدون رکورد User → همان رفتار قدیمی none", async () => {
     const u = await db.user.create({
       data: { personnelCode: "960010", fullName: "کارشناس تست", role: "EXPERT", isActive: true, createdBy: "test" },
     });
@@ -116,12 +116,14 @@ describe("PN-016 · resolveAllowedTiles با رجیستری User", () => {
     const { resolveAllowedTiles } = await import("@/lib/access/personnel-access");
     const r1 = await resolveAllowedTiles("CONSULTANT", "960010");
     // DIR-FF-TILE-003: فایل‌یابی بازسازی شد و مغز ملکا در تنظیمات ادغام شد —
-    // ماتریس پیش‌فرض EXPERT هر ۷ کاشی قابل‌مدیریت را دارد → full (DIR-CUST-LOG-001: + مدیریت مشتری)
+    // ماتریس پیش‌فرض EXPERT کاشی‌های قابل‌مدیریت را دارد → full (DIR-CUST-LOG-001: + مدیریت مشتری)
+    // DIR-TILES-DELETE-001: «تطبیق» حذف شد — ماتریس شش‌تایی شد
     expect(r1.level).toBe("full");
     expect(r1.tiles).toContain("arm-listings");
     expect(r1.tiles).toContain("file-finder");
     expect(r1.tiles).not.toContain("learning-tier");
-    expect(r1.tiles.length).toBe(7); // DIR-FF-TILE-003 + DIR-CUST-LOG-001: هر ۷ کاشی قابل‌مدیریت
+    expect(r1.tiles).not.toContain("smart-matching"); // DIR-TILES-DELETE-001
+    expect(r1.tiles.length).toBe(6); // DIR-FF-TILE-003 + DIR-CUST-LOG-001 + DIR-TILES-DELETE-001: شش کاشی قابل‌مدیریت
 
     // بدون رکورد → رفتار قدیمی (PersonnelAccess خالی) = none
     const r2 = await resolveAllowedTiles("CONSULTANT", "960099");
@@ -194,7 +196,7 @@ describe("PN-016 · resolvePersonnelLoginUser", () => {
     expect(r.legacyRole).toBe("CONSULTANT");
     expect(r.isNewlyProvisioned).toBe(true);
     const perms = await db.userPermission.findMany({ where: { userId: r.user.id } });
-    expect(perms.length).toBe(7); // VIEWER: همهٔ کاشی‌ها فقط-خواندن (PN-086 + DIR-CUST-LOG-001: ۷ کاشی)
+    expect(perms.length).toBe(6); // VIEWER: همهٔ کاشی‌های قابل‌مدیریت فقط-خواندن (۶ مانده پس از حذف تطبیق)
   });
 
   test("کاربر غیرفعال → isActive=false (روت ورود باید 403 بدهد)", async () => {
@@ -275,7 +277,7 @@ describe("PN-016 · مرز روت‌های مدیریت کاربران", () => {
     const body = await res.json();
     expect(body.ok).toBe(true);
     expect(Array.isArray(body.rows)).toBe(true);
-    expect(body.registry.length).toBe(7); // DIR-FF-TILE-003: ۶ کاشی + DIR-CUST-LOG-001: مدیریت مشتری (۷ کاشی)
+    expect(body.registry.length).toBe(6); // DIR-FF-TILE-003 + DIR-CUST-LOG-001 + DIR-TILES-DELETE-001: ۶ کاشی رجیستری مانده
     expect(body.roles.map((r: { id: string }) => r.id)).toEqual(["OWNER", "MANAGER", "EXPERT", "VIEWER", "GUEST"]);
   });
 
@@ -292,7 +294,7 @@ describe("PN-016 · مرز روت‌های مدیریت کاربران", () => {
     TEST_USERS.push(body.user.id);
     expect(body.user.role).toBe("MANAGER");
     const perms = await db.userPermission.findMany({ where: { userId: body.user.id } });
-    expect(perms.length).toBe(7); // MANAGER: همهٔ کاشی‌ها (PN-086 + DIR-CUST-LOG-001: ۷ کاشی)
+    expect(perms.length).toBe(6); // MANAGER: همهٔ کاشی‌های قابل‌مدیریت (۶ مانده پس از حذف تطبیق)
 
     // نقش مالک env از POST نمی‌تواند کم شود (قانون هویت دوگانه)
     await db.user.deleteMany({ where: { personnelCode: "410099950" } });

@@ -12,9 +12,13 @@
  *   ۳. اتصال به اینستاگرام
  *   ۴. مغز ملکا (ادغام کاشی M6 با بخش تنظیمات — DIR-FF-TILE-003/ثانیاً: Tier + Brier +
  *      ۲۵ خودتشخیصی + تختهٔ سیاه + فرا-ذهن + موتورها + حلقهٔ سرنوشت + فازهای ۷-۱۱)
- *   ۵. هشدار فرصت (تطبیق هوشمند)
- *   ۶. کارهای پس‌زمینه (پایدار در برابر ری‌استارت)
- *   ۷. حساب کاربری و تنظیمات کلی (ادغام حساب کاربری + تم نمایش + زبان + راهنما)
+ *   ۵. کارهای پس‌زمینه (پایدار در برابر ری‌استارت)
+ *   ۶. حساب کاربری و تنظیمات کلی (ادغام حساب کاربری + تم نمایش + زبان + راهنما)
+ *   ۷. مدیریت دسترسی کارشناسان
+ *
+ * DIR-TILES-DELETE-001 (دستور مالک — «تغییرات در کاشی‌ها»/گام اول): بخش
+ * «۵ — هشدار فرصت (تطبیق هوشمند)» حذف شد (تنظیمات مرتبط با کاشی تطبیق)؛
+ * ترتیب تازه: مغز ← کارهای پس‌زمینه ← حساب کاربری ← مدیریت دسترسی.
  */
 
 import { Card, CardContent } from "@/components/ui/card";
@@ -30,7 +34,7 @@ import { DirectRouteSection } from "./DirectRouteSection";
 import { DivarConnectionSection } from "./DivarConnectionSection";
 import { InstagramConnectionSection } from "./InstagramConnectionSection";
 import { BrainStatusSection } from "./BrainStatusSection";
-// P6545/گام۱ — هشدار فرصت + کارهای پس‌زمینه (جلسهٔ ۰۳۳)
+// DIR-TILES-DELETE-001 — فقط کارهای پس‌زمینه (هشدار فرصت تطبیق حذف شد — دستور مالک)
 import { OpportunityJobsSection } from "./OpportunityJobsSection";
 // P6546/گام صفر-۶ — حساب کاربری و تنظیمات کلی (ادغام چهار بخش)
 import { AccountGeneralSection } from "./AccountGeneralSection";
@@ -76,7 +80,7 @@ export function SettingsPage({ onBack }: TilePageProps) {
       {/* ۴ — مغز هوشمند و یادگیر ملکا */}
       <BrainStatusSection />
 
-      {/* ۵ و ۶ — هشدار فرصت (تطبیق هوشمند) + کارهای پس‌زمینه (پایدار در برابر ری‌استارت) */}
+      {/* ۵ — کارهای پس‌زمینه (پایدار در برابر ری‌استارت) — DIR-TILES-DELETE-001: کارت هشدار فرصت حذف شد */}
       <OpportunityJobsSection />
 
       {/* ۷ — حساب کاربری و تنظیمات کلی (ادغام: حساب + تم + زبان + راهنما — گام صفر-۶) */}

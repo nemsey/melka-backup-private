@@ -5,7 +5,7 @@
  * بدون هیچ تغییر DOM یا رفتار (شرط پذیرش: اسکرین‌شات‌ها یکسان).
  */
 
-export { KpiCard, type KpiCardProps } from "./kpi-card";
+export { KpiCard, type KpiCardProps, type KpiBreakdownItem } from "./kpi-card";
 export {
   StepReportList,
   type StepReportItem,

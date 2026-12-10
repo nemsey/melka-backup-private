@@ -164,6 +164,8 @@ export interface JahatEstateV1 {
   adviser?: JahatAdviserRef | null;
   category?: { id?: string; name?: string | null; mainCategory?: string | null; propertyType?: string | null; dealType?: string | null } | null;
   categoryTree?: Array<{ id?: string; name?: string | null; propertyType?: string | null; mainCategory?: string | null; dealType?: string | null }> | null;
+  /** DIR-M1-DEPT-001 (ثانیاً) — زنجیرهٔ والدان در جزئیات estate/get (allParents[0] = منطقه) */
+  allParents?: Array<{ id?: string; name?: string | null; isRegion?: boolean | null } | null> | null;
 }
 
 /** رکورد مشاور از اندپوینت v2 (public/advisor) — با شمار فایل‌ها */
