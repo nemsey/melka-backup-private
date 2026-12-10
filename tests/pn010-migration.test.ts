@@ -76,10 +76,11 @@ describe("PN-010 BLOCK 4 — مهاجرت دیمن‌ها به Worker", () => {
     expect(ids).toContain(WORKER_JOB_IDS.sacredBackup);
     // PN-041/۲ (شورا-ن۰۶۷) — بکاپ چرخشی ۵دقیقه‌ای قلعهٔ داده
     expect(ids).toContain(WORKER_JOB_IDS.rollingBackup);
-    expect(ids.length).toBe(26); // PN-041-R: ۲۲ · PN-051: +lcpp ×۲ · PN-083: +experts · DIR-PN080-001: +relay-queue-janitor
+    expect(ids.length).toBe(27); // PN-041-R: ۲۲ · PN-051: +lcpp ×۲ · PN-083: +experts · DIR-PN080-001: +janitor · PN-087: +departments
     expect(ids).toContain(WORKER_JOB_IDS.lcppCycle);
     expect(ids).toContain(WORKER_JOB_IDS.lcppWatch);
     expect(ids).toContain(WORKER_JOB_IDS.expertsCycle); // PN-083 — چرخهٔ خودکار M4 مشاوران
+    expect(ids).toContain(WORKER_JOB_IDS.departmentsCycle); // PN-087 — سینک دپارتمان‌های جهات
   });
 
   test("۴-۵ فاصله‌ها عین دیمن‌های قبلی (صفر قطع خدمت در رفتار زمانی)", () => {
@@ -126,7 +127,7 @@ describe("PN-010 BLOCK 4 — مهاجرت دیمن‌ها به Worker", () => {
       // PN-029: ip-log کلید خاموشی ندارد — گارد IP کانتینر همیشه فعال است (شورا-ن۰۳۳ مرحلهٔ ۷)
       // PN-031-B: head-guard کلید خاموشی خودش را دارد (MELK_HEAD_GUARD — جلسهٔ ۰۳۹)
       // PN-041-R: db-health-probe کلید خاموشی خودش را دارد (MELK_DB_PROBE — شورا-ن۰۶۸)
-      expect(ids).toEqual([WORKER_JOB_IDS.lcppCycle, WORKER_JOB_IDS.lcppWatch, WORKER_JOB_IDS.expertsCycle, WORKER_JOB_IDS.divarFileTtl, WORKER_JOB_IDS.logRotate, WORKER_JOB_IDS.sacredBackup, WORKER_JOB_IDS.rollingBackup, WORKER_JOB_IDS.relayQueueJanitor, WORKER_JOB_IDS.previewGuard, WORKER_JOB_IDS.resetGuard, WORKER_JOB_IDS.driftGuard, WORKER_JOB_IDS.decisionShadow, WORKER_JOB_IDS.policyEval, WORKER_JOB_IDS.diagnosisCycle, WORKER_JOB_IDS.diskGuard, WORKER_JOB_IDS.memoryConsolidation, WORKER_JOB_IDS.ipLog, WORKER_JOB_IDS.headGuard, WORKER_JOB_IDS.relayHealthCheck, WORKER_JOB_IDS.dbHealthProbe]); // PN-051 + PN-059 + PN-083 + DIR-PN080-001: کلید خاموشی خودشان (MELK_LCPP · MELK_DIVAR_FILE_TTL · MELK_EXPERTS_SYNC · MELK_RELAY_JANITOR)
+      expect(ids).toEqual([WORKER_JOB_IDS.lcppCycle, WORKER_JOB_IDS.lcppWatch, WORKER_JOB_IDS.expertsCycle, WORKER_JOB_IDS.departmentsCycle, WORKER_JOB_IDS.divarFileTtl, WORKER_JOB_IDS.logRotate, WORKER_JOB_IDS.sacredBackup, WORKER_JOB_IDS.rollingBackup, WORKER_JOB_IDS.relayQueueJanitor, WORKER_JOB_IDS.previewGuard, WORKER_JOB_IDS.resetGuard, WORKER_JOB_IDS.driftGuard, WORKER_JOB_IDS.decisionShadow, WORKER_JOB_IDS.policyEval, WORKER_JOB_IDS.diagnosisCycle, WORKER_JOB_IDS.diskGuard, WORKER_JOB_IDS.memoryConsolidation, WORKER_JOB_IDS.ipLog, WORKER_JOB_IDS.headGuard, WORKER_JOB_IDS.relayHealthCheck, WORKER_JOB_IDS.dbHealthProbe]); // PN-051 + PN-059 + PN-083 + DIR-PN080-001 + PN-087: کلید خاموشی خودشان (MELK_LCPP · MELK_DIVAR_FILE_TTL · MELK_EXPERTS_SYNC · MELK_RELAY_JANITOR)
     } finally {
       for (const [k, v] of saved) {
         if (v === undefined) delete process.env[k];

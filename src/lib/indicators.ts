@@ -37,6 +37,9 @@ import { probeGet } from "@/lib/melk-api/client";
 // PN-029 — حالت آفلینی ملک تبریز: صفر پروب خودکار (ریشهٔ ۵۰۲ نشانگرها)
 import { getMelkApiConfig } from "@/lib/melk-api/config";
 import { decryptSecret } from "@/lib/auth/crypto";
+// PN-087 (دپارتمان‌های جهات) — سنجش اتصال سه دپارتمان (API عمومی اینترنت — بدون رله)
+import { JAHAT_DEPARTMENT_KEYS, getJahatDepartment } from "@/lib/integrations/jahat/departments";
+import { probeJahatDepartment } from "@/lib/integrations/jahat/client";
 export type IndicatorKey =
   | "armAccount"
   | "armApi"
@@ -46,7 +49,11 @@ export type IndicatorKey =
   | "gapApi"
   | "divarApi"
   | "divarAccount"
-  | "instagramAccount";
+  | "instagramAccount"
+  // PN-087 — سه دپارتمان جهات (کلانشهر/رویال‌ملک/آذرملک)
+  | "kalanshahrApi"
+  | "royalmelkApi"
+  | "azarmelkApi";
 
 export interface IndicatorState {
   key: IndicatorKey;
@@ -80,6 +87,20 @@ async function cachedProbe(key: string, baseUrl: string, path: string, okDetail:
     ok: probe.httpStatus > 0 && probe.httpStatus < 500 && !probe.bodyText.includes("MongooseError"),
     detail: probe.ok ? okDetail : failDetail,
   };
+  probeCache.set(key, result);
+  return result;
+}
+
+// ═══════════════ PN-087 (دپارتمان‌های جهات) — سنجش کش‌شدهٔ سه دپارتمان ═══════════════
+
+/** سنجش API دپارتمان جهات — اندپوینت سبک هر لهجه (کش ۶۰ث عین بقیه) */
+async function probeJahatCached(key: string): Promise<ProbeCache> {
+  const hit = probeCache.get(key);
+  if (hit && Date.now() - hit.at < PROBE_TTL_MS) return hit;
+  const dept = getJahatDepartment(key);
+  if (!dept) return { at: Date.now(), ok: false, detail: `دپارتمان ${key} شناخته نشد` };
+  const res = await probeJahatDepartment(dept, 5_000);
+  const result: ProbeCache = { at: Date.now(), ok: res.ok, detail: res.detail };
   probeCache.set(key, result);
   return result;
 }
@@ -346,5 +367,20 @@ export async function computeIndicators(sessionHasArmToken: boolean, sessionArmU
     checkedAt: igConn?.lastCheckedAt?.toISOString() ?? now,
   };
 
-  return [armAccount, armApi, pmAccount, pmApi, melkPublicApi, gapApi, divarApi, divarAccount, instagramAccount];
+  // ۱۱-۱۳. PN-087 — API دپارتمان‌های جهات (کلانشهر/رویال‌ملک/آذرملک — موازی + کش ۶۰ث)
+  const jahatProbes = await Promise.all(
+    JAHAT_DEPARTMENT_KEYS.map(async (key) => {
+      const dept = getJahatDepartment(key);
+      const cache = await probeJahatCached(key).catch(() => ({ at: Date.now(), ok: false, detail: `API ${dept?.fa ?? key} در دسترس نیست` }));
+      return {
+        key: `${key}Api` as IndicatorKey,
+        label: `API ${dept?.fa ?? key}`,
+        connected: cache.ok,
+        detail: cache.detail,
+        checkedAt: new Date(cache.at).toISOString(),
+      } satisfies IndicatorState;
+    }),
+  );
+
+  return [armAccount, armApi, pmAccount, pmApi, melkPublicApi, gapApi, divarApi, divarAccount, instagramAccount, ...jahatProbes];
 }

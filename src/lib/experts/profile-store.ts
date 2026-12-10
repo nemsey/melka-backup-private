@@ -19,6 +19,8 @@ import { db } from "@/lib/db";
 import { armCall } from "@/lib/melk-api/client";
 import { getMelkApiConfig } from "@/lib/melk-api/config";
 import { MELK_ENDPOINTS } from "@/lib/melk-api/endpoints";
+// PN-087 — برچسب فارسی دپارتمان از tenantId (منبع یگانه tenants.ts)
+import { tenantDbValueToFa } from "@/lib/tenants";
 
 // ─────────────────────────── انواع (قرارداد) ───────────────────────────
 
@@ -34,6 +36,8 @@ export interface ExpertProfileRow {
   personnelCode: string | null;
   fullName: string | null;
   mobile: string | null;
+  /** PN-087 — برچسب فارسی دپارتمان (ستون «دپارتمان» فهرست M4) */
+  department: string | null;
   roleTitle: string | null;
   branchTitle: string | null;
   hireDate: string | null;
@@ -57,6 +61,9 @@ export interface ExpertProfileRow {
 export interface ExpertProfileFilter {
   /** مقدار ستون tenantId در DB — PN-059: تنها 'melk-tabriz' زنده است */
   tenantId?: string;
+  /** PN-087 (دپارتمان‌ها) — فیلتر ستون «دپارتمان»: مقادیر DB دپارتمان‌های انتخابی
+   *  (kalanshahr/royalmelk/azarmelk/melk-tabriz). غیبت = هر چهار دپارتمان (فهرست ادغامی). */
+  departmentIn?: string[];
   q?: string;
   fullName?: string;
   mobile?: string;
@@ -409,12 +416,15 @@ function toRow(p: {
   saleCount: number;
   rentCount: number;
   syncedAt: Date;
+  tenantId?: string | null;
 }): ExpertProfileRow {
   return {
     id: p.id,
     personnelCode: p.personnelCode,
     fullName: p.fullName,
     mobile: p.mobile,
+    // PN-087 — برچسب فارسی دپارتمان (از tenantId)
+    department: tenantDbValueToFa(p.tenantId ?? null),
     roleTitle: p.roleTitle,
     branchTitle: p.branchTitle,
     hireDate: p.hireDate,
@@ -438,9 +448,14 @@ function toRow(p: {
 /** لیست با فیلتر تمام ستون‌ها + مرتب‌سازی — خروجی ردیف‌های UI-ready */
 export async function listExpertProfiles(filter: ExpertProfileFilter): Promise<{ rows: ExpertProfileRow[]; total: number }> {
   const where: Record<string, unknown> = {};
-  // PN-044/فاز ۴ (شورا-ن۰۸۸) — جداسازی tenant: پیش‌فرض 'melk-tabriz' (تمام دادهٔ
-  // فعلی همین است — صفر شکستن) ⇒ دادهٔ ملکتون هرگز به کاشی‌های تبریز نشت نمی‌کند.
-  where.tenantId = filter.tenantId ?? "melk-tabriz";
+  // PN-087 (دپارتمان‌ها) — فیلتر ستون «دپارتمان» (چندانتخابی):
+  //   · departmentIn موجود → tenantId IN (...) · غیبت tenantId = بدون شرط tenant
+  //   · tenantId موجود → رفتار پیشین (تبریز)
+  if (filter.departmentIn && filter.departmentIn.length > 0) {
+    where.tenantId = { in: filter.departmentIn };
+  } else if (filter.tenantId !== undefined) {
+    where.tenantId = filter.tenantId;
+  }
   if (filter.fullName) where.fullName = { contains: filter.fullName };
   if (filter.mobile) where.mobile = { contains: filter.mobile };
   if (filter.personnelCode) where.personnelCode = { contains: filter.personnelCode };
@@ -516,8 +531,9 @@ export async function listExpertProfiles(filter: ExpertProfileFilter): Promise<{
   return { rows, total };
 }
 
-/** گزینه‌های فیلتر از دادهٔ زندهٔ ستون‌ها (بروزرسانی فیلتر بر اساس تمام ستون‌ها) */
-export async function expertFilterOptions(tenantId: string = "melk-tabriz"): Promise<{
+/** گزینه‌های فیلتر از دادهٔ زندهٔ ستون‌ها (بروزرسانی فیلتر بر اساس تمام ستون‌ها)
+ *  PN-087 — tenantScope: string (تک-دپارتمان) | string[] (چند) | undefined (همهٔ دپارتمان‌ها) */
+export async function expertFilterOptions(tenantScope?: string | string[]): Promise<{
   branches: string[];
   employmentTypes: Array<{ value: number; label: string }>;
   managers: string[];
@@ -526,12 +542,17 @@ export async function expertFilterOptions(tenantId: string = "melk-tabriz"): Pro
 }> {
   // PN-047/گام اول-۲ — tenant-scoped: گزینه‌های فیلتر M10 ملکتون نباید هیچ داده‌ای از
   // تبریز نشان دهد (نشت قبلی: شعب/سمت‌های تبریز در چیپ‌های فیلتر ملکتون).
+  // PN-087 — دامنهٔ tenant می‌تواند آرایهٔ دپارتمان‌ها یا undefined (همه) باشد.
+  const tenantWhere: Record<string, unknown> =
+    tenantScope === undefined
+      ? {}
+      : { tenantId: Array.isArray(tenantScope) ? { in: tenantScope } : tenantScope };
   const [branches, managers, roles, cities, empTypes] = await Promise.all([
-    db.expertProfile.findMany({ where: { tenantId, branchTitle: { not: null } }, select: { branchTitle: true }, distinct: ["branchTitle"] }),
-    db.expertProfile.findMany({ where: { tenantId, headManager: { not: null } }, select: { headManager: true }, distinct: ["headManager"] }),
-    db.expertProfile.findMany({ where: { tenantId, roleTitle: { not: null } }, select: { roleTitle: true }, distinct: ["roleTitle"] }),
-    db.expertProfile.findMany({ where: { tenantId, city: { not: null } }, select: { city: true }, distinct: ["city"] }),
-    db.expertProfile.findMany({ where: { tenantId, employmentType: { not: null } }, select: { employmentType: true }, distinct: ["employmentType"] }),
+    db.expertProfile.findMany({ where: { ...tenantWhere, branchTitle: { not: null } }, select: { branchTitle: true }, distinct: ["branchTitle"] }),
+    db.expertProfile.findMany({ where: { ...tenantWhere, headManager: { not: null } }, select: { headManager: true }, distinct: ["headManager"] }),
+    db.expertProfile.findMany({ where: { ...tenantWhere, roleTitle: { not: null } }, select: { roleTitle: true }, distinct: ["roleTitle"] }),
+    db.expertProfile.findMany({ where: { ...tenantWhere, city: { not: null } }, select: { city: true }, distinct: ["city"] }),
+    db.expertProfile.findMany({ where: { ...tenantWhere, employmentType: { not: null } }, select: { employmentType: true }, distinct: ["employmentType"] }),
   ]);
   return {
     branches: branches.map((b) => b.branchTitle as string).sort((a, b) => a.localeCompare(b, "fa")),

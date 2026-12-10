@@ -22,6 +22,8 @@ import { BookOpen, PenLine } from "lucide-react";
 import type { TilePageProps } from "@/core/tiles/tile-contract";
 // P6546/گام صفر — پیکرهٔ یکپارچهٔ «اتصال به ملک تبریز»
 import { MelkTabrizConnectionSection } from "./MelkTabrizConnectionSection";
+// PN-087 (دستور مالک ۱۴۰۵/۰۹/۲۱) — بخش دپارتمان‌های جهات (کلانشهر/رویال‌ملک/آذرملک)
+import { DepartmentsSection } from "./DepartmentsSection";
 // DIR-DIRECT-SMART-001 (دستور مالک ۲۰۲۶-۱۲-۰۵): فایروال ملک تبریز و مسیر هوشمند مستقیم/رله
 import { DirectRouteSection } from "./DirectRouteSection";
 // PN-059 (دستور مالک ۱۴۰۵/۰۸/۱۱): بخش «اتصال به ملکتون» حذف شد (حذف کامل ملکتون)
@@ -61,6 +63,9 @@ export function SettingsPage({ onBack }: TilePageProps) {
 
       {/* ۱-الف — DIR-DIRECT-SMART-001 (دستور مالک ۲۰۲۶-۱۲-۰۵): فایروال ملک تبریز و مسیر هوشمند مستقیم/رله — درست زیر پیکرهٔ اتصال ملک تبریز */}
       <DirectRouteSection />
+
+      {/* ۱-ب — PN-087: دپارتمان‌های املاک (کلانشهر/رویال‌ملک/آذرملک) — درست زیر پیکرهٔ ملک تبریز */}
+      <DepartmentsSection />
 
       {/* ۲ — اتصال به دیوار */}
       <DivarConnectionSection />

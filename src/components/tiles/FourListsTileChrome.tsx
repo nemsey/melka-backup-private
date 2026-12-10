@@ -26,7 +26,7 @@ import { SuperListUpdate } from '@/components/tiles/SuperListUpdate'
 import type { TilePageProps } from '@/core/tiles/tile-contract'
 import {
   TENANT_TILE_IDENTITY,
-  tileIdentityLabel,
+  TILE_KIND_FA,
   type TenantTileKind,
 } from '@/lib/tenants'
 
@@ -38,18 +38,26 @@ const LIST_OF: Partial<Record<TenantTileKind, 'm1' | 'm2' | 'm3' | 'm4'>> = {
   experts: 'm4',
 }
 
-/** سربرگ هویت — «M1 · آگهی ملک تبریز» (عین PN-047/گام اول-۱؛ منبع یگانه tenants.ts) */
+/** سربرگ هویت — «M1 · آگهی» + نوار دپارتمان‌های ادغامی (منبع یگانه tenants.ts)
+ *  PN-087 (گام سوم دستور مالک): فهرست‌های چهارگانه ادغامیِ چهار دپارتمان‌اند —
+ *  کاشی جداگانه برای هیچ دپارتمانی ساخته نمی‌شود؛ برچسب «ملک تبریز» محدود بود و
+ *  با حکم مالک به «چهار دپارتمان» تبدیل شد. */
 function TileIdentityHeader({ tenantKind }: { tenantKind: TenantTileKind }) {
   const code = TENANT_TILE_IDENTITY.tabriz[tenantKind]
   return (
-    <div className="flex items-center gap-2" data-tile-identity-header={code}>
+    <div className="flex flex-wrap items-center gap-2" data-tile-identity-header={code}>
       <span
         className="rounded-md bg-primary/10 border border-primary/20 px-2 py-0.5 font-mono text-[11px] font-bold text-primary"
         dir="ltr"
       >
         {code}
       </span>
-      <p className="text-sm font-bold">{tileIdentityLabel('tabriz', tenantKind)}</p>
+      <p className="text-sm font-bold">
+        {TILE_KIND_FA[tenantKind]} — چهار دپارتمان
+      </p>
+      <p className="text-[10px] text-muted-foreground">
+        (ملک تبریز · کلانشهر · رویال ملک · آذرملک — ستون «دپارتمان»)
+      </p>
     </div>
   )
 }

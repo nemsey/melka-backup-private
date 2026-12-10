@@ -129,6 +129,7 @@ export const WORKER_JOB_IDS = {
   lcppWatch: "lcpp-watch", // PN-051 · فرمان ۷ — پاسخ ≤۶۰ث به «بروزرسانی دستی» مالک · PN-083: پرچم مشاوران هم همین‌جا
   divarFileTtl: "divar-file-ttl", // PN-059 · رابع — TTL سه‌روزهٔ فایل‌های بی‌اقدام فایل‌یابی
   expertsCycle: "experts-cycle", // PN-083 — چرخهٔ خودکار فهرست مشاوران (M4 · هماهنگ‌ساز چهار فهرست)
+  departmentsCycle: "departments-cycle", // PN-087 — چرخهٔ خودکار سینک دپارتمان‌های جهات (کلانشهر/رویال‌ملک/آذرملک)
   relayQueueJanitor: "relay-queue-janitor", // DIR-PN080-001 — مهار بادکنک RelayQueue (ریشهٔ حادثهٔ شب ۲۰۲۶-۱۱-۲۰)
 } as const;
 
@@ -533,6 +534,29 @@ export function buildWorkerJobs(db: PrismaClient): WorkerJobDef[] {
         const { getPmSyncToken } = await import("@/lib/melk-api/pm-acc-sync");
         const out = await runExpertsListUpdate(database, { pmToken: await getPmSyncToken(), source: "auto" });
         return out as unknown as Record<string, unknown>;
+      },
+      toDomain: (result) => {
+        if (result && typeof result === "object") return result as Record<string, unknown>;
+        return {};
+      },
+    });
+  }
+
+  // ── PN-087 · سینک دپارتمان‌های جهات (کلانشهر/رویال‌ملک/آذرملک) ──
+  // هر چرخه: آگهی‌های M1 دپارتمان (estate/search · getList) + کارشناسان M4
+  // (advisor/جزئیات) با دروازهٔ قانون ۱۹ (runBulkUpsert) — زیر قفل update:dept:<key>
+  // و با ثبت وضعیت SyncJobState «dept-<key>». پیش‌فرض ۶ ساعت؛ خاموشی: MELK_DEPARTMENTS_SYNC=disabled
+  if (process.env.MELK_DEPARTMENTS_SYNC !== "disabled") {
+    const deptsIntervalMinutes = envInt("MELK_DEPARTMENTS_SYNC_INTERVAL_MINUTES", 360, 30);
+    jobs.push({
+      id: WORKER_JOB_IDS.departmentsCycle,
+      title: "سینک دپارتمان‌های جهات (کلانشهر/رویال‌ملک/آذرملک · PN-087)",
+      intervalMs: deptsIntervalMinutes * 60_000,
+      firstRunDelayMs: 5 * 60_000,
+      run: async (database) => {
+        const { syncAllJahatDepartments } = await import("@/lib/integrations/jahat/sync");
+        const stages = await syncAllJahatDepartments(database, { source: "auto" });
+        return stages as unknown as Record<string, unknown>;
       },
       toDomain: (result) => {
         if (result && typeof result === "object") return result as Record<string, unknown>;

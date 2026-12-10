@@ -1,5 +1,5 @@
 {
-  "ranAt": "2026-12-06T21:25:56.398Z",
+  "ranAt": "2026-12-09T23:55:10.699Z",
   "tileId": "arm-listing",
   "predictions": 1030,
   "positiveOutcomes": 515,
@@ -10,7 +10,7 @@
     "windowDays": 3650,
     "sampleSize": 1030,
     "verdict": "ABOVE_BASELINE",
-    "computedAt": "2026-12-06T21:25:56.398Z",
+    "computedAt": "2026-12-09T23:55:10.699Z",
     "unresolvablePairs": 0,
     "target": "probability",
     "brierScore": 0.2374,
@@ -23,12 +23,12 @@
       {
         "bucket": "0.2-0.4",
         "predicted": 0.395,
-        "observed": 0.336
+        "observed": 0.335
       },
       {
         "bucket": "0.4-0.6",
-        "predicted": 0.489,
-        "observed": 0.721
+        "predicted": 0.488,
+        "observed": 0.719
       },
       {
         "bucket": "0.6-0.8",

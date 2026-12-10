@@ -42,6 +42,8 @@ import {
   Banknote,
   // PN-081 — هشدار توقف همگام‌سازی فهرست معاملات
   AlertTriangle,
+  // PN-087 — آیکون ستون «دپارتمان»
+  Globe,
 } from "lucide-react";
 import {
   ResponsiveContainer,
@@ -54,6 +56,8 @@ import {
   Legend,
 } from "recharts";
 import { KpiCard, useTileData, TileCoverageTable, ExcelImportButton, FilterChip, type DataSourceInfo } from "@/components/app/shared";
+// PN-087 (دپارتمان‌های چهارگانه) — رجیستری دپارتمان‌ها: ستون + فیلتر «دپارتمان»
+import { TENANT_KEYS, TENANT_FA, TENANT_CHIP_CLASS, tenantFaToKey, type TenantKey } from "@/lib/tenants";
 import { api, downloadExcelByTicket } from "@/lib/client/api";
 // PN-002 گام ۶-۲ — اعلان‌های خروجی اکسل
 import { useToast } from "@/hooks/use-toast";
@@ -87,6 +91,8 @@ const SERIES_FA: Record<string, string> = {
 interface TxRow {
   id: string;
   contractDate: string;
+  /** PN-087 — برچسب فارسی دپارتمان (ستون «دپارتمان» — فهرست ادغامی چهار دپارتمان) */
+  department: string | null;
   propertyCode: string;
   propertyCustomer: string | null;
   requestCode: string | null;
@@ -196,6 +202,8 @@ const EMPTY_FILTERS = {
   // PN-011 ثالثاً — فایل قرارداد چندانتخابی چیپی (همانند دسته‌بندی): [] = همه · ["yes"] = دارد · ["no"] = ندارد
   hasContracts: [] as string[],
   contractTypes: [] as string[],
+  // PN-087 — دپارتمان‌های چندانتخابی (چیپ): خالی = فهرست ادغامی هر چهار دپارتمان
+  departments: [] as TenantKey[],
 };
 
 type Filters = typeof EMPTY_FILTERS;
@@ -246,6 +254,8 @@ export function TransactionsTab({ sortBy, showCharts, updateSection, syncDoneSig
     if (applied.hasContracts.length === 1) params.set("hasContract", applied.hasContracts[0]);
     // BLOCK D — نوع قرارداد چندگانه: ?contractType=…&contractType=… (تهی = همه)
     for (const t of applied.contractTypes) params.append("contractType", t);
+    // PN-087 — دپارتمان‌های چندانتخابی (چیپ): خالی = فهرست ادغامی هر چهار دپارتمان
+    for (const d of applied.departments) params.append("department", d);
     // P6525 — قانون فهرست: تمام ردیف‌ها بدون محدودیت (سقف گارد ایمنی سرور)
     params.set("limit", "25000");
     params.set("offset", "0");
@@ -318,6 +328,14 @@ export function TransactionsTab({ sortBy, showCharts, updateSection, syncDoneSig
   }, [rows]);
 
   const setF = (k: keyof Filters, v: string) => setFilters((f) => ({ ...f, [k]: v }));
+  /** PN-087 — تغییر انتخاب یک دپارتمان (multi-select): خالی = فهرست ادغامی هر چهار دپارتمان */
+  const toggleDepartment = (value: TenantKey) =>
+    setFilters((f) => ({
+      ...f,
+      departments: f.departments.includes(value)
+        ? f.departments.filter((v) => v !== value)
+        : [...f.departments, value],
+    }));
   /** تغییر انتخاب یک گزینهٔ نوع قرارداد (multi-select — D.۱) */
   const toggleContractKind = (value: string) =>
     setFilters((f) => ({
@@ -627,6 +645,29 @@ export function TransactionsTab({ sortBy, showCharts, updateSection, syncDoneSig
                 />
               </div>
             </div>
+            {/* PN-087 — دپارتمان (چندانتخابی چیپی — دستور مالک: «حتماً فیلتر ستون دپارتمان»):
+                خالی = فهرست ادغامی هر چهار دپارتمان (ملک تبریز + کلانشهر + رویال‌ملک + آذرملک) */}
+            <div className="space-y-1.5 sm:col-span-2 lg:col-span-4">
+              <span id="m3-departments-label" className="text-xs font-bold text-foreground/80">دپارتمان (چندانتخابی — خالی = هر چهار دپارتمان)</span>
+              <div id="m3-departments-filter" role="group" aria-labelledby="m3-departments-label" className="flex flex-wrap gap-1.5">
+                {TENANT_KEYS.map((d) => (
+                  <FilterChip
+                    key={d}
+                    label={TENANT_FA[d]}
+                    active={filters.departments.includes(d)}
+                    onToggle={() => toggleDepartment(d)}
+                    title={`معامله‌های دپارتمان ${TENANT_FA[d]}`}
+                    softClass={TENANT_CHIP_CLASS[d]}
+                    solidClass={TENANT_CHIP_CLASS[d]}
+                  />
+                ))}
+              </div>
+              {filters.departments.length > 0 ? (
+                <p className="text-[10px] text-muted-foreground">{faNumber(filters.departments.length)} دپارتمان فعال — اعمال خودکار</p>
+              ) : (
+                <p className="text-[10px] text-muted-foreground">فهرست ادغامی هر چهار دپارتمان (ملک تبریز · کلانشهر · رویال ملک · آذرملک)</p>
+              )}
+            </div>
             {/* BLOCK D — نوع قرارداد: دقیقاً ۵ گزینهٔ چندانتخابی (۴ نوع + بدون قرارداد) — PN-009: چیپ یکدست مشترک */}
             <div className="space-y-1.5 sm:col-span-2 lg:col-span-4">
               <span id="m3-contract-kind-label" className="text-xs font-bold text-foreground/80">نوع قرارداد (چندانتخابی)</span>
@@ -730,6 +771,8 @@ export function TransactionsTab({ sortBy, showCharts, updateSection, syncDoneSig
                     {/* ترتیب الزامی E.۱ — ۱۶ ستون (۱۱ اصلی + ۵ تازهٔ PN-020/گام اول-ج) */}
                     <TableHead className="w-12">ردیف</TableHead>
                     <TableHead>تاریخ معامله</TableHead>
+                    {/* PN-087 — ستون «دپارتمان» (دستور مالک: تفکیک اطلاعات هر دپارتمان) */}
+                    <TableHead className="min-w-24">دپارتمان</TableHead>
                     {/* ۳ — کد ملک: کد + نام کارشناس ثبت‌کنندهٔ آگهی زیر کد (E.۲ + PN-060 دستور الف مالک) */}
                     <TableHead className="min-w-28">
                       <span className="inline-flex items-center gap-1"><Home className="w-3.5 h-3.5" aria-hidden /> کد ملک</span>
@@ -782,6 +825,20 @@ export function TransactionsTab({ sortBy, showCharts, updateSection, syncDoneSig
                       </TableCell>
                       {/* ۲ — تاریخ معامله (جلالی) */}
                       <TableCell className="whitespace-nowrap text-xs font-medium">{faJalaliShort(t.contractDate)}</TableCell>
+                      {/* ۲-ب — PN-087: دپارتمان رکورد (چیپ رنگی — منبع رجیستری tenants.ts) */}
+                      <TableCell className="whitespace-nowrap" data-department-cell={t.id}>
+                        {t.department ? (
+                          <Badge
+                            variant="outline"
+                            className={`gap-1 text-[10px] ${TENANT_CHIP_CLASS[tenantFaToKey(t.department) ?? "tabriz"]}`}
+                            title={`دپارتمان ${t.department}`}
+                          >
+                            <Globe className="w-3 h-3" aria-hidden /> {t.department}
+                          </Badge>
+                        ) : (
+                          <span className="text-muted-foreground text-[10px]">—</span>
+                        )}
+                      </TableCell>
                       {/* ۳ — کد ملک: کد + نام کارشناس ثبت‌کنندهٔ آگهی زیر کد (E.۲؛ PN-060 دستور الف مالک:
                           «در زیر کدملک نام کارشناس ثبت کننده آگهی» — قالب: کد / نام زیر آن) */}
                       <TableCell className="text-xs whitespace-normal">

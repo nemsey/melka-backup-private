@@ -44,7 +44,7 @@ import { JalaliDatePicker } from "@/components/ui/jalali-date-picker";
 import { useToast } from "@/hooks/use-toast";
 import {
   Loader2, RotateCcw, Search, ClipboardList, Users, Phone, Hash, CheckCircle2, Zap, FileSpreadsheet,
-  Landmark, PieChart, Banknote, Tag, CalendarDays, Network, Filter, MapPinned, Award, Building2, Home, ClipboardCheck,
+  Landmark, PieChart, Banknote, Tag, CalendarDays, Network, Filter, MapPinned, Award, Building2, Home, ClipboardCheck, Globe,
 } from "lucide-react";
 import { AgentPanel } from "@/components/app/AgentPanel";
 import { KpiCard, TopRankingTable, TileCoverageTable, ExcelImportButton, FilterChip, FilterGroup, AreaLineFilter, type AreaLineSelection } from "@/components/app/shared";
@@ -68,6 +68,8 @@ import {
   type RequestStateKey,
 } from "@/lib/request-status";
 import { TABRIZ_BRANCHES, BRANCH_UNSET } from "@/lib/branches";
+// PN-087 (دپارتمان‌های چهارگانه) — رجیستری دپارتمان‌ها: ستون + فیلتر «دپارتمان»
+import { TENANT_KEYS, TENANT_FA, TENANT_CHIP_CLASS, tenantFaToKey, type TenantKey } from "@/lib/tenants";
 import { AreasFileCell } from "./AreasFileCell";
 import { SideFileCell, parseNameList } from "./SideFileCell";
 // DIR-CUST-LOG-001 — ستون «ثبت» (سه گزینهٔ پیش‌فرض + شمسی + کدملک آزاد) + دیالوگ ثبت
@@ -77,6 +79,8 @@ import type { CustLogAction, CustLogEntry } from "@/lib/request/customer-log-typ
 interface RequestRow {
   id: string;
   requestCode: string;
+  /** PN-087 — برچسب فارسی دپارتمان (ستون «دپارتمان» — فهرست ادغامی چهار دپارتمان) */
+  department: string | null;
   title: string | null;
   status: string | null;
   actorName: string | null;
@@ -212,6 +216,8 @@ export function ArmRequestsPage({ settings, onSettingsChange: _osc, userRole, on
   const [selectedBranches, setSelectedBranches] = useState<string[]>([]);
   /** PN-039 (گام ۶) — نوع‌های ملک انتخاب‌شدهٔ فیلتر چندانتخابی (چیپ) */
   const [selectedPropertyTypes, setSelectedPropertyTypes] = useState<string[]>([]);
+  /** PN-087 — دپارتمان‌های انتخاب‌شدهٔ فیلتر چندانتخابی «دپارتمان» (خالی = همهٔ چهار دپارتمان) */
+  const [selectedDepartments, setSelectedDepartments] = useState<TenantKey[]>([]);
   /** DIR-MULTI-AREA-001 — فیلتر چندمنطقه/چندمحله (عین رجیستری آرم — اعمال خودکار) */
   const [areaLine, setAreaLine] = useState<AreaLineSelection>({ areas: [], lines: [] });
   const [filtersOpen, setFiltersOpen] = useState(
@@ -249,6 +255,8 @@ export function ArmRequestsPage({ settings, onSettingsChange: _osc, userRole, on
     for (const b of selectedBranches) params.append("branch", b);
     // PN-039 (گام ۶) — نوع ملک چندانتخابی (چیپ)
     for (const t of selectedPropertyTypes) params.append("propertyType", t);
+    // PN-087 — دپارتمان‌های چندانتخابی (چیپ): خالی = فهرست ادغامی هر چهار دپارتمان
+    for (const d of selectedDepartments) params.append("department", d);
     // DIR-MULTI-AREA-001 — مناطق/محله‌های چندانتخابی (اعمال خودکار؛ اجتماع OR سمت سرور)
     for (const a of areaLine.areas) params.append("area", a);
     for (const l of areaLine.lines) params.append("line", l);
@@ -262,7 +270,7 @@ export function ArmRequestsPage({ settings, onSettingsChange: _osc, userRole, on
     } finally {
       setLoading(false);
     }
-  }, [applied, selectedStates, selectedTrades, selectedBranches, selectedPropertyTypes, areaLine]);
+  }, [applied, selectedStates, selectedTrades, selectedBranches, selectedPropertyTypes, selectedDepartments, areaLine]);
 
   useEffect(() => {
     setLoading(true);
@@ -397,6 +405,7 @@ export function ArmRequestsPage({ settings, onSettingsChange: _osc, userRole, on
     stateFilterActive ||
     selectedTrades.length > 0 ||
     selectedBranches.length > 0 ||
+    selectedDepartments.length > 0 ||
     areaLineActive ||
     Object.values(applied).some((v) => v !== "");
   // PN-009 مرحله D — شمارندهٔ فیلترهای فعال برای سربرگ آکاردئون موبایل (الگوی [فیلترها ۵] دستور بند ۶.۱)
@@ -404,6 +413,7 @@ export function ArmRequestsPage({ settings, onSettingsChange: _osc, userRole, on
     selectedStates.length +
     selectedTrades.length +
     selectedBranches.length +
+    selectedDepartments.length +
     areaLine.areas.length +
     areaLine.lines.length +
     Object.values(applied).filter((v) => v !== "").length;
@@ -553,6 +563,44 @@ export function ArmRequestsPage({ settings, onSettingsChange: _osc, userRole, on
 
           {filtersOpen && (
             <>
+              {/* PN-087 — دپارتمان (چندانتخابی چیپی — دستور مالک: «حتماً فیلتر ستون دپارتمان»):
+                  خالی = فهرست ادغامی هر چهار دپارتمان (ملک تبریز + کلانشهر + رویال‌ملک + آذرملک) */}
+              <FilterGroup
+                label="دپارتمان (چندانتخابی — خالی = هر چهار دپارتمان)"
+                hint={selectedDepartments.length > 0 ? `${faNumber(selectedDepartments.length)} دپارتمان انتخاب شده` : "فهرست ادغامی هر چهار دپارتمان (ملک تبریز · کلانشهر · رویال ملک · آذرملک)"}
+                action={
+                  selectedDepartments.length > 0 ? (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      className="h-6 gap-1 px-2 text-[10px] text-muted-foreground"
+                      onClick={() => setSelectedDepartments([])}
+                      aria-label="پاک کردن فیلتر دپارتمان"
+                    >
+                      <RotateCcw className="w-3 h-3" aria-hidden /> پاک کردن دپارتمان
+                    </Button>
+                  ) : undefined
+                }
+              >
+                <div className="flex flex-wrap gap-1.5" id="arm-request-departments-filter">
+                  {TENANT_KEYS.map((d) => (
+                    <FilterChip
+                      key={d}
+                      label={TENANT_FA[d]}
+                      active={selectedDepartments.includes(d)}
+                      onToggle={() =>
+                        setSelectedDepartments((prev) =>
+                          prev.includes(d) ? prev.filter((x) => x !== d) : [...prev, d]
+                        )
+                      }
+                      title={`درخواست‌های دپارتمان ${TENANT_FA[d]}`}
+                      softClass={TENANT_CHIP_CLASS[d]}
+                      solidClass={TENANT_CHIP_CLASS[d]}
+                    />
+                  ))}
+                </div>
+              </FilterGroup>
               {/* PN-009 مرحله D — گروه‌بندی منطقی فیلترها (قانون ۶.۱): وضعیت → دسته‌بندی → شناسه و اشخاص → قیمت و بازه
                   PN-046/گام اول-۱ — شش‌حالتهٔ ARM مختص تبریز؛ برای ملکتون پنهان */}
               {(
@@ -818,6 +866,8 @@ export function ArmRequestsPage({ settings, onSettingsChange: _osc, userRole, on
                       setSelectedStates([]);
                       setSelectedTrades([]);
                       setSelectedBranches([]);
+                      setSelectedPropertyTypes([]);
+                      setSelectedDepartments([]);
                       setAreaLine({ areas: [], lines: [] });
                     }}
                     className="gap-2"
@@ -860,6 +910,8 @@ export function ArmRequestsPage({ settings, onSettingsChange: _osc, userRole, on
                 setSelectedStates([]);
                 setSelectedTrades([]);
                 setSelectedBranches([]);
+                setSelectedPropertyTypes([]);
+                setSelectedDepartments([]);
                 setAreaLine({ areas: [], lines: [] });
               }}
             />
@@ -916,6 +968,8 @@ export function ArmRequestsPage({ settings, onSettingsChange: _osc, userRole, on
                   <TableRow>
                     <TableHead className="w-10">ردیف</TableHead>
                     <TableHead className="min-w-20">کد درخواست</TableHead>
+                    {/* PN-087 — ستون «دپارتمان» (دستور مالک: تفکیک اطلاعات هر دپارتمان) */}
+                    <TableHead className="min-w-24">دپارتمان</TableHead>
                     {/* PN-046/گام اول-۱ + PN-047/گام اول-۲ — ملکتون: عنوان درخواست + کارشناس مسئول حل‌شده + شعبهٔ ملکتون */}
                     
                     <TableHead className="min-w-28">{"کارشناس"}</TableHead>
@@ -977,6 +1031,20 @@ export function ArmRequestsPage({ settings, onSettingsChange: _osc, userRole, on
                             {faDigits(r.requestCode)}
                           </span>
                           {showTitles && r.title && <p className="text-[11px] text-muted-foreground mt-0.5 max-w-44 truncate mx-auto">{r.title}</p>}
+                        </TableCell>
+                        {/* ۲-ب — PN-087: دپارتمان رکورد (چیپ رنگی — منبع رجیستری tenants.ts) */}
+                        <TableCell className="whitespace-nowrap" data-department-cell={r.id}>
+                          {r.department ? (
+                            <Badge
+                              variant="outline"
+                              className={`gap-1 text-[10px] ${TENANT_CHIP_CLASS[tenantFaToKey(r.department) ?? "tabriz"]}`}
+                              title={`دپارتمان ${r.department}`}
+                            >
+                              <Globe className="w-3 h-3" aria-hidden /> {r.department}
+                            </Badge>
+                          ) : (
+                            <span className="text-muted-foreground text-[10px]">—</span>
+                          )}
                         </TableCell>
                         {/* PN-046/گام اول-۱ — ملکتون: عنوان درخواست (potentialName خود CRM) */}
                         

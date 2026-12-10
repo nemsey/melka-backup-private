@@ -319,9 +319,9 @@ describe("PN-019/فاز۸ · Shadow Mode + Worker", () => {
     expect(src).toContain("MELK_DECISION_SHADOW_INTERVAL_H ?? 6");
   });
 
-  test("Worker پس از DIR-PN080-001: ۲۶ کار (۲۰ دوران PN-041 + lcpp×۲ + experts + janitor)", async () => {
+  test("Worker پس از PN-087: ۲۷ کار (۲۶ قبلی + departments-cycle دپارتمان‌های جهات)", async () => {
     const { WORKER_JOB_IDS } = await import("@/core/runtime/jobs");
-    expect(Object.keys(WORKER_JOB_IDS)).toHaveLength(26); // PN-041-R: ۲۲ · PN-051: +lcpp ×۲ · PN-083: +experts · DIR-PN080-001: +relay-queue-janitor
+    expect(Object.keys(WORKER_JOB_IDS)).toHaveLength(27); // PN-041-R: ۲۲ · PN-051: +lcpp ×۲ · PN-083: +experts · DIR-PN080-001: +relay-queue-janitor · PN-087: +departments
     expect(WORKER_JOB_IDS.memoryConsolidation).toBe("memory-consolidation");
     expect(WORKER_JOB_IDS.ipLog).toBe("ip-log");
     expect(WORKER_JOB_IDS.headGuard).toBe("head-guard");
@@ -331,6 +331,7 @@ describe("PN-019/فاز۸ · Shadow Mode + Worker", () => {
     expect(WORKER_JOB_IDS.lcppWatch).toBe("lcpp-watch"); // PN-051 · فرمان ۷ — بروزرسانی دستی ≤۶۰ث
     expect(WORKER_JOB_IDS.expertsCycle).toBe("experts-cycle"); // PN-083 — چرخهٔ خودکار M4 مشاوران
     expect(WORKER_JOB_IDS.relayQueueJanitor).toBe("relay-queue-janitor"); // DIR-PN080-001 — مهار بادکنک RelayQueue
+    expect(WORKER_JOB_IDS.departmentsCycle).toBe("departments-cycle"); // PN-087 — دپارتمان‌های جهات
   });
 
   test("shadowDecisionTick روی دادهٔ fixture: اجرا + جاروب", async () => {
