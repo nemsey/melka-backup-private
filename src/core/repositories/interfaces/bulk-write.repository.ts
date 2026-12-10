@@ -35,9 +35,17 @@ export interface PropertyBulkInput {
   id: string;
   /** کدآگهی ARM — کلید طبیعی یکتا */
   propertyCode: string;
+  /** PN-087 (دپارتمان‌ها) — مقدار ستون tenantId (kalanshahr/royalmelk/azarmelk)؛
+   * ARM خالی می‌گذارد = default 'melk-tabriz' (رفتار پیشین عیناً ماند). */
+  tenantId?: string;
+  /** PN-087 — برچسب اتمی وضعیت سینک (P0_DONE | ALL_DONE)؛ دپارتمان‌های جهات
+   *  از همان دروازهٔ runBulkUpsert می‌گذرند (v2 = ALL_DONE از تولد · v1 عمق = ALL_DONE). */
+  syncStage?: string | null;
   /** CONSTITUTION-2.1 · قانون ۱۹ — updated_at ردیف فهرست مبدا (ملک تبریز)؛
    * فقط mapArmPropertyListRow آن را می‌نویسد (سینک کاتالوگ)؛ غنی‌سازی/ملکتون تهی
-   * می‌گذارند = دروازهٔ قانون ۱۹ خاموش (رفتار میراثی). هرگز به Prisma نمی‌رسد. */
+   * می‌گذارند = دروازهٔ قانون ۱۹ خاموش (رفتار میراثی). هرگز به Prisma نمی‌رسد.
+   * ⚠ سینک دپارتمان‌های جهات (PN-087) updatedAt خود آگهی را همین‌جا می‌گذارد —
+   * همان دروازهٔ قانون ۱۹ برای برنده-در-تصادم کارشناس دپارتمان فعال می‌شود. */
   armUpdatedAt?: Date | null;
   title?: string | null;
   status?: string | null;
@@ -179,6 +187,8 @@ export interface ArmListingCatalogRow {
   id: string;
   /** کدآگهی */
   propertyCode: string;
+  /** PN-087 — برچسب فارسی دپارتمان (از tenantId — ستون «دپارتمان» فهرست) */
+  department: string | null;
   title: string | null;
   status: string | null;
   /** نام و نام خانوادگی کارشناس مسؤول (relatedRealtor — ستون ownerName) */
@@ -237,6 +247,8 @@ export interface ArmRequestCatalogRow {
   id: string;
   /** کد درخواست */
   requestCode: string;
+  /** PN-087 — برچسب فارسی دپارتمان (از tenantId — ستون «دپارتمان» فهرست) */
+  department: string | null;
   title: string | null;
   status: string | null;
   /** نام و نام خانوادگی کارشناس ثبت‌کننده */
@@ -315,6 +327,11 @@ export type CatalogProjection = "ui" | "full";
 export interface ArmListingCatalogFilter {
   /** PN-044/فاز ۴ — مقدار ستون tenantId در DB ('melk-tabriz' | 'melketun'). undefined → تبریز */
   tenantId?: string;
+  /** PN-087 (دپارتمان‌ها) — فیلتر ستون «دپارتمان»: مقادیر DB دپارتمان‌های انتخابی
+   *  (kalanshahr/royalmelk/azarmelk/melk-tabriz). غیبت = هر دو معنا: tenantId باقی می‌ماند
+   *  (سازگاری مسیرهای قدیمی) — روت‌های فهرست tenantId را با undefined می‌فرستند وقتی
+   *  departmentIn غایب است ⇒ هر چهار دپارتمان دیده می‌شوند (فهرست ادغامی PN-087). */
+  departmentIn?: string[];
   code?: string;
   realtorName?: string;
   /** مالک: نام یا موبایل (contains نرمال‌شده) */
@@ -369,6 +386,8 @@ export interface ArmListingCatalogFilter {
 export interface ArmRequestCatalogFilter {
   /** PN-044/فاز ۴ — مقدار ستون tenantId در DB ('melk-tabriz' | 'melketun'). undefined → تبریز */
   tenantId?: string;
+  /** PN-087 (دپارتمان‌ها) — فیلتر ستون «دپارتمان» (عین ArmListingCatalogFilter) */
+  departmentIn?: string[];
   code?: string;
   realtorName?: string;
   /** متقاضی: نام یا موبایل (contains نرمال‌شده) */
@@ -458,10 +477,10 @@ export interface PropertyRecordRepository {
   countArmCatalog(filter: ArmListingCatalogFilter): Promise<number>;
   /** P6521/M1 — توزیع وضعیت‌های خام (status × count) برای بینش شش‌حالته
    *  PN-046/گام اول-۱ — tenant-scoped: پیش‌فرض 'melk-tabriz' (سازگار عقبه) */
-  statusBreakdown(tenantId?: string): Promise<Array<{ status: string | null; count: number }>>;
+  statusBreakdown(tenantId?: string | string[]): Promise<Array<{ status: string | null; count: number }>>;
   /** P6.5-10 — شمارش غنی‌سازی: total / pending / complete
    *  PN-046/گام اول-۱ — tenant-scoped: پیش‌فرض 'melk-tabriz' (سازگار عقبه) */
-  countEnrichment(tenantId?: string): Promise<EnrichmentCounts>;
+  countEnrichment(tenantId?: string | string[]): Promise<EnrichmentCounts>;
   /** P6.5-10 — برش ردیف‌های در انتظار غنی‌سازی (جدیدترین اول؛ rowIds = هدفگذاری دقیق) */
   listPendingEnrichment(maxRows: number, rowIds?: string[]): Promise<PendingEnrichmentRow[]>;
   /** P6.5-11 (بند پ-۵) — تماس مالک ملک بر اساس کدآگهی‌ها (دسته‌ای؛ برای ستون‌های فهرست معاملات) */

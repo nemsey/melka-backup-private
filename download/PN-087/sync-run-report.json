@@ -1,0 +1,109 @@
+{
+  "ok": true,
+  "durationS": 597,
+  "stages": [
+    {
+      "department": "kalanshahr",
+      "departmentFa": "کلانشهر",
+      "dialect": "v2-public",
+      "listings": {
+        "sourceTotal": 609,
+        "pages": 13,
+        "created": 0,
+        "updated": 609,
+        "duplicates": 0,
+        "errors": 0,
+        "expertUpdates": 0,
+        "staleRejected": 0
+      },
+      "experts": {
+        "advisorsAtSource": 29,
+        "created": 0,
+        "updated": 29,
+        "duplicates": 0,
+        "errors": 0
+      },
+      "deep": null,
+      "durationMs": 27698,
+      "error": null,
+      "ran": true
+    },
+    {
+      "department": "royalmelk",
+      "departmentFa": "رویال ملک",
+      "dialect": "v2-public",
+      "listings": {
+        "sourceTotal": 195,
+        "pages": 5,
+        "created": 0,
+        "updated": 195,
+        "duplicates": 0,
+        "errors": 0,
+        "expertUpdates": 0,
+        "staleRejected": 0
+      },
+      "experts": {
+        "advisorsAtSource": 6,
+        "created": 0,
+        "updated": 6,
+        "duplicates": 0,
+        "errors": 0
+      },
+      "deep": null,
+      "durationMs": 49513,
+      "error": null,
+      "ran": true
+    },
+    {
+      "department": "azarmelk",
+      "departmentFa": "آذرملک",
+      "dialect": "v1-client",
+      "listings": {
+        "sourceTotal": 2214,
+        "pages": 5,
+        "created": 0,
+        "updated": 2214,
+        "duplicates": 0,
+        "errors": 0,
+        "expertUpdates": 0,
+        "staleRejected": 0
+      },
+      "experts": {
+        "advisorsAtSource": 34,
+        "created": 34,
+        "updated": 0,
+        "duplicates": 0,
+        "errors": 0
+      },
+      "deep": {
+        "attempted": 2214,
+        "enriched": 2214,
+        "failed": 0,
+        "remaining": 2214
+      },
+      "durationMs": 519816,
+      "error": null,
+      "ran": true
+    }
+  ],
+  "before": {
+    "tabrizListings": 29513,
+    "tabrizRequests": 26544,
+    "kalanshahr": 609,
+    "royalmelk": 195,
+    "azarmelk": 2214
+  },
+  "after": {
+    "tabrizListings": 29513,
+    "tabrizRequests": 26544,
+    "kalanshahr": 609,
+    "royalmelk": 195,
+    "azarmelk": 2214,
+    "experts": {
+      "tabriz": 166,
+      "kalanshahr": 29,
+      "royalmelk": 6,
+      "azarmelk": 34
+    }
+  }
+}

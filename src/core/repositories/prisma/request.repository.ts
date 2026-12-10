@@ -23,6 +23,8 @@ import type {
 } from "../interfaces";
 import { resolveClient, runBulkUpsert, type PrismaRepoDeps } from "./base";
 import { requestNormColumns } from "@/lib/search-norm";
+// PN-087 — برچسب فارسی دپارتمان از tenantId (منبع یگانه tenants.ts)
+import { tenantDbValueToFa } from "@/lib/tenants";
 // P6525 — قانون یکسان‌سازی ورودی: منبع یگانهٔ نگاشت ارقام/حروف (رفع باگ ۴/۵)
 import { normalizeFilterInput } from "@/lib/normalize-input";
 
@@ -40,7 +42,7 @@ const M2_UI_DROP_COLUMNS: ReadonlySet<string> = new Set([
 
 /** ستون‌های کوئری خام نمای کامل (پیش‌فرض — عین رفتار قبل) */
 const M2_FULL_COLS =
-  "id,requestCode,title,status,actorName,customerName,rawCustomerName,customerMobile,areaNamesJson,json_array_length(lineNamesJson) AS lineCount,tradeTypeName,userPaymentMethodName,userSeriousityName,urgent,luxury,changeable,propertyTypeName,buildingTypeName,priceFrom,priceTo,depositBudget,rentBudget,extractedAt,createdAt,updatedAt,spaceFrom,spaceTo,roomsFrom,roomsTo,floorFrom,floorTo,buildYearFrom,buildYearTo,sanadNames,constructTypeNames,sideNames,occasion,deposit,confirmSms,notifyMe,changeWithNames,armBranchTitle,stateName,cityName,platform,customerDescription,ownerNote";
+  "id,requestCode,tenantId,title,status,actorName,customerName,rawCustomerName,customerMobile,areaNamesJson,json_array_length(lineNamesJson) AS lineCount,tradeTypeName,userPaymentMethodName,userSeriousityName,urgent,luxury,changeable,propertyTypeName,buildingTypeName,priceFrom,priceTo,depositBudget,rentBudget,extractedAt,createdAt,updatedAt,spaceFrom,spaceTo,roomsFrom,roomsTo,floorFrom,floorTo,buildYearFrom,buildYearTo,sanadNames,constructTypeNames,sideNames,occasion,deposit,confirmSms,notifyMe,changeWithNames,armBranchTitle,stateName,cityName,platform,customerDescription,ownerNote";
 
 /** ستون‌های کوئری خام نمای ui — همان فهرست منهای ستون‌های مردهٔ نمایش (عین منطق M1) */
 const M2_UI_COLS = M2_FULL_COLS.split(",")
@@ -69,6 +71,8 @@ function parseAreaNamesJson(json: string | null | undefined): string[] {
 interface ArmRequestCatalogRecord {
   id: string;
   requestCode: string;
+  /** PN-087 — دپارتمان رکورد (tenantId) → برچسب فارسی ستون «دپارتمان» */
+  tenantId: string | null;
   title: string | null;
   status: string | null;
   actorName: string | null;
@@ -253,9 +257,24 @@ export class PrismaRequestRepository implements RequestRepository {
    *  عین منطق پیشین listArmCatalog — استخراج‌شده تا countArmCatalog همان فیلترها را
    *  با COUNT واقعی SQL اعمال کند (رفع ریشه‌ای «KPI سقف‌خورده»). */
   private buildArmCatalogWhere(filter: ArmRequestCatalogFilter): Prisma.RequestRecordWhereInput {
-    // PN-059: tenant ملکتون حذف شد — همیشه تبریز (source='arm' + tenant).
-    const where: Prisma.RequestRecordWhereInput =
-      { tenantId: filter.tenantId ?? "melk-tabriz", source: "arm" };
+    // PN-087 (دپارتمان‌ها) — فیلتر ستون «دپارتمان» + منابع سینک چهار دپارتمان:
+    //   · departmentIn موجود → tenantId IN (...) · source در منابع سینک
+    //   · غیب و tenantId غایب → فهرست ادغامی هر چهار دپارتمان (بدون شرط tenant)
+    //   · tenantId موجود → رفتار پیشین (تبریز + source='arm')
+    // منابع سینک: arm (تبریز) + کلیدهای سه دپارتمان جهات (درخواست‌های ثبت‌شده
+    // توسط کارشناسان دپارتمان — نیازمند اعتبارنامه، رزرو پذیرایی آینده).
+    const SYNC_SOURCES = ["arm", "kalanshahr", "royalmelk", "azarmelk"];
+    const where: Prisma.RequestRecordWhereInput = {} as Prisma.RequestRecordWhereInput;
+    if (filter.departmentIn && filter.departmentIn.length > 0) {
+      where.tenantId = { in: filter.departmentIn };
+      where.source = { in: SYNC_SOURCES };
+    } else if (filter.tenantId !== undefined) {
+      where.tenantId = filter.tenantId;
+      where.source = "arm";
+    } else {
+      // فهرست ادغادی PN-087 — هر چهار دپارتمان؛ درخواست‌های دستی (manual/auto) جدا می‌مانند
+      where.source = { in: SYNC_SOURCES };
+    }
 
     // PN-049/گام ۲-الف (قانون حساب کاربری) — کاربر غیر-مالک فقط رکوردهای
     // ثبت‌شده توسط خودش را می‌بیند (مالک = صفر فیلتر؛ نام تهی = fail-closed هیچ).
@@ -384,8 +403,22 @@ export class PrismaRequestRepository implements RequestRepository {
       filter.registrarNameNorm === undefined &&
       Object.keys(where).every((k) => k === "tenantId" || k === "source");
 
+    // PN-087 — شرط tenant مسیر خام: تک (رشته) | چند (IN) | بدون شرط (فهرست ادغامی)
+    const tenantCondRaw =
+      typeof where.tenantId === "string"
+        ? where.tenantId
+        : where.tenantId && typeof where.tenantId === "object" && "in" in (where.tenantId as Record<string, unknown>)
+          ? ((where.tenantId as { in: string[] }).in ?? [])
+          : null;
+    const sourceIn =
+      typeof where.source === "string"
+        ? [where.source]
+        : where.source && typeof where.source === "object" && "in" in (where.source as Record<string, unknown>)
+          ? ((where.source as { in: string[] }).in ?? ["arm"])
+          : ["arm"];
+
     const records: ArmRequestCatalogRecord[] = fastEligible
-      ? await this.fetchArmCatalogRaw(String(where.tenantId ?? "melk-tabriz"), fetchTake, projection)
+      ? await this.fetchArmCatalogRaw(tenantCondRaw, sourceIn, fetchTake, projection)
       : await this.client.requestRecord.findMany({
       where,
       orderBy: [{ createdAt: "desc" }, { id: "asc" }],
@@ -427,6 +460,8 @@ export class PrismaRequestRepository implements RequestRepository {
     const rows: ArmRequestCatalogRow[] = matched.slice(0, limit).map((r) => ({
       id: r.id,
       requestCode: r.requestCode ?? "",
+      // PN-087 — برچسب فارسی دپارتمان (ستون «دپارتمان» فهرست M2)
+      department: tenantDbValueToFa(r.tenantId),
       title: r.title,
       status: r.status,
       actorName: r.actorName,
@@ -487,6 +522,8 @@ export class PrismaRequestRepository implements RequestRepository {
     const select: Prisma.RequestRecordSelect = {
       id: true,
       requestCode: true,
+      // PN-087 — ستون دپارتمان رکورد (→ برچسب ستون «دپارتمان» فهرست M2)
+      tenantId: true,
       title: true,
       status: true,
       actorName: true,
@@ -546,13 +583,33 @@ export class PrismaRequestRepository implements RequestRepository {
    *  (شمارش محله در سرعت C — بدون parse JS و بدون فرستادن آرایهٔ ۱۲KB روی سیم).
    *  نکتهٔ وزن: آرایهٔ lineNames در پاسخ کامل ۶۱٫۷MB از ۱۴۶MB بود (۴۲٪) در حالی که
    *  UI هرگز آن را رندر نمی‌کرد — شاهد سنجش: scripts/pn082/db-profile.py.
-   *  PN-083 (بند ۱-۳): projection="ui" ستون‌های مردهٔ نمایش را از خود SQL حذف می‌کند. */
-  private async fetchArmCatalogRaw(tenantId: string, take: number, projection: CatalogProjection = "full"): Promise<ArmRequestCatalogRecord[]> {
+   *  PN-083 (بند ۱-۳): projection="ui" ستون‌های مردهٔ نمایش را از خود SQL حذف می‌کند.
+   *  PN-087: tenantCond = string | string[] | null (فهرست ادغامی) · sourceIn = منابع سینک. */
+  private async fetchArmCatalogRaw(
+    tenantCond: string | string[] | null,
+    sourceIn: string[],
+    take: number,
+    projection: CatalogProjection = "full",
+  ): Promise<ArmRequestCatalogRecord[]> {
     // نمای ui: ستون‌های مردهٔ نمایش از خود SQL حذف می‌شوند
     const cols = projection === "ui" ? M2_UI_COLS : M2_FULL_COLS;
+    // شرط‌ها: tenant (تک = · چند IN · غایب = بدون شرط) + source IN (منابع سینک)
+    const conds: string[] = [];
+    const params: unknown[] = [];
+    if (typeof tenantCond === "string") {
+      conds.push("tenantId = ?");
+      params.push(tenantCond);
+    } else if (Array.isArray(tenantCond) && tenantCond.length > 0) {
+      conds.push(`tenantId IN (${tenantCond.map(() => "?").join(",")})`);
+      params.push(...tenantCond);
+    }
+    const sources = sourceIn.length > 0 ? sourceIn : ["arm"];
+    conds.push(`source IN (${sources.map(() => "?").join(",")})`);
+    params.push(...sources);
+    const whereSql = conds.length > 0 ? ` WHERE ${conds.join(" AND ")}` : "";
     const raw = (await this.client.$queryRawUnsafe(
-      `SELECT ${cols} FROM RequestRecord WHERE tenantId = ? AND source = 'arm' ORDER BY createdAt DESC, id ASC LIMIT ?`,
-      tenantId,
+      `SELECT ${cols} FROM RequestRecord${whereSql} ORDER BY createdAt DESC, id ASC LIMIT ?`,
+      ...params,
       take,
     )) as Array<Record<string, unknown>>;
     // احیای انواع SQLite خام (Prisma این تبدیل را خودش انجام می‌داد)

@@ -12,7 +12,7 @@
 import { NextRequest } from "next/server";
 import { MelkApiError } from "@/lib/melk-api/types";
 import { errorResponse, requireSessionAsync } from "@/lib/auth/guard";
-import { tenantDbValue } from "@/lib/tenants";
+import { tenantDbValue, departmentDbValues, parseDepartmentParams } from "@/lib/tenants";
 import { requireTileAccessFor } from "@/lib/access/personnel-access";
 import { normalizeFilterInput } from "@/lib/normalize-input";
 import { listExpertProfiles, expertFilterOptions, type ExpertProfileFilter } from "@/lib/experts/profile-store";
@@ -36,6 +36,11 @@ export async function GET(request: NextRequest) {
 
   try {
     const sp = request.nextUrl.searchParams;
+    // PN-087 (دپارتمان‌ها) — فیلتر ستون «دپارتمان» (چندانتخابی چیپی):
+    //   · غیبت پارامتر = هر چهار دپارتمان (فهرست ادغامی PN-087)
+    //   · department=tabriz&department=kalanshahr = اجتماع انتخابی‌ها
+    const departments = parseDepartmentParams(sp.getAll("department"));
+    const departmentIn = departments.length > 0 ? departmentDbValues(departments) : undefined;
     const activeRaw = sp.get("active");
     const empRaw = num(sp.get("employmentType"));
     // PN-011 ثالثاً — فیلترهای چندانتخابی چیپی: پارامتر تکرارشونده ← آرایه
@@ -46,7 +51,9 @@ export async function GET(request: NextRequest) {
     const cities = (sp.getAll("city") || []).map((v) => normalizeFilterInput(v)).filter(Boolean);
     const actives = (sp.getAll("active") || []).filter((v) => v === "true" || v === "false").map((v) => v === "true");
     const filter: ExpertProfileFilter = {
-      tenantId: tenantDbValue(sp.get("tenantId")), // PN-044/فاز ۴ — چند-مستأجری
+      // PN-087 — غیبت department = بدون شرط tenant (فهرست ادغامی هر چهار دپارتمان)
+      tenantId: departmentIn !== undefined ? undefined : (sp.get("tenantId") !== null ? tenantDbValue(sp.get("tenantId")) : undefined),
+      departmentIn,
       q: str(sp.get("q")),
       fullName: str(sp.get("fullName")),
       mobile: str(sp.get("mobile")),
@@ -81,7 +88,7 @@ export async function GET(request: NextRequest) {
 
     const [{ rows, total }, options] = await Promise.all([
       listExpertProfiles(filter),
-      expertFilterOptions(filter.tenantId ?? "melk-tabriz"), // PN-047 — گزینه‌های فیلتر tenant-scoped (رفع نشت تبریز→ملکتون)
+      expertFilterOptions(departmentIn !== undefined ? undefined : (filter.tenantId ?? "melk-tabriz")), // PN-087 — گزینه‌های فیلتر دامنهٔ فهرست (تعریف‌نشده = همه دپارتمان‌ها)
     ]);
 
     // شفافیت منبع داده

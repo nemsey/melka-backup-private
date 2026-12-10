@@ -35,10 +35,12 @@ import { EmptyState } from "@/components/app/shared/list-states";
 import { useToast } from "@/hooks/use-toast";
 import {
   RotateCcw, Search, Users, Network, Banknote, FileSignature, MapPin, Filter,
-  CheckCircle2, IdCard, CalendarClock, BriefcaseBusiness, FileSpreadsheet, UserCheck, Phone,
+  CheckCircle2, IdCard, CalendarClock, BriefcaseBusiness, FileSpreadsheet, UserCheck, Phone, Globe,
 } from "lucide-react";
 import { AgentPanel } from "@/components/app/AgentPanel";
 import { KpiCard, TileCoverageTable, FilterGroup, FilterChip, ExcelImportButton, type DataSourceInfo } from "@/components/app/shared";
+// PN-087 (دپارتمان‌های چهارگانه) — رجیستری دپارتمان‌ها: ستون + فیلتر «دپارتمان»
+import { TENANT_KEYS, TENANT_FA, TENANT_CHIP_CLASS, tenantFaToKey, type TenantKey } from "@/lib/tenants";
 import type { TilePageProps } from "@/core/tiles/tile-contract";
 import { api, apiBlob, downloadBlob, ApiClientError } from "@/lib/client/api";
 import { faNumber, faJalaliShort } from "@/lib/format";
@@ -54,6 +56,8 @@ interface ExRow {
   personnelCode: string | null;
   fullName: string | null;
   mobile: string | null;
+  /** PN-087 — برچسب فارسی دپارتمان (ستون «دپارتمان» — فهرست ادغامی چهار دپارتمان) */
+  department: string | null;
   roleTitle: string | null;
   branchTitle: string | null;
   hireDate: string | null;
@@ -131,6 +135,8 @@ export function ExpertsPage({ settings, onSettingsChange: _osc, userRole: _role,
   const toggleChip = useCallback((k: keyof ChipFilters, v: string) => {
     setChips((prev) => ({ ...prev, [k]: prev[k].includes(v) ? prev[k].filter((x) => x !== v) : [...prev[k], v] }));
   }, []);
+  /** PN-087 — دپارتمان‌های انتخاب‌شدهٔ فیلتر چندانتخابی «دپارتمان» (خالی = همهٔ چهار دپارتمان) */
+  const [selectedDepartments, setSelectedDepartments] = useState<TenantKey[]>([]);
   // PN-009 مرحله F — آکاردئون موبایل (پیش‌فرض بسته) · همیشه باز در دسکتاپ — الگوی مشترک M1/M2 (قانون ۶.۱)
   const [filtersOpen, setFiltersOpen] = useState(
     () => typeof window !== "undefined" && window.matchMedia("(min-width: 640px)").matches
@@ -162,9 +168,11 @@ export function ExpertsPage({ settings, onSettingsChange: _osc, userRole: _role,
     for (const a of chips.active) params.append("active", a);
     for (const m of chips.headManager) params.append("headManager", m);
     for (const c of chips.city) params.append("city", c);
+    // PN-087 — دپارتمان‌های چندانتخابی (چیپ): خالی = فهرست ادغامی هر چهار دپارتمان
+    for (const d of selectedDepartments) params.append("department", d);
     params.set("limit", "5000");
     return api<ExResponse>(`/api/experts?${params.toString()}`);
-  }, [applied, chips]);
+  }, [applied, chips, selectedDepartments]);
 
   // PN-083 (بند ۲-۳ · دستور مالک ۱۴۰۵/۰۹/۱۷) — staleTime ۵ دقیقه:
   // فهرست کارشناسان داده‌ای کم‌تغییر است؛ جابجایی بین کاشی‌ها در پنجرهٔ ۵ دقیقه
@@ -254,7 +262,7 @@ export function ExpertsPage({ settings, onSettingsChange: _osc, userRole: _role,
 
   const setF = (k: keyof Filters, v: string) => setFilters((f) => ({ ...f, [k]: v }));
   const applyFilters = () => setApplied(filters);
-  const clearFilters = () => { setFilters(EMPTY_FILTERS); setApplied(EMPTY_FILTERS); setChips(EMPTY_CHIPS); };
+  const clearFilters = () => { setFilters(EMPTY_FILTERS); setApplied(EMPTY_FILTERS); setChips(EMPTY_CHIPS); setSelectedDepartments([]); };
 
   const { ptrRef, refreshing: ptrSpinning } = usePullToRefresh(() => void reload());
 
@@ -301,6 +309,44 @@ export function ExpertsPage({ settings, onSettingsChange: _osc, userRole: _role,
         </CardHeader>
         {filtersOpen && (
         <CardContent className="p-4 pt-0 space-y-4">
+          {/* PN-087 — دپارتمان (چندانتخابی چیپی — دستور مالک: «حتماً فیلتر ستون دپارتمان»):
+              خالی = فهرست ادغامی هر چهار دپارتمان (ملک تبریز + کلانشهر + رویال‌ملک + آذرملک) */}
+          <FilterGroup
+            label="دپارتمان (چندانتخابی — خالی = هر چهار دپارتمان)"
+            hint={selectedDepartments.length > 0 ? `${faNumber(selectedDepartments.length)} دپارتمان انتخاب شده` : "فهرست ادغامی هر چهار دپارتمان (ملک تبریز · کلانشهر · رویال ملک · آذرملک)"}
+            action={
+              selectedDepartments.length > 0 ? (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="h-6 gap-1 px-2 text-[10px] text-muted-foreground"
+                  onClick={() => setSelectedDepartments([])}
+                  aria-label="پاک کردن فیلتر دپارتمان"
+                >
+                  <RotateCcw className="w-3 h-3" aria-hidden /> پاک کردن دپارتمان
+                </Button>
+              ) : undefined
+            }
+          >
+            <div className="flex flex-wrap gap-1.5" id="experts-departments-filter">
+              {TENANT_KEYS.map((d) => (
+                <FilterChip
+                  key={d}
+                  label={TENANT_FA[d]}
+                  active={selectedDepartments.includes(d)}
+                  onToggle={() =>
+                    setSelectedDepartments((prev) =>
+                      prev.includes(d) ? prev.filter((x) => x !== d) : [...prev, d]
+                    )
+                  }
+                  title={`کارشناسان دپارتمان ${TENANT_FA[d]}`}
+                  softClass={TENANT_CHIP_CLASS[d]}
+                  solidClass={TENANT_CHIP_CLASS[d]}
+                />
+              ))}
+            </div>
+          </FilterGroup>
           {/* جستجوی آزاد — گروه مستقل با عرض کامل */}
           <FilterGroup label="جستجو">
             <div className="relative">
@@ -533,6 +579,8 @@ export function ExpertsPage({ settings, onSettingsChange: _osc, userRole: _role,
               <TableHeader>
                 <TableRow>
                   <TableHead className="w-10">ردیف</TableHead>
+                  {/* PN-087 — ستون «دپارتمان» (دستور مالک: تفکیک اطلاعات هر دپارتمان) */}
+                  <TableHead className="min-w-24">دپارتمان</TableHead>
                   <TableHead className="min-w-40">کارشناس</TableHead>
                   <TableHead className="min-w-24">کد پرسنلی</TableHead>
                   <TableHead className="min-w-24">{"شعبه"}</TableHead>
@@ -561,6 +609,20 @@ export function ExpertsPage({ settings, onSettingsChange: _osc, userRole: _role,
                 {(r, i) => (
                   <TableRow key={r.id}>
                     <TableCell className="text-muted-foreground tabular-nums">{faNumber(i + 1)}</TableCell>
+                    {/* PN-087 — دپارتمان رکورد (چیپ رنگی — منبع رجیستری tenants.ts) */}
+                    <TableCell className="whitespace-nowrap" data-department-cell={r.id}>
+                      {r.department ? (
+                        <Badge
+                          variant="outline"
+                          className={`gap-1 text-[10px] ${TENANT_CHIP_CLASS[tenantFaToKey(r.department) ?? "tabriz"]}`}
+                          title={`دپارتمان ${r.department}`}
+                        >
+                          <Globe className="w-3 h-3" aria-hidden /> {r.department}
+                        </Badge>
+                      ) : (
+                        <span className="text-muted-foreground font-bold">-</span>
+                      )}
+                    </TableCell>
                     {/* کارشناس — نام + موبایل زیر نام (الزامی مالک) */}
                     <TableCell className="whitespace-normal">
                       <div className="flex flex-col items-center gap-0.5">

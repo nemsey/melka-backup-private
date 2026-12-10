@@ -57,6 +57,13 @@ export const JOB_IDS = {
   listM2: "list-m2-arm-requests",
   listM3: "list-m3-transactions",
   listM4: "list-m4-experts",
+  /**
+   * PN-087 (دپارتمان‌های جهات) — وضعیت سینک هر دپارتمان (کلانشهر/رویال‌ملک/آذرملک):
+   * بخش تنظیمات + ستون «دپارتمان» فهرست‌های چهارگانه از همین ردیف‌ها تغذیه می‌شوند.
+   */
+  deptKalanshahr: "dept-kalanshahr",
+  deptRoyalmelk: "dept-royalmelk",
+  deptAzarmelk: "dept-azarmelk",
 } as const;
 
 export class JobStateService {

@@ -69,10 +69,14 @@ import {
   type ListingStateKey,
 } from "@/lib/listing-status";
 import { TABRIZ_BRANCHES, BRANCH_UNSET } from "@/lib/branches";
+// PN-087 (دپارتمان‌های چهارگانه) — رجیستری دپارتمان‌ها: ستون + فیلتر «دپارتمان»
+import { TENANT_KEYS, TENANT_FA, TENANT_CHIP_CLASS, tenantFaToKey, type TenantKey } from "@/lib/tenants";
 
 interface ListingRow {
   id: string;
   propertyCode: string;
+  /** PN-087 — برچسب فارسی دپارتمان (ستون «دپارتمان» — فهرست ادغامی چهار دپارتمان) */
+  department: string | null;
   title: string | null;
   status: string | null;
   realtorName: string | null;
@@ -193,6 +197,8 @@ export function ArmListingsPage({ settings, onSettingsChange: _osc, userRole, on
   const [selectedBranches, setSelectedBranches] = useState<string[]>([]);
   /** PN-039 (گام ۶) — نوع‌های ملک انتخاب‌شدهٔ فیلتر چندانتخابی (چیپ) */
   const [selectedPropertyTypes, setSelectedPropertyTypes] = useState<string[]>([]);
+  /** PN-087 — دپارتمان‌های انتخاب‌شدهٔ فیلتر چندانتخابی «دپارتمان» (خالی = همهٔ چهار دپارتمان) */
+  const [selectedDepartments, setSelectedDepartments] = useState<TenantKey[]>([]);
   /** DIR-MULTI-AREA-001 — فیلتر چندمنطقه/چندمحله (عین رجیستری آرم — اعمال خودکار) */
   const [areaLine, setAreaLine] = useState<AreaLineSelection>({ areas: [], lines: [] });
   const [filtersOpen, setFiltersOpen] = useState(
@@ -223,6 +229,8 @@ export function ArmListingsPage({ settings, onSettingsChange: _osc, userRole, on
     // فیلترهای چندانتخابی — اعمال خودکار با هر کلیک
     if (selectedStates.length > 0) params.set("states", selectedStates.join(","));
     for (const t of selectedTrades) params.append("tradeType", t);
+    // PN-087 — دپارتمان‌های چندانتخابی (چیپ): خالی = فهرست ادغامی هر چهار دپارتمان
+    for (const d of selectedDepartments) params.append("department", d);
     // PN-011 ثالثاً — شعبه چندانتخابی (چیپ): چند مقدار هم‌زمان
     for (const b of selectedBranches) params.append("branch", b);
     // PN-039 (گام ۶) — نوع ملک چندانتخابی (چیپ)
@@ -240,7 +248,7 @@ export function ArmListingsPage({ settings, onSettingsChange: _osc, userRole, on
     } finally {
       setLoading(false);
     }
-  }, [applied, selectedStates, selectedTrades, selectedBranches, selectedPropertyTypes, areaLine]);
+  }, [applied, selectedStates, selectedTrades, selectedBranches, selectedPropertyTypes, selectedDepartments, areaLine]);
 
   useEffect(() => {
     setLoading(true);
@@ -629,6 +637,45 @@ export function ArmListingsPage({ settings, onSettingsChange: _osc, userRole, on
               </FilterGroup>
               )}
 
+              {/* PN-087 — دپارتمان (چندانتخابی چیپی — دستور مالک: «حتماً فیلتر ستون دپارتمان»):
+                  خالی = فهرست ادغامی هر چهار دپارتمان (ملک تبریز + کلانشهر + رویال‌ملک + آذرملک) */}
+              <FilterGroup
+                label="دپارتمان (چندانتخابی — خالی = هر چهار دپارتمان)"
+                hint={selectedDepartments.length > 0 ? `${faNumber(selectedDepartments.length)} دپارتمان انتخاب شده` : "فهرست ادغامی هر چهار دپارتمان (ملک تبریز · کلانشهر · رویال ملک · آذرملک)"}
+                action={
+                  selectedDepartments.length > 0 ? (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      className="h-6 gap-1 px-2 text-[10px] text-muted-foreground"
+                      onClick={() => setSelectedDepartments([])}
+                      aria-label="پاک کردن فیلتر دپارتمان"
+                    >
+                      <RotateCcw className="w-3 h-3" aria-hidden /> پاک کردن دپارتمان
+                    </Button>
+                  ) : undefined
+                }
+              >
+                <div className="flex flex-wrap gap-1.5" id="arm-listing-departments-filter">
+                  {TENANT_KEYS.map((d) => (
+                    <FilterChip
+                      key={d}
+                      label={TENANT_FA[d]}
+                      active={selectedDepartments.includes(d)}
+                      onToggle={() =>
+                        setSelectedDepartments((prev) =>
+                          prev.includes(d) ? prev.filter((x) => x !== d) : [...prev, d]
+                        )
+                      }
+                      title={`آگهی‌های دپارتمان ${TENANT_FA[d]}`}
+                      softClass={TENANT_CHIP_CLASS[d]}
+                      solidClass={TENANT_CHIP_CLASS[d]}
+                    />
+                  ))}
+                </div>
+              </FilterGroup>
+
               {/* فیلترهای متنی/عددی تمام ستون‌ها — P6546/گام پنجم-ب: چیدمان جمع‌وجور + بازه‌های روبروهم */}
               <form
                 className="space-y-3"
@@ -773,6 +820,8 @@ export function ArmListingsPage({ settings, onSettingsChange: _osc, userRole, on
                       setSelectedStates([]);
                       setSelectedTrades([]);
                       setSelectedBranches([]);
+                      setSelectedPropertyTypes([]);
+                      setSelectedDepartments([]);
                       setAreaLine({ areas: [], lines: [] });
                     }}
                     className="gap-2"
@@ -807,7 +856,7 @@ export function ArmListingsPage({ settings, onSettingsChange: _osc, userRole, on
               hasFilters={Boolean(
                 applied.code || applied.realtorName || applied.branch || applied.ownerName || applied.address ||
                 applied.priceFrom || applied.priceTo || applied.activityFrom || applied.activityTo ||
-                areaLineActive || selectedStates.length > 0 || selectedTrades.length > 0
+                areaLineActive || selectedStates.length > 0 || selectedTrades.length > 0 || selectedDepartments.length > 0
               )}
               onClearFilters={() => {
                 setFilters(EMPTY_FILTERS);
@@ -815,6 +864,8 @@ export function ArmListingsPage({ settings, onSettingsChange: _osc, userRole, on
                 setSelectedStates([]);
                 setSelectedTrades([]);
                 setSelectedBranches([]);
+                setSelectedPropertyTypes([]);
+                setSelectedDepartments([]);
                 setAreaLine({ areas: [], lines: [] });
               }}
             />
@@ -873,6 +924,8 @@ export function ArmListingsPage({ settings, onSettingsChange: _osc, userRole, on
                     {/* جلسهٔ ۰۳۳ (دستور مالک — ثانیاً/ت): ترتیب ستون‌ها + حذف «آخرین فعالیت» */}
                     <TableHead className="w-10">ردیف</TableHead>
                     <TableHead className="min-w-20">کد آگهی</TableHead>
+                    {/* PN-087 — ستون «دپارتمان» (دستور مالک: تفکیک اطلاعات هر دپارتمان) */}
+                    <TableHead className="min-w-24">دپارتمان</TableHead>
                     {/* PN-046/گام اول-۱ — فهرست ملکتون مختص داده‌های CRM + PN-047/گام اول-۲:
                         realtorName = کارشناس مسئول حل‌شده از vtiger (نه آژانس) · شعبهٔ ملکتون (۳ شعبهٔ فعال)
                         · متراژ جدید (size نمای عمومی — پوشش ۹۹٪) · تصاویر حذف (نمای عمومی تصویر ندارد) */}
@@ -926,6 +979,20 @@ export function ArmListingsPage({ settings, onSettingsChange: _osc, userRole, on
                             {faDigits(r.propertyCode)}
                           </span>
                           {showTitles && r.title && <p className="text-[11px] text-muted-foreground mt-0.5 max-w-44 truncate mx-auto">{r.title}</p>}
+                        </TableCell>
+                        {/* ۲-ب — PN-087: دپارتمان رکورد (چیپ رنگی — منبع رجیستری tenants.ts) */}
+                        <TableCell className="whitespace-nowrap" data-department-cell={r.id}>
+                          {r.department ? (
+                            <Badge
+                              variant="outline"
+                              className={`gap-1 text-[10px] ${TENANT_CHIP_CLASS[tenantFaToKey(r.department) ?? "tabriz"]}`}
+                              title={`دپارتمان ${r.department}`}
+                            >
+                              <Globe className="w-3 h-3" aria-hidden /> {r.department}
+                            </Badge>
+                          ) : (
+                            <span className="text-muted-foreground text-[10px]">—</span>
+                          )}
                         </TableCell>
                         {/* ۳ — کارشناس */}
                         <TableCell>

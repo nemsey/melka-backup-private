@@ -67,7 +67,8 @@ describe("PN-020/فاز۱۰ — خودآگاهی: ۲۵ بررسی + نمره", (
     const diag = jobs.find((j) => j.id === WORKER_JOB_IDS.diagnosisCycle);
     expect(diag).toBeDefined();
     expect(diag!.intervalMs).toBe(6 * 60 * 60_000);
-    expect(jobs.length).toBe(26); // PN-041-R: ۲۲ · PN-051: +lcpp ×۲ · PN-083: +experts · DIR-PN080-001: +janitor
+    expect(jobs.find((j) => j.id === WORKER_JOB_IDS.departmentsCycle)).toBeDefined(); // PN-087
+    expect(jobs.length).toBe(27); // PN-041-R: ۲۲ · PN-051: +lcpp ×۲ · PN-083: +experts · DIR-PN080-001: +janitor · PN-087: +departments
   });
 
   test("۱۰-۶) مرز روت تشخیص — بدون احراز ۴۰۱", async () => {

@@ -33,7 +33,7 @@ import { findExpertNameByPersonnelCode } from "@/lib/experts/profile-store";
 // P6547/گام سوم-۴ — شعبهٔ مشاوران از سامانهٔ PM برای ستون تجمیع حق‌السهم
 import { readPmBranchMap } from "@/lib/branch-store";
 import { errorResponse, requireSessionAsync } from "@/lib/auth/guard";
-import { tenantDbValue } from "@/lib/tenants";
+import { tenantDbValue, departmentDbValues, parseDepartmentParams, tenantDbValueToFa } from "@/lib/tenants";
 import { requireTileAccessFor } from "@/lib/access/personnel-access";
 // P6.5-04-i — دامنه فقط از helper مرکزی (تک‌نقطه تصمیم)
 import { ownerLoginPath, resolveEntityAccess } from "@/lib/access/scope";
@@ -83,8 +83,12 @@ export async function GET(request: NextRequest) {
     const seed = await ensureSeeded(guard.armTokens?.accessToken, { background: true });
     const syncState = await getSyncState();
     const sp = request.nextUrl.searchParams;
-    // PN-059: tenant ملکتون حذف شد — همیشه 'melk-tabriz' (تک-tenant).
-    const tenantId = tenantDbValue(sp.get("tenantId"));
+    // PN-087 (دپارتمان‌ها) — فیلتر ستون «دپارتمان» (چندانتخابی چیپی):
+    //   · غیبت پارامتر = هر چهار دپارتمان (فهرست ادغامی PN-087)
+    //   · department=tabriz&department=kalanshahr = اجتماع انتخابی‌ها
+    const departments = parseDepartmentParams(sp.getAll("department"));
+    const departmentIn = departments.length > 0 ? departmentDbValues(departments) : undefined;
+    const tenantId = departmentIn !== undefined ? undefined : (sp.get("tenantId") !== null ? tenantDbValue(sp.get("tenantId")) : undefined);
 
     // P6525 — قانون فهرست: تمام ردیف‌ها بدون محدودیت؛ سقف فقط گارد ایمنی سرور است (عین دو کاتالوگ ARM)
     // PN-079 — ارتقای ۲۵٬۰۰۰ → ۴۰٬۰۰۰ (هم‌راستا با دو کاتالوگ ARM)
@@ -109,6 +113,8 @@ export async function GET(request: NextRequest) {
     const { rows, total, summary } = await getTransactionRepository().listWithSummary({
       filter: {
         tenantId,
+        // PN-087 — فیلتر ستون «دپارتمان» (فهرست ادغامی چهار دپارتمان)
+        departmentIn,
         dateFrom: sp.get("dateFrom") ?? undefined,
         dateTo: sp.get("dateTo") ?? undefined,
         propertyCode,
@@ -181,6 +187,8 @@ export async function GET(request: NextRequest) {
       // P6547/گام سوم-۴ — شعبهٔ هر مشاور از branchId.title واقعی سامانهٔ PM (قالب: نام + شعبه + درصد)
       branchByConsultant: await readPmBranchMap().catch(() => ({} as Record<string, string>)),
     });
+    // PN-087 — ستون «دپارتمان» هر ردیف (از tenantId رکورد — فهرست ادغامی چهار دپارتمان)
+    enrichedRows = enrichedRows.map((r) => ({ ...r, department: tenantDbValueToFa((r as { tenantId?: string | null }).tenantId ?? null) }));
 
     // ---- P6.5-15 (BLOCK D + F — ملکا-شورا-۱۴۰۵-۰۱۸) — فیلترهای لایهٔ غنی‌سازی ----
     // نوع قرارداد: چندگانه (۴ kind + none) بر پایهٔ classifyContract — رفع F2

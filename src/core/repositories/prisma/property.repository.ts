@@ -18,6 +18,8 @@ import type {
 } from "../interfaces";
 import { resolveClient, runBulkUpsert, type PrismaRepoDeps } from "./base";
 import { propertyNormColumns } from "@/lib/search-norm";
+// PN-087 — برچسب فارسی دپارتمان از tenantId (منبع یگانه tenants.ts)
+import { tenantDbValueToFa } from "@/lib/tenants";
 // P6525 — قانون یکسان‌سازی ورودی: منبع یگانهٔ نگاشت ارقام/حروف (رفع باگ ۴/۵)
 import { normalizeFilterInput } from "@/lib/normalize-input";
 
@@ -34,7 +36,7 @@ const M1_UI_DROP_COLUMNS: ReadonlySet<string> = new Set([
 
 /** ستون‌های کوئری خام نمای کامل (پیش‌فرض — عین رفتار قبل) */
 const M1_FULL_COLS =
-  "id,propertyCode,title,status,ownerName,rawOwnerName,ownerMobile,price,pricePerMeter,tradeTypeName,propertyTypeName,meterage,rooms,floor,buildYear,address,areaName,lineName,extractedAt,createdAt,updatedAt,isRental,depositPrice,rentPrice,viewCount,imageCount,addedToDivar,addedToInsta,isReposted,isTarget,armBranchTitle,stateName,cityName,publicUrl,statusDate,ownerNote";
+  "id,propertyCode,tenantId,title,status,ownerName,rawOwnerName,ownerMobile,price,pricePerMeter,tradeTypeName,propertyTypeName,meterage,rooms,floor,buildYear,address,areaName,lineName,extractedAt,createdAt,updatedAt,isRental,depositPrice,rentPrice,viewCount,imageCount,addedToDivar,addedToInsta,isReposted,isTarget,armBranchTitle,stateName,cityName,publicUrl,statusDate,ownerNote";
 
 /** ستون‌های کوئری خام نمای ui — همان فهرست منهای ستون‌های مردهٔ نمایش */
 const M1_UI_COLS = M1_FULL_COLS.split(",")
@@ -47,6 +49,8 @@ const M1_UI_COLS = M1_FULL_COLS.split(",")
 interface ArmCatalogRecord {
   id: string;
   propertyCode: string;
+  /** PN-087 — دپارتمان رکورد (tenantId) → برچسب فارسی ستون «دپارتمان» */
+  tenantId: string | null;
   title: string | null;
   status: string | null;
   ownerName: string | null;
@@ -87,6 +91,8 @@ function toPropertyData(p: PropertyBulkInput): Record<string, unknown> {
   return {
     id: p.id,
     propertyCode: p.propertyCode,
+    // PN-087 (دپارتمان‌ها) — ستون tenantId دپارتمان؛ ARM خالی = default 'melk-tabriz'
+    ...(p.tenantId !== undefined && p.tenantId !== null && p.tenantId !== "" ? { tenantId: p.tenantId } : {}),
     title: p.title ?? null,
     status: p.status ?? null,
     ownerCode: p.ownerCode ?? null,
@@ -138,6 +144,8 @@ function toPropertyData(p: PropertyBulkInput): Record<string, unknown> {
     ...(p.cityName !== undefined && p.cityName !== null ? { cityName: p.cityName } : {}),
     ...(p.publicUrl !== undefined && p.publicUrl !== null ? { publicUrl: p.publicUrl } : {}),
     ...(p.statusDate !== undefined && p.statusDate !== null ? { statusDate: p.statusDate } : {}),
+    // PN-087 (دپارتمان‌های جهات) — برچسب اتمی وضعیت سینک
+    ...(p.syncStage !== undefined && p.syncStage !== null && p.syncStage !== "" ? { syncStage: p.syncStage } : {}),
     // PN-027 · ۵-پ-۲ — ستون‌های سایهٔ نرمال همیشه با هر نوشتن تازه می‌شوند
     ...propertyNormColumns(p),
   };
@@ -183,9 +191,15 @@ export class PrismaPropertyRecordRepository implements PropertyRecordRepository 
    *  با COUNT واقعی SQL اعمال کند (رفع ریشه‌ای «KPI سقف‌خورده»). */
   private buildArmCatalogWhere(filter: ArmListingCatalogFilter): Prisma.PropertyRecordWhereInput {
     const where: Prisma.PropertyRecordWhereInput = {};
-    // PN-044/فاز ۴ (شورا-ن۰۸۸) — جداسازی tenant: پیش‌فرض 'melk-tabriz' (تمام دادهٔ
-    // فعلی همین است — صفر شکستن) ⇒ دادهٔ ملکتون هرگز به کاشی‌های تبریز نشت نمی‌کند.
-    where.tenantId = filter.tenantId ?? "melk-tabriz";
+    // PN-087 (دپارتمان‌ها) — فیلتر ستون «دپارتمان» (چندانتخابی):
+    //   · departmentIn موجود → tenantId IN (...) (دپارتمان‌های انتخابی)
+    //   · غایب و tenantId غایب → بدون شرط tenant = فهرست ادغامی هر چهار دپارتمان
+    //   · tenantId موجود → رفتار پیشین (مسیرهای قدیمی/اکسل)
+    if (filter.departmentIn && filter.departmentIn.length > 0) {
+      where.tenantId = { in: filter.departmentIn };
+    } else if (filter.tenantId !== undefined) {
+      where.tenantId = filter.tenantId;
+    }
     // PN-049/گام ۲-الف (قانون حساب کاربری) — کاربر غیر-مالک فقط رکوردهای
     // ثبت‌شده توسط خودش را می‌بیند (مالک = صفر فیلتر؛ نام تهی = fail-closed هیچ).
     if (filter.registrarNameNorm !== undefined) {
@@ -284,14 +298,21 @@ export class PrismaPropertyRecordRepository implements PropertyRecordRepository 
     // PN-082 (فاز ۴-۲) — مسیر سریع خام برای نمای پیش‌فرض مالک (بدون هیچ فیلتر):
     // سنجش زنده: prisma.findMany برای ۲۹٬۳۹۷ ردیف ۱۳۰۵ms صرف materialization خط‌به-خط
     // می‌کرد؛ همان SELECT با $queryRaw ۶۷۳ms است (شاهد: scripts/pn082/queryraw-profile.ts).
-    // شرایط محافظ: صفر فیلتر JS + شرط tenant یگانه — هر فیلتر/دامنهٔ کاربری → مسیر Prisma دست‌نخورده.
+    // شرایط محافظ: صفر فیلتر JS + شرط tenant تنها (تک یا IN یا غایب = فهرست ادغامی PN-087)
+    // — هر فیلتر/دامنهٔ کاربری → مسیر Prisma دست‌نخورده.
+    const tenantCondRaw =
+      typeof where.tenantId === "string"
+        ? where.tenantId
+        : where.tenantId && typeof where.tenantId === "object" && "in" in (where.tenantId as Record<string, unknown>)
+          ? ((where.tenantId as { in: string[] }).in ?? [])
+          : null;
     const fastEligible =
       !needsJsFilter &&
       filter.registrarNameNorm === undefined &&
       Object.keys(where).every((k) => k === "tenantId");
 
     const records: ArmCatalogRecord[] = fastEligible
-      ? await this.fetchArmCatalogRaw(String(where.tenantId ?? "melk-tabriz"), fetchTake, projection)
+      ? await this.fetchArmCatalogRaw(tenantCondRaw, fetchTake, projection)
       : await this.client.propertyRecord.findMany({
       where,
       orderBy: [{ createdAt: "desc" }, { id: "asc" }],
@@ -321,6 +342,8 @@ export class PrismaPropertyRecordRepository implements PropertyRecordRepository 
     const rows: ArmListingCatalogRow[] = matched.slice(0, limit).map((r) => ({
       id: r.id,
       propertyCode: r.propertyCode,
+      // PN-087 — برچسب فارسی دپارتمان (ستون «دپارتمان» فهرست M1)
+      department: tenantDbValueToFa(r.tenantId),
       title: r.title,
       status: r.status,
       realtorName: r.ownerName,
@@ -366,6 +389,8 @@ export class PrismaPropertyRecordRepository implements PropertyRecordRepository 
     const select: Prisma.PropertyRecordSelect = {
       id: true,
       propertyCode: true,
+      // PN-087 — ستون دپارتمان رکورد (→ برچسب ستون «دپارتمان» فهرست)
+      tenantId: true,
       title: true,
       status: true,
       ownerName: true,
@@ -412,12 +437,27 @@ export class PrismaPropertyRecordRepository implements PropertyRecordRepository 
    *  Prisma برای هر ۲۹k ردیف شیء typed می‌سازد (~۱٫۳s)؛ موتور خام SQLite همین
    *  خواندن را در ~۰٫۶s انجام می‌دهد. انواع احیا می‌شوند: تاریخ epoch-ms → Date ·
    *  بولین 0/1 → boolean — خروجی از نظر نوع عین findMany قبلی است.
-   *  PN-083 (بند ۱-۳): projection="ui" ستون‌های مردهٔ نمایش را از خود SQL حذف می‌کند. */
-  private async fetchArmCatalogRaw(tenantId: string, take: number, projection: CatalogProjection = "full"): Promise<ArmCatalogRecord[]> {
+   *  PN-083 (بند ۱-۳): projection="ui" ستون‌های مردهٔ نمایش را از خود SQL حذف می‌کند.
+   *  PN-087: tenantCond = string (تک-دپارتمان) | string[] (چند-دپارتمان) | null (همه). */
+  private async fetchArmCatalogRaw(
+    tenantCond: string | string[] | null,
+    take: number,
+    projection: CatalogProjection = "full",
+  ): Promise<ArmCatalogRecord[]> {
     const cols = projection === "ui" ? M1_UI_COLS : M1_FULL_COLS;
+    // شرط tenant: رشته → =؟ · آرایه → IN (…،…) · null → بدون شرط (فهرست ادغامی)
+    let tenantSql = "";
+    const params: unknown[] = [];
+    if (typeof tenantCond === "string") {
+      tenantSql = " WHERE tenantId = ?";
+      params.push(tenantCond);
+    } else if (Array.isArray(tenantCond) && tenantCond.length > 0) {
+      tenantSql = ` WHERE tenantId IN (${tenantCond.map(() => "?").join(",")})`;
+      params.push(...tenantCond);
+    }
     const raw = (await this.client.$queryRawUnsafe(
-      `SELECT ${cols} FROM PropertyRecord WHERE tenantId = ? ORDER BY createdAt DESC, id ASC LIMIT ?`,
-      tenantId,
+      `SELECT ${cols} FROM PropertyRecord${tenantSql} ORDER BY createdAt DESC, id ASC LIMIT ?`,
+      ...params,
       take,
     )) as Array<Record<string, unknown>>;
     // احیای انواع SQLite خام (Prisma این تبدیل را خودش انجام می‌داد)
@@ -440,8 +480,10 @@ export class PrismaPropertyRecordRepository implements PropertyRecordRepository 
 
   /** P6521/M1 — توزیع وضعیت‌های خام برای بینش شش‌حالته (groupBy status)
    *  PN-046/گام اول-۱ — tenant-scoped: پیش‌فرض 'melk-tabriz'؛ پیش از این بدون فیلتر
-   *  بود و بینش وضعیت داشبورد ملکتون اعداد تبریز را نشان می‌داد (نشت بین-tenant). */
-  async statusBreakdown(tenantId: string = "melk-tabriz"): Promise<Array<{ status: string | null; count: number }>> {
+   *  بود و بینش وضعیت داشبورد ملکتون اعداد تبریز را نشان می‌داد (نشت بین-tenant).
+   *  PN-087 — دامنهٔ tenant می‌تواند آرایهٔ دپارتمان‌ها هم باشد (فهرست ادغامی). */
+  async statusBreakdown(tenantScope: string | string[] = "melk-tabriz"): Promise<Array<{ status: string | null; count: number }>> {
+    const tenantId = Array.isArray(tenantScope) ? { in: tenantScope } : tenantScope;
     const grouped = await this.client.propertyRecord.groupBy({
       by: ["status"],
       where: { tenantId },
@@ -451,8 +493,10 @@ export class PrismaPropertyRecordRepository implements PropertyRecordRepository 
   }
 
   /** شمارش غنی‌سازی — extractionBatchId تهی = در انتظار لایه ۲
-   *  PN-046/گام اول-۱ — tenant-scoped: پیش‌فرض 'melk-tabriz' (سازگار عقبه) */
-  async countEnrichment(tenantId: string = "melk-tabriz"): Promise<EnrichmentCounts> {
+   *  PN-046/گام اول-۱ — tenant-scoped: پیش‌فرض 'melk-tabriz' (سازگار عقبه)
+   *  PN-087 — دامنهٔ tenant می‌تواند آرایهٔ دپارتمان‌ها هم باشد (فهرست ادغامی). */
+  async countEnrichment(tenantScope: string | string[] = "melk-tabriz"): Promise<EnrichmentCounts> {
+    const tenantId = Array.isArray(tenantScope) ? { in: tenantScope } : tenantScope;
     const [total, pending] = await Promise.all([
       this.client.propertyRecord.count({ where: { tenantId } }),
       this.client.propertyRecord.count({ where: { tenantId, extractionBatchId: null } }),

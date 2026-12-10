@@ -46,6 +46,10 @@ const LABELS_FA: Record<string, string> = {
   divarApi: "اتصال به api دیوار",
   divarAccount: "اتصال به حساب شخصی دیوار",
   instagramAccount: "اتصال به حساب اینستاگرام",
+  // PN-087 (دپارتمان‌های جهات) — سه سامانه دپارتمانی جدید
+  kalanshahrApi: "اتصال به api دپارتمان کلانشهر",
+  royalmelkApi: "اتصال به api دپارتمان رویال ملک",
+  azarmelkApi: "اتصال به api دپارتمان آذرملک",
 };
 
 /** برچسب کوتاه برای حالت فشردهٔ کاشی‌ها */
@@ -59,10 +63,14 @@ const LABELS_SHORT_FA: Record<string, string> = {
   divarApi: "API دیوار",
   divarAccount: "حساب دیوار",
   instagramAccount: "اینستاگرام",
+  // PN-087 — دپارتمان‌های جهات
+  kalanshahrApi: "کلانشهر",
+  royalmelkApi: "رویال ملک",
+  azarmelkApi: "آذرملک",
 };
 
-/** ترتیب مالک: سامانه‌های ملک تبریز اول، سپس دیوار و اینستاگرام (ملکتون حذف شد — PN-059) */
-const ORDER = ["armAccount", "armApi", "pmAccount", "pmApi", "melkPublicApi", "gapApi", "divarApi", "divarAccount", "instagramAccount"];
+/** ترتیب مالک: سامانه‌های ملک تبریز اول، سپس دیوار و اینستاگرام، سپس دپارتمان‌های جهات (PN-087) */
+const ORDER = ["armAccount", "armApi", "pmAccount", "pmApi", "melkPublicApi", "gapApi", "divarApi", "divarAccount", "instagramAccount", "kalanshahrApi", "royalmelkApi", "azarmelkApi"];
 const TOTAL = ORDER.length;
 
 export function ConnectionIndicators({ variant = "full" }: { variant?: "full" | "compact" }) {

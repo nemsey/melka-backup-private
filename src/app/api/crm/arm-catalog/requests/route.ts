@@ -23,7 +23,7 @@
 import { NextRequest } from "next/server";
 import { MelkApiError } from "@/lib/melk-api/types";
 import { errorResponse, requireSessionAsync } from "@/lib/auth/guard";
-import { tenantDbValue } from "@/lib/tenants";
+import { tenantDbValue, departmentDbValues, parseDepartmentParams } from "@/lib/tenants";
 // PN-082 (فاز ۴-۲ · دستور مالک ۱۴۰۵/۰۹/۱۶) — کش ۶۰ثانیه‌ای KPI کل (unstable_cache)
 import { cachedKpi, cachedKpiServer, stableFilterKey } from "@/lib/http/kpi-cache";
 import { requireTileAccessFor } from "@/lib/access/personnel-access";
@@ -86,8 +86,13 @@ export async function GET(request: NextRequest) {
 
   try {
     const sp = request.nextUrl.searchParams;
-    // PN-059: tenant ملکتون حذف شد — همیشه 'melk-tabriz' (تک-tenant).
-    const tenantId = tenantDbValue(sp.get("tenantId"));
+    // PN-087 (دپارتمان‌ها) — فیلتر ستون «دپارتمان» (چندانتخابی چیپی):
+    //   · غیبت پارامتر = هر چهار دپارتمان (فهرست ادغامی PN-087)
+    //   · department=tabriz&department=azarmelk = اجتماع انتخابی‌ها
+    const departments = parseDepartmentParams(sp.getAll("department"));
+    const departmentIn = departments.length > 0 ? departmentDbValues(departments) : undefined;
+    // tenantId قدیمی (سازگاری عقبه)؛ غیبت department = بدون شرط tenant (فهرست ادغامی)
+    const tenantId = departmentIn !== undefined ? undefined : (sp.get("tenantId") !== null ? tenantDbValue(sp.get("tenantId")) : undefined);
     // P6525 — نرمال‌سازی مرکزی
     const code = normalizeFilterInput(sp.get("code")) || undefined;
     const realtorName = normalizeFilterInput(sp.get("realtorName")) || undefined;
@@ -159,6 +164,8 @@ export async function GET(request: NextRequest) {
     const catalogScope = catalogUserScope(guard);
     const catalogFilter: ArmRequestCatalogFilter = {
       tenantId,
+      // PN-087 — فیلتر ستون «دپارتمان» (فهرست ادغامی چهار دپارتمان)
+      departmentIn,
       code, realtorName, customerName, areaName, priceFrom, priceTo, tradeTypes, statuses, statusesIncludesOther, statusesExcluded, dateFrom, dateTo,
       // DIR-MULTI-AREA-001 — چندمنطقه/چندمحله (اجتماع OR)
       areaNames: areaNames.length > 0 ? areaNames : undefined,
@@ -177,7 +184,7 @@ export async function GET(request: NextRequest) {
     // PN-079 — شمارش حقیقی با همان فیلترهای SQL (بدون سقف ردیف) برای KPI «کل درخواست‌های ملک تبریز»
     // PN-082 — شمارش با کش ۶۰s (کلید = اثر انگشت همان فیلترها؛ پس از هر پنجره دوباره COUNT زنده)
     const trueTotal = await cachedKpiServer(
-      ["requests-total", tenantId, stableFilterKey(catalogFilter as unknown as Record<string, unknown>)],
+      ["requests-total", tenantId ?? "all", stableFilterKey(catalogFilter as unknown as Record<string, unknown>)],
       () => repo.countArmCatalog(catalogFilter),
     );
 
@@ -221,7 +228,8 @@ export async function GET(request: NextRequest) {
     });
 
     // PN-027 · ۵-پ-۶ — تجمع‌های کمکی از کش ۶۰ثانه (زیر چرخهٔ daemon)؛ در سرد = همان دو کوئری
-    const { counts, breakdown } = await getM2Aggregates(repo, tenantId);
+    // PN-087 — تجمع‌های لایه‌های غنی‌سازی/وضعیت ARM مقدم بر منبع arm؛ دپارتمان‌ها فعلاً رکوردی ندارند
+    const { counts, breakdown } = await getM2Aggregates(repo, tenantId ?? "melk-tabriz");
     // P6530/گام ۲ (بند ۳) — بینش توزیع شش‌حالته از کل کاتالوگ
     const statusCounts = rollupRequestStatusCounts(breakdown.map((b) => [b.status, b.count] as [string | null, number]));
 

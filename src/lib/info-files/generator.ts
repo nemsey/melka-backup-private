@@ -54,6 +54,10 @@ const TYPE_LABELS: Record<InfoType, string> = {
 
 const TENANT_LABELS: Record<InfoTenant, string> = {
   tabriz: "ملک تبریز (ARM/PM — سامانهٔ داخلی)",
+  // PN-087 (دپارتمان‌های جهات) — فایل اطلاعات آگهی/کارشناس دپارتمان‌ها
+  kalanshahr: "کلانشهر (پلتفرم جهات — API عمومی)",
+  royalmelk: "رویال ملک (پلتفرم جهات — API عمومی)",
+  azarmelk: "آذرملک (پلتفرم جهات — API عمومی)",
 };
 
 /** تهی/خالی → «— (تهی)» — هرگز صفر (اصل ۱: صفر = دروغ) */

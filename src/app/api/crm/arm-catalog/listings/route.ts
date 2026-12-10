@@ -24,7 +24,7 @@
 import { NextRequest } from "next/server";
 import { MelkApiError } from "@/lib/melk-api/types";
 import { errorResponse, requireSessionAsync } from "@/lib/auth/guard";
-import { tenantDbValue } from "@/lib/tenants";
+import { tenantDbValue, departmentDbValues, parseDepartmentParams } from "@/lib/tenants";
 import { requireTileAccessFor } from "@/lib/access/personnel-access";
 import { ownerLoginPath, resolveEntityAccess, catalogUserScope } from "@/lib/access/scope";
 import { witnessScopedRead } from "@/lib/audit";
@@ -81,8 +81,14 @@ export async function GET(request: NextRequest) {
 
   try {
     const sp = request.nextUrl.searchParams;
-    // PN-059: tenant ملکتون حذف شد — همیشه 'melk-tabriz' (تک-tenant).
-    const tenantId = tenantDbValue(sp.get("tenantId"));
+    // PN-087 (دپارتمان‌ها) — فیلتر ستون «دپارتمان» (چندانتخابی چیپی):
+    //   · غیبت پارامتر = هر چهار دپارتمان (فهرست ادغامی PN-087)
+    //   · department=tabriz&department=kalanshahr = اجتماع انتخابی‌ها
+    const departments = parseDepartmentParams(sp.getAll("department"));
+    const departmentIn = departments.length > 0 ? departmentDbValues(departments) : undefined;
+    // tenantId تك-دپارتمانی قدیمی (سازگاری عقبه — tenantDbValue همیشه 'melk-tabriz')؛
+    // غیبت پارامتر = فهرست ادغامی همهٔ دپارتمان‌ها (undefined = بدون شرط tenant — PN-087)
+    const tenantId = departmentIn !== undefined ? undefined : sp.get("tenantId") !== null ? tenantDbValue(sp.get("tenantId")) : undefined;
     // P6525 — نرمال‌سازی مرکزی: ارقام فارسی/عربی/لاتین + حروف ي/ك — نتیجه همیشه یکسان
     const code = normalizeFilterInput(sp.get("code")) || undefined;
     const realtorName = normalizeFilterInput(sp.get("realtorName")) || undefined;
@@ -155,6 +161,8 @@ export async function GET(request: NextRequest) {
     const catalogScope = catalogUserScope(guard);
     const catalogFilter: ArmListingCatalogFilter = {
       tenantId,
+      // PN-087 — فیلتر ستون «دپارتمان» (فهرست ادغامی چهار دپارتمان)
+      departmentIn,
       code, realtorName, ownerName, priceFrom, priceTo, address, tradeTypes, statuses, activityFrom, activityTo,
       // DIR-MULTI-AREA-001 — چندمنطقه/چندمحله (اجتماع OR)
       areaNames: areaNames.length > 0 ? areaNames : undefined,
@@ -172,7 +180,7 @@ export async function GET(request: NextRequest) {
     // از این عدد تغذیه می‌شود؛ پیش از این total = filtered.length بود که با رسیدن کاتالوگ
     // به سقف، آمار را به ۲۵٬۰۰۰ سنجاق می‌کرد (شکایت مالک: «یک ماه است تغییر نمی‌کند»).
     const trueTotal = await cachedKpiServer(
-      ["listings-total", tenantId, stableFilterKey(catalogFilter as unknown as Record<string, unknown>)],
+      ["listings-total", tenantId ?? "all", stableFilterKey(catalogFilter as unknown as Record<string, unknown>)],
       () => repo.countArmCatalog(catalogFilter),
     );
 
@@ -211,9 +219,11 @@ export async function GET(request: NextRequest) {
     await witnessScopedRead(guard, "property", total, access.isOwnerRead, ownerLoginPath(guard));
 
     // PN-046/گام اول-۱ — تجمع‌ها tenant-scoped: بینش وضعیت/غنی‌سازی هر داشبورد از دادهٔ خودش
-    // PN-082 — کش ۶۰s: توزیع/غنی‌سازی KPI هر ثانیه تغییر نمی‌کنند (شمارش زنده پس از هر پنجرهٔ کش)
-    const { counts, breakdown } = await cachedKpi(["listings-kpi", tenantId], async () => {
-      const [c, b] = await Promise.all([repo.countEnrichment(tenantId), repo.statusBreakdown(tenantId)]);
+    // PN-087 — دامنهٔ تجمع عین دامنهٔ دپارتمان‌های فهرست (تک/چند/همه — undefined = همه)
+    const tenantScope: string | string[] =
+      departmentIn !== undefined ? departmentIn : (tenantId ?? ["melk-tabriz", "kalanshahr", "royalmelk", "azarmelk"]);
+    const { counts, breakdown } = await cachedKpi(["listings-kpi", JSON.stringify(tenantScope)], async () => {
+      const [c, b] = await Promise.all([repo.countEnrichment(tenantScope), repo.statusBreakdown(tenantScope)]);
       return { counts: c, breakdown: b };
     });
     // P6530/گام ۱ — بینش توزیع ده‌حالته (بند ۳ — همیشه از کل کاتالوگ، مستقل از فیلتر فعال)
