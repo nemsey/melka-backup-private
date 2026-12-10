@@ -94,7 +94,9 @@ describe("PN-011 ثانیاً — صفحات فهرست از رجیستری رن
 
   test("۱۱) M1 ستون نوع ملک از valueSoftClass (نه رنگ هاردکد ماژول)", () => {
     const page = readFileSync(path.join(ROOT, TILES, "arm-listing/ArmListingsPage.tsx"), "utf8");
-    expect(page).toContain("valueSoftClass(r.propertyTypeName)");
+    // DIR-M1-PROPTYPE-001 (ثالثاً) — رنگ از رجیستری با برچسب تجمیعی واحد (موارد تکراری حذف شدند)
+    expect(page).toContain("valueSoftClass(canonicalPropertyType(r.propertyTypeName) ?? r.propertyTypeName)");
+    expect(page).toContain("import { canonicalPropertyType, propertyTypeFacetList } from \"@/lib/property-type-registry\"");
     expect(page).not.toContain("bg-sec-m1-50 text-sec-m1-700\">\n                              <Building2");
   });
 

@@ -25,7 +25,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Loader2, RefreshCw, Rocket, Zap, Layers, HardDriveDownload } from "lucide-react";
+import { Loader2, RefreshCw, Rocket, Zap, Layers, HardDriveDownload, Globe } from "lucide-react";
 import { api, apiSync, ApiClientError } from "@/lib/client/api";
 // DIR-RES-GOV-001 — پایش کارِ پس‌زمینه با تایمر فرمانده‌شده (خامساً)
 import { createGovernedTimer, type GovernedTimerHandle } from "@/lib/client/resource-governor";
@@ -65,6 +65,18 @@ interface FourListsViewUi {
   ok?: boolean;
   running: boolean;
   lists: Record<FourListId, FourListUi>;
+  /** DIR-SUPER-DEPT-001 (رابعاً/خامساً) — نوار وضعیت دپارتمان‌های سه‌گانهٔ جهات
+   *  (کلانشهر/رویال‌ملک/آذرملک): سینک dept-* + شمار آگهی/کارشناس/درخواست هر دپارتمان. */
+  departments?: Array<{
+    key: string;
+    fa: string;
+    dialect: string;
+    jobId: string;
+    status: string | null;
+    updatedAt: string | null;
+    rows: { listings: number; experts: number; requests: number };
+    detail: Record<string, unknown> | null;
+  }>;
   /** DIR-SUPER-STRUCT-001 (بخش ج · ۱) — بستگی فهرست‌ها به رله: ضربان قلب watchDog ترموکس */
   relay: { mode: string; active: boolean; heartbeat: { status: "alive" | "warning" | "silent"; sinceSec: number | null; beatsMissed: number | null; legacy: boolean } } | null;
 }
@@ -568,6 +580,46 @@ export function SuperListUpdate({ listId }: { listId: FourListId }) {
           );
         })}
       </div>
+
+      {/* DIR-SUPER-DEPT-001 (رابعاً/خامساً · دستور مالک «تغییرات کاشی‌ها») — نوار وضعیت
+          دپارتمان‌های سه‌گانهٔ جهات: با افزایش دپارتمان‌ها به چهار دپارتمان، بخش فوق
+          پیشرفته آمار هر سه دپارتمان (آگهی · کارشناس · درخواست استخراج‌شده) + آخرین
+          سینک را نشان می‌دهد — همان حقیقت تنظیمات (dept-* از SyncJobState). */}
+      {(view.departments ?? []).length > 0 && (
+        <div className="rounded-lg border bg-card/70 p-2" data-testid="super-update-departments">
+          <div className="flex items-center gap-1.5 text-[11px] font-bold mb-1.5">
+            <Globe className="w-3.5 h-3.5 text-primary" aria-hidden />
+            دپارتمان‌های سه‌گانه (پلتفرم جهات — کلانشهر · رویال‌ملک · آذرملک)
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-1">
+            {(view.departments ?? []).map((d) => {
+              const st = d.status ?? "idle";
+              const dot = st === "running" ? "bg-blue-500 animate-pulse" : st === "done" ? "bg-emerald-600" : st === "failed" ? "bg-red-600" : "bg-slate-400";
+              return (
+                <div
+                  key={d.key}
+                  className="rounded-md border bg-card px-2 py-1.5 text-[10px] leading-4"
+                  title={`${d.fa} (${d.dialect}) — ${STATUS_FA[st] ?? st}${d.updatedAt ? ` · ${faDateTime(d.updatedAt)}` : ""}`}
+                >
+                  <div className="flex items-center justify-between gap-1">
+                    <span className="font-bold flex items-center gap-1">
+                      <span className={`inline-flex h-1.5 w-1.5 rounded-full flex-none ${dot}`} aria-hidden />
+                      {d.fa}
+                    </span>
+                    <span className="text-muted-foreground">{STATUS_FA[st] ?? st}</span>
+                  </div>
+                  <div className="text-muted-foreground tabular-nums">
+                    آگهی {faDigits(String(d.rows.listings))} · کارشناس {faDigits(String(d.rows.experts))} · درخواست {faDigits(String(d.rows.requests))}
+                  </div>
+                  <div className="text-muted-foreground">
+                    {d.updatedAt ? `آخرین سینک: ${faTime(d.updatedAt)}` : "هنوز سینک نشده"}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
 
       {/* نوار کارهای پس‌زمینهٔ هماهنگ — همان حقیقت تنظیمات (GET /api/sync/jobs) */}
       <div className="rounded-lg border bg-card/70 p-2" data-testid="super-update-bg-jobs">

@@ -17,6 +17,7 @@ import type {
   BulkUpsertOptions,
   BulkWriteStats,
   CatalogProjection,
+  DepartmentRequestCatalogStat,
   EnrichmentCounts,
   PendingEnrichmentRow,
 } from "./bulk-write.repository";
@@ -40,6 +41,11 @@ export interface RequestRepository {
   /** P6.5-10 — شمارش غنی‌سازی درخواست‌های ARM: total / pending / complete
    *  PN-046/گام اول-۱ — tenant-scoped: پیش‌فرض 'melk-tabriz' (سازگار عقبه) */
   countArmEnrichment(tenantId?: string): Promise<EnrichmentCounts>;
+  /** DIR-M2-DEPT-STATS-001 (اولاً/ثالثاً-ب · دستور مالک «تغییرات کاشی‌ها/گام دوم») —
+   *  آمار کاتالوگ درخواست‌ها به تفکیک دپارتمان برای پنج KPI کارت M2:
+   *  کل · اطلاعات متقاضی (نام+موبایل) · مناطق تکمیل‌شده · امروز · کارشناسان ثبت‌کننده —
+   *  همیشه هر چهار دپارتمان، semantic صادقانهٔ میدانی از ستون‌های واقعی رکورد (قانون ۱۶). */
+  departmentRequestCatalogStats(dayStart: Date): Promise<DepartmentRequestCatalogStat[]>;
   /** P6.5-11 (بند ب) — شمارش کل رکوردهای کاتالوگ ARM (source='arm') — مبنای بوت‌استرپ checkpoint */
   countArmSource(): Promise<number>;
   /** P6.5-10 — برش ردیف‌های در انتظار غنی‌سازی (جدیدترین اول؛ rowIds = هدفگذاری دقیق) */

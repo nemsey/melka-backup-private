@@ -108,6 +108,12 @@ export interface ArmRequestBulkRow {
   id: string;
   /** کد درخواست ARM — کلید طبیعی یکتا (ستون افزودنی P6.5-03) */
   requestCode: string;
+  /** DIR-M2-REQ-EXTRACT-001 (رابعاً · شاهکار) — منبع سینک
+   *  (arm | kalanshahr | royalmelk | azarmelk)؛ غیبت = 'arm' (رفتار میراثی ARM) */
+  source?: string;
+  /** DIR-M2-REQ-EXTRACT-001 — مقدار DB ستون tenantId دپارتمان؛
+   *  غیبت = default 'melk-tabriz' (رفتار میراثی ARM) */
+  tenantId?: string;
   /** CONSTITUTION-2.1 · قانون ۱۹ — updated_at ردیف فهرست مبدا (ملک تبریز)؛
    * فقط mapArmRequestListRow آن را می‌نویسد. هرگز به Prisma نمی‌رسد. */
   armUpdatedAt?: Date | null;
@@ -493,6 +499,32 @@ export interface OwnerExtractionStat {
   lastWorkerStatus: string | null;
 }
 
+/** DIR-M1-TIER-001 (ثانیاً) — رکورد خام گروه همتا برای میانهٔ قیمت هر متر (فروش) */
+export interface SaleTierSegmentRow {
+  tenantId: string | null;
+  areaName: string | null;
+  propertyTypeName: string | null;
+  pricePerMeter: number | null;
+}
+
+/** DIR-M2-DEPT-STATS-001 (اولاً/ثالثاً-ب · دستور مالک «تغییرات کاشی‌ها/گام دوم») —
+ *  آمار کاتالوگ درخواست‌ها به تفکیک دپارتمان (پنج KPI کارت M2):
+ *  semantic صادقانهٔ میدانی از ستون‌های واقعی رکورد:
+ *  · total              = کل درخواست‌های دپارتمان (منابع سینک چهارگانه)
+ *  · customerComplete   = رکوردهای دارای نام متقاضی + موبایل متقاضی (هر دو پر)
+ *  · areasComplete      = رکوردهای دارای دست‌کم یک منطقه منتخب (areaNamesJson)
+ *  · todayCount         = درخواست‌های امروز (مرز نیمه‌شب تقویمی تهران)
+ *  · activeActors       = کارشناسان ثبت‌کنندهٔ متمایز (actorName) */
+export interface DepartmentRequestCatalogStat {
+  /** مقدار DB ستون tenantId (مثلاً 'melk-tabriz' · 'kalanshahr' · …) */
+  tenantId: string;
+  total: number;
+  customerComplete: number;
+  areasComplete: number;
+  todayCount: number;
+  activeActors: number;
+}
+
 /** ردیف در انتظار غنی‌سازی — شناسه ARM + کلید طبیعی (برش‌های لایه ۲) */
 export interface PendingEnrichmentRow {
   id: string;
@@ -522,6 +554,10 @@ export interface PropertyRecordRepository {
    *  شمار رکوردهای دارای موبایل مالک + مالکان متمایز + آخرین Worker استخراج
    *  (dept-extract-*) — صادقانه از ستون واقعی رکورد (قانون ۱۶). */
   ownerExtractionStats(): Promise<OwnerExtractionStat[]>;
+  /** DIR-M1-TIER-001 (ثانیاً · دستور مالک «سه وضعیت فایل طلایی/نقره‌ای/برنزی») —
+   *  رکوردهای فروش هر چهار دپارتمان (tenantId × منطقه × نوع ملک × قیمت هر متر)
+   *  برای محاسبهٔ میانهٔ گروه همتا در روت (کش ۶۰ثانیه‌ای) — مبنای طبقه‌بندی فرصت فروش. */
+  saleTierSegments(): Promise<SaleTierSegmentRow[]>;
   /** P6.5-10 — برش ردیف‌های در انتظار غنی‌سازی (جدیدترین اول؛ rowIds = هدفگذاری دقیق) */
   listPendingEnrichment(maxRows: number, rowIds?: string[]): Promise<PendingEnrichmentRow[]>;
   /** P6.5-11 (بند پ-۵) — تماس مالک ملک بر اساس کدآگهی‌ها (دسته‌ای؛ برای ستون‌های فهرست معاملات) */

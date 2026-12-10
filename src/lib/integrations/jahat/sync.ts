@@ -481,20 +481,24 @@ export interface DepartmentStatusView {
   status: string | null;
   updatedAt: string | null;
   detail: Record<string, unknown> | null;
-  rows: { listings: number; experts: number };
+  rows: { listings: number; experts: number; requests: number };
   extractable: { listings: boolean; experts: boolean; requests: boolean; transactions: boolean };
 }
 
-/** شمار رکورد + آخرین وضعیت سینک هر دپارتمان (بخش تنظیمات · گام ششم) */
+/** شمار رکورد + آخرین وضعیت سینک هر دپارتمان (بخش تنظیمات · گام ششم)
+ *  DIR-SUPER-DEPT-001 (رابعاً/خامساً) — درخواست‌های استخراج‌شدهٔ هر دپارتمان
+ *  (source = کلید دپارتمان — موتور request-extractor) نیز شمرده می‌شوند. */
 export async function readJahatDepartmentsStatus(dbParam: PrismaClient | null): Promise<DepartmentStatusView[]> {
   const db = dbParam ?? defaultDb as unknown as PrismaClient;
   const jobs = new JobStateService(db);
-  const [propCounts, expertCounts] = await Promise.all([
+  const [propCounts, expertCounts, requestCounts] = await Promise.all([
     db.propertyRecord.groupBy({ by: ["tenantId"], where: { tenantId: { in: JAHAT_DEPARTMENT_KEYS.map((k) => TENANT_DB_VALUES[k as TenantKey]) } }, _count: { _all: true } }),
     db.expertProfile.groupBy({ by: ["tenantId"], where: { tenantId: { in: JAHAT_DEPARTMENT_KEYS.map((k) => TENANT_DB_VALUES[k as TenantKey]) } }, _count: { _all: true } }),
+    db.requestRecord.groupBy({ by: ["tenantId"], where: { tenantId: { in: JAHAT_DEPARTMENT_KEYS.map((k) => TENANT_DB_VALUES[k as TenantKey]) } }, _count: { _all: true } }),
   ]);
   const propByTenant = new Map(propCounts.map((g) => [g.tenantId ?? "", g._count._all]));
   const expertByTenant = new Map(expertCounts.map((g) => [g.tenantId ?? "", g._count._all]));
+  const requestByTenant = new Map(requestCounts.map((g) => [g.tenantId ?? "", g._count._all]));
 
   const views: DepartmentStatusView[] = [];
   for (const key of JAHAT_DEPARTMENT_KEYS) {
@@ -515,8 +519,9 @@ export async function readJahatDepartmentsStatus(dbParam: PrismaClient | null): 
       rows: {
         listings: propByTenant.get(TENANT_DB_VALUES[dept.key]) ?? 0,
         experts: expertByTenant.get(TENANT_DB_VALUES[dept.key]) ?? 0,
+        requests: requestByTenant.get(TENANT_DB_VALUES[dept.key]) ?? 0,
       },
-      extractable: { listings: true, experts: true, requests: false, transactions: false },
+      extractable: { listings: true, experts: true, requests: true, transactions: false },
     });
   }
   return views;

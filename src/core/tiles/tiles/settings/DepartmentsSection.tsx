@@ -25,7 +25,7 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/hooks/use-toast";
-import { Loader2, RotateCcw, Building2, Globe, RefreshCw, Landmark, Home, Info, ShieldCheck, Trash2, Play } from "lucide-react";
+import { Loader2, RotateCcw, Building2, Globe, RefreshCw, Landmark, Home, Info, ShieldCheck, Trash2, Play, ClipboardList } from "lucide-react";
 import { api } from "@/lib/client/api";
 import { faDateTime, faNumber } from "@/lib/format";
 
@@ -39,7 +39,7 @@ interface DepartmentStatusRow {
   status: string | null;
   updatedAt: string | null;
   detail: Record<string, unknown> | null;
-  rows: { listings: number; experts: number };
+  rows: { listings: number; experts: number; requests: number };
   extractable: { listings: boolean; experts: boolean; requests: boolean; transactions: boolean };
 }
 
@@ -118,6 +118,42 @@ interface OwnerExtractionRunRow {
   } | null;
 }
 
+/** DIR-M2-REQ-EXTRACT-001 (رابعاً · شاهکار) — پوشش متقاضی/مناطق + وضعیت Worker کشف درخواست‌ها */
+interface RequesterCoverageRow {
+  key: string;
+  fa: string;
+  total: number;
+  requesterComplete: number;
+  areasComplete: number;
+}
+
+interface RequestExtractionRunRow {
+  key: string;
+  fa: string;
+  status: string | null;
+  updatedAt: string | null;
+  detail: {
+    ran?: boolean;
+    reason?: string;
+    stage?: string;
+    conclusion?: string;
+    discoveredPath?: string | null;
+    requestsAtSource?: number;
+    requestsWithRequester?: number;
+    distinctRequesters?: number;
+    recordsCreated?: number;
+    recordsUpdated?: number;
+    pagesCrawled?: number;
+    at?: string;
+  } | null;
+}
+
+interface RequestExtractionStatusResponse {
+  ok: boolean;
+  coverage: RequesterCoverageRow[];
+  runs: RequestExtractionRunRow[];
+}
+
 interface OwnerExtractionStatusResponse {
   ok: boolean;
   coverage: OwnerCoverageRow[];
@@ -149,6 +185,11 @@ export function DepartmentsSection() {
   const [extracting, setExtracting] = useState(false);
   const [extractDept, setExtractDept] = useState("all");
 
+  // DIR-M2-REQ-EXTRACT-001 (رابعاً · شاهکار) — Worker کشف زندهٔ درخواست‌های دپارتمان‌ها
+  const [reqExtractStatus, setReqExtractStatus] = useState<RequestExtractionStatusResponse | null>(null);
+  const [reqExtracting, setReqExtracting] = useState(false);
+  const [reqExtractDept, setReqExtractDept] = useState("all");
+
   const load = useCallback(async () => {
     try {
       const res = await api<DepartmentsStatusResponse>("/api/crm/departments/status");
@@ -179,11 +220,22 @@ export function DepartmentsSection() {
     }
   }, []);
 
+  /** DIR-M2-REQ-EXTRACT-001 — بارگذاری وضعیت Worker کشف درخواست‌ها (dept-req-*) */
+  const loadRequestExtraction = useCallback(async () => {
+    try {
+      const res = await api<RequestExtractionStatusResponse>("/api/crm/departments/request-extraction");
+      setReqExtractStatus(res);
+    } catch {
+      // بی‌صدا — کارت Worker کشف درخواست‌ها پوشش صادقانهٔ تهی نشان می‌دهد
+    }
+  }, []);
+
   useEffect(() => {
     void load();
     void loadVault();
     void loadExtraction();
-  }, [load, loadVault, loadExtraction]);
+    void loadRequestExtraction();
+  }, [load, loadVault, loadExtraction, loadRequestExtraction]);
 
   const runSync = useCallback(
     async (department: string) => {
@@ -282,6 +334,27 @@ export function DepartmentsSection() {
     }
   }, [toast, extractDept, loadExtraction]);
 
+  /** DIR-M2-REQ-EXTRACT-001 (رابعاً · شاهکار) — اجرای Worker کشف زندهٔ درخواست‌های
+   *  دپارتمان‌ها در فرآیند مستقل (قانون ۹): POST روت request-extraction اسکریپت
+   *  مستقل bun را spawn می‌کند؛ اعتبارنامه از خزانه/env. */
+  const runRequestExtraction = useCallback(async () => {
+    setReqExtracting(true);
+    try {
+      const res = await api<{ ok: boolean; pid?: number; message: string }>("/api/crm/departments/request-extraction", {
+        method: "POST",
+        body: { department: reqExtractDept },
+      });
+      toast({ title: "Worker کشف زندهٔ درخواست‌ها آغاز شد", description: res.message ?? "پیشرفت از وضعیت کار (dept-req-*) دنبال می‌شود." });
+      setTimeout(() => void loadRequestExtraction(), 4_000);
+      setTimeout(() => void loadRequestExtraction(), 15_000);
+      setTimeout(() => void loadRequestExtraction(), 40_000);
+    } catch (e) {
+      toast({ title: "خطا در آغاز Worker کشف درخواست‌ها", description: e instanceof Error ? e.message : "خطای نامشخص", variant: "destructive" });
+    } finally {
+      setReqExtracting(false);
+    }
+  }, [toast, reqExtractDept, loadRequestExtraction]);
+
   const vaultDeptFa = DEPT_OPTIONS.find((d) => d.key === vaultDept)?.fa ?? "—";
 
   return (
@@ -351,7 +424,7 @@ export function DepartmentsSection() {
                 <div className="text-[11px] text-muted-foreground space-y-1" dir="ltr">
                   <p className="truncate font-mono">{d.apiBase}</p>
                 </div>
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-3 gap-2">
                   <div className="rounded-lg bg-muted/50 p-2 text-center">
                     <div className="flex items-center justify-center gap-1 text-[10px] text-muted-foreground">
                       <Home className="w-3 h-3" aria-hidden /> آگهی‌ها (M1)
@@ -363,6 +436,13 @@ export function DepartmentsSection() {
                       <Landmark className="w-3 h-3" aria-hidden /> کارشناسان (M4)
                     </div>
                     <p className="text-base font-bold tabular-nums">{faNumber(d.rows.experts)}</p>
+                  </div>
+                  {/* DIR-M2-REQ-EXTRACT-001 — درخواست‌های استخراج‌شدهٔ دپارتمان (کاشی M2) */}
+                  <div className="rounded-lg bg-muted/50 p-2 text-center">
+                    <div className="flex items-center justify-center gap-1 text-[10px] text-muted-foreground">
+                      <ClipboardList className="w-3 h-3" aria-hidden /> درخواست‌ها (M2)
+                    </div>
+                    <p className="text-base font-bold tabular-nums">{faNumber(d.rows.requests ?? 0)}</p>
                   </div>
                 </div>
                 {listingsDetail && (
@@ -586,12 +666,98 @@ export function DepartmentsSection() {
         </div>
       </div>
 
+      {/* DIR-M2-REQ-EXTRACT-001 (رابعاً · «شاهکار هوش مصنوعی») — Worker کشف زندهٔ
+          درخواست‌های دپارتمان‌های سه‌گانه: ستون متقاضی (نام + شماره تماس) */}
+      <div className="rounded-xl border border-violet-200 bg-violet-50/40 p-3 space-y-3" data-request-extraction-card>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <Play className="w-5 h-5 text-violet-700" aria-hidden />
+            <h3 className="text-sm font-bold text-violet-900">Worker کشف زندهٔ درخواست‌های دپارتمان‌ها (شاهکار — ستون متقاضی)</h3>
+          </div>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="gap-1.5 h-7 text-[11px]"
+            onClick={() => void loadRequestExtraction()}
+            aria-label="بارگذاری مجدد وضعیت Worker کشف درخواست‌ها"
+          >
+            <RotateCcw className="w-3.5 h-3.5" aria-hidden /> وضعیت
+          </Button>
+        </div>
+
+        {/* پوشش زندهٔ «ستون متقاضی و مناطق» هر دپارتمان — از ستون‌های واقعی رکورد + آخرین Worker */}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+          {(reqExtractStatus?.coverage ?? []).map((c) => {
+            const run = reqExtractStatus?.runs?.find((r) => r.key === c.key) ?? null;
+            const d = run?.detail;
+            return (
+              <div key={c.key} className="rounded-lg border bg-card p-2.5 space-y-1" data-requester-coverage={c.key}>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-bold">{c.fa}</span>
+                  <span className="text-[10px] text-muted-foreground">{faNumber(c.total)} درخواست</span>
+                </div>
+                <p className="text-[10px] text-muted-foreground">
+                  متقاضی کامل (نام + موبایل): {faNumber(c.requesterComplete)} · مناطق: {faNumber(c.areasComplete)}
+                </p>
+                <p className="text-[10px] text-muted-foreground">
+                  {run?.status === "done" && d?.recordsCreated !== undefined
+                    ? `آخرین Worker: ${faNumber(d?.requestsAtSource ?? 0)} درخواست منبع · ${faNumber(d?.requestsWithRequester ?? 0)} با متقاضی · ${faNumber(d?.distinctRequesters ?? 0)} متقاضی متمایز`
+                    : d?.reason === "endpoint_not_found"
+                      ? `آخرین Worker: اندپوینت رجیستری درخواست در لهجهٔ v2 عمومی نیست — پشت پنل/احراز است${d?.conclusion ? ` — ${d.conclusion.slice(0, 90)}` : ""}`
+                      : d?.reason === "auth_failed" || d?.reason === "auth_required"
+                        ? `آخرین Worker: ${d?.reason === "auth_failed" ? "خطای احراز" : "auth_required"} — اعتبارنامهٔ خزانه لازم است`
+                        : "Worker کشف درخواست‌ها هنوز اجرا نشده — نیازمند اعتبارنامهٔ خزانه"}
+                </p>
+              </div>
+            );
+          })}
+        </div>
+
+        {/* انتخاب دپارتمان + اجرای Worker مستقل (spawn bun · detached — قانون ۹) */}
+        <div className="space-y-2">
+          <div className="flex flex-wrap gap-1.5">
+            {[{ key: "all", fa: "هر سه دپارتمان" }, ...DEPT_OPTIONS].map((d) => (
+              <Button
+                key={d.key}
+                type="button"
+                variant={reqExtractDept === d.key ? "default" : "outline"}
+                size="sm"
+                className="h-7 text-[11px]"
+                onClick={() => setReqExtractDept(d.key)}
+                aria-pressed={reqExtractDept === d.key}
+              >
+                {d.fa}
+              </Button>
+            ))}
+          </div>
+          <Button
+            type="button"
+            size="sm"
+            className="gap-1.5 h-8 text-[11px] w-full"
+            disabled={reqExtracting}
+            onClick={() => void runRequestExtraction()}
+            data-request-extraction-run={reqExtractDept}
+          >
+            {reqExtracting ? <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden /> : <Play className="w-3.5 h-3.5" aria-hidden />}
+            اجرای Worker کشف زندهٔ درخواست‌ها — {reqExtractDept === "all" ? "هر سه دپارتمان" : DEPT_OPTIONS.find((d) => d.key === reqExtractDept)?.fa ?? ""}
+          </Button>
+          <p className="text-[10px] text-muted-foreground leading-relaxed">
+            شواهد زندهٔ ۲۰۲۶-۱۲-۱۰: آذرملک رجیستری درخواست‌هایش را در
+            <span dir="ltr" className="font-mono"> admin/estate/getRequestList </span> با هدر authorization می‌دهد (مسیر موجود —
+            ۴۰۰ بدون هدر، ۴۰۱ با توکن نامعتبر)؛ کلانشهر/رویال‌ملک پس از ورود JWT مسیر رجیستری را زنده پروب می‌کنند
+            و درخواست‌ها با ستون متقاضی (نام + شماره تماس درخواست‌دهنده) در کاشی M2 می‌نشینند. بی‌اعتبارنامه =
+            صادقانه «auth_required» (قانون ۱۶)؛ Worker مستقل با تأخیر انسانی ۱–۳ث (قوانین ۹/۱۳).
+          </p>
+        </div>
+      </div>
+
       <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 flex items-start gap-2">
         <Info className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" aria-hidden />
         <p className="text-[11px] leading-relaxed text-amber-900">
-          درخواست‌ها (M2) و معاملات (M3) این دپارتمان‌ها اندپوینت عمومی ندارند — استخراجشان نیازمند اعتبارنامهٔ
-          حساب مدیر هر دپارتمان است (خزانهٔ همین بالا · X-Site-Token / Bearer). موبایل مالک (M1) با Worker استخراج
-          مالک (خزانهٔ رمزنگاری‌شده + رجیستری مالکین خودِ سامانه) تکمیل می‌شود — پیش از آن صادقانه تهی است
+          معاملات (M3) این دپارتمان‌ها اندپوینتی ندارند — نیازمند اعتبارنامهٔ حساب مدیر (خزانهٔ بالا) است. درخواست‌ها
+          (M2) با Worker کشف زندهٔ بالا استخراج می‌شوند (آذرملک: admin/estate/getRequestList موجود؛ کلانشهر/رویال‌ملک:
+          کشف پس از ورود). موبایل مالک (M1) با Worker استخراج مالک تکمیل می‌شود — پیش از آن صادقانه تهی است
           (هرگز موبایل کارشناس جا زده نمی‌شود). رلهٔ ترموکس لازم نیست — هر سه API روی اینترنت عمومی مستقیماً
           در دسترس‌اند (گام پنجم/ب دستور مالک).
         </p>

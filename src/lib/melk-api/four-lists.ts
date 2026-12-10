@@ -306,6 +306,19 @@ export interface FourListUnified {
 export interface FourListsUnifiedView {
   running: boolean;
   lists: Record<FourListId, FourListUnified>;
+  /** DIR-SUPER-DEPT-001 (رابعاً/خامساً · دستور مالک «تغییرات کاشی‌ها») — نوار
+   *  وضعیت سه دپارتمان جهات (کلانشهر/رویال‌ملک/آذرملک) در بخش فوق پیشرفته:
+   *  سینک آگهی+کارشناس (dept-*) + شمار درخواست استخراج‌شده — همان حقیقت تنظیمات. */
+  departments: Array<{
+    key: string;
+    fa: string;
+    dialect: string;
+    jobId: string;
+    status: string | null;
+    updatedAt: string | null;
+    rows: { listings: number; experts: number; requests: number };
+    detail: Record<string, unknown> | null;
+  }>;
   /** DIR-SUPER-STRUCT-001 (بخش ج · ۱) — بستگی فهرست‌ها به رله:
    *  ضربان قلب watchDog ترموکس (۳۰ث) + وضعیت silent/warning/alive —
    *  سه+ ضربان غایب = هشدار «رلهٔ ترموکس قطع شده است» در داشبورد */
@@ -473,5 +486,35 @@ export async function readFourListsUnified(db: PrismaClient): Promise<FourListsU
     relay = null;
   }
 
-  return { running: running || lcpp.running, lists, relay, lcpp };
+  // DIR-SUPER-DEPT-001 (رابعاً/خامساً) — نوار وضعیت دپارتمان‌های جهات (کش ۳۰ث —
+  // همان منبع حقیقت تنظیمات: dept-* + شمار رکورد/درخواست هر دپارتمان).
+  let departments: FourListsUnifiedView["departments"] = [];
+  try {
+    const hit = departmentsCache.get("all");
+    if (hit && Date.now() - hit.at < DEPARTMENTS_CACHE_MS) {
+      departments = hit.value;
+    } else {
+      const { readJahatDepartmentsStatus } = await import("@/lib/integrations/jahat/sync");
+      const views = await readJahatDepartmentsStatus(db);
+      departments = views.map((v) => ({
+        key: v.key,
+        fa: v.fa,
+        dialect: v.dialect,
+        jobId: v.jobId,
+        status: v.status,
+        updatedAt: v.updatedAt,
+        rows: v.rows,
+        detail: v.detail,
+      }));
+      departmentsCache.set("all", { at: Date.now(), value: departments });
+    }
+  } catch {
+    departments = [];
+  }
+
+  return { running: running || lcpp.running, lists, departments, relay, lcpp };
 }
+
+/** DIR-SUPER-DEPT-001 — کش وضعیت دپارتمان‌ها (۳۰ث — پرس‌وجوی groupBy سبک اما هر ۱۰-۳۰ث UI) */
+const departmentsCache = new Map<string, { at: number; value: FourListsUnifiedView["departments"] }>();
+const DEPARTMENTS_CACHE_MS = 30_000;

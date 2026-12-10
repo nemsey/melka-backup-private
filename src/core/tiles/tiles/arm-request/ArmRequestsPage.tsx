@@ -44,10 +44,10 @@ import { JalaliDatePicker } from "@/components/ui/jalali-date-picker";
 import { useToast } from "@/hooks/use-toast";
 import {
   Loader2, RotateCcw, Search, ClipboardList, Users, Phone, Hash, CheckCircle2, Zap, FileSpreadsheet,
-  Landmark, PieChart, Banknote, Tag, CalendarDays, Network, Filter, MapPinned, Award, Building2, Home, ClipboardCheck, Globe,
+  Landmark, Banknote, Tag, CalendarDays, Network, Filter, Building2, Home, ClipboardCheck, Globe,
 } from "lucide-react";
 import { AgentPanel } from "@/components/app/AgentPanel";
-import { KpiCard, TopRankingTable, TileCoverageTable, ExcelImportButton, FilterChip, FilterGroup, AreaLineFilter, type AreaLineSelection } from "@/components/app/shared";
+import { KpiCard, type KpiBreakdownItem, ExcelImportButton, FilterChip, FilterGroup, AreaLineFilter, type AreaLineSelection } from "@/components/app/shared";
 // PN-045/فاز ۳ (شورا-ن۰۸۹) — ستون «اطلاعات»: پنجره‌ای به دادهٔ خام (modal + فایل کامل هر کد)
 import { InfoButton } from "@/components/info/InfoButton";
 // PN-011 ثالثاً — شعبه چندانتخابی چیپی؛ Select تک‌انتخابی حذف شد
@@ -69,7 +69,7 @@ import {
 } from "@/lib/request-status";
 import { TABRIZ_BRANCHES, BRANCH_UNSET } from "@/lib/branches";
 // PN-087 (دپارتمان‌های چهارگانه) — رجیستری دپارتمان‌ها: ستون + فیلتر «دپارتمان»
-import { TENANT_KEYS, TENANT_FA, TENANT_CHIP_CLASS, tenantFaToKey, type TenantKey } from "@/lib/tenants";
+import { TENANT_KEYS, TENANT_FA, TENANT_CHIP_CLASS, TENANT_DB_VALUES, tenantFaToKey, type TenantKey } from "@/lib/tenants";
 import { AreasFileCell } from "./AreasFileCell";
 import { SideFileCell, parseNameList } from "./SideFileCell";
 // DIR-CUST-LOG-001 — ستون «ثبت» (سه گزینهٔ پیش‌فرض + شمسی + کدملک آزاد) + دیالوگ ثبت
@@ -173,7 +173,23 @@ interface RequestsResponse {
   total: number;
   enrichment: Enrichment;
   statusCounts?: StatusCounts;
+  /** DIR-M2-DEPT-STATS-001 (اولاً/ثالثاً-ب) — آمار پنج KPI به تفکیک دپارتمان
+   *  (کل · اطلاعات متقاضی · مناطق تکمیل‌شده · امروز · کارشناسان ثبت‌کننده) */
+  departmentStats?: DepartmentRequestStatRow[];
   lastUpdate?: LastUpdate | null;
+}
+
+/** DIR-M2-DEPT-STATS-001 (اولاً/ثالثاً-ب · دستور مالک «تغییرات کاشی‌ها/گام دوم») —
+ *  آمار کاتالوگ درخواست‌ها به تفکیک دپارتمان (پنج KPI کارت M2):
+ *  کل · اطلاعات متقاضی (نام+موبایل) · مناطق تکمیل‌شده · امروز · کارشناسان ثبت‌کننده —
+ *  semantic صادقانهٔ میدانی از ستون‌های واقعی رکورد (customerName/customerMobile/areaNamesJson) */
+interface DepartmentRequestStatRow {
+  tenantId: string;
+  total: number;
+  customerComplete: number;
+  areasComplete: number;
+  todayCount: number;
+  activeActors: number;
 }
 
 const EMPTY_FILTERS = {
@@ -391,7 +407,6 @@ export function ArmRequestsPage({ settings, onSettingsChange: _osc, userRole, on
 
   const rows = data?.rows ?? [];
   const enrichment = data?.enrichment ?? { total: 0, pending: 0, complete: 0 };
-  const statusCounts = data?.statusCounts;
   const coveragePct = enrichment.total > 0 ? Math.round((enrichment.complete / enrichment.total) * 100) : 0;
   // DIR-TODAY-DROP-001 — «درخواست امروز» = درخواست‌های ثبت‌شده از نیمه‌شب تقویمی تهران.
   // (درخواست‌ها createdAt واقعی منبع ARM را دارند — برخلاف آگهی که لایهٔ ۱ فقط updatedAt می‌دهد؛
@@ -420,29 +435,66 @@ export function ArmRequestsPage({ settings, onSettingsChange: _osc, userRole, on
 
   const setF = (k: keyof Filters, v: string) => setFilters((f) => ({ ...f, [k]: v }));
 
-  // P6546/گام دوم-۲ — بینش ۱۰ کارشناس پردرخواست (تجمیع زندهٔ فهرست)
-  const topRealtors = useMemo(() => {
-    const counts = new Map<string, number>();
-    for (const r of rows) {
-      if (r.actorName) counts.set(r.actorName, (counts.get(r.actorName) ?? 0) + 1);
-    }
-    return [...counts.entries()]
-      .map(([label, count]) => ({ label, count }))
-      .sort((a, b) => b.count - a.count || a.label.localeCompare(b.label, "fa"));
-  }, [rows]);
+  // ── DIR-M2-DEPT-STATS-001 (اولاً/ثالثا‌ب) — خرده‌آمارهای تفکیکی دپارتمان‌ها برای پنج KPI کارت M2 ──
+  // (semantic صادقانهٔ میدانی از ستون‌های واقعی رکورد — عین الگوی M1 DIR-M1-DEPT-001)
+  const deptStats = data?.departmentStats ?? [];
+  const deptStatBy = (key: TenantKey): DepartmentRequestStatRow | null => {
+    const dbv = TENANT_DB_VALUES[key];
+    return deptStats.find((s) => s.tenantId === dbv) ?? null;
+  };
+  const scopeReqKeys: TenantKey[] = selectedDepartments.length > 0 ? selectedDepartments : [...TENANT_KEYS];
+  const deptScopeRows = scopeReqKeys.map((k) => deptStatBy(k)).filter((s): s is DepartmentRequestStatRow => s !== null);
+  const deptTotal = deptScopeRows.reduce((acc, s) => acc + s.total, 0);
+  // DIR-M2-INSIGHT-SPLIT-001 (ثالثا‌ب) — دو بینش مستقل از همان departmentStats:
+  //   · اطلاعات متقاضی ← customerComplete (customerName + customerMobile)
+  //   · مناطق تکمیل‌شده ← areasComplete (areaNamesJson دست‌کم یک منطقه)
+  const customerInfoComplete = deptScopeRows.reduce((acc, s) => acc + s.customerComplete, 0);
+  const areasComplete = deptScopeRows.reduce((acc, s) => acc + s.areasComplete, 0);
+  const customerInfoPct = deptTotal > 0 ? Math.round((customerInfoComplete / deptTotal) * 100) : 0;
+  const areasPct = deptTotal > 0 ? Math.round((areasComplete / deptTotal) * 100) : 0;
+  const deptTotalBreakdown: KpiBreakdownItem[] = TENANT_KEYS.map((k) => ({
+    label: TENANT_FA[k],
+    value: faNumber(deptStatBy(k)?.total ?? 0),
+    chipClass: TENANT_CHIP_CLASS[k],
+    title: `کل درخواست‌های ${TENANT_FA[k]}`,
+  }));
+  const deptCustomerBreakdown: KpiBreakdownItem[] = TENANT_KEYS.map((k) => {
+    const s = deptStatBy(k);
+    const pct = s && s.total > 0 ? Math.round((s.customerComplete / s.total) * 100) : 0;
+    return {
+      label: TENANT_FA[k],
+      value: `${faNumber(pct)}٪`,
+      chipClass: TENANT_CHIP_CLASS[k],
+      title: `اطلاعات متقاضی ${TENANT_FA[k]}: ${faNumber(s?.customerComplete ?? 0)} از ${faNumber(s?.total ?? 0)} — نام + موبایل`,
+    };
+  });
+  const deptAreasBreakdown: KpiBreakdownItem[] = TENANT_KEYS.map((k) => {
+    const s = deptStatBy(k);
+    const pct = s && s.total > 0 ? Math.round((s.areasComplete / s.total) * 100) : 0;
+    return {
+      label: TENANT_FA[k],
+      value: `${faNumber(pct)}٪`,
+      chipClass: TENANT_CHIP_CLASS[k],
+      title: `مناطق تکمیل‌شده ${TENANT_FA[k]}: ${faNumber(s?.areasComplete ?? 0)} از ${faNumber(s?.total ?? 0)}`,
+    };
+  });
+  const deptTodayBreakdown: KpiBreakdownItem[] = TENANT_KEYS.map((k) => ({
+    label: TENANT_FA[k],
+    value: faNumber(deptStatBy(k)?.todayCount ?? 0),
+    chipClass: TENANT_CHIP_CLASS[k],
+    title: `درخواست امروز ${TENANT_FA[k]} (از نیمه‌شب تهران)`,
+  }));
+  const deptActorsBreakdown: KpiBreakdownItem[] = TENANT_KEYS.map((k) => ({
+    label: TENANT_FA[k],
+    value: faNumber(deptStatBy(k)?.activeActors ?? 0),
+    chipClass: TENANT_CHIP_CLASS[k],
+    title: `کارشناسان ثبت‌کنندهٔ ${TENANT_FA[k]}`,
+  }));
 
-  // P6546/گام دوم-۳ — بینش ۱۰ قطب درخواست در مناطق تبریز (تجمیع زنده از areaNames)
-  const topHubs = useMemo(() => {
-    const counts = new Map<string, number>();
-    for (const r of rows) {
-      for (const a of r.areaNames ?? []) {
-        if (a.trim()) counts.set(a.trim(), (counts.get(a.trim()) ?? 0) + 1);
-      }
-    }
-    return [...counts.entries()]
-      .map(([label, count]) => ({ label, count }))
-      .sort((a, b) => b.count - a.count || a.label.localeCompare(b.label, "fa"));
-  }, [rows]);
+  // DIR-M2-INSIGHT-DEL-001 (ثالثاً · دستور مالک) — بینش‌های حذف‌شده:
+  //  · بینش ۱۰ کارشناس پردرخواست (تجمع زندهٔ فهرست — جدولش حذف شد)
+  //  · بینش ۱۰ قطب درخواست در مناطق تبریز (تجمیع زنده از مناطق — جدولش حذف شد)
+  // داده/ایجنت/اکسل مقدس و ماندگارند (قانون دادهٔ مقدس) — فقط نما حذف شد.
 
   /** نمایش بازهٔ قیمت متقاضی — PN-009 مرحله D (بند ۹ دستور): دوخطی «از X» / «تا Y» — نه تک‌خط با خط تیره/اسلش */
   const priceRange = (r: RequestRow): { from: string | null; to: string | null } => ({
@@ -467,74 +519,72 @@ export function ArmRequestsPage({ settings, onSettingsChange: _osc, userRole, on
       {/* ایجنت هوشمند یادگیرندهٔ مولتی‌بینش */}
       <AgentPanel tileId="arm-requests" />
 
-      {/* شاخص‌ها — رنگ بخش M2 (کهربایی روشن) */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-        <KpiCard label={"کل درخواست‌های ملک تبریز"} value={loading ? undefined : faNumber(data?.total ?? 0)} icon={ClipboardList} iconWrapperClassName="bg-sec-m2-50" iconColorClassName="text-sec-m2-700" />
-        <KpiCard label={"اطلاعات متقاضی و مناطق تکمیل‌شده"} value={loading ? undefined : `${faNumber(coveragePct)}٪`} sub={loading ? undefined : `${faNumber(enrichment.complete)} از ${faNumber(enrichment.total)}`} icon={Phone} iconWrapperClassName="bg-sec-m2-50" iconColorClassName="text-sec-m2-700" />
-        <KpiCard label="درخواست امروز" value={loading ? undefined : faNumber(todayCount)} sub={loading ? undefined : "از نیمه‌شب تهران"} icon={CalendarDays} iconWrapperClassName="bg-sec-m2-50" iconColorClassName="text-sec-m2-700" />
-        <KpiCard label={"کارشناسان ثبت‌کننده"} value={loading ? undefined : faNumber(activeRealtors)} icon={Network} iconWrapperClassName="bg-sec-m2-50" iconColorClassName="text-sec-m2-700" />
-      </div>
+      {/* شاخص‌ها — رنگ بخش M2 (کهربایی روشن)
+          · DIR-M2-DEPT-STATS-001 (اولاً): آمار به تفکیک دپارتمان‌ها (چیپ‌های چهارگانه)
+          · DIR-M2-INSIGHT-SPLIT-001 (ثالثا‌ب): بینش «اطلاعات متقاضی و مناطق تکمیل‌شده»
+            به دو بینش مستقل تبدیل شد: «اطلاعات متقاضی» + «مناطق تکمیل‌شده»
+            → پنج KPI کارت: کل · اطلاعات متقاضی · مناطق تکمیل‌شده · امروز · کارشناسان */}
+      {/* DIR-M2-INSIGHT-DEL-001 (ثالثاً · دستور مالک): بینش «توزیع وضعیت درخواست‌ها
+          (نظام شش‌حالته)» حذف شد. دادهٔ status در API/اکسل/فیلتر وضعیت (بالای فهرست)
+          دست‌نخورده ماند — فقط نما حذف شد (قانون دادهٔ مقدس). */}
 
-      {/* بینش توزیع وضعیت شش‌حالته (گام ۲ بند ۳) */}
-      <Card>
-        <CardContent className="p-4 space-y-3">
-          <div className="flex items-center gap-2.5">
-            <PieChart className="w-5 h-5 text-sec-m2-700 shrink-0" aria-hidden />
-            <div>
-              <p className="text-sm font-bold">{"توزیع وضعیت درخواست‌ها (نظام شش‌حالته)"}</p>
-            </div>
-          </div>
-          {(
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2" id="arm-request-states-insight">
-            {REQUEST_STATES.map((s) => {
-              const n = statusCounts?.[s.key] ?? 0;
-              const pct = statusCounts && statusCounts.total > 0 ? Math.round((n / statusCounts.total) * 100) : 0;
-              return (
-                <button
-                  key={s.key}
-                  type="button"
-                  onClick={() => toggleState(s.key)}
-                  aria-pressed={selectedStates.includes(s.key)}
-                  title={s.hint}
-                  className={`rounded-xl border p-2.5 text-start sec-motion ${requestStateBadgeClass(s.key)} ${
-                    selectedStates.includes(s.key) ? "ring-2 ring-offset-1 ring-offset-background ring-current" : "opacity-90 hover:opacity-100"
-                  }`}
-                >
-                  <p className="text-[11px] font-medium leading-4">{s.label}</p>
-                  <p className="text-base font-extrabold tabular-nums mt-0.5">{statusCounts ? faNumber(n) : "…"}</p>
-                  <p className="text-[10px] tabular-nums opacity-80">{statusCounts ? `${faNumber(pct)}٪` : ""}</p>
-                </button>
-              );
-            })}
-          </div>
-          )}
-        </CardContent>
-      </Card>
-
-      {/* ============ جداول و نمودارها (P6546 — ترتیب الزامی: بینش‌ها → جداول → پوشش → بروزرسانی → فیلتر → فهرست) ============ */}
-      <div className="grid grid-cols-1 xl:grid-cols-2 gap-4" id="m2-tables-section">
-        {/* P6546/گام دوم-۲ — جدول ۱۰ کارشناسان پردرخواست */}
-        <TopRankingTable
-          id="m2-top-realtors"
-          title={"جدول ۱۰ کارشناسان پردرخواست ملک تبریز"}
-          rows={topRealtors}
-          countLabel="کارشناس"
-          icon={Award}
-          accentClass="text-sec-m2-700"
+      {/* DIR-M2-DEPT-STATS-001 — خرده‌آمارهای تفکیکی برای کارت‌های KPI (هر چهار دپارتمان) */}
+      <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-5 gap-3 sm:gap-4" id="m2-kpi-section">
+        <KpiCard
+          label={"کل درخواست‌ها (چهار دپارتمان)"}
+          value={loading ? undefined : faNumber(data?.total ?? 0)}
+          sub={loading ? undefined : "ملک تبریز · کلانشهر · رویال ملک · آذرملک"}
+          icon={ClipboardList}
+          iconWrapperClassName="bg-sec-m2-50"
+          iconColorClassName="text-sec-m2-700"
+          breakdown={loading ? undefined : deptTotalBreakdown}
         />
-        {/* P6546/گام دوم-۳ — جدول ۱۰ قطب‌های درخواست */}
-        <TopRankingTable
-          id="m2-top-hubs"
-          title={"جدول ۱۰ قطب‌های درخواست در مناطق تبریز"}
-          rows={topHubs}
-          countLabel="منطقه"
-          icon={MapPinned}
-          accentClass="text-sec-m2-700"
+        {/* DIR-M2-INSIGHT-SPLIT-001 (ثالثا‌ب) — بینش «اطلاعات متقاضی» (نام + موبایل) */}
+        <KpiCard
+          label={"اطلاعات متقاضی"}
+          value={loading ? undefined : `${faNumber(customerInfoPct)}٪`}
+          sub={loading ? undefined : `${faNumber(customerInfoComplete)} از ${faNumber(deptTotal)} — نام متقاضی + موبایل متقاضی`}
+          icon={Phone}
+          iconWrapperClassName="bg-sec-m2-50"
+          iconColorClassName="text-sec-m2-700"
+          breakdown={loading ? undefined : deptCustomerBreakdown}
+        />
+        {/* DIR-M2-INSIGHT-SPLIT-001 (ثالثا‌ب) — بینش «مناطق تکمیل‌شده» (areaNames منتخب) */}
+        <KpiCard
+          label={"مناطق تکمیل‌شده"}
+          value={loading ? undefined : `${faNumber(areasPct)}٪`}
+          sub={loading ? undefined : `${faNumber(areasComplete)} از ${faNumber(deptTotal)} — مناطق منتخب درخواست`}
+          icon={Globe}
+          iconWrapperClassName="bg-sec-m2-50"
+          iconColorClassName="text-sec-m2-700"
+          breakdown={loading ? undefined : deptAreasBreakdown}
+        />
+        <KpiCard
+          label="درخواست امروز"
+          value={loading ? undefined : faNumber(todayCount)}
+          sub={loading ? undefined : "از نیمه‌شب تهران"}
+          icon={CalendarDays}
+          iconWrapperClassName="bg-sec-m2-50"
+          iconColorClassName="text-sec-m2-700"
+          breakdown={loading ? undefined : deptTodayBreakdown}
+        />
+        <KpiCard
+          label={"کارشناسان ثبت‌کننده"}
+          value={loading ? undefined : faNumber(activeRealtors)}
+          icon={Network}
+          iconWrapperClassName="bg-sec-m2-50"
+          iconColorClassName="text-sec-m2-700"
+          breakdown={loading ? undefined : deptActorsBreakdown}
         />
       </div>
 
-      {/* P6546/گام پنجم-الف-۲ — جدول پوشش اطلاعات فهرست (تمام ستون‌ها) */}
-      <TileCoverageTable tileKey="m2" accentClass="text-sec-m2-700" />
+      {/* DIR-M2-INSIGHT-DEL-001 (ثالثاً · دستور مالک «تغییرات کاشی‌ها/گام دوم») —
+          بینش/جدول‌های حذف‌شده:
+          · بینش توزیع وضعیت درخواست‌ها (نظام شش‌حالته — کارت بالای فهرست)
+          · جدول ۱۰ کارشناس در درخواست ملک تبریز
+          · جدول ۱۰ قطب‌های درخواست در مناطق تبریز
+          · جدول پوشش اطلاعات فهرست (کامپوننت پوشش)
+          داده‌های status/فیلتر وضعیت/اکسل دست‌نخورده ماندند — فقط نما حذف شد (قانون دادهٔ مقدس). */}
 
       {/* DIR-SUPER-UPDATE-001 (گام دوم — ادغام): بخش بروزرسانی درخواست‌ها به «بخش
           فوق پیشرفته» بالای همین کاشی (اولین بخش) منتقل شد؛ اینجا فقط نشانگر زندهٔ

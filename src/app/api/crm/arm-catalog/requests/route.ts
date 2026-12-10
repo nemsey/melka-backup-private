@@ -30,7 +30,7 @@ import { requireTileAccessFor } from "@/lib/access/personnel-access";
 import { ownerLoginPath, resolveEntityAccess, catalogUserScope } from "@/lib/access/scope";
 import { witnessScopedRead } from "@/lib/audit";
 import { getRequestRepository, getIntegrationRepository, getExpertRepository } from "@/core/repositories";
-import type { ArmRequestCatalogFilter } from "@/core/repositories";
+import type { ArmRequestCatalogFilter, DepartmentRequestCatalogStat } from "@/core/repositories";
 import { enrichArmRequests } from "@/lib/melk-api/arm-catalog";
 import { execWithArmToken } from "@/lib/listing/crm-transfer";
 // P6525 — قانون یکسان‌سازی ورودی: منبع یگانه (رفع باگ تاریخی ۴/۵ در این روت)
@@ -49,6 +49,8 @@ import { resolveExpertBranch, TABRIZ_BRANCHES, BRANCH_UNSET } from "@/lib/branch
 import { readOwnerBranchMap, readPmBranchMap } from "@/lib/branch-store";
 // DIR-CUST-LOG-001 — تجمع ثبت‌های ستون «ثبت» (شمار + آخرین) برای ستون ثبت فهرست درخواست
 import { customerLogRowAggregates } from "@/lib/request/customer-log";
+// DIR-M2-DEPT-STATS-001 (اولاً/ثالثاً-ب) — آمار تفکیکی دپارتمان + مرز نیمه‌شب تهران
+import { tehranDayStartMs } from "@/lib/jalali";
 
 // PN-027 · ۵-پ-۶ (جلسهٔ ۰۳۴) — کش تجمع‌های کمکی فهرست M2 (۶۰ ثانیه):
 // شمارش غنی‌سازی (۲× count روی ۲۵٫۵k) + توزیع وضعیت (groupBy) در هر درخواست
@@ -233,6 +235,15 @@ export async function GET(request: NextRequest) {
     // P6530/گام ۲ (بند ۳) — بینش توزیع شش‌حالته از کل کاتالوگ
     const statusCounts = rollupRequestStatusCounts(breakdown.map((b) => [b.status, b.count] as [string | null, number]));
 
+    // DIR-M2-DEPT-STATS-001 (اولاً/ثالثاً-ب · دستور مالک «تغییرات کاشی‌ها/گام دوم») —
+    // آمار کاتالوگ درخواست‌ها به تفکیک دپارتمان برای پنج KPI کارت M2
+    // (کل · اطلاعات متقاضی · مناطق تکمیل‌شده · امروز · کارشناسان ثبت‌کننده).
+    // همیشه هر چهار دپارتمان — مستقل از فیلتر جاری؛ کش ۶۰ثانیه‌ای (عین الگوی M1).
+    const departmentStats: DepartmentRequestCatalogStat[] = await cachedKpi(
+      ["requests-dept-stats", "v1"],
+      () => repo.departmentRequestCatalogStats(new Date(tehranDayStartMs())),
+    );
+
     // ---- P6530/گام ۲ (نکتهٔ بسیار مهم ۳ + بند ۴.۲) — وضعیت بروزرسانی و پوشش منبع ----
     const checkpoint = await getIntegrationRepository()
       .getSyncCheckpoint("requests")
@@ -247,6 +258,9 @@ export async function GET(request: NextRequest) {
         limit,
         enrichment: counts,
         statusCounts,
+        // DIR-M2-DEPT-STATS-001 (اولاً/ثالثاً-ب) — آمار پنج KPI به تفکیک دپارتمان
+        // (کل · اطلاعات متقاضی · مناطق تکمیل‌شده · امروز · کارشناسان ثبت‌کننده)
+        departmentStats,
         branches: {
           registry: TABRIZ_BRANCHES,
           filter: branchFilter ?? null,

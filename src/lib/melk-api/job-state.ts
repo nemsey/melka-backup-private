@@ -13,7 +13,7 @@
 
 import type { PrismaClient } from "@prisma/client";
 
-export type SyncJobKind = "catalog" | "enrichment" | "sync" | "owner-extraction";
+export type SyncJobKind = "catalog" | "enrichment" | "sync" | "owner-extraction" | "request-extraction";
 export type SyncJobStatus = "idle" | "running" | "paused" | "done" | "failed";
 
 export interface JobStateUpsertInput {

@@ -80,6 +80,10 @@ import {
   listingStatusLabel,
   type ListingStateKey,
 } from "@/lib/listing-status";
+// DIR-M1-TIER-001 (ثانیاً) — سه وضعیت فرصت فروش (فایل طلایی/نقره‌ای/برنزی) در فیلتر وضعیت آگهی
+import { LISTING_TIERS, type ListingTierKey } from "@/lib/listing-tier";
+// DIR-M1-PROPTYPE-001 (ثالثاً) — تجمیع انواع ملک تکراری (چیپ واحد + ستون هم‌خانوادهٔ فیلتر)
+import { canonicalPropertyType, propertyTypeFacetList } from "@/lib/property-type-registry";
 import { TABRIZ_BRANCHES, BRANCH_UNSET } from "@/lib/branches";
 // PN-087 (دپارتمان‌های چهارگانه) — رجیستری دپارتمان‌ها: ستون + فیلتر «دپارتمان»
 // DIR-M1-DEPT-001 (اولاً) — TENANT_DB_VALUES: نگاشت کلید→مقدار DB برای آمار تفکیکی
@@ -93,6 +97,8 @@ interface ListingRow {
   title: string | null;
   status: string | null;
   realtorName: string | null;
+  /** DIR-M1-EXPERT-MOBILE-001 (اولاً) — موبایل کارشناس از دیتابیس ملکا (زیر نام کارشناس) */
+  realtorMobile?: string | null;
   ownerName: string | null;
   ownerMobile: string | null;
   price: number | null;
@@ -197,6 +203,8 @@ interface ListingsResponse {
   departmentStats?: DepartmentStatRow[];
   /** PN-084 (دستور ۳) — آمار KPI ششم «اطلاعات مالک (دپارتمان‌های سه‌گانه)» */
   ownerExtraction?: OwnerExtractionRow[];
+  /** DIR-M1-TIER-001 (ثانیاً) — شمارش سه طبقهٔ فرصت فروش + طبقات انتخاب‌شده (راهنمای چیپ‌ها) */
+  tier?: { counts: Record<ListingTierKey, number>; selected: ListingTierKey[] };
   lastUpdate?: LastUpdate | null;
 }
 
@@ -221,6 +229,18 @@ const TRADE_CATEGORIES: readonly string[] = ["فروش", "پیش فروش", "ر�
 const MAX_AUTO_SLICES = 10;
 const AUTO_SLICE_ROWS = 25;
 
+/** DIR-M1-TIER-001 (ثانیاً) — رنگ چیپ هر طبقهٔ فرصت فروش (طلایی=کهربایی · نقره‌ای=خاکستری · برنزی=نارنجی) */
+function tierChipSoftClass(key: ListingTierKey): string {
+  if (key === "gold") return "bg-amber-50 text-amber-700 border-amber-300 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800";
+  if (key === "silver") return "bg-slate-100 text-slate-600 border-slate-300 dark:bg-slate-900/40 dark:text-slate-300 dark:border-slate-700";
+  return "bg-orange-50 text-orange-700 border-orange-300 dark:bg-orange-950/40 dark:text-orange-300 dark:border-orange-800";
+}
+function tierChipSolidClass(key: ListingTierKey): string {
+  if (key === "gold") return "bg-amber-400 text-amber-950 border-amber-500";
+  if (key === "silver") return "bg-slate-400 text-white border-slate-500";
+  return "bg-orange-500 text-white border-orange-600";
+}
+
 export function ArmListingsPage({ settings, onSettingsChange: _osc, userRole, onBack: _back }: TilePageProps) {
   const { toast } = useToast();
   // PN-011 خامسا-۲ — بار کاشی از M5 (کد ملک) یک‌بار در ساخت مقصد مصرف می‌شود؛
@@ -234,6 +254,8 @@ export function ArmListingsPage({ settings, onSettingsChange: _osc, userRole, on
   const [applied, setApplied] = useState<Filters>(() => ({ ...EMPTY_FILTERS, code: initialDeepCode.current ?? "" }));
   /** وضعیت‌های انتخاب‌شدهٔ فیلتر چندانتخابی (کلیدهای canonical ده‌حالته) */
   const [selectedStates, setSelectedStates] = useState<ListingStateKey[]>([]);
+  /** DIR-M1-TIER-001 (ثانیاً) — طبقات فرصت فروش انتخاب‌شده (طلایی/نقره‌ای/برنزی — اعمال خودکار) */
+  const [selectedTiers, setSelectedTiers] = useState<ListingTierKey[]>([]);
   /** دسته‌بندی‌های انتخاب‌شدهٔ فیلتر چندانتخابی */
   const [selectedTrades, setSelectedTrades] = useState<string[]>([]);
   /** شعبه‌های انتخاب‌شدهٔ فیلتر چندانتخابی (PN-011 ثالثاً — چیپ همانند دسته‌بندی) */
@@ -271,6 +293,8 @@ export function ArmListingsPage({ settings, onSettingsChange: _osc, userRole, on
     if (applied.activityTo) params.set("activityTo", applied.activityTo);
     // فیلترهای چندانتخابی — اعمال خودکار با هر کلیک
     if (selectedStates.length > 0) params.set("states", selectedStates.join(","));
+    // DIR-M1-TIER-001 (ثانیاً) — طبقات فرصت فروش (چندانتخابی — اعمال خودکار)
+    if (selectedTiers.length > 0) params.set("tier", selectedTiers.join(","));
     for (const t of selectedTrades) params.append("tradeType", t);
     // PN-087 — دپارتمان‌های چندانتخابی (چیپ): خالی = فهرست ادغامی هر چهار دپارتمان
     for (const d of selectedDepartments) params.append("department", d);
@@ -291,7 +315,7 @@ export function ArmListingsPage({ settings, onSettingsChange: _osc, userRole, on
     } finally {
       setLoading(false);
     }
-  }, [applied, selectedStates, selectedTrades, selectedBranches, selectedPropertyTypes, selectedDepartments, areaLine]);
+  }, [applied, selectedStates, selectedTiers, selectedTrades, selectedBranches, selectedPropertyTypes, selectedDepartments, areaLine]);
 
   useEffect(() => {
     setLoading(true);
@@ -349,6 +373,11 @@ export function ArmListingsPage({ settings, onSettingsChange: _osc, userRole, on
     setSelectedStates((prev) => (prev.includes(key) ? prev.filter((k) => k !== key) : [...prev, key]));
   }, []);
 
+  /** DIR-M1-TIER-001 (ثانیاً) — تاگل یک طبقهٔ فرصت فروش در فیلتر چندانتخابی (اعمال خودکار) */
+  const toggleTier = useCallback((key: ListingTierKey) => {
+    setSelectedTiers((prev) => (prev.includes(key) ? prev.filter((k) => k !== key) : [...prev, key]));
+  }, []);
+
   /** تاگل یک دسته‌بندی در فیلتر چندانتخابی (اعمال خودکار) */
   const toggleTrade = useCallback((t: string) => {
     setSelectedTrades((prev) => (prev.includes(t) ? prev.filter((x) => x !== t) : [...prev, t]));
@@ -366,12 +395,12 @@ export function ArmListingsPage({ settings, onSettingsChange: _osc, userRole, on
 
 
 
-  /** PN-039 (گام ۶) — وجه نوع ملک برای چیپ‌ها: مقادیر یکتای کاتالوگ بارخورده + انتخاب‌های جاری */
-  const propertyTypeFacet = useMemo(() => {
-    const set = new Set<string>(selectedPropertyTypes);
-    for (const r of data?.rows ?? []) if (r.propertyTypeName) set.add(r.propertyTypeName);
-    return Array.from(set).sort((a, b) => a.localeCompare(b, "fa"));
-  }, [data, selectedPropertyTypes]);
+  /** DIR-M1-PROPTYPE-001 (ثالثاً) — وجه نوع ملک برای چیپ‌ها: برچسب تجمیعی واحد
+   *  (۴۲ مقدار خام → ۲۷ برچسب — موارد تکراری فیلتر حذف شدند؛ دادهٔ خام مقدس است) */
+  const propertyTypeFacet = useMemo(
+    () => propertyTypeFacetList(data?.rows ?? [], selectedPropertyTypes).map((f) => f.label),
+    [data, selectedPropertyTypes],
+  );
 
   /** DIR-SUPER-UPDATE-001 — گوش دادن به رویداد بخش فوق پیشرفته: پس از پایان هر
    *  اجرای برشی همین فهرست (m1)، دادهٔ صفحه بدون دخالت کاربر تازه می‌شود.
@@ -477,9 +506,12 @@ export function ArmListingsPage({ settings, onSettingsChange: _osc, userRole, on
   const todayCount = rows.filter((r) => r.createdAt && new Date(r.createdAt).getTime() >= todayStartMs).length;
   const activeRealtors = new Set(rows.map((r) => r.realtorName).filter(Boolean)).size;
   const stateFilterActive = selectedStates.length > 0;
+  // DIR-M1-TIER-001 (ثانیاً) — فیلتر طبقات فرصت فروش فعال؟
+  const tierFilterActive = selectedTiers.length > 0;
   const areaLineActive = areaLine.areas.length > 0 || areaLine.lines.length > 0;
   const anyFilterActive =
     stateFilterActive ||
+    tierFilterActive ||
     selectedTrades.length > 0 ||
     selectedBranches.length > 0 ||
     areaLineActive ||
@@ -487,6 +519,7 @@ export function ArmListingsPage({ settings, onSettingsChange: _osc, userRole, on
   // PN-009 مرحله C — شمارندهٔ فیلترهای فعال برای سربرگ آکاردئون موبایل (الگوی [فیلترها ۵] دستور بند ۶.۱)
   const activeFilterCount =
     selectedStates.length +
+    selectedTiers.length +
     selectedTrades.length +
     selectedBranches.length +
     areaLine.areas.length +
@@ -622,16 +655,23 @@ export function ArmListingsPage({ settings, onSettingsChange: _osc, userRole, on
                   PN-046/گام اول-۱ — ده‌حالتهٔ ARM مختص تبریز است؛ برای ملکتون پنهان می‌شود */}
               {(
               <FilterGroup
-                label="وضعیت آگهی (چندانتخابی — ده‌حالته)"
-                hint={stateFilterActive ? `${faNumber(selectedStates.length)} حالت انتخاب شده — ${faNumber(rows.length)} آگهی مطابق` : undefined}
+                label="وضعیت آگهی (چندانتخابی — ده‌حالته + سه طبقهٔ فرصت فروش)"
+                hint={
+                  stateFilterActive || tierFilterActive
+                    ? `${faNumber(selectedStates.length + selectedTiers.length)} وضعیت انتخاب شده — ${faNumber(rows.length)} آگهی مطابق`
+                    : undefined
+                }
                 action={
-                  stateFilterActive ? (
+                  stateFilterActive || tierFilterActive ? (
                     <Button
                       type="button"
                       variant="ghost"
                       size="sm"
                       className="h-6 gap-1 px-2 text-[10px] text-muted-foreground"
-                      onClick={() => setSelectedStates([])}
+                      onClick={() => {
+                        setSelectedStates([]);
+                        setSelectedTiers([]);
+                      }}
                       aria-label="پاک کردن فیلتر وضعیت"
                     >
                       <RotateCcw className="w-3 h-3" aria-hidden /> پاک کردن وضعیت
@@ -649,6 +689,23 @@ export function ArmListingsPage({ settings, onSettingsChange: _osc, userRole, on
                       title={s.hint}
                       softClass={listingStateBadgeClass(s.key)}
                       solidClass={listingStateBadgeClass(s.key)}
+                    />
+                  ))}
+                </div>
+                {/* DIR-M1-TIER-001 (ثانیاً · دستور مالک) — سه وضعیت افزوده‌شده به بخش فیلتر وضعیت آگهی:
+                    فروش فوری زیر قیمت (طلایی 🥇) · فرصت خرید مزیت رقابتی (نقره‌ای 🥈) · فروش عادی (برنزی 🥉).
+                    معیار صادقانه (قانون ۱۶): فاصلهٔ قیمت هر متر از میانهٔ گروه همتا — ر.ک. lib/listing-tier.ts */}
+                <div className="flex flex-wrap items-center gap-1.5 pt-2 mt-2 border-t border-dashed" id="arm-listing-tier-filter">
+                  <span className="text-[10px] text-muted-foreground font-medium">دسته‌بندی فرصت فروش:</span>
+                  {LISTING_TIERS.map((t) => (
+                    <FilterChip
+                      key={t.key}
+                      label={t.label}
+                      active={selectedTiers.includes(t.key)}
+                      onToggle={() => toggleTier(t.key)}
+                      title={`${t.hint}${data?.tier ? ` — ${faNumber(data.tier.counts[t.key])} آگهی در دامنهٔ جاری` : ""}`}
+                      softClass={tierChipSoftClass(t.key)}
+                      solidClass={tierChipSolidClass(t.key)}
                     />
                   ))}
                 </div>
@@ -920,6 +977,7 @@ export function ArmListingsPage({ settings, onSettingsChange: _osc, userRole, on
                       setFilters(EMPTY_FILTERS);
                       setApplied(EMPTY_FILTERS);
                       setSelectedStates([]);
+                      setSelectedTiers([]);
                       setSelectedTrades([]);
                       setSelectedBranches([]);
                       setSelectedPropertyTypes([]);
@@ -958,12 +1016,13 @@ export function ArmListingsPage({ settings, onSettingsChange: _osc, userRole, on
               hasFilters={Boolean(
                 applied.code || applied.realtorName || applied.branch || applied.ownerName || applied.address ||
                 applied.priceFrom || applied.priceTo || applied.activityFrom || applied.activityTo ||
-                areaLineActive || selectedStates.length > 0 || selectedTrades.length > 0 || selectedDepartments.length > 0
+                areaLineActive || selectedStates.length > 0 || selectedTiers.length > 0 || selectedTrades.length > 0 || selectedDepartments.length > 0
               )}
               onClearFilters={() => {
                 setFilters(EMPTY_FILTERS);
                 setApplied(EMPTY_FILTERS);
                 setSelectedStates([]);
+                setSelectedTiers([]);
                 setSelectedTrades([]);
                 setSelectedBranches([]);
                 setSelectedPropertyTypes([]);
@@ -1096,12 +1155,25 @@ export function ArmListingsPage({ settings, onSettingsChange: _osc, userRole, on
                             <span className="text-muted-foreground text-[10px]">—</span>
                           )}
                         </TableCell>
-                        {/* ۳ — کارشناس */}
+                        {/* ۳ — کارشناس (DIR-M1-EXPERT-MOBILE-001 اولاً: نام + موبایل زیر نام —
+                            عین الگوی ستون مالک؛ منبع: دیتابیس ملکا/ExpertRecord) */}
                         <TableCell>
-                          <span className="inline-flex items-center gap-1.5 font-bold">
-                            <Landmark className="w-3.5 h-3.5 text-sec-m1-700 shrink-0" aria-hidden />
-                            {r.realtorName ?? "ثبت نشده در سامانه"}
-                          </span>
+                          <div className="flex flex-col items-center gap-0.5">
+                            <span className="inline-flex items-center gap-1.5 font-bold">
+                              <Landmark className="w-3.5 h-3.5 text-sec-m1-700 shrink-0" aria-hidden />
+                              {r.realtorName ?? "ثبت نشده در سامانه"}
+                            </span>
+                            {r.realtorName && r.realtorMobile ? (
+                              <a
+                                href={`tel:${r.realtorMobile}`}
+                                dir="ltr"
+                                className="font-mono text-[11px] text-sec-m1-700 hover:underline w-fit tabular-nums"
+                                title={`تماس با کارشناس: ${faDigits(r.realtorMobile)} — از دیتابیس ملکا`}
+                              >
+                                {faDigits(r.realtorMobile)}
+                              </a>
+                            ) : null}
+                          </div>
                         </TableCell>
                         {/* ۴ — تبریز: شعبهٔ کارشناس (PM) · ملکتون M7: شعبهٔ ملکتون (سه شعبهٔ فعال در سطح شهر تبریز — PN-047) */}
                         {(
@@ -1115,12 +1187,13 @@ export function ArmListingsPage({ settings, onSettingsChange: _osc, userRole, on
                           )}
                         </TableCell>
                         )}
-                        {/* ۵ — نوع ملک (P6546/گام یک — propertyTypeName از جزئیات + apu) */}
-                        {/* PN-011 ثانیاً — رنگ از رجیستری (قانون ۱۲): هر مقدار نوع ملک رنگ یکتای خود را دارد */}
+                        {/* ۵ — نوع ملک (P6546/گام یک — propertyTypeName از جزئیات + apu)
+                            DIR-M1-PROPTYPE-001 (ثالثاً) — نمایش برچسب تجمیعی واحد (هم‌خانوادهٔ چیپ فیلتر —
+                            موارد تکراری خام مانند «زمین » و «زمین» یکسان نمایش می‌گیرند) */}
                         <TableCell className="whitespace-nowrap">
                           {r.propertyTypeName ? (
-                            <Badge variant="secondary" className={`gap-1 text-[10px] border-0 ${valueSoftClass(r.propertyTypeName)}`}>
-                              <Building2 className="w-2.5 h-2.5" aria-hidden /> {r.propertyTypeName}
+                            <Badge variant="secondary" className={`gap-1 text-[10px] border-0 ${valueSoftClass(canonicalPropertyType(r.propertyTypeName) ?? r.propertyTypeName)}`}>
+                              <Building2 className="w-2.5 h-2.5" aria-hidden /> {canonicalPropertyType(r.propertyTypeName) ?? r.propertyTypeName}
                             </Badge>
                           ) : (
                             <span className="text-muted-foreground text-[10px]">—</span>
@@ -1329,6 +1402,7 @@ export function ArmListingsPage({ settings, onSettingsChange: _osc, userRole, on
             <p className="p-3 text-xs text-muted-foreground text-center border-t">
               {faNumber(rows.length)} آگهی در یک صفحه — لیست تک‌صفحه‌ای و بی‌نهایت (بدون صفحه‌بندی)
               {stateFilterActive && ` · فیلتر وضعیت: ${selectedStates.map((k) => LISTING_STATE_BY_KEY.get(k)!.label).join(" + ")}`}
+              {tierFilterActive && ` · طبقهٔ فرصت فروش: ${selectedTiers.map((k) => LISTING_TIERS.find((t) => t.key === k)!.shortLabel).join(" + ")}`}
               {selectedTrades.length > 0 && ` · دسته‌بندی: ${selectedTrades.join(" + ")}`}
               {enrichment.pending > 0 && ` · ${faNumber(enrichment.pending)} آگهی در نوبت تکمیل اطلاعات مالک و آدرس`}
             </p>

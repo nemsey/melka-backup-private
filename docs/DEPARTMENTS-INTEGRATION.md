@@ -111,3 +111,15 @@ src/core/runtime/jobs.ts               ← چرخهٔ Worker (پیش‌فرض ۶
 - **دستور ۲ (موتور استخراج):** `owner-extractor.ts` — ورود خودکار (v2 JWT / v1 توکن خام) ← پیمایش رجیستری مالکین ۵۰/صفحه با تأخیر انسانی ۱–۳ث (قانون ۱۳) ← نگاشت و ذخیره rawOwnerName/ownerMobile با وصلهٔ غیرتهی (قانون ۴) + fieldChanges با kind=`owner_sync_from_department` و confidence=1.0. ۴۰۱/۴۰۳ → مارک auth_failed روی خزانه + هشدار پنل — نه توقف (قانون ۱۸). بی‌اعتبارنامه = صادقانه `auth_required` — صفر جعل (قانون ۱۶).
 - **دستور ۳ (KPI + فیلتر):** کارت ششم M1 «اطلاعات مالک (دپارتمان‌های سه‌گانه)» — `ownerExtractionStats` مخزن (رکوردهای دارای موبایل مالک + مالکان متمایز groupBy tenantId×ownerMobile + آخرین Worker dept-extract-*) + فیلتر چندانتخابی «دپارتمان» (از PN-087).
 - **دستور ۴ (Worker مستقل):** `scripts/run-department-extraction.ts` + روت `/api/crm/departments/owner-extraction` (POST = spawn bun detached/unref — قانون ۹). شواهد: `download/PN-084-OWNER-EXTRACTION-SUPREME/` (extraction-run.json · owners-extracted.md) + شاهد صداقت auth_required در `download/CONSTITUTION-2.2/`. **گارد:** `tests/dir-owner-extract-supreme-001.test.ts`.
+
+---
+
+## ۱۱. DIR-M2-REQ-EXTRACT-001 (دستور مالک ۱۴۰۵/۰۹/۲۶ «تغییرات کاشی‌ها/گام دوم-رابعاً» — شاهکار) — موتور کشف زندهٔ درخواست‌های دپارتمان‌ها
+
+> ستون متقاضی (نام + شماره تماس درخواست‌دهنده) در کاشی M2 — عین دستور مالک.
+
+- **کشف زندهٔ اندپوینت (شواهد ۲۰۲۶-۱۲-۱۰ — قانون ۱۶):** آذرملک (v1): `GET /api/v1/admin/estate/getRequestList?page&limit` — مسیر موجود: بدون هدر authorization پاسخ ۴۰۰ «headers must have required property 'authorization'» (خطای اعتبارسنجی روت ثبت‌شده — نه ۴۰۴) و با توکن نامعتبر ۴۰۱ «توکن نامعتبر است». کلانشهر/رویال‌ملک (v2): اندپوینت عمومی درخواست یافت نشد (۲۰+ مسیر کاندید همگی ۴۰۴ «Cannot GET» NestJS — رجیستری درخواست پشت پنل/احراز است)؛ موتور پس از ورود JWT فهرست کاندید را زنده پروب می‌کند و نخستین پاسخ‌گو را برمی‌گیرد؛ یافت نشد = `endpoint_not_found` صادقانه.
+- **معماری (عین الگوی PN-084 owner-extractor):** `src/lib/integrations/jahat/request-extractor.ts` — ورود خودکار (خزانهٔ AES-256 → env) · پیمایش ۵۰/صفحه با تأخیر انسانی ۱–۳ث (قانون ۱۳) · تجزیهٔ دفاعی ستون متقاضی (requester/user/customer/client + نمای تخت + categoryTree مناطق/نوع ملک/قیمت) · نگاشت `ArmRequestBulkRow` (source = کلید دپارتمان · tenantId · requestCode پیشونددار KSH-/RML-/AZM- · armUpdatedAt = دروازهٔ قانون ۱۹) · `upsertArmBulk` با merge non-null (قانون ۴).
+- **Worker مستقل (قانون ۹):** `scripts/run-department-request-extraction.ts` + روت `/api/crm/departments/request-extraction` (GET وضعیت/پوشش · POST spawn detached) + آینهٔ v1 (PN-012). SyncJobState: `dept-req-*` با jobKind `request-extraction`.
+- **وضعیت زنده:** بی‌اعتبارنامه (خزانه/env تهی) = صادقانه `auth_required` — شاهد: `download/DIR-M2-REQ-EXTRACT-001/request-extraction-run.json`. با ذخیرهٔ اعتبارنامه در تنظیمات → دپارتمان‌ها، درخواست‌ها با ستون متقاضی در فهرست ادغامی M2 می‌نشینند (فیلتر دپارتمان + KPI تفکیکی از پیش آماده‌اند).
+- **گارد رگرسیون:** `tests/dir-m1-m2-master-001.test.ts` (۲۸ تست — شامل تجزیهٔ دفاعی/نگاشت/قوانین آهنین).
