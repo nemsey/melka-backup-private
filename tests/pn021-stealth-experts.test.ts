@@ -105,7 +105,7 @@ describe("PN-021 · ساخت کارشناس پنهان", () => {
     expect(u.visibility).toBe("HIDDEN");
     expect(u.role).toBe("EXPERT");
     const perms = await db.userPermission.findMany({ where: { userId: u.id } });
-    expect(perms.length).toBe(7); // DIR-CUST-LOG-001: ماتریس EXPERT هفت کاشی (+ مدیریت مشتری)
+    expect(perms.length).toBe(6); // DIR-CUST-LOG-001 + DIR-TILES-DELETE-001: ماتریس EXPERT شش کاشی (تطبیق حذف شد)
     const acts = await db.userActivity.findMany({ where: { userId: u.id, action: "stealth-create" } });
     expect(acts.length).toBe(1);
     // منبع در metadata ثبت شده (کارشناس پنهان)
@@ -257,13 +257,14 @@ describe("PN-021 · ورود کارشناس پنهان", () => {
   test("resolveAllowedTiles: مجوزهای کارشناس پنهان عادی کار می‌کند", async () => {
     const { resolveAllowedTiles } = await import("@/lib/access/personnel-access");
     const r = await resolveAllowedTiles("CONSULTANT", "960140");
-    // DIR-FF-TILE-003: ماتریس پیش‌فرض EXPERT = هر ۶ کاشی قابل‌مدیریت
+    // DIR-FF-TILE-003: ماتریس پیش‌فرض EXPERT = کاشی‌های قابل‌مدیریت
     // (فایل‌یابی بازسازی شد؛ مغز ملکا در تنظیمات ادغام شد) → سطح full —
     // عین قرارداد PN-016 (تست «full با بازگشت فایل‌یابی»)
+    // DIR-TILES-DELETE-001: تطبیق حذف شد — دیگر در ماتریس نیست
     expect(r.level).toBe("full");
     expect(r.tiles).toContain("arm-listings");
-    expect(r.tiles).toContain("smart-matching");
     expect(r.tiles).toContain("file-finder");
+    expect(r.tiles).not.toContain("smart-matching");
   });
 });
 

@@ -197,28 +197,24 @@ describe("گام۲/M5 — تطبیق هوشمند دوجهته", () => {
     expect(Array.isArray(parsed.reasons)).toBe(true);
   });
 
-  test("م-۵-۲۷ فایل کاشی M5 موجود است (اسکن منبع)", () => {
-    const idx = readFileSync(`${TILES_DIR}/smart-matching/index.ts`, "utf8");
-    expect(idx).toContain('id: "smart-matching"');
-    expect(idx).toContain('accent: "m5"');
-    expect(idx).toContain('minRole: "OWNER"');
+  test("م-۵-۲۷ DIR-TILES-DELETE-001 — فایل کاشی M5 حذف شد (حذف نما — دستور مالک)", () => {
+    // کاشی «تطبیق» منحل؛ موتور تطبیق + حلقهٔ یادگیری + داده مقدس ماندگار (قانون دادهٔ مقدس)
+    expect(existsSync(`${TILES_DIR}/smart-matching/index.ts`)).toBe(false);
+    expect(existsSync(`${TILES_DIR}/smart-matching/SmartMatchingPage.tsx`)).toBe(false);
   });
 
-  test("م-۵-۲۸ صفحهٔ M5 دو تب دارد (اسکن منبع)", () => {
-    const page = readFileSync(`${TILES_DIR}/smart-matching/SmartMatchingPage.tsx`, "utf8");
-    expect(page).toContain("آگهی ← درخواست");
-    expect(page).toContain("درخواست ← آگهی");
+  test("م-۵-۲۸ DIR-TILES-DELETE-001 — روت بازخورد ایجنت تطبیق از رجیستری خارج شد", () => {
+    const idx = readFileSync("src/core/agent/index.ts", "utf8");
+    expect(idx).not.toContain('import { smartMatchingAgent } from "./smart-matching-agent"');
+    expect(idx).not.toContain("[smartMatchingAgent.tileId, smartMatchingAgent]");
+    expect(existsSync("src/core/agent/smart-matching-agent.ts")).toBe(false);
   });
 
-  test("م-۵-۲۹ حلقهٔ یادگیری: دکمهٔ پذیرش/رد در صفحه هست (اسکن منبع)", () => {
-    const page = readFileSync(`${TILES_DIR}/smart-matching/SmartMatchingPage.tsx`, "utf8");
-    expect(page).toContain("پذیرش");
-    expect(page).toContain("رد");
-    // PN-011 خامسا-۲ — مسیر صحیح روت واقعی [/api/agent/[tileId]/feedback]؛
-    // مسیر قدیمی /api/agent/feedback یک باگ 404 بود که هرگز ثبت نمی‌کرد (اصلاح تست، عین درس ن۰۰۶)
-    expect(page).toContain("/api/agent/smart-matching/feedback");
-    // سوخت یادگیری: عوامل امتیاز همراه بازخورد ثبت می‌شود
-    expect(page).toContain("context: { factors");
+  test("م-۵-۲۹ حلقهٔ یادگیری موتور تطبیق ماندگار است (دادهٔ مقدس)", () => {
+    // موتور + وزن‌های آموخته + روت API تطبیق زنده‌اند — یادگیری هرگز حذف نمی‌شود
+    expect(existsSync("src/core/matching/weights-learning.ts")).toBe(true);
+    expect(existsSync("src/app/api/matching/feedback/route.ts")).toBe(true);
+    expect(existsSync("src/app/api/matching/search/route.ts")).toBe(true);
   });
 
   test("م-۵-۳۰ مسیر API تطبیق موجود است (اسکن منبع)", () => {
@@ -616,9 +612,10 @@ describe("گام۲/M8 — یادگیری و Tier", () => {
     expect(globals).toContain("--sec-m8-500: #0d9488");
   });
 
-  test("م-۸-۲۴ → PN-038 + DIR-FF-TILE-003: رجیستری bootstrap — هشت کاشی هوم (مغز ملکا ادغام شد)", async () => {
+  test("م-۸-۲۴ → PN-038 + DIR-FF-TILE-003 + DIR-TILES-DELETE-001: رجیستری bootstrap — هشت کاشی هوم", async () => {
     const bootstrap = readFileSync("src/core/tiles/bootstrap.ts", "utf8");
-    expect(bootstrap).toContain("smart-matching");
+    // DIR-TILES-DELETE-001 (دستور مالک «تغییرات در کاشی‌ها/گام اول): تطبیق حذف نما شد
+    expect(bootstrap).not.toContain('tiles/smart-matching');
     expect(bootstrap).toContain("file-finder");
     expect(bootstrap).not.toContain('tiles/learning-tier'); // ماژول فیزیکی حذف نما شد (نظر در سند آزاد است)
     expect(bootstrap).not.toContain("market-index");
@@ -626,11 +623,13 @@ describe("گام۲/M8 — یادگیری و Tier", () => {
     expect(bootstrap).not.toContain("management-dashboard");
   });
 
-  test("م-۸-۲۵ هشدار فرصت در تنظیمات عمومی نمایش داده می‌شود (BLOCK 1.4)", () => {
+  test("م-۸-۲۵ DIR-TILES-DELETE-001 — بخش «هشدار فرصت» از تنظیمات حذف شد؛ کارهای پس‌زمینه ماند", () => {
     const settings = readFileSync("src/core/tiles/tiles/settings/SettingsPage.tsx", "utf8");
     expect(settings).toContain("OpportunityJobsSection");
     const section = readFileSync("src/core/tiles/tiles/settings/OpportunityJobsSection.tsx", "utf8");
-    expect(section).toContain("هشدار فرصت");
+    // DIR-TILES-DELETE-001: کارت «هشدار فرصت (تطبیق هوشمند)» حذف شد — کارهای پس‌زمینه ماندگار
     expect(section).toContain("کارهای پس‌زمینه");
+    expect(section).not.toContain('هشدار فرصت (تطبیق هوشمند)"');
+    expect(section).not.toContain("BellRing");
   });
 });

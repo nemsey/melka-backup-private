@@ -117,12 +117,12 @@ describe("PN-024 · نگین — سیستم طراحی گوهرین", () => {
     }
   });
 
-  test("N14 اعمال: هر ۶ صفحهٔ کاشیِ نگین‌دار data-negin دارد (DIR-FF-TILE-003 — فایل‌یابی بازسازی؛ تنظیمات/تغییرات data-negin ندارند)", () => {
+  test("N14 اعمال: هر ۶ صفحهٔ کاشیِ نگین‌دار data-negin دارد (DIR-FF-TILE-003 + DIR-TILES-DELETE-001: تطبیق حذف، مدیریت مشتری جایگزین؛ تنظیمات/تغییرات data-negin ندارند)", () => {
     const pages = [
       // DIR-FF-TILE-003: فایل‌یابی بازسازی شد؛ مغز ملکا در تنظیمات ادغام شد (نگین nili او در BrainStatusSection زنده است)
       "file-finder/FileFinderPage.tsx",
       "arm-listing/ArmListingsPage.tsx", "arm-request/ArmRequestsPage.tsx", "transactions-contracts/TransactionsContractsPage.tsx",
-      "experts/ExpertsPage.tsx", "smart-matching/SmartMatchingPage.tsx",
+      "experts/ExpertsPage.tsx", "customer-mgmt/CustomerMgmtPage.tsx",
     ];
     for (const p of pages) {
       const src = readFileSync(join(ROOT, "src/core/tiles/tiles", p), "utf-8");
@@ -130,13 +130,13 @@ describe("PN-024 · نگین — سیستم طراحی گوهرین", () => {
     }
   });
 
-  test("N15 اعمال: مقدار data-negin هر صفحه در فهرست گوهرها معتبر است (DIR-FF-TILE-003: ۶ صفحه نگین‌دار)", () => {
+  test("N15 اعمال: مقدار data-negin هر صفحه در فهرست گوهرها معتبر است (DIR-FF-TILE-003 + DIR-TILES-DELETE-001: ۶ صفحه نگین‌دار)", () => {
     const validGems = new Set(NEGIN_GEMS.map((g) => g.id));
     const pages = [
       // DIR-FF-TILE-003: فایل‌یابی بازسازی شد (yaghut-kamani)؛ مغز ملکا در تنظیمات ادغام شد (نگین nili در BrainStatusSection)
       "file-finder/FileFinderPage.tsx",
       "arm-listing/ArmListingsPage.tsx", "arm-request/ArmRequestsPage.tsx", "transactions-contracts/TransactionsContractsPage.tsx",
-      "experts/ExpertsPage.tsx", "smart-matching/SmartMatchingPage.tsx",
+      "experts/ExpertsPage.tsx", "customer-mgmt/CustomerMgmtPage.tsx",
     ];
     const seen = new Set<string>();
     for (const p of pages) {

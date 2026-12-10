@@ -1,0 +1,50 @@
+{
+  "at": "2026-12-10T09:21:24.329Z",
+  "http": 200,
+  "total": 32557,
+  "rows": 3,
+  "enrichment": {
+    "total": 32557,
+    "pending": 0,
+    "complete": 32557
+  },
+  "departmentStats": [
+    {
+      "tenantId": "azarmelk",
+      "total": 2214,
+      "ownerComplete": 0,
+      "addressComplete": 2214,
+      "ownerAddressComplete": 0,
+      "todayCount": 0,
+      "activeRealtors": 34
+    },
+    {
+      "tenantId": "kalanshahr",
+      "total": 609,
+      "ownerComplete": 0,
+      "addressComplete": 609,
+      "ownerAddressComplete": 0,
+      "todayCount": 0,
+      "activeRealtors": 29
+    },
+    {
+      "tenantId": "melk-tabriz",
+      "total": 29539,
+      "ownerComplete": 29032,
+      "addressComplete": 26017,
+      "ownerAddressComplete": 25587,
+      "todayCount": 36,
+      "activeRealtors": 261
+    },
+    {
+      "tenantId": "royalmelk",
+      "total": 195,
+      "ownerComplete": 0,
+      "addressComplete": 195,
+      "ownerAddressComplete": 0,
+      "todayCount": 0,
+      "activeRealtors": 6
+    }
+  ],
+  "statusCountsKeys": 12
+}

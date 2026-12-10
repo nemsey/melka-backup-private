@@ -835,10 +835,10 @@ describe("PN-025 §کمربند — سرویس و API", () => {
  * ════════════════════════════════════════════════════════════════════ */
 
 describe("PN-025 §ادغام UI — سه کاشی حیاتی", () => {
-  test("U-۱ → DIR-FF-TILE-003: AdviceCard در کاشی‌های حیاتی (فایل‌یابی بازسازی شد + تطبیق زنده)", () => {
-    const m5 = readFileSync(`${TILES}/smart-matching/SmartMatchingPage.tsx`, "utf8");
-    expect(m5).toContain('from "@/components/app/shared/AdviceCard"');
-    expect(m5).toMatch(/<AdviceCard/);
+  test("U-۱ → DIR-FF-TILE-003 + DIR-TILES-DELETE-001: AdviceCard در کاشی حیاتی فایل‌یابی (تطبیق حذف شد)", () => {
+    // DIR-TILES-DELETE-001 (دستور مالک «تغییرات در کاشی‌ها/گام اول): کاشی تطبیق حذف نما شد —
+    // AdviceCard آن با ماژول حذف شد؛ روت مشوره (api/smart-matching/advice) ماندگار است.
+    expect(existsSync(`${TILES}/smart-matching/SmartMatchingPage.tsx`)).toBe(false);
     // DIR-FF-TILE-003 (دستور مالک ۱۴۰۵/۰۸/۳۰): کاشی فایل‌یابی بازسازی شد — مشورهٔ مغز زنده است
     const ff = readFileSync(`${TILES}/file-finder/FileFinderPage.tsx`, "utf8");
     expect(ff).toContain('from "@/components/app/shared/AdviceCard"');

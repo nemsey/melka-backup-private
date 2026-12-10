@@ -69,12 +69,17 @@ describe("DIR-TODAY-DROP-001 · ۲ — هر دو کاشی و هر دو ایجن�
   });
 
   test("۲-۳ هر دو ایجنت: «امروز» از نیمه‌شب؛ «هفته» غلتان ۷روزه با برچسب صادق", () => {
-    for (const src of [AGENT_M1, AGENT_M2]) {
-      expect(src).toContain("tehranDayStartMs()");
-      expect(src).toContain("r.createdAt.getTime() >= todayStart");
-      expect(src).not.toContain("now - r.createdAt.getTime() < dayMs");
-      expect(src).toContain("هفت روز گذشته");
-    }
+    // DIR-M1-DEPT-001 (اولاً): ایجنت M1 «امروز» را SQL-از-through departmentCatalogStats
+    // با همان مرز نیمه‌شب تهران می‌شمارد؛ الگوی JS محاسبهٔ درون‌صفحه جای خود را داد.
+    expect(AGENT_M1).toContain("tehranDayStartMs()");
+    expect(AGENT_M1).toContain("departmentCatalogStats(new Date(tehranDayStartMs()))");
+    expect(AGENT_M1).not.toContain("now - r.createdAt.getTime() < dayMs");
+    expect(AGENT_M1).toContain("هفت روز گذشته");
+    // ایجنت M2 هنوز الگوی درون‌زا دارد — همان مرز نیمه‌شب
+    expect(AGENT_M2).toContain("tehranDayStartMs()");
+    expect(AGENT_M2).toContain("r.createdAt.getTime() >= todayStart");
+    expect(AGENT_M2).not.toContain("now - r.createdAt.getTime() < dayMs");
+    expect(AGENT_M2).toContain("هفت روز گذشته");
     expect(AGENT_M1).toContain("آگهی امروز (از نیمه‌شب)");
     expect(AGENT_M2).toContain("درخواست امروز (از نیمه‌شب)");
   });

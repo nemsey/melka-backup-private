@@ -459,6 +459,25 @@ export interface EnrichmentCounts {
   complete: number;
 }
 
+/** DIR-M1-DEPT-001 (اولاً) — آمار کاتالوگ آگهی به تفکیک دپارتمان (چهار KPI کارت M1)
+ *  semantic صادقانهٔ میدانی: پوشش هر شاخص از ستون‌های واقعی رکورد (نه برچسب دستهٔ استخراج):
+ *  · total              = کل آگهی‌های دپارتمان
+ *  · ownerAddressComplete = رکوردهای دارای نام مالک + موبایل مالک + آدرس (هر سه پر)
+ *  · ownerComplete       = رکوردهای دارای تماس مالک (نام + موبایل)
+ *  · addressComplete    = رکوردهای دارای آدرس
+ *  · todayCount          = آگهی‌های امروز (مرز نیمه‌شب تقویمی تهران — DIR-TODAY-DROP-001)
+ *  · activeRealtors      = کارشناسان فعال (متمایز ownerName = کارشناس ثبت‌کننده) */
+export interface DepartmentCatalogStat {
+  /** مقدار DB ستون tenantId (مثلاً 'melk-tabriz' · 'kalanshahr' · …) */
+  tenantId: string;
+  total: number;
+  ownerAddressComplete: number;
+  ownerComplete: number;
+  addressComplete: number;
+  todayCount: number;
+  activeRealtors: number;
+}
+
 /** ردیف در انتظار غنی‌سازی — شناسه ARM + کلید طبیعی (برش‌های لایه ۲) */
 export interface PendingEnrichmentRow {
   id: string;
@@ -481,6 +500,9 @@ export interface PropertyRecordRepository {
   /** P6.5-10 — شمارش غنی‌سازی: total / pending / complete
    *  PN-046/گام اول-۱ — tenant-scoped: پیش‌فرض 'melk-tabriz' (سازگار عقبه) */
   countEnrichment(tenantId?: string | string[]): Promise<EnrichmentCounts>;
+  /** DIR-M1-DEPT-001 (اولاً) — آمار کاتالوگ به تفکیک دپارتمان برای چهار KPI کارت M1
+   *  (کل · مالک+آدرس · امروز · کارشناسان فعال) — همیشه هر چهار دپارتمان، مستقل از فیلتر. */
+  departmentCatalogStats(dayStart: Date): Promise<DepartmentCatalogStat[]>;
   /** P6.5-10 — برش ردیف‌های در انتظار غنی‌سازی (جدیدترین اول؛ rowIds = هدفگذاری دقیق) */
   listPendingEnrichment(maxRows: number, rowIds?: string[]): Promise<PendingEnrichmentRow[]>;
   /** P6.5-11 (بند پ-۵) — تماس مالک ملک بر اساس کدآگهی‌ها (دسته‌ای؛ برای ستون‌های فهرست معاملات) */

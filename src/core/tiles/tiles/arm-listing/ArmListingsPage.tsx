@@ -3,10 +3,19 @@
 /**
  * کاشی «آگهی ملک تبریز» — صفحه داخلی (P6.5-10 + P6521/M1 + P6530/گام ۱)
  * ------------------------------------------------------
+ * DIR-M1-DEPT-001 (دستور مالک — «تغییرات در کاشی‌ها»/گام دوم · ۱۴۰۵/۰۹/۲۲):
+ *   · اولاً: چهار بینش/KPI کارت (کل آگهی‌ها · اطلاعات مالک و آدرس تکمیل‌شده ·
+ *     آگهی امروز · کارشناسان فعال) آمار را «به تفکیک دپارتمان‌ها» نمایش می‌دهند
+ *     (چیپ‌های چهارگانه از departmentStats سرور — semantic صادقانهٔ میدانی).
+ *   · ثالثاً (حذف فراکامل): بینش «توزیع وضعیت آگهی‌ها (نظام ده‌حالته)» +
+ *     جدول ۱۰ کارشناسان پرآگهی ملک تبریز + جدول ۱۰ قطب‌های عرضه آگه در مناطق
+ *     تبریز + جدول پوشش اطلاعات فهرست — همه حذف شدند (فقط نما؛ داده/فیلتر وضعیت/
+ *     اکسل دست‌نخورده — قانون دادهٔ مقدس).
+ *
  * فهرست ستون‌ها (PN-020/گام اول-الف — سه ستون به دستور مالک حذف شد:
- *   آخرین وضعیت (status ده‌حالتهٔ ARM) + تصاویر + انتشار؛ بینش توزیع وضعیت
- *   و فیلتر وضعیت بالای فهرست باقی است — داده حذف نمی‌شود، فقط ستون):
- *   ردیف · کد آگهی · کارشناس · شعبه · مالک (نام + موبایل زیر نام) ·
+ *   آخرین وضعیت (status ده‌حالتهٔ ARM) + تصاویر + انتشار؛ فیلتر وضعیت بالای
+ *   فهرست باقی است — داده حذف نمی‌شود، فقط ستون):
+ *   ردیف · کد آگهی · دپارتمان (PN-087) · کارشناس · شعبه · مالک (نام + موبایل زیر نام) ·
  *   قیمت ملک (کاما + تومان — نکته ۳) · قیمت هر متر · آدرس ملک (منطقه، کوی، پلاک) ·
  *   نوع ملک · متراژ · اتاق · طبقه · ساخت (سال — PN-020: بدون کاما) ·
  *   دسته‌بندی (فروش/پیش فروش/رهن و اجاره/مشارکت در ساخت — نکته ۴) ·
@@ -17,8 +26,6 @@
  * فیلتر بر اساس تمام ستون‌های فهرست (بند ۲): کد · کارشناس · شعبه ·
  * مالک (نام/موبایل) · قیمت از/تا · آدرس/منطقه · دسته‌بندی · وضعیت ·
  * بازهٔ آخرین فعالیت — همه با نرمال‌سازی ارقام فارسی/عربی/لاتین (P6525)
- *
- * بینش توزیع وضعیت (بند ۳): ده‌حالته + سایر — کلیک = فیلتر
  *
  * بخش بروزرسانی (بند ۴): زنجیرهٔ عین سامانه ARM (لایه ۱ فهرست کامل +
  * لایه ۲ غنی‌سازی مالک/آدرس برش‌به‌برش) + تاریخ و ساعت دقیق آخرین
@@ -45,11 +52,11 @@ import { EmptyState, ErrorState } from "@/components/app/shared/list-states";
 import { useToast } from "@/hooks/use-toast";
 import {
   Loader2, RotateCcw, Search, Home, Users, Phone, MapPin, Hash, CheckCircle2, Clock,
-  Landmark, Building2, PieChart, Banknote, Tag, History, Network, Filter, Ruler, BedDouble, Layers,
-  CalendarDays, TrendingUp, Award, MapPinned, Globe, FileSpreadsheet, Eye, ExternalLink,
+  Landmark, Building2, Banknote, Tag, History, Network, Filter, Ruler, BedDouble, Layers,
+  CalendarDays, TrendingUp, Globe, FileSpreadsheet, Eye, ExternalLink,
 } from "lucide-react";
 import { AgentPanel } from "@/components/app/AgentPanel";
-import { KpiCard, TopRankingTable, TileCoverageTable, ExcelImportButton, FilterChip, FilterGroup, AreaLineFilter, type AreaLineSelection } from "@/components/app/shared";
+import { KpiCard, type KpiBreakdownItem, ExcelImportButton, FilterChip, FilterGroup, AreaLineFilter, type AreaLineSelection } from "@/components/app/shared";
 // PN-045/فاز ۳ (شورا-ن۰۸۹) — ستون «اطلاعات»: پنجره‌ای به دادهٔ خام (modal + فایل کامل هر کد)
 import { InfoButton } from "@/components/info/InfoButton";
 import type { TilePageProps } from "@/core/tiles/tile-contract";
@@ -70,7 +77,8 @@ import {
 } from "@/lib/listing-status";
 import { TABRIZ_BRANCHES, BRANCH_UNSET } from "@/lib/branches";
 // PN-087 (دپارتمان‌های چهارگانه) — رجیستری دپارتمان‌ها: ستون + فیلتر «دپارتمان»
-import { TENANT_KEYS, TENANT_FA, TENANT_CHIP_CLASS, tenantFaToKey, type TenantKey } from "@/lib/tenants";
+// DIR-M1-DEPT-001 (اولاً) — TENANT_DB_VALUES: نگاشت کلید→مقدار DB برای آمار تفکیکی
+import { TENANT_KEYS, TENANT_FA, TENANT_CHIP_CLASS, TENANT_DB_VALUES, tenantFaToKey, type TenantKey } from "@/lib/tenants";
 
 interface ListingRow {
   id: string;
@@ -123,6 +131,19 @@ interface Enrichment {
   complete: number;
 }
 
+/** DIR-M1-DEPT-001 (اولاً) — آمار کاتالوگ به تفکیک دپارتمان (چهار KPI کارت M1):
+ *  کل · مالک+آدرس تکمیل‌شده · آگهی امروز · کارشناسان فعال — semantic صادقانهٔ میدانی
+ *  از ستون‌های واقعی رکورد (rawOwnerName/ownerMobile/address) — قانون ۱۶. */
+interface DepartmentStatRow {
+  tenantId: string;
+  total: number;
+  ownerAddressComplete: number;
+  ownerComplete: number;
+  addressComplete: number;
+  todayCount: number;
+  activeRealtors: number;
+}
+
 /** توزیع ده‌حالته + سایر (گام ۱ بند ۳ — بینش) */
 interface StatusCounts {
   traded: number;
@@ -154,6 +175,8 @@ interface ListingsResponse {
   total: number;
   enrichment: Enrichment;
   statusCounts?: StatusCounts;
+  /** DIR-M1-DEPT-001 (اولاً) — آمار چهار KPI به تفکیک دپارتمان (هر چهار دپارتمان) */
+  departmentStats?: DepartmentStatRow[];
   lastUpdate?: LastUpdate | null;
 }
 
@@ -344,8 +367,53 @@ export function ArmListingsPage({ settings, onSettingsChange: _osc, userRole, on
 
   const rows = data?.rows ?? [];
   const enrichment = data?.enrichment ?? { total: 0, pending: 0, complete: 0 };
-  const statusCounts = data?.statusCounts;
-  const coveragePct = enrichment.total > 0 ? Math.round((enrichment.complete / enrichment.total) * 100) : 0;
+  // DIR-M1-DEPT-001 (اولاً) — آمار تفکیکی دپارتمان‌ها (منبع: departmentStats سرور —
+  // semantic صادقانهٔ میدانی از ستون‌های رکورد؛ همیشه هر چهار دپارتمان، مستقل از فیلتر)
+  const deptStats = data?.departmentStats ?? [];
+  const deptStatBy = (key: TenantKey): DepartmentStatRow | null => {
+    const dbv = TENANT_DB_VALUES[key];
+    return deptStats.find((s) => s.tenantId === dbv) ?? null;
+  };
+  // DIR-M1-DEPT-001 — شاخص «اطلاعات مالک و آدرس تکمیل‌شده» اکنون صادقانهٔ میدانی است:
+  // شمارش رکوردهای دارای نام مالک + موبایل مالک + آدرس (هر سه پر). پیش از این عدد از
+  // برچسب دستهٔ استخراج (extractionBatchId) تغذیه می‌شد و ۱۰۰٪ کاذب نشان می‌داد در حالی که
+  // پوشش آدرس واقعی تبریز ۲۶٬۰۱۷ از ۲۹٬۵۳۹ بود (قانون ۱۶ — شواهد مقدم بر ادعا).
+  const scopeKeys: TenantKey[] = selectedDepartments.length > 0 ? selectedDepartments : [...TENANT_KEYS];
+  const ownerAddrScope = scopeKeys
+    .map((k) => deptStatBy(k))
+    .filter((s): s is DepartmentStatRow => s !== null);
+  const ownerAddrComplete = ownerAddrScope.reduce((acc, s) => acc + s.ownerAddressComplete, 0);
+  const ownerAddrTotal = ownerAddrScope.reduce((acc, s) => acc + s.total, 0);
+  const coveragePct = ownerAddrTotal > 0 ? Math.round((ownerAddrComplete / ownerAddrTotal) * 100) : 0;
+  // DIR-M1-DEPT-001 — چهاره خرده‌آمار تفکیکی برای کارت‌های KPI (کل · مالک+آدرس · امروز · کارشناسان)
+  const deptTotalBreakdown: KpiBreakdownItem[] = TENANT_KEYS.map((k) => ({
+    label: TENANT_FA[k],
+    value: faNumber(deptStatBy(k)?.total ?? 0),
+    chipClass: TENANT_CHIP_CLASS[k],
+    title: `کل آگهی‌های ${TENANT_FA[k]}`,
+  }));
+  const deptOwnerAddrBreakdown: KpiBreakdownItem[] = TENANT_KEYS.map((k) => {
+    const s = deptStatBy(k);
+    const pct = s && s.total > 0 ? Math.round((s.ownerAddressComplete / s.total) * 100) : 0;
+    return {
+      label: TENANT_FA[k],
+      value: `${faNumber(pct)}٪`,
+      chipClass: TENANT_CHIP_CLASS[k],
+      title: `مالک+آدرس تکمیل‌شده ${TENANT_FA[k]}: ${faNumber(s?.ownerAddressComplete ?? 0)} از ${faNumber(s?.total ?? 0)}`,
+    };
+  });
+  const deptTodayBreakdown: KpiBreakdownItem[] = TENANT_KEYS.map((k) => ({
+    label: TENANT_FA[k],
+    value: faNumber(deptStatBy(k)?.todayCount ?? 0),
+    chipClass: TENANT_CHIP_CLASS[k],
+    title: `آگهی امروز ${TENANT_FA[k]} (از نیمه‌شب تهران)`,
+  }));
+  const deptRealtorsBreakdown: KpiBreakdownItem[] = TENANT_KEYS.map((k) => ({
+    label: TENANT_FA[k],
+    value: faNumber(deptStatBy(k)?.activeRealtors ?? 0),
+    chipClass: TENANT_CHIP_CLASS[k],
+    title: `کارشناسان فعال ${TENANT_FA[k]}`,
+  }));
   // DIR-TODAY-DROP-001 — «آگهی امروز» = رکوردهای دارای ثبت/فعالیت ARM از نیمه‌شب تهران.
   // پنجرهٔ غلتان ۲۴ساعتهٔ قبلی باعث می‌شد رکوردهای بعدازظهر دیروز ظرف روز از
   // شمارنده بیروند بیفتند و «امروز» کم شود (۶۸←۳۴ پس از ریست — بدون اتلاف داده).
@@ -372,28 +440,10 @@ export function ArmListingsPage({ settings, onSettingsChange: _osc, userRole, on
     areaLine.lines.length +
     Object.values(applied).filter((v) => v !== "").length;
 
-  // P6546/گام یک-۲ — بینش ۱۰ کارشناس پرآگهی (تجمیع زندهٔ فهرست)
-  const topRealtors = useMemo(() => {
-    const counts = new Map<string, number>();
-    for (const r of rows) {
-      if (r.realtorName) counts.set(r.realtorName, (counts.get(r.realtorName) ?? 0) + 1);
-    }
-    return [...counts.entries()]
-      .map(([label, count]) => ({ label, count }))
-      .sort((a, b) => b.count - a.count || a.label.localeCompare(b.label, "fa"));
-  }, [rows]);
-
-  // P6546/گام یک-۳ — بینش ۱۰ قطب عرضه آگه در مناطق تبریز (تجمیع زندهٔ فهرست)
-  const topHubs = useMemo(() => {
-    const counts = new Map<string, number>();
-    for (const r of rows) {
-      const area = r.areaName ?? r.address?.split("،")[0]?.trim();
-      if (area) counts.set(area, (counts.get(area) ?? 0) + 1);
-    }
-    return [...counts.entries()]
-      .map(([label, count]) => ({ label, count }))
-      .sort((a, b) => b.count - a.count || a.label.localeCompare(b.label, "fa"));
-  }, [rows]);
+  // DIR-M1-DEPT-001 (ثالثاً — دستور مالک): بینش/جدول‌های حذف‌شده — توزیع وضعیت
+  // ده‌حالته (Card بالای فهرست)، جدول ۱۰ کارشناسان پرآگهی (topRealtors)، جدول ۱۰
+  // قطب‌های عرضه (topHubs) و جدول پوشش اطلاعات فهرست (TileCoverageTable).
+  // داده‌های status/فیلتر وضعیت/اکسل دست‌نخورده ماندند — فقط نما حذف شد (قانون دادهٔ مقدس).
 
   const setF = (k: keyof Filters, v: string) => setFilters((f) => ({ ...f, [k]: v }));
 
@@ -408,86 +458,55 @@ export function ArmListingsPage({ settings, onSettingsChange: _osc, userRole, on
       {/* ایجنت هوشمند یادگیرندهٔ مولتی‌بینش */}
       <AgentPanel tileId="arm-listings" />
 
-      {/* شاخص‌ها — رنگ بخش M1 (سبز یشمی) */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-        <KpiCard label={"کل آگهی‌های ملک تبریز"} value={loading ? undefined : faNumber(data?.total ?? 0)} icon={Home} iconWrapperClassName="bg-sec-m1-50" iconColorClassName="text-sec-m1-700" />
-        <KpiCard label={"اطلاعات مالک و آدرس تکمیل‌شده"} value={loading ? undefined : `${faNumber(coveragePct)}٪`} sub={loading ? undefined : `${faNumber(enrichment.complete)} از ${faNumber(enrichment.total)}`} icon={Phone} iconWrapperClassName="bg-sec-m1-50" iconColorClassName="text-sec-m1-700" />
-        <KpiCard label={"آگهی امروز"} value={loading ? undefined : (faNumber(todayCount))} sub={loading ? undefined : "از نیمه‌شب تهران"} icon={Clock} iconWrapperClassName="bg-sec-m1-50" iconColorClassName="text-sec-m1-700" />
-        <KpiCard label={"کارشناسان فعال"} value={loading ? undefined : faNumber(activeRealtors)} icon={Users} iconWrapperClassName="bg-sec-m1-50" iconColorClassName="text-sec-m1-700" />
-      </div>
-
-      {/* بینش توزیع وضعیت ده‌حالته (گام ۱ بند ۳) */}
-      <Card>
-        <CardContent className="p-4 space-y-3">
-          <div className="flex items-center gap-2.5">
-            <PieChart className="w-5 h-5 text-sec-m1-700 shrink-0" aria-hidden />
-            <div>
-              <p className="text-sm font-bold">{"توزیع وضعیت آگهی‌ها (نظام ده‌حالته)"}</p>
-            </div>
-          </div>
-          
-          {(
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2" id="arm-listing-states-insight">
-            {LISTING_STATES.map((s) => {
-              const n = statusCounts?.[s.key] ?? 0;
-              const pct = statusCounts && statusCounts.total > 0 ? Math.round((n / statusCounts.total) * 100) : 0;
-              return (
-                <button
-                  key={s.key}
-                  type="button"
-                  onClick={() => toggleState(s.key)}
-                  aria-pressed={selectedStates.includes(s.key)}
-                  title={s.hint}
-                  className={`rounded-xl border p-2.5 text-start sec-motion ${listingStateBadgeClass(s.key)} ${
-                    selectedStates.includes(s.key) ? "ring-2 ring-offset-1 ring-offset-background ring-current" : "opacity-90 hover:opacity-100"
-                  }`}
-                >
-                  <p className="text-[11px] font-medium leading-4">{s.label}</p>
-                  <p className="text-base font-extrabold tabular-nums mt-0.5">{statusCounts ? faNumber(n) : "…"}</p>
-                  <p className="text-[10px] tabular-nums opacity-80">{statusCounts ? `${faNumber(pct)}٪` : ""}</p>
-                </button>
-              );
-            })}
-            <div className="rounded-xl border bg-muted/40 p-2.5 text-start">
-              <p className="text-[11px] font-medium leading-4 text-muted-foreground">سایر وضعیت‌ها</p>
-              <p className="text-base font-extrabold tabular-nums mt-0.5 text-muted-foreground">{statusCounts ? faNumber(statusCounts.other) : "…"}</p>
-              <p className="text-[10px] tabular-nums text-muted-foreground opacity-80">
-                {statusCounts && statusCounts.total > 0 ? `${faNumber(Math.round((statusCounts.other / statusCounts.total) * 100))}٪` : ""}
-              </p>
-            </div>
-          </div>
-          )}
-        </CardContent>
-      </Card>
-
-      {/* PN-047/گام اول-۴ — بینش توزیع شعب ملکتون (نمودار مختص کسب‌وکار ملکتون —
-          «ملکتون در سطح شهر تبریز دارای شعب مختلف است» عین دستور مالک) */}
-      
-
-      {/* ============ جداول و نمودارها (P6546/گام پنجم-الف-۳ — ترتیب الزامی: بینش‌ها → جداول → پوشش → بروزرسانی → فیلتر → فهرست) ============ */}
-      <div className="grid grid-cols-1 xl:grid-cols-2 gap-4" id="m1-tables-section">
-        {/* P6546/گام یک-۲ — جدول ۱۰ کارشناسان پرآگهی */}
-        <TopRankingTable
-          id="m1-top-realtors"
-          title={"جدول ۱۰ کارشناسان پرآگهی ملک تبریز"}
-          rows={topRealtors}
-          countLabel="کارشناس"
-          icon={Award}
-          accentClass="text-sec-m1-700"
+      {/* شاخص‌ها — رنگ بخش M1 (سبز یشمی) · DIR-M1-DEPT-001 (اولاً): آمار به تفکیک دپارتمان‌ها */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4" id="m1-kpi-section">
+        <KpiCard
+          label={"کل آگهی‌ها (چهار دپارتمان)"}
+          value={loading ? undefined : faNumber(data?.total ?? 0)}
+          sub={loading ? undefined : "ملک تبریز · کلانشهر · رویال ملک · آذرملک"}
+          icon={Home}
+          iconWrapperClassName="bg-sec-m1-50"
+          iconColorClassName="text-sec-m1-700"
+          breakdown={loading ? undefined : deptTotalBreakdown}
         />
-        {/* P6546/گام یک-۳ — جدول ۱۰ قطب‌های عرضه آگه */}
-        <TopRankingTable
-          id="m1-top-hubs"
-          title={"جدول ۱۰ قطب‌های عرضه آگه در مناطق تبریز"}
-          rows={topHubs}
-          countLabel="منطقه"
-          icon={MapPinned}
-          accentClass="text-sec-m1-700"
+        <KpiCard
+          label={"اطلاعات مالک و آدرس تکمیل‌شده"}
+          value={loading ? undefined : `${faNumber(coveragePct)}٪`}
+          sub={loading ? undefined : `${faNumber(ownerAddrComplete)} از ${faNumber(ownerAddrTotal)} — نام مالک + موبایل + آدرس`}
+          icon={Phone}
+          iconWrapperClassName="bg-sec-m1-50"
+          iconColorClassName="text-sec-m1-700"
+          breakdown={loading ? undefined : deptOwnerAddrBreakdown}
+        />
+        <KpiCard
+          label={"آگهی امروز"}
+          value={loading ? undefined : faNumber(todayCount)}
+          sub={loading ? undefined : "از نیمه‌شب تهران"}
+          icon={Clock}
+          iconWrapperClassName="bg-sec-m1-50"
+          iconColorClassName="text-sec-m1-700"
+          breakdown={loading ? undefined : deptTodayBreakdown}
+        />
+        <KpiCard
+          label={"کارشناسان فعال"}
+          value={loading ? undefined : faNumber(activeRealtors)}
+          icon={Users}
+          iconWrapperClassName="bg-sec-m1-50"
+          iconColorClassName="text-sec-m1-700"
+          breakdown={loading ? undefined : deptRealtorsBreakdown}
         />
       </div>
 
-      {/* P6546/گام پنجم-الف-۲ — جدول پوشش اطلاعات فهرست (تمام ستون‌ها) */}
-      <TileCoverageTable tileKey="m1" accentClass="text-sec-m1-700" />
+      {/* DIR-M1-DEPT-001 (ثالثاً · دستور مالک): بینش «توزیع وضعیت آگهی‌ها (نظام
+          ده‌حالته)» حذف شد. دادهٔ status در API/اکسل/فیلتر وضعیت (بالای فهرست)
+          دست‌نخورده ماند — فقط نما حذف شد (قانون دادهٔ مقدس).
+          PN-047/گام اول-۴ — بینش توزیع شعب ملکتون نیز پیش‌تر حذف شده بود. */}
+
+      {/* DIR-M1-DEPT-001 (ثالثاً · دستور مالک): جدول‌های حذف‌شده —
+          · جدول ۱۰ کارشناسان پرآگهی ملک تبریز (m1-top-realtors)
+          · جدول ۱۰ قطب‌های عرضه آگه در مناطق تبریز (m1-top-hubs)
+          · جدول پوشش اطلاعات فهرست (TileCoverageTable)
+          داده‌های پشتیبان آن‌ها در API/ایجنت/اکسل مقدس و ماندگارند (قانون دادهٔ مقدس). */}
 
       {/* DIR-SUPER-UPDATE-001 (گام دوم — ادغام): بخش بروزرسانی آگهی به «بخش فوق
           پیشرفته» بالای همین کاشی (اولین بخش) منتقل شد؛ اینجا فقط نشانگر زندهٔ

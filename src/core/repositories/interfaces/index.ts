@@ -51,6 +51,8 @@ export type {
   EnrichmentCounts,
   PendingEnrichmentRow,
   CatalogProjection,
+  // DIR-M1-DEPT-001 (اولاً) — آمار کاتالوگ به تفکیک دپارتمان (چهار KPI کارت M1)
+  DepartmentCatalogStat,
 } from "./bulk-write.repository";
 
 // ===================== ConsultantScope (P6.5-02 / §۵.۲) =====================

@@ -334,13 +334,15 @@ describe("PN-030 · E) پیکربندی env + ترتیب کاشی‌های دا�
     expect(typeof env._comment).toBe("string");
   });
 
-  test("E-3 → DIR-FF-TILE-003 → DIR-CUST-LOG-001: ترتیب نُه کاشی هوم — فایل‌یابی، آگهی، درخواست، مدیریت مشتری، معاملات، کارشناسان، تطبیق، تغییرات، تنظیمات", async () => {
+  test("E-3 → DIR-FF-TILE-003 → DIR-TILES-DELETE-001: ترتیب هشت کاشی هوم — فایل‌یابی، آگهی، درخواست، مدیریت مشتری، معاملات، کارشناسان، تغییرات، تنظیمات", async () => {
     const { tileRegistry } = await import("@/core/tiles/tile-registry");
     // M6/M7 حذف شدند؛ ظرف حذف شد؛ مغز ملکا در تنظیمات ادغام شد؛ فایل‌یابی بازسازی شد
     expect(tileRegistry.get("market-index")).toBeUndefined();
     expect(tileRegistry.get("data-coverage")).toBeUndefined();
     expect(tileRegistry.get("learning-tier")).toBeUndefined();
     expect(tileRegistry.get("tenant-dashboard-tabriz")).toBeUndefined();
+    // DIR-TILES-DELETE-001 (دستور مالک «تغییرات در کاشی‌ها»/گام اول): کاشی «تطبیق» حذف نما شد — داده/موتور ماندگار
+    expect(tileRegistry.get("smart-matching")).toBeUndefined();
     // PN-086: ظرف tenant-dashboards منحل شد — M1-M4 ریشهٔ هوم‌اند
     expect(tileRegistry.listChildren("tenant-dashboards", "OWNER")).toEqual([]);
     const ids = tileRegistry.listRoot("OWNER").map((t) => t.id);
@@ -351,13 +353,11 @@ describe("PN-030 · E) پیکربندی env + ترتیب کاشی‌های دا�
       "customer-mgmt",           // ۴ مدیریت مشتری (DIR-CUST-LOG-001 — چهارم، عین دسترسی سریع مالک)
       "transactions-contracts",  // ۵ معاملات
       "experts",                 // ۶ کارشناسان
-      "smart-matching",          // ۷ تطبیق
-      "changes",                 // ۸ تغییرات
-      "settings",                // ۹ تنظیمات (مغز ملکا در آن ادغام شد)
+      "changes",                 // ۷ تغییرات
+      "settings",                // ۸ تنظیمات (مغز ملکا در آن ادغام شد)
     ]);
     // ترتیب عددی هم عین فهرست مالک است
     expect(tileRegistry.get("file-finder")!.order).toBe(1);    // DIR-FF-TILE-003: فایل‌یابی اول
-    expect(tileRegistry.get("smart-matching")!.order).toBe(6); // DIR-FF-TILE-003: تطبیق ششم
     expect(tileRegistry.get("changes")!.order).toBe(7);        // DIR-FF-TILE-003: تغییرات هفتم
     expect(tileRegistry.get("settings")!.order).toBe(8);       // DIR-FF-TILE-003: تنظیمات هشتم
   });

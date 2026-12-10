@@ -39,8 +39,6 @@ import "@/core/tiles/tiles/arm-request";
 // تجمیع ثبت‌های ستون «ثبت» فهرست درخواست (خط زمانی شمسی هر کددرخواست + دو کارت
 // اطلاعات) — در دسترسی سریع چهارم، پس از درخواست (اصلاح ثانیاً).
 import "@/core/tiles/tiles/customer-mgmt";
-// P6545/گام۲ — چهار کاشی تازهٔ جلسه ۰۳۳ (BLOCK 2.5)
-import "@/core/tiles/tiles/smart-matching";
 import "@/core/tiles/tiles/settings";
 // DIR-FF-TILE-003 (دستور مالک ۱۴۰۵/۰۸/۳۰) — کاشی «تغییرات»: ایجاد و انجام
 // تغییرات در کدآگهی و کد درخواست سامانه ARM طبق نظر مالک (شناخت ۰۹۹) +
@@ -56,8 +54,8 @@ export { armListingTile } from "@/core/tiles/tiles/arm-listing";
 export { armRequestTile } from "@/core/tiles/tiles/arm-request";
 // DIR-CUST-LOG-001 — صادرات کاشی «مدیریت مشتری»
 export { customerMgmtTile } from "@/core/tiles/tiles/customer-mgmt";
-// P6545/گام۲ — صادرات چهار کاشی تازه
-export { smartMatchingTile } from "@/core/tiles/tiles/smart-matching";
+// DIR-TILES-DELETE-001 — صادرات کاشی «تطبیق» حذف شد (smartMatchingTile — حذف نما؛
+// الگوی M5/M6/M7: داده/موتور ماندگار، فقط کاشی و تنظیماتش حذف)
 export { settingsTile } from "@/core/tiles/tiles/settings";
 // DIR-CHANGES-TILE-001 — صادرات کاشی «تغییرات»
 export { changesTile } from "@/core/tiles/tiles/changes";

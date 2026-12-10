@@ -1,21 +1,27 @@
 /**
  * ایجنت هوشمند یادگیرندهٔ مولتی‌بینش کاشی «آگهی ملک تبریز» (M1 — P6.5-10 + P6526/الف)
  * ------------------------------------------------------
- * تخصص: پایش و تحلیل رجیستری کامل آگهی‌های سامانه ARM ملک تبریز —
- * حجم و ترکیب کاتالوگ، کارشناسان پرآگهی، توزیع منطقه‌ای، پوشش اطلاعات
- * فهرست (تمام ستون‌ها — P6547/گام یک-۳) و تازگی ثبت آگهی‌ها — با یادگیری از بازخورد مدیر.
+ * تخصص: پایش و تحلیل رجیستری کامل آگهی‌های چهار دپارتمان (ملک تبریز + کلانشهر +
+ * رویال‌ملک + آذرملک) — حجم و ترکیب کاتالوگ به تفکیک دپارتمان و تازگی ثبت —
+ * با یادگیری از بازخورد مدیر.
  *
- * P6547/گام یک-۲ — بینش قدیمی کیفیت تماس مالکان (تک‌ستونه) حذف و جایگزین
- * آن بینش جامع «پوشش اطلاعات فهرست» (تمام ستون‌ها) شد.
+ * DIR-M1-DEPT-001 (دستور مالک — «تغییرات در کاشی‌ها»/گام دوم · ۱۴۰۵/۰۹/۲۲):
+ *   · اولاً: بینش‌های «کل آگهی‌ها» (VOLUME) و «آگهی امروز» (FRESHNESS) آمار را
+ *     به تفکیک دپارتمان‌ها استخراج می‌کنند (departmentCatalogStats — semantic
+ *     صادقانهٔ میدانی از ستون‌های واقعی رکورد؛ قانون ۱۶).
+ *   · ثالثاً (حذف فراکامل): بینش‌های «کارشناسان پرآگهی» (TOP_EXPERTS)،
+ *     «قطب‌های عرضه آگه در مناطق تبریز» (REGION) و «پوشش اطلاعات فهرست»
+ *     (COVERAGE) حذف شدند — عین دستور مالک (جدول‌های متناظر صفحه نیز حذف شدند).
  */
 
 import { getPropertyRecordRepository, getVisitRepository, type PropertyRecordRepository, type VisitRepository } from "@/core/repositories";
 import { BaseLearningAgent, type InsightCard } from "./base-agent";
 import { mostVisitedProperties } from "./analyzers";
-import { buildCoverageInsight, type CoverageColumnInput } from "./coverage-insight";
 import { faNumber } from "@/lib/format";
 // DIR-TODAY-DROP-001 — مرزِ «امروز» = نیمه‌شب تقویمی تهران (تک‌منبع حقیقت)
 import { tehranDayStartMs } from "@/lib/jalali";
+// DIR-M1-DEPT-001 (اولاً) — برچسب/ترتیب دپارتمان‌ها از رجیستری یگانه
+import { TENANT_KEYS, TENANT_FA, TENANT_DB_VALUES } from "@/lib/tenants";
 
 /** وابستگی‌های تزریق‌پذیر ایجنت کاتالوگ آگهی‌های ARM */
 export interface ArmListingAgentDeps {
@@ -23,20 +29,12 @@ export interface ArmListingAgentDeps {
   visits?: VisitRepository;
 }
 
-/** ردیف سبک برای تحلیل‌ها — فقط فیلدهای لازم */
-interface SlimRow {
-  realtorName: string | null;
-  areaName: string | null;
-  ownerName: string | null;
-  ownerMobile: string | null;
-  createdAt: Date | null;
-}
-
 export class ArmListingAgent extends BaseLearningAgent {
   readonly tileId = "arm-listings";
   readonly name = "ایجنت آگهی ملک تبریز";
-  /** P6.5-11 (بند ج) — VISIT_ATTENTION از کاشی حذف‌شدهٔ بازدیدها مهاجرت کرد */
-  readonly insightDomains = ["VOLUME", "TOP_EXPERTS", "REGION", "COVERAGE", "FRESHNESS", "VISIT_ATTENTION"] as const;
+  /** P6.5-11 (بند ج) — VISIT_ATTENTION از کاشی حذف‌شدهٔ بازدیدها مهاجرت کرد
+   *  DIR-M1-DEPT-001 (ثالثاً): TOP_EXPERTS · REGION · COVERAGE حذف شدند (دستور مالک) */
+  readonly insightDomains = ["VOLUME", "FRESHNESS", "VISIT_ATTENTION"] as const;
 
   private readonly repo: PropertyRecordRepository;
   private readonly visitsRepo: VisitRepository;
@@ -49,13 +47,14 @@ export class ArmListingAgent extends BaseLearningAgent {
 
   protected async computeRawInsights(): Promise<InsightCard[]> {
     const cards: InsightCard[] = [];
-    const [{ total, pending, complete }, sample, visits] = await Promise.all([
-      this.repo.countEnrichment(),
-      // نمونهٔ تحلیلی ۲۰۰۰ ردیف جدیدترین — سبک و کافی برای بینش‌ها
-      this.repo.listArmCatalog({}, 2000),
+    // DIR-M1-DEPT-001 (اولاً) — آمار تفکیکی دپارتمان‌ها از COUNT واقعی SQL
+    // (هر چهار دپارتمان؛ مستقل از فیلتر؛ «امروز» با مرز نیمه‌شب تقویمی تهران)
+    const [deptStats, visits] = await Promise.all([
+      this.repo.departmentCatalogStats(new Date(tehranDayStartMs())),
       this.visitsRepo.findAll(),
     ]);
-    if (total === 0) return cards;
+    const totalAll = deptStats.reduce((acc, s) => acc + s.total, 0);
+    if (totalAll === 0) return cards;
 
     // ---- P6.5-11 (بند ج): VISIT_ATTENTION — آگهی‌های پربازدید (مهاجرت از کاشی بازدیدها) ----
     if (visits.length > 0) {
@@ -71,114 +70,52 @@ export class ArmListingAgent extends BaseLearningAgent {
         });
       }
     }
-    const rows: SlimRow[] = sample.rows.map((r) => ({
-      realtorName: r.realtorName,
-      areaName: r.areaName,
-      ownerName: r.ownerName,
-      ownerMobile: r.ownerMobile,
-      createdAt: r.createdAt,
-    }));
 
-    // ---- VOLUME: حجم کاتالوگ ----
-    const coveragePct = total > 0 ? Math.round((complete / total) * 1000) / 10 : 0;
+    // ---- DIR-M1-DEPT-001 (اولاً): VOLUME — حجم کاتالوگ چهار دپارتمان به تفکیک ----
+    // پوشش صادقانهٔ میدانی (قانون ۱۶): رکوردهای دارای نام مالک + موبایل + آدرس.
+    const ownerAddrAll = deptStats.reduce((acc, s) => acc + s.ownerAddressComplete, 0);
+    const ownerAddrPct = totalAll > 0 ? Math.round((ownerAddrAll / totalAll) * 1000) / 10 : 0;
+    const deptLabel = (tenantId: string): string => {
+      for (const k of TENANT_KEYS) if (TENANT_DB_VALUES[k] === tenantId) return TENANT_FA[k];
+      return tenantId;
+    };
+    const volumeLines = deptStats
+      .map((s) => `«${deptLabel(s.tenantId)}» ${faNumber(s.total)} آگهی`)
+      .join(" و ");
     cards.push({
       key: "al-volume",
       domain: "VOLUME",
-      title: "حجم رجیستری آگهی‌های ملک تبریز",
-      body: `کاتالوگ آگهی‌های سامانه ARM هم‌اکنون ${faNumber(total)} آگهی را در بر می‌گیرد؛ از این تعداد، اطلاعات تماس مالک و آدرس دقیق ${faNumber(complete)} آگهی (${faNumber(coveragePct)}٪) با زنجیرهٔ عین خود سامانه (properties/owner + properties/details) تکمیل شده و ${faNumber(pending)} آگهی در نوبت غنی‌سازی برش‌های بعدی است. فهرست پایه (کد، عنوان، کارشناس، وضعیت، موقعیت) از روز نخست برای همهٔ آگهی‌ها کامل است.`,
+      title: "حجم رجیستری آگهی‌ها به تفکیک دپارتمان (چهار دپارتمان)",
+      body: `کاتالوگ آگهی‌ها هم‌اکنون ${faNumber(totalAll)} آگهی را در بر می‌گیرد: ${volumeLines}. اطلاعات تماس مالک و آدرس (هر سه فیلد نام مالک + موبایل + آدرس) برای ${faNumber(ownerAddrAll)} آگهی (${faNumber(ownerAddrPct)}٪) تکمیل شده است — این شمارش صادقانه از ستون‌های واقعی رکورد است. برای ملک تبریز، زنجیرهٔ عین خود سامانه (properties/owner + properties/details) غنی‌سازی را پیش می‌برد؛ برای سه دپارتمان، آدرس از همان API عمومی (approximateAddress یا زنجیرهٔ منطقه/محله) استخراج می‌شود و اطلاعات مالک در API عمومی منتشر نمی‌شود (نیازمند اعتبارنامهٔ حساب مدیر دپارتمان — مسیر M2).`,
       severity: "info",
       metrics: [
-        { label: "کل آگهی‌ها", value: faNumber(total) },
-        { label: "تکمیل تماس مالک", value: `${faNumber(coveragePct)}٪` },
-        { label: "در نوبت غنی‌سازی", value: faNumber(pending) },
+        { label: "کل آگهی‌ها", value: faNumber(totalAll) },
+        { label: "مالک+آدرس تکمیل‌شده", value: `${faNumber(ownerAddrPct)}٪` },
+        ...deptStats.map((s) => ({ label: deptLabel(s.tenantId), value: faNumber(s.total) })),
       ],
     });
 
-    // ---- TOP_EXPERTS: کارشناسان پرآگهی ----
-    const byRealtor = new Map<string, number>();
-    for (const r of rows) {
-      if (!r.realtorName) continue;
-      byRealtor.set(r.realtorName, (byRealtor.get(r.realtorName) ?? 0) + 1);
-    }
-    const topRealtors = [...byRealtor.entries()].sort((a, b) => b[1] - a[1]).slice(0, 10);
-    if (topRealtors.length > 0) {
-      cards.push({
-        key: "al-top-experts",
-        domain: "TOP_EXPERTS",
-        title: "کارشناسان پرآگهی ملک تبریز (۱۰ نفر برتر)",
-        body: `در جدیدترین ${faNumber(rows.length)} آگهی، «${topRealtors[0][0]}» با ${faNumber(topRealtors[0][1])} آگهی در صدر قرار دارد و پس از او ${topRealtors
-          .slice(1, 10)
-          .map(([n, c]) => `«${n}» (${faNumber(c)})`)
-          .join(" و ")} آمده‌اند. جدول کامل ۱۰ کارشناسان پرآگهی با سهم هر نفر در همین کاشی (بخش جداول) آمده است. تمرکز بالای فایل‌ها نزد یک کارشناس می‌تواند نشانهٔ قدرت بازاریابی او یا گلوگاه ظرفیت تیم باشد.`,
-        severity: "info",
-        metrics: topRealtors.map(([n, c]) => ({ label: n, value: faNumber(c) })),
-      });
-    }
-
-    // ---- REGION: توزیع منطقه‌ای ----
-    const byArea = new Map<string, number>();
-    for (const r of rows) {
-      if (!r.areaName) continue;
-      byArea.set(r.areaName, (byArea.get(r.areaName) ?? 0) + 1);
-    }
-    const topAreas = [...byArea.entries()].sort((a, b) => b[1] - a[1]).slice(0, 10);
-    if (topAreas.length > 0) {
-      const share = Math.round((topAreas[0][1] / Math.max(1, rows.length)) * 1000) / 10;
-      cards.push({
-        key: "al-region",
-        domain: "REGION",
-        title: "قطب‌های عرضه آگه در مناطق تبریز (۱۰ قطب برتر)",
-        body: `منطقهٔ «${topAreas[0][0]}» با ${faNumber(topAreas[0][1])} آگهی (${faNumber(share)}٪ از نمونهٔ جدید) پرآگهی‌ترین منطقهٔ ثبت‌شده در سامانه ARM است؛ ${topAreas
-          .slice(1, 10)
-          .map(([n, c]) => `«${n}» (${faNumber(c)})`)
-          .join(" و ")} در رتبه‌های بعدی‌اند. جدول کامل ۱۰ قطب عرضه با سهم هر منطقه در همین کاشی (بخش جداول) آمده است. تمرکز عرضه در چند منطقه، فرصت تخصصی‌شدن مشاوران و همین‌طور سیگنال تقاضای بازار آن محله‌هاست.`,
-        severity: "info",
-        metrics: topAreas.map(([n, c]) => ({ label: n, value: faNumber(c) })),
-      });
-    }
-
-    // ---- P6547/گام یک-۳: پوشش اطلاعات فهرست (تمام ستون‌های فهرست — جایگزین بینش حذف‌شدهٔ کیفیت تماس) ----
-    if (sample.rows.length > 0) {
-      const n = sample.rows.length;
-      const covCols: CoverageColumnInput[] = [
-        { title: "عنوان", filled: sample.rows.filter((r) => r.title?.trim()).length, total: n, fillPath: "فهرست ARM (title)" },
-        { title: "کارشناس", filled: sample.rows.filter((r) => r.realtorName?.trim()).length, total: n, fillPath: "فهرست ARM (relatedRealtor)" },
-        { title: "مالک (نام)", filled: sample.rows.filter((r) => r.ownerName?.trim()).length, total: n, fillPath: "غنی‌سازی properties/owner" },
-        { title: "موبایل مالک", filled: sample.rows.filter((r) => r.ownerMobile?.trim()).length, total: n, fillPath: "غنی‌سازی properties/owner" },
-        { title: "قیمت", filled: sample.rows.filter((r) => (r.price ?? 0) > 0).length, total: n, fillPath: "فهرست ARM + سامانهٔ عمومی apu" },
-        { title: "قیمت هر متر", filled: sample.rows.filter((r) => (r.pricePerMeter ?? 0) > 0).length, total: n, fillPath: "سامانهٔ عمومی apu + جزئیات ARM" },
-        { title: "آدرس ملک", filled: sample.rows.filter((r) => r.address?.trim()).length, total: n, fillPath: "غنی‌سازی properties/details" },
-        { title: "منطقه", filled: sample.rows.filter((r) => r.areaName?.trim()).length, total: n, fillPath: "فهرست ARM (area)" },
-        { title: "نوع ملک", filled: sample.rows.filter((r) => r.propertyTypeName?.trim()).length, total: n, fillPath: "سامانهٔ عمومی apu + جزئیات ARM" },
-        { title: "متراژ", filled: sample.rows.filter((r) => (r.meterage ?? 0) > 0).length, total: n, fillPath: "سامانهٔ عمومی apu + جزئیات ARM" },
-        { title: "اتاق", filled: sample.rows.filter((r) => (r.rooms ?? 0) > 0).length, total: n, fillPath: "سامانهٔ عمومی apu + جزئیات ARM" },
-        { title: "طبقه", filled: sample.rows.filter((r) => (r.floor ?? 0) > 0 || r.floor === 0).length, total: n, fillPath: "سامانهٔ عمومی apu + جزئیات ARM" },
-        { title: "سال ساخت", filled: sample.rows.filter((r) => (r.buildYear ?? 0) > 0).length, total: n, fillPath: "سامانهٔ عمومی apu + جزئیات ARM" },
-        { title: "دسته‌بندی", filled: sample.rows.filter((r) => r.tradeTypeName?.trim()).length, total: n, fillPath: "سامانهٔ عمومی apu + جزئیات ARM" },
-        { title: "وضعیت", filled: sample.rows.filter((r) => r.status?.trim()).length, total: n, fillPath: "فهرست ARM (currentStatus)" },
-      ];
-      const covCard = buildCoverageInsight("آگهی ملک تبریز", "al-list-coverage", covCols);
-      if (covCard) cards.push(covCard);
-    }
-
-    // ---- FRESHNESS: تازگی جریان ثبت آگهی‌ها ----
+    // ---- DIR-M1-DEPT-001 (اولاً): FRESHNESS — تازگی جریان ثبت به تفکیک دپارتمان ----
     // DIR-TODAY-DROP-001 — «آگهی امروز» با مرزِ نیمه‌شب تقویمی تهران محاسبه می‌شود
-    // (پنجرهٔ غلتان ۲۴ساعته رکوردهای بعدازظهر دیروز را ظرف روز حذف می‌کرد و عدد
+    // (پنجرهٔ غلتان ۲۴ساعتهٔ رکوردهای بعدازظهر دیروز را ظرف روز حذف می‌کرد و عدد
     // «کم می‌شد» — شاهد مالک: ۶۸←۳۴؛ «هفته» همچنان غلتان ۷روزه است و برچسبش هم همین است).
     const now = Date.now();
     const dayMs = 86400_000;
     const todayStart = tehranDayStartMs();
-    const today = rows.filter((r) => r.createdAt && r.createdAt.getTime() >= todayStart).length;
-    const week = rows.filter((r) => r.createdAt && now - r.createdAt.getTime() < 7 * dayMs).length;
+    const todayAll = deptStats.reduce((acc, s) => acc + s.todayCount, 0);
+    // هفتهٔ غلتان ۷روزه از نمونهٔ ۲۰۰۰ ردیف جدیدترین (عین رفتار پیشین)
+    const sample = await this.repo.listArmCatalog({}, 2000);
+    const week = sample.rows.filter((r) => r.createdAt && now - r.createdAt.getTime() < 7 * dayMs).length;
     cards.push({
       key: "al-freshness",
       domain: "FRESHNESS",
-      title: "تازگی جریان ثبت آگهی‌ها",
-      body: `امروز ${faNumber(today)} آگهی دارای جریان ثبت/فعالیت و در هفت روز گذشته ${faNumber(week)} آگهی در سامانه ARM ثبت شده است. با هر بار «بروزرسانی از سامانه»، فهرست تازه و آگهی‌های جدید با کد و کارشناس مسؤول به کاتالوگ اضافه می‌شوند؛ غنی‌سازی تماس مالک جدیدترین‌ها هم خودکار در اولویت است.`,
+      title: "تازگی جریان ثبت آگهی‌ها به تفکیک دپارتمان",
+      body: `امروز ${faNumber(todayAll)} آگهی دارای جریان ثبت/فعالیت و در هفت روز گذشته ${faNumber(week)} آگهی ثبت شده است. با هر بار «بروزرسانی از سامانه»، فهرست تازه و آگهی‌های جدید با کد و کارشناس مسؤول به کاتالوگ اضافه می‌شوند؛ غنی‌سازی تماس مالک جدیدترین‌ها هم خودکار در اولویت است.`,
       severity: "info",
       metrics: [
-        { label: "آگهی امروز (از نیمه‌شب)", value: faNumber(today) },
+        { label: "آگهی امروز (از نیمه‌شب)", value: faNumber(todayAll) },
         { label: "آگهی هفت روز گذشته", value: faNumber(week) },
+        ...deptStats.map((s) => ({ label: `امروز · ${deptLabel(s.tenantId)}`, value: faNumber(s.todayCount) })),
       ],
     });
 

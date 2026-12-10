@@ -10,7 +10,7 @@
  */
 
 import { describe, test, expect } from "bun:test";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { hasDistinctColors, valueSoftClass, valueHue } from "../src/lib/value-colors";
 
@@ -212,22 +212,20 @@ describe("PN-011 خامسا — کاشی تطبیق: توضیحات توسعه�
     expect(route).toContain("resolveExpertBranch");
   });
 
-  test("۲۸) صفحهٔ M5: کارشناس + شعبه + دکمهٔ مشاهده در کاشی دیگر", () => {
-    // PN-014 — عملکرد به کارت/گفت‌وگو مهاجرت کرد (همان تضمین، مسیر تازه):
-    // صفحه + MatchCard + MatchDetailsDialog با هم «کاشی تطبیق» را می‌سازند.
-    const page = readFileSync(path.join(ROOT, TILES, "smart-matching/SmartMatchingPage.tsx"), "utf8");
-    const card = readFileSync(path.join(ROOT, TILES, "smart-matching/MatchCard.tsx"), "utf8");
-    const dialog = readFileSync(path.join(ROOT, TILES, "smart-matching/MatchDetailsDialog.tsx"), "utf8");
-    const tileWhole = page + card + dialog;
-    expect(tileWhole).toContain("info?.expertName");
-    expect(tileWhole).toContain("info.expertBranch");
-    expect(tileWhole).toContain("مشاهده در کاشی");
-    expect(page).toContain('openTile(tileId, null, { code })'); // PN-038/فاز ۲: ظرف حذف شد — بازگشت به هوم
+  test("۲۸) DIR-TILES-DELETE-001 — ماژول UI کاشی تطبیق به‌طور کامل حذف شد (حذف نما)", () => {
+    // دستور مالک («تغییرات در کاشی‌ها»/گام اول): کاشی تطبیق + تنظیمات مرتبط حذف —
+    // موتور (core/matching)، وزن‌ها، ردّها و داده مقدس می‌ماند (قانون دادهٔ مقدس).
+    expect(existsSync(path.join(ROOT, TILES, "smart-matching/SmartMatchingPage.tsx"))).toBe(false);
+    expect(existsSync(path.join(ROOT, TILES, "smart-matching/MatchCard.tsx"))).toBe(false);
+    expect(existsSync(path.join(ROOT, TILES, "smart-matching/MatchDetailsDialog.tsx"))).toBe(false);
+    expect(existsSync(path.join(ROOT, TILES, "smart-matching/index.ts"))).toBe(false);
+    expect(existsSync(path.join(ROOT, "src/core/agent/smart-matching-agent.ts"))).toBe(false);
   });
 
-  test("۲۹) صفحهٔ M5: تنظیم showReasons فعال شد (تنظیم مرده زنده شد)", () => {
-    const page = readFileSync(path.join(ROOT, TILES, "smart-matching/SmartMatchingPage.tsx"), "utf8");
-    expect(page).toContain("settings.showReasons");
+  test("۲۹) DIR-TILES-DELETE-001 — ثبت کاشی تطبیق در bootstrap حذف شد (رجیستری زنده)", () => {
+    const bootstrap = readFileSync(path.join(ROOT, "src/core/tiles/bootstrap.ts"), "utf8");
+    expect(bootstrap).not.toContain('import "@/core/tiles/tiles/smart-matching"');
+    expect(bootstrap).not.toContain('export { smartMatchingTile }');
   });
 
   test("۳۰) پیوند عمیق: M1/M2 بار کاشی (کد) را مصرف می‌کنند", () => {
@@ -248,10 +246,11 @@ describe("PN-011 خامسا — کاشی تطبیق: توضیحات توسعه�
     expect(route).toContain("...(body.context ?? {})");
   });
 
-  test("۳۳) ایجنت کاشی تطبیق در رجیستری ثبت شد (رفع شکاف نهفته — پیش‌تر 404)", () => {
+  test("۳۳) DIR-TILES-DELETE-001 — ایجنت UI کاشی تطبیق از رجیستری خارج شد؛ موتور ماندگار", () => {
     const idx = readFileSync(path.join(ROOT, "src/core/agent/index.ts"), "utf8");
-    expect(idx).toContain("smartMatchingAgent.tileId, smartMatchingAgent");
-    const agent = readFileSync(path.join(ROOT, "src/core/agent/smart-matching-agent.ts"), "utf8");
-    expect(agent).toContain('tileId = "smart-matching"');
+    expect(idx).not.toContain("smartMatchingAgent.tileId, smartMatchingAgent");
+    // موتور تطبیق + حلقهٔ یادگیری (دادهٔ مقدس) دست‌نخورده ماند
+    expect(existsSync(path.join(ROOT, "src/core/matching/matching-engine.ts"))).toBe(true);
+    expect(existsSync(path.join(ROOT, "src/core/matching/weights-learning.ts"))).toBe(true);
   });
 });

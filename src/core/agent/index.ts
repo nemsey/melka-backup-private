@@ -12,6 +12,9 @@
  *     ایجنت ادغامی (VISIT_*) و ایجنت کارشناسان و ایجنت آگهی‌های ARM مهاجرت کرد.
  * P6530/گام ۵: ایجنت‌های M5 (شاخص قیمت)، M6 (عرضه و تقاضا) و M7 (استخراج)
  *   به‌طور کامل حذف شدند — حافظه/بازخورد/سیاست آن‌ها در DB ماندگار است (دادهٔ مقدس).
+ * DIR-TILES-DELETE-001 (دستور مالک — «تغییرات در کاشی‌ها/گام اول): ایجنت کاشی «تطبیق»
+ *   (smart-matching) از رجیستری خارج شد (کاشی منحل) — حلقهٔ یادگیری وزن‌ها و
+ *   داده‌های آن در پایگاه/کتابخانه ماندگارند (قانون دادهٔ مقدس).
  */
 
 import { BaseLearningAgent } from "./base-agent";
@@ -26,9 +29,8 @@ import { requestAgent } from "./request-agent";
 import { armListingAgent } from "./arm-listing-agent";
 import { armRequestAgent } from "./arm-request-agent";
 import { transactionsContractsAgent } from "./transactions-contracts-agent";
-// PN-011 خامسا-۲ — ایجنت کاشی تطبیق هوشمند (M5): بدون آن، روت بازخورد تطبیق 404 می‌داد
-// و حلقهٔ یادگیری وزن‌ها هرگز تغذیه نمی‌شد (کشف زندهٔ PN-011 — شکاف نهفته از P6545).
-import { smartMatchingAgent } from "./smart-matching-agent";
+// DIR-TILES-DELETE-001 — ایجنت کاشی «تطبیق» (smart-matching) حذف شد: کاشی منحل؛
+// داده‌های حلقهٔ یادگیری/بازخورد آن در DB ماندگار است (قانون دادهٔ مقدس).
 // PN-014 — ایجنت‌های سبک سه کاشی تحلیلی: بدون آن‌ها TileCard برای نشان ایجنت این سه
 // کاشی، /api/agent/<id>/stats می‌خواند و 404 می‌گرفت (عین شکاف نهفتهٔ PN-011).
 import { marketIndexAgent, dataCoverageAgent, learningTierAgent } from "./lite-agents";
@@ -44,7 +46,7 @@ const agents = new Map<string, Agent>([
   [requestAgent.tileId, requestAgent],
   [armListingAgent.tileId, armListingAgent],
   [armRequestAgent.tileId, armRequestAgent],
-  [smartMatchingAgent.tileId, smartMatchingAgent],
+  // DIR-TILES-DELETE-001 — smartMatchingAgent حذف شد (کاشی تطبیق منحل — دستور مالک)
   // PN-014 — سه کاشی تحلیلی: بستن شکاف 404 آمار ایجنت (کشف زندهٔ شواهد بصری همین پرونده)
   [marketIndexAgent.tileId, marketIndexAgent],
   [dataCoverageAgent.tileId, dataCoverageAgent],

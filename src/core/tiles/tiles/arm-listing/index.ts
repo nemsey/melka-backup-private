@@ -29,7 +29,9 @@ export const armListingTile = defineTile({
   order: 2, // DIR-FF-TILE-003 (دستور مالک ۱۴۰۵/۰۸/۳۰) — ترتیب هشت‌تایی هوم: آگهی دوم (پیش از این اول بود)
   agent: {
     tileId: "arm-listings",
-    insightDomains: ["VOLUME", "TOP_EXPERTS", "REGION", "COVERAGE", "FRESHNESS", "VISIT_ATTENTION"],
+    // DIR-M1-DEPT-001 (ثالثاً — دستور مالک): TOP_EXPERTS · REGION · COVERAGE حذف شدند
+    // (بینش/جدول‌های متناظر از کاشی حذف شدند — داده مقدس ماند)
+    insightDomains: ["VOLUME", "FRESHNESS", "VISIT_ATTENTION"],
     capabilities: ["memory", "feedback", "policy-versions", "rollback"],
   },
   settings: [

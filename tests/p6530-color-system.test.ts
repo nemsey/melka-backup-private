@@ -199,13 +199,14 @@ describe("گام صفر — نظام رنگ ۱۳ بخش (قاعده ۶)", () => 
     await import("@/core/tiles/bootstrap");
     // DIR-FF-TILE-003 (دستور مالک ۱۴۰۵/۰۸/۳۰): هشت کاشی ریشهٔ هوم — فایل‌یابی بازسازی شد،
     // مغز ملکا در تنظیمات ادغام و حذف شد (رنگ m8 او در بخش مغز ملکای تنظیمات زنده است)
+    // DIR-TILES-DELETE-001 (دستور مالک «تغییرات در کاشی‌ها/گام اول): کاشی تطبیق حذف شد — رنگ m5 در نظام رنگ ماندگار
     const expected: Record<string, string> = {
       "file-finder": "finder",
       "arm-listings": "m1",
       "arm-requests": "m2",
       "transactions-contracts": "m3",
       experts: "m4",
-      "smart-matching": "m5",
+      "customer-mgmt": "mgmt",
       changes: "ai",
       settings: "settings",
     };

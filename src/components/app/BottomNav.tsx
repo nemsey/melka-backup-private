@@ -8,6 +8,8 @@
  * «مدیریت مشتری» افزوده شد؛ کارشناسان نیز به نوار آمد — ترتیب الزامی هشت‌گانه:
  *   فایل‌یابی · آگهی · درخواست · مدیریت مشتری · معاملات · کارشناسان · تطبیق · تنظیمات
  * (کاشی «تغییرات» از نوار حذف شد — عین دستور مالک؛ روی هوم فقط-مالک باقی است)
+ * DIR-TILES-DELETE-001 (دستور مالک — «تغییرات در کاشی‌ها/گام اول): آیتم «تطبیق»
+ * حذف شد — ترتیب هفت‌گانه: فایل‌یابی · آگهی · درخواست · مدیریت مشتری · معاملات · کارشناسان · تنظیمات
  * · نکتهٔ مالک (پابرجا): آیتم‌ها «با فونت ریز» — زیبا و خوانا و بدون هیچ تداخل:
  *   آیکون size-3.5 + برچسب ۸.۵px + چرخش دوخطی خودکار برای برچسب‌های بلند
  *   (مثل «مدیریت مشتری») — هیچ آیتمی از سلول خود بیرون نمی‌زند.
@@ -18,7 +20,7 @@
  * · Safe-area (نوار iOS) · اندازهٔ تاچ ≥ ۴۴px · ARIA (nav + aria-current).
  */
 
-import { Building2, ClipboardList, FileCheck2, HeartHandshake, Radar, Settings2, Sparkles, Users } from "lucide-react";
+import { Building2, ClipboardList, FileCheck2, HeartHandshake, Radar, Settings2, Users } from "lucide-react";
 import { useAppStore } from "@/lib/client/store";
 import { haptic } from "@/lib/haptics";
 import type { LucideIcon } from "lucide-react";
@@ -31,7 +33,7 @@ const ITEMS: { id: string; label: string; icon: LucideIcon; activeClass: string 
   { id: "customer-mgmt", label: "مدیریت مشتری", icon: HeartHandshake, activeClass: "text-sec-mgmt-700 dark:text-sec-mgmt-300" },
   { id: "transactions-contracts", label: "معاملات", icon: FileCheck2, activeClass: "text-sec-m3-700 dark:text-sec-m3-300" },
   { id: "experts", label: "کارشناسان", icon: Users, activeClass: "text-sec-m4-700 dark:text-sec-m4-300" },
-  { id: "smart-matching", label: "تطبیق", icon: Sparkles, activeClass: "text-sec-m5-700 dark:text-sec-m5-300" },
+  // DIR-TILES-DELETE-001 — آیتم «تطبیق» حذف شد (دستور مالک — حذف فراکامل کاشی تطبیق)
   { id: "settings", label: "تنظیمات", icon: Settings2, activeClass: "text-sec-settings-700 dark:text-sec-settings-300" },
 ];
 

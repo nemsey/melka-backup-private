@@ -50,35 +50,33 @@ describe("P6530 §۰ — نام و ترتیب کاشی‌ها", () => {
     await import("@/core/tiles/bootstrap");
   });
 
-  test("۰-۱) صفحه هوم — دقیقاً نُه کاشی با نام‌ها و ترتیب الزامی مالک (DIR-FF-TILE-003 + DIR-CUST-LOG-001)", async () => {
+  test("۰-۱) صفحه هوم — دقیقاً هشت کاشی با نام‌ها و ترتیب الزامی مالک (DIR-FF-TILE-003 + DIR-TILES-DELETE-001)", async () => {
     const { tileRegistry } = await import("@/core/tiles/tile-registry");
     const roots = tileRegistry.listRoot("OWNER");
     expect(roots.map((t) => t.title)).toEqual([
-      "فایل یابی", "آگهی", "درخواست", "مدیریت مشتری", "معاملات", "کارشناسان", "تطبیق", "تغییرات", "تنظیمات",
-    ]); // DIR-FF-TILE-003 (دستور مالک ۱۴۰۵/۰۸/۳۰): هشت کاشی ریشه — فایل‌یابی بازسازی شد، مغز ملکا در تنظیمات ادغام و حذف شد
-    // DIR-CUST-LOG-001 (گزارش نهایی · اصلاح ثانیاً): کاشی «مدیریت مشتری» چهارم شد —
-    // عین ترتیب دسترسی سریع مالک: فایل‌یابی · آگهی · درخواست · مدیریت مشتری · معاملات · کارشناسان · تطبیق · تنظیمات
+      "فایل یابی", "آگهی", "درخواست", "مدیریت مشتری", "معاملات", "کارشناسان", "تغییرات", "تنظیمات",
+    ]); // DIR-TILES-DELETE-001 (دستور مالک — «تغییرات در کاشی‌ها»/گام اول): کاشی «تطبیق» حذف نما شد — داده/موتور مقدس
   });
 
   test("۰-۲) نمای مشاور همان ترتیب هوم را دارد (تنظیمات/داشبورد عمومی‌اند)", async () => {
     const { tileRegistry } = await import("@/core/tiles/tile-registry");
     const ownerRoots = tileRegistry.listRoot("OWNER").map((t) => t.title);
     const consultantRoots = tileRegistry.listRoot("CONSULTANT").map((t) => t.title);
-    // PN-038 + DIR-FF-TILE-003: کاشی‌های فقط-مالک (تطبیق/تغییرات) برای مشاور حذف می‌شوند
-    expect(consultantRoots).toEqual(ownerRoots.filter((t) => t !== "تطبیق" && t !== "تغییرات"));
+    // DIR-FF-TILE-003: کاشی فقط-مالک (تغییرات) برای مشاور حذف می‌شود
+    expect(consultantRoots).toEqual(ownerRoots.filter((t) => t !== "تغییرات"));
   });
 
-  // DIR-FF-TILE-003 (دستور مالک ۱۴۰۵/۰۸/۳۰): هشت ریشه به ترتیب ۱ تا ۸؛ مغز ملکا در تنظیمات ادغام شد
-  test("۰-۳) نُه ریشه به ترتیب ثابت؛ هیچ ظرفی زنده نیست (DIR-FF-TILE-003 + DIR-CUST-LOG-001)", async () => {
+  // DIR-FF-TILE-003 + DIR-TILES-DELETE-001: هشت ریشه؛ مغز ملکا در تنظیمات ادغام و تطبیق حذف شد
+  test("۰-۳) هشت ریشه به ترتیب ثابت؛ هیچ ظرفی زنده نیست (DIR-FF-TILE-003 + DIR-TILES-DELETE-001)", async () => {
     const { tileRegistry } = await import("@/core/tiles/tile-registry");
     expect(tileRegistry.listChildren("tenant-dashboards", "OWNER")).toEqual([]); // PN-086: ظرف منحل
     const roots = tileRegistry.listRoot("OWNER");
     expect(roots.map((t) => t.id)).toEqual([
       "file-finder", "arm-listings", "arm-requests", "customer-mgmt", "transactions-contracts", "experts",
-      "smart-matching", "changes", "settings",
+      "changes", "settings",
     ]);
     // DIR-CUST-LOG-001 — مدیریت مشتری با order 3.5 چهارم است (پس از درخواست، پیش از معاملات)
-    expect(roots.map((t) => t.order)).toEqual([1, 2, 3, 3.5, 4, 5, 6, 7, 8]);
+    expect(roots.map((t) => t.order)).toEqual([1, 2, 3, 3.5, 4, 5, 7, 8]);
     for (const t of roots) expect(t.container).toBeUndefined();
   });
 

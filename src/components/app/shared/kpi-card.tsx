@@ -17,6 +17,16 @@
 import type { LucideIcon } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 
+/** DIR-M1-DEPT-001 (اولاً) — یک تراشهٔ تفکیکی آمار در کارت KPI
+ *  (برچسب دپارتمان + مقدار؛ رنگ تراشه از رجیستری tenants.ts) */
+export interface KpiBreakdownItem {
+  label: string;
+  value: string;
+  /** کلاس رنگ چیپ دپارتمان (مثلاً TENANT_CHIP_CLASS[key]) */
+  chipClass?: string;
+  title?: string;
+}
+
 export interface KpiCardProps {
   /** برچسب شاخص (خط خاکستری ریز) */
   label: string;
@@ -37,6 +47,8 @@ export interface KpiCardProps {
   labelClassName?: string;
   /** زیرنویس ریز زیر مقدار (سبک شاخص قیمت) */
   sub?: string;
+  /** DIR-M1-DEPT-001 (اولاً) — آمار به تفکیک دپارتمان زیر مقدار (چیپ‌های ریز) */
+  breakdown?: KpiBreakdownItem[];
 }
 
 export function KpiCard({
@@ -50,6 +62,7 @@ export function KpiCard({
   valueClassName,
   labelClassName,
   sub,
+  breakdown,
 }: KpiCardProps) {
   const wrapperClass =
     iconAs === "div"
@@ -57,12 +70,12 @@ export function KpiCard({
       : `w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${iconWrapperClassName}`;
   const Wrapper = iconAs;
   return (
-    <Card className={cardClassName}>
-      <CardContent className="p-4 flex items-center gap-3">
-        <Wrapper className={wrapperClass}>
+    <Card className={cardClassName} data-kpi-card={label}>
+      <CardContent className={`p-4 flex ${breakdown && breakdown.length > 0 ? "items-start" : "items-center"} gap-3`}>
+        <Wrapper className={`${wrapperClass}${breakdown && breakdown.length > 0 ? " mt-0.5" : ""}`}>
           <Icon className={`w-5 h-5${iconColorClassName ? ` ${iconColorClassName}` : ""}`} aria-hidden />
         </Wrapper>
-        <div className="min-w-0">
+        <div className="min-w-0 flex-1">
           <p className={labelClassName ?? "text-xs text-muted-foreground"}>{label}</p>
           <p className={valueClassName ?? "text-xl font-extrabold tabular-nums"}>
             {value === undefined ? (
@@ -72,6 +85,22 @@ export function KpiCard({
             )}
           </p>
           {value !== undefined && sub ? <p className="text-[10px] text-muted-foreground">{sub}</p> : null}
+          {value !== undefined && breakdown && breakdown.length > 0 ? (
+            <div className="mt-1.5 flex flex-wrap gap-1" data-kpi-department-breakdown={label}>
+              {breakdown.map((b) => (
+                <span
+                  key={b.label}
+                  className={`inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[9.5px] font-medium leading-4 ${
+                    b.chipClass ?? "bg-muted/50 text-muted-foreground border-border"
+                  }`}
+                  title={b.title ?? `${b.label}: ${b.value}`}
+                >
+                  <span className="opacity-80">{b.label}</span>
+                  <span className="font-bold tabular-nums">{b.value}</span>
+                </span>
+              ))}
+            </div>
+          ) : null}
         </div>
       </CardContent>
     </Card>
