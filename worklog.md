@@ -5991,4 +5991,4 @@ published_build_id: 9f96b9e-20261110-0605 (بیلد رسمی از HEAD همین 
 
 **شواهد:** download/CONSTITUTION-2.2/ (REPORT.md · removal-manifest.json · auth-required-witness-v1.json · login-probes/ · SHA256SUMS) · download/PN-084-OWNER-EXTRACTION-SUPREME/ (بازتولید تازه) · scripts/pn084/ (apply-vault-migration · heal-test-db · regen-api-manifest).
 
-**preview_build_id:** (پس از کامیت+بیلد نهایی ثبت می‌شود)
+**preview_build_id:** b8f96e4-20261210-1446 (گارد تازگی زنده: buildId == git HEAD b8f96e4 · drift match · روت owner-discovery → 404 حذف تأییدشده · credentials/owner-extraction → 401 گارددار · خانه 200)
