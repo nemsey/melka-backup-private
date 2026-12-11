@@ -9,7 +9,7 @@
  * گام دوم (M2):
  *   · اولاً/ثالثا‌ب: آمار تفکیکی دپارتمان‌ها برای KPIهای M2 + تفکیک بینش متقاضی/مناطق.
  *   · ثالثاً: حذف بینش توزیع وضعیت + دو جدول ۱۰تایی + جدول پوشش از M2.
- *   · رابعاً (شاهکار): موتور کشف زندهٔ درخواست‌های دپارتمان‌های سه‌گانه (request-extractor).
+ *   · رابعاً: موتور کشف درخواست‌ها (شاهکار سابق) به DIR-OWNER-ORDER-001 حذف فراکامل شد.
  *
  * اجرا: bun test tests/dir-m1-m2-master-001.test.ts
  */
@@ -237,72 +237,8 @@ describe("گام دوم-ثالثاً — حذف بینش‌های M2 (فقط ن�
   });
 });
 
-describe("گام دوم-رابعاً (شاهکار) — موتور کشف زندهٔ درخواست‌های دپارتمان‌های سه‌گانه", () => {
-  test("۷-۱) موتور + Worker + روت API موجودند", () => {
-    expect(existsSync(join(ROOT, "src/lib/integrations/jahat/request-extractor.ts"))).toBe(true);
-    expect(existsSync(join(ROOT, "scripts/run-department-request-extraction.ts"))).toBe(true);
-    expect(existsSync(join(ROOT, "src/app/api/crm/departments/request-extraction/route.ts"))).toBe(true);
-    // آینهٔ v1 (قانون PN-012 BLOCK 4)
-    expect(existsSync(join(ROOT, "src/app/api/v1/crm/departments/request-extraction/route.ts"))).toBe(true);
-  });
-
-  test("۷-۲) اندپوینت کشف‌شدهٔ آذرملک عین شاهد زنده (admin/estate/getRequestList)", async () => {
-    const mod = await import("@/lib/integrations/jahat/request-extractor");
-    expect(mod.JAHAT_REQUEST_ENDPOINTS.v1).toBe("/api/v1/admin/estate/getRequestList");
-    // کاندیدهای v2 برای کشف پس از ورود JWT
-    expect(mod.JAHAT_REQUEST_ENDPOINTS as unknown as Record<string, string[]>).toBeTruthy();
-  });
-
-  test("۷-۳) تجزیهٔ دفاعی — ستون متقاضی (نام + موبایل) از هر شکل منبع", async () => {
-    const { getJahatDepartment } = await import("@/lib/integrations/jahat/departments");
-    const { parseJahatRequestItem } = await import("@/lib/integrations/jahat/request-extractor");
-    const dept = getJahatDepartment("azarmelk")!;
-    // نمای تو در تو (requester)
-    const nested = parseJahatRequestItem(dept, {
-      id: "r-1", requestCode: 55, title: "خرید آپارتمان",
-      requester: { firstName: "رضا", lastName: "محمدی", phoneNumber: "09141234567" },
-      categoryTree: [{ name: "خرید" }, { name: "مسکونی" }, { name: "آپارتمان" }, { name: "خاوران" }],
-      totalPrice: 9000000000, createdAt: "2026-12-01T10:00:00.000Z", updatedAt: "2026-12-02T10:00:00.000Z",
-    });
-    expect(nested).not.toBeNull();
-    expect(nested!.requester.fullName).toBe("رضا محمدی");
-    expect(nested!.requester.mobile).toBe("09141234567");
-    expect(nested!.requestCode).toBe("AZM-55");
-    expect(nested!.areaNames).toContain("خاوران");
-    expect(nested!.tradeTypeName).toBe("خرید");
-    // نمای تخت (customerName/customerPhone)
-    const flat = parseJahatRequestItem(dept, {
-      id: "r-2", estateCode: 77,
-      customerName: "مریم احمدی", customerPhone: "۰۹۱۴۱۱۱۲۲۳۳",
-      adviser: { firstName: "سپیده", lastName: "بهروزی", phoneNumber: "09142223344" },
-    });
-    expect(flat!.requester.fullName).toBe("مریم احمدی");
-    expect(flat!.requester.mobile).toBe("09141112233"); // ارقام فارسی نرمال شدند
-    expect(flat!.requestCode).toBe("AZM-77");
-    expect(flat!.actorName).toBe("سپیده بهروزی");
-    // بدون شناسه = null (صادقانه)
-    expect(parseJahatRequestItem(dept, { title: "بدون شناسه" })).toBeNull();
-  });
-
-  test("۷-۴) نگاشت → ردیف انبوه با source/tenantId دپارتمان (فهرست ادغامی M2)", async () => {
-    const { getJahatDepartment } = await import("@/lib/integrations/jahat/departments");
-    const { mapJahatRequestToBulkRow, parseJahatRequestItem } = await import("@/lib/integrations/jahat/request-extractor");
-    const dept = getJahatDepartment("kalanshahr")!;
-    const it = parseJahatRequestItem(dept, {
-      id: "r-9", requestCode: 123,
-      requester: { fullName: "علی رضایی", phoneNumber: "09351112233" },
-      updatedAt: "2026-12-05T08:00:00.000Z",
-    })!;
-    const row = mapJahatRequestToBulkRow(dept, it);
-    expect(row.source).toBe("kalanshahr");
-    expect(row.tenantId).toBe("kalanshahr");
-    expect(row.requestCode).toBe("KSH-123");
-    expect(row.customerName).toBe("علی رضایی");
-    expect(row.customerMobile).toBe("09351112233");
-    expect(row.armUpdatedAt?.toISOString()).toBe("2026-12-05T08:00:00.000Z"); // دروازهٔ قانون ۱۹
-  });
-
-  test("۷-۵) دروازهٔ نوشتار انبوه — source/tenantId اختیاری با رفتار میراثی ARM", async () => {
+describe("دروازهٔ نوشتار انبوه RequestRecord — source/tenantId دپارتمان (سازگاری عقبه)", () => {
+test("۷-۵) دروازهٔ نوشتار انبوه — source/tenantId اختیاری با رفتار میراثی ARM", async () => {
     // toArmRequestData — غیبت source = 'arm' عین قبل (سازگاری عقبهٔ کامل)
     const mod = await import("@/core/repositories/prisma/request.repository");
     const legacy = (mod as unknown as { toArmRequestData: (r: unknown) => Record<string, unknown> }).toArmRequestData({
@@ -317,34 +253,9 @@ describe("گام دوم-رابعاً (شاهکار) — موتور کشف زند
     expect(deptRow.tenantId).toBe("kalanshahr");
   });
 
-  test("۷-۶) قوانین آهنین موتور — تأخیر انسانی ۱-۳ث (۱۳) + Worker مستقل (۹) + صداقت (۱۶)", () => {
-    const engine = read("src/lib/integrations/jahat/request-extractor.ts");
-    expect(engine).toContain("HUMAN_DELAY_MIN_MS = 1_000");
-    expect(engine).toContain("HUMAN_DELAY_MAX_MS = 3_000");
-    expect(engine).toContain("auth_required");
-    expect(engine).toContain("endpoint_not_found");
-    const worker = read("scripts/run-department-request-extraction.ts");
-    expect(worker).toContain("runAllDepartmentsRequestExtraction");
-    // شواهد در download/DIR-M2-REQ-EXTRACT-001
-    expect(existsSync(join(ROOT, "download/DIR-M2-REQ-EXTRACT-001/request-extraction-run.json"))).toBe(true);
   });
-
-  test("۷-۷) روت API — POST spawn مستقل (قانون ۹) + GET پوشش متقاضی/مناطق", () => {
-    const route = read("src/app/api/crm/departments/request-extraction/route.ts");
-    expect(route).toContain('spawn("bun"');
-    expect(route).toContain("readRequesterCoverage");
-    expect(route).toContain("deptRequestJobId");
-  });
-});
 
 describe("گام دوم-ثانیاً — تنظیمات: کارت Worker کشف درخواست‌ها + ستون متقاضی همه دپارتمان‌ها", () => {
-  test("۸-۱) کارت Worker کشف درخواست‌ها در تنظیمات (شاهکار — قابل اجرا از UI)", () => {
-    const section = read(`${TILES}/settings/DepartmentsSection.tsx`);
-    expect(section).toContain('data-request-extraction-card');
-    expect(section).toContain("runRequestExtraction");
-    expect(section).toContain("Worker کشف زندهٔ درخواست‌های دپارتمان‌ها (شاهکار — ستون متقاضی)");
-  });
-
   test("۸-۲) کارت هر دپارتمان — شمار درخواست‌های استخراج‌شده (M2) کنار آگهی/کارشناس", () => {
     const section = read(`${TILES}/settings/DepartmentsSection.tsx`);
     expect(section).toContain("درخواست‌ها (M2)");

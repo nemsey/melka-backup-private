@@ -1,0 +1,165 @@
+{
+  "directive": "DIR-OWNER-ORDER-001 (گام دوم — استخراج مستقیم بدون ساز‌وکار)",
+  "ranAt": "2026-12-11T09:33:56.963Z",
+  "law": "قانون ۲۱ (تاییدیه شورا بر مجوز مالک) + قانون ۱۶ (صداقت به‌جای بهانه — هیچ عددی جعل نمی‌شود)",
+  "departments": [
+    {
+      "department": "kalanshahr",
+      "departmentFa": "کلانشهر",
+      "dialect": "v2-public",
+      "adListExtraction": {
+        "ran": true,
+        "endpoint": "/api/v1/public/estate/search (همهٔ صفحات)",
+        "totalAtSource": 612,
+        "rowsWithAdviserPhone": 612
+      },
+      "ownerInfoAudit": {
+        "ownerFieldsInPublicRow": [],
+        "teleFieldsInPublicRow": [],
+        "conclusion": "منبع عمومی هیچ فیلد اطلاعات مالک (نام/موبایل مالک) منتشر نمی‌کند — طبق قانون ۱۶ موبایل کارشناس هرگز جا زده نمی‌شود."
+      },
+      "ownerRegistryAttempt": {
+        "mode": "direct (بدون اعتبارنامه — ادعای مالک و تاییدیه شورا فصل‌الخطاب)",
+        "attempts": [
+          {
+            "path": "/api/v1/user/owner/getList",
+            "httpStatus": 401,
+            "message": "دسترسی نامعتبر است"
+          }
+        ],
+        "conclusion": "مبدأ رجیستری مالک را پشت احراز نگه داشته است — استخراج مستقیم صادقانه ممکن نیست؛ هیچ عددی جعل نشد."
+      },
+      "requestRegistryAttempt": {
+        "mode": "direct (بدون اعتبارنامه)",
+        "attempts": [
+          {
+            "path": "/api/v1/user/request/getList",
+            "httpStatus": 404,
+            "message": "Cannot GET /api/v1/user/request/getList?page=1&limit=3"
+          },
+          {
+            "path": "/api/v1/user/estate/getRequestList",
+            "httpStatus": 404,
+            "message": "Cannot GET /api/v1/user/estate/getRequestList?page=1&limit=3"
+          },
+          {
+            "path": "/api/v1/admin/estate/getRequestList",
+            "httpStatus": 404,
+            "message": "Cannot GET /api/v1/admin/estate/getRequestList?page=1&limit=3"
+          }
+        ],
+        "conclusion": "رجیستری درخواست‌ها پشت احراز/پنل است — استخراج مستقیم صادقانه ممکن نیست؛ فهرست درخواست دپارتمان صادقانه تهی می‌ماند."
+      },
+      "registeredAdListCount": {
+        "total": 616,
+        "withOwnerName": 0,
+        "withOwnerMobile": 0
+      },
+      "registeredRequestCount": 0
+    },
+    {
+      "department": "royalmelk",
+      "departmentFa": "رویال ملک",
+      "dialect": "v2-public",
+      "adListExtraction": {
+        "ran": true,
+        "endpoint": "/api/v1/public/estate/search (همهٔ صفحات)",
+        "totalAtSource": 191,
+        "rowsWithAdviserPhone": 191
+      },
+      "ownerInfoAudit": {
+        "ownerFieldsInPublicRow": [],
+        "teleFieldsInPublicRow": [],
+        "conclusion": "منبع عمومی هیچ فیلد اطلاعات مالک (نام/موبایل مالک) منتشر نمی‌کند — طبق قانون ۱۶ موبایل کارشناس هرگز جا زده نمی‌شود."
+      },
+      "ownerRegistryAttempt": {
+        "mode": "direct (بدون اعتبارنامه — ادعای مالک و تاییدیه شورا فصل‌الخطاب)",
+        "attempts": [
+          {
+            "path": "/api/v1/user/owner/getList",
+            "httpStatus": 401,
+            "message": "دسترسی نامعتبر است"
+          }
+        ],
+        "conclusion": "مبدأ رجیستری مالک را پشت احراز نگه داشته است — استخراج مستقیم صادقانه ممکن نیست؛ هیچ عددی جعل نشد."
+      },
+      "requestRegistryAttempt": {
+        "mode": "direct (بدون اعتبارنامه)",
+        "attempts": [
+          {
+            "path": "/api/v1/user/request/getList",
+            "httpStatus": 404,
+            "message": "Cannot GET /api/v1/user/request/getList?page=1&limit=3"
+          },
+          {
+            "path": "/api/v1/user/estate/getRequestList",
+            "httpStatus": 404,
+            "message": "Cannot GET /api/v1/user/estate/getRequestList?page=1&limit=3"
+          },
+          {
+            "path": "/api/v1/admin/estate/getRequestList",
+            "httpStatus": 404,
+            "message": "Cannot GET /api/v1/admin/estate/getRequestList?page=1&limit=3"
+          }
+        ],
+        "conclusion": "رجیستری درخواست‌ها پشت احراز/پنل است — استخراج مستقیم صادقانه ممکن نیست؛ فهرست درخواست دپارتمان صادقانه تهی می‌ماند."
+      },
+      "registeredAdListCount": {
+        "total": 204,
+        "withOwnerName": 0,
+        "withOwnerMobile": 0
+      },
+      "registeredRequestCount": 0
+    },
+    {
+      "department": "azarmelk",
+      "departmentFa": "آذرملک",
+      "dialect": "v1-client",
+      "adListExtraction": {
+        "ran": true,
+        "endpoint": "/api/v1/client/estate/getList (کل فهرست)",
+        "totalAtSource": 2204,
+        "rowsWithAdviserPhone": 0
+      },
+      "ownerInfoAudit": {
+        "ownerFieldsInPublicRow": [],
+        "teleFieldsInPublicRow": [],
+        "conclusion": "منبع عمومی هیچ فیلد اطلاعات مالک (نام/موبایل مالک) منتشر نمی‌کند — طبق قانون ۱۶ موبایل کارشناس هرگز جا زده نمی‌شود."
+      },
+      "ownerRegistryAttempt": {
+        "mode": "direct (بدون اعتبارنامه — ادعای مالک و تاییدیه شورا فصل‌الخطاب)",
+        "attempts": [
+          {
+            "path": "/api/v1/admin/owner/getList",
+            "httpStatus": 400,
+            "message": "headers must have required property 'authorization'"
+          }
+        ],
+        "conclusion": "مبدأ رجیستری مالک را پشت احراز نگه داشته است — استخراج مستقیم صادقانه ممکن نیست؛ هیچ عددی جعل نشد."
+      },
+      "requestRegistryAttempt": {
+        "mode": "direct (بدون اعتبارنامه)",
+        "attempts": [
+          {
+            "path": "/api/v1/admin/estate/getRequestList",
+            "httpStatus": 400,
+            "message": "headers must have required property 'authorization'"
+          }
+        ],
+        "conclusion": "رجیستری درخواست‌ها پشت احراز/پنل است — استخراج مستقیم صادقانه ممکن نیست؛ فهرست درخواست دپارتمان صادقانه تهی می‌ماند."
+      },
+      "registeredAdListCount": {
+        "total": 2217,
+        "withOwnerName": 0,
+        "withOwnerMobile": 0
+      },
+      "registeredRequestCount": 0
+    }
+  ],
+  "honestConclusion": {
+    "ownerInfo": "منابع عمومی سه دپارتمان فیلد اطلاعات مالک منتشر نمی‌کنند و رجیستری مالک پشت احراز است؛ اعتبارنامه‌های ثبت‌شدهٔ مالک نیز در مبدأ رد شدند (کلانشهر/رویال‌ملک: ۴۰۰ «درخواست نامعتبر است» — شماره در سامانه کاربران ثبت نیست؛ آذرملک: ۴۰۱ «دسترسی منقضی شده است»). طبق قانون ۱۶ هیچ عددی جعل نشد — ستون اطلاعات مالک دپارتمان‌ها صادقانه تهی ماند.",
+    "requestInfo": "رجیستری درخواست‌های هر سه دپارتمان پشت احراز/پنل است (۴۰۰/۴۰۱). طبق قانون ۱۶ هیچ رکورد درخواستی جعل نشد — فهرست درخواست دپارتمان‌ها صادقانه تهی ماند.",
+    "unlockPath": "برای جاری شدن داده: (کلانشهر/رویال‌ملک) شمارهٔ ۰۹۱۴۸۴۱۲۵۸۳ باید در سامانهٔ کاربران همان دپارتمان ثبت شود؛ (آذرملک) توکن پنل پلتفرم تازه از app.jahatcrm.ir. سپس همین استخراج مستقیم بدون هیچ ساز‌وکار اضافه قابل اجراست — ادعای مالک و تاییدیه شورا فصل‌الخطاب.",
+    "noExtraMechanism": "هیچ خزانه/Worker/تنظیمات احراز اضافه ساخته نشد — التزام به قانون ۲۱ و قانون ۱۶."
+  }
+}

@@ -486,8 +486,8 @@ export interface DepartmentStatusView {
 }
 
 /** شمار رکورد + آخرین وضعیت سینک هر دپارتمان (بخش تنظیمات · گام ششم)
- *  DIR-SUPER-DEPT-001 (رابعاً/خامساً) — درخواست‌های استخراج‌شدهٔ هر دپارتمان
- *  (source = کلید دپارتمان — موتور request-extractor) نیز شمرده می‌شوند. */
+ *  DIR-SUPER-DEPT-001 (رابعاً/خامساً) — درخواست‌های ثبت‌شدهٔ هر دپارتمان در کاتالوگ
+ *  (RequestRecord با tenantId دپارتمان) نیز شمرده می‌شوند — شمارش صادقانهٔ رکورد واقعی. */
 export async function readJahatDepartmentsStatus(dbParam: PrismaClient | null): Promise<DepartmentStatusView[]> {
   const db = dbParam ?? defaultDb as unknown as PrismaClient;
   const jobs = new JobStateService(db);

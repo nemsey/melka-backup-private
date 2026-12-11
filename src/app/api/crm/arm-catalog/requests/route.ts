@@ -3,7 +3,8 @@
  * ------------------------------------------------------
  * کاشی «درخواست ملک تبریز» (P6.5-10 + P6521/M2 + P6530/گام ۲):
  *   ستون‌های ده‌گانهٔ فهرست عین دستور مالک:
- *     ردیف · کد درخواست · کارشناس · شعبه · متقاضی (نام + موبایل زیر نام) ·
+ *     ردیف · کد درخواست · کارشناس (نام + موبایل زیر نام — DIR-EXPERT-PHONE-001) · شعبه ·
+ *     متقاضی (نام + موبایل زیر نام) ·
  *     قیمت از...تا... (تومان) · مناطق · دسته‌بندی (خرید/پیش خرید/رهن و اجاره/
  *     مشارکت در ساخت) · وضعیت (شش‌حالته) · تاریخ ثبت
  *   فیلتر بر اساس «تمام ستون‌های فهرست» (بند ۲ دستور):
@@ -49,6 +50,8 @@ import { resolveExpertBranch, TABRIZ_BRANCHES, BRANCH_UNSET } from "@/lib/branch
 import { readOwnerBranchMap, readPmBranchMap } from "@/lib/branch-store";
 // DIR-CUST-LOG-001 — تجمع ثبت‌های ستون «ثبت» (شمار + آخرین) برای ستون ثبت فهرست درخواست
 import { customerLogRowAggregates } from "@/lib/request/customer-log";
+// DIR-EXPERT-PHONE-001 — رجیستری M4 کارشناسان هر چهار دپارتمان (منبع موبایل کارشناس)
+import { listExpertProfiles } from "@/lib/experts/profile-store";
 // DIR-M2-DEPT-STATS-001 (اولاً/ثالثاً-ب) — آمار تفکیکی دپارتمان + مرز نیمه‌شب تهران
 import { tehranDayStartMs } from "@/lib/jalali";
 
@@ -191,22 +194,41 @@ export async function GET(request: NextRequest) {
     );
 
     // ---- P6530/گام ۲ + P6547/گام دوم — شعبهٔ کارشناس هر ردیف (زنجیرهٔ تفکیک: PM ← مالک ← کسب‌وکار) ----
-    const [ownerMap, experts, pmBranchMap] = await Promise.all([
+    // DIR-EXPERT-PHONE-001 (ثانیاً · دستور مالک «شماره کارشناس زیر نام او در ستون کارشناس") —
+    // موبایل کارشناس از دو رجیستری با تطبیق نام: ExpertRecord (PM تبریز) +
+    // ExpertProfile (M4 هر چهار دپارتمان — منبع یگانهٔ موبایل کارشناسان دپارتمان‌ها).
+    const [ownerMap, experts, pmBranchMap, expertProfiles] = await Promise.all([
       readOwnerBranchMap().catch(() => ({} as Record<string, string>)),
       getExpertRepository()
         .findAll()
-        .catch(() => [] as Array<{ fullName: string; businessTitle: string | null }>),
+        .catch(() => [] as Array<{ fullName: string; businessTitle: string | null; mobile: string | null }>),
       // P6547 — شعبهٔ واقعی از سامانهٔ PM (personnelInfo.branchId.title — منبع اصلی)
       readPmBranchMap().catch(() => ({} as Record<string, string>)),
+      // DIR-EXPERT-PHONE-001 — رجیستری M4 (هر چهار دپارتمان) برای موبایل کارشناس
+      listExpertProfiles({})
+        .then((r) => r.rows as Array<{ fullName: string | null; mobile: string | null }>)
+        .catch(() => [] as Array<{ fullName: string | null; mobile: string | null }>),
     ]);
     const businessByExpert = new Map<string, string | null>();
-    for (const e of experts) businessByExpert.set(e.fullName, e.businessTitle);
+    const mobileByExpert = new Map<string, string>();
+    for (const e of experts) {
+      businessByExpert.set(e.fullName, e.businessTitle);
+      if (e.mobile && !mobileByExpert.has(e.fullName)) mobileByExpert.set(e.fullName, e.mobile);
+    }
+    for (const p of expertProfiles) {
+      if (p.fullName && p.mobile && !mobileByExpert.has(p.fullName)) mobileByExpert.set(p.fullName, p.mobile);
+    }
     const branchOf = (expertName: string | null): string =>
       expertName
         ? resolveExpertBranch(expertName, ownerMap, businessByExpert.get(expertName) ?? null, pmBranchMap).branch
         : BRANCH_UNSET;
 
-    const rowsWithBranch = rows.map((r) => ({ ...r, branch: branchOf(r.actorName) }));
+    const rowsWithBranch = rows.map((r) => ({
+      ...r,
+      branch: branchOf(r.actorName),
+      // DIR-EXPERT-PHONE-001 — شمارهٔ کارشناس زیر نام او (ستون کارشناس — عین الگوی ستون متقاضی)
+      actorMobile: r.actorName ? mobileByExpert.get(r.actorName) ?? null : null,
+    }));
     // PN-011 ثالثاً — چندانتخابی: عضویت در مجموعهٔ شعبه‌های انتخاب‌شده (unset = تعیین‌نشده)
     const filtered = branchFilterSet
       ? rowsWithBranch.filter((r) =>

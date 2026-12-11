@@ -25,7 +25,7 @@ describe("PN-022-A/مرحلهٔ۳ · مهاجرت PostgreSQL (فقط تست)", (
     const models = (p: string) => [...readFileSync(p, "utf8").matchAll(/^model\s+(\w+)\s*\{/gm)].map((m) => m[1]);
     const sq = models("prisma/schema.prisma");
     const pg = models("prisma/schema.postgres.prisma");
-    expect(sq.length).toBe(71); // 59 پایه + علّی PN-023-A + 3 حافظه PN-025 + 1 درس‌های رد PN-028 + 2 رلهٔ PN-031 + 1 RelayJob ن۰۵۷ + 1 GlmProbe ن۰۶۳ − 1 OtpRateLimit (ن۰۵۵ · صفر-محدودیت) + 1 DepartmentCredential (PN-084 خزانهٔ دپارتمان‌ها)
+    expect(sq.length).toBe(70); // 59 پایه + علّی PN-023-A + 3 حافظه PN-025 + 1 درس‌های رد PN-028 + 2 رلهٔ PN-031 + 1 RelayJob ن۰۵۷ + 1 GlmProbe ن۰۶۳ − 1 OtpRateLimit (ن۰۵۵ · صفر-محدودیت) − 1 DepartmentCredential (DIR-OWNER-ORDER-001 · حذف خزانه)
     expect(new Set(pg)).toEqual(new Set(sq));
   });
 

@@ -484,21 +484,6 @@ export interface DepartmentCatalogStat {
   activeRealtors: number;
 }
 
-/** PN-084 (دستور ۳) — آمار استخراج اطلاعات مالک دپارتمان‌های سه‌گانه (KPI ششم M1):
- *  شمارش صادقانه از ستون واقعی رکورد (ownerMobile — قانون ۱۶ — عدد جعل نمی‌شود). */
-export interface OwnerExtractionStat {
-  /** مقدار DB ستون tenantId (kalanshahr · royalmelk · azarmelk) */
-  tenantId: string;
-  fa: string;
-  /** رکوردهای واقعی دارای موبایل مالک (groupBy tenantId + _count) */
-  withOwnerMobile: number;
-  /** مالکان متمایز (groupBy tenantId × ownerMobile — شمارش واقعی) */
-  distinctOwners: number;
-  /** آخرین اجرای Worker استخراج (SyncJobState dept-extract-*) */
-  lastWorkerAt: string | null;
-  lastWorkerStatus: string | null;
-}
-
 /** DIR-M1-TIER-001 (ثانیاً) — رکورد خام گروه همتا برای میانهٔ قیمت هر متر (فروش) */
 export interface SaleTierSegmentRow {
   tenantId: string | null;
@@ -550,10 +535,6 @@ export interface PropertyRecordRepository {
   /** DIR-M1-DEPT-001 (اولاً) — آمار کاتالوگ به تفکیک دپارتمان برای چهار KPI کارت M1
    *  (کل · مالک+آدرس · امروز · کارشناسان فعال) — همیشه هر چهار دپارتمان، مستقل از فیلتر. */
   departmentCatalogStats(dayStart: Date): Promise<DepartmentCatalogStat[]>;
-  /** PN-084 (دستور ۳) — آمار «اطلاعات مالک (دپارتمان‌های سه‌گانه)» برای KPI ششم M1:
-   *  شمار رکوردهای دارای موبایل مالک + مالکان متمایز + آخرین Worker استخراج
-   *  (dept-extract-*) — صادقانه از ستون واقعی رکورد (قانون ۱۶). */
-  ownerExtractionStats(): Promise<OwnerExtractionStat[]>;
   /** DIR-M1-TIER-001 (ثانیاً · دستور مالک «سه وضعیت فایل طلایی/نقره‌ای/برنزی») —
    *  رکوردهای فروش هر چهار دپارتمان (tenantId × منطقه × نوع ملک × قیمت هر متر)
    *  برای محاسبهٔ میانهٔ گروه همتا در روت (کش ۶۰ثانیه‌ای) — مبنای طبقه‌بندی فرصت فروش. */

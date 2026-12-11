@@ -13,7 +13,6 @@ import type {
   CatalogProjection,
   DepartmentCatalogStat,
   EnrichmentCounts,
-  OwnerExtractionStat,
   PendingEnrichmentRow,
   PropertyBulkInput,
   PropertyRecordRepository,
@@ -22,8 +21,7 @@ import type {
 import { resolveClient, runBulkUpsert, type PrismaRepoDeps } from "./base";
 import { propertyNormColumns } from "@/lib/search-norm";
 // PN-087 — برچسب فارسی دپارتمان از tenantId (منبع یگانه tenants.ts)
-// PN-084 (دستور ۳) — TENANT_DB_VALUES: مقادیر DB سه دپارتمان (دامنهٔ آمار استخراج مالک)
-import { TENANT_DB_VALUES, tenantDbValueToFa } from "@/lib/tenants";
+import { tenantDbValueToFa } from "@/lib/tenants";
 // P6525 — قانون یکسان‌سازی ورودی: منبع یگانهٔ نگاشت ارقام/حروف (رفع باگ ۴/۵)
 import { normalizeFilterInput } from "@/lib/normalize-input";
 
@@ -573,55 +571,6 @@ export class PrismaPropertyRecordRepository implements PropertyRecordRepository 
       todayCount: today.get(t) ?? 0,
       activeRealtors: realtorsByTenant.get(t) ?? 0,
     }));
-  }
-
-  /** PN-084 (دستور ۳) — آمار «اطلاعات مالک (دپارتمان‌های سه‌گانه)» برای KPI ششم M1:
-   *  شمار رکوردهای دارای موبایل مالک (withOwnerMobile) + مالکان متمایز
-   *  (distinctOwners — groupBy tenantId × ownerMobile) + آخرین Worker استخراج
-   *  هر دپارتمان از SyncJobState (dept-extract-*). صدقانه از ستون واقعی رکورد —
-   *  قانون ۱۶: بی‌اعتبارنامه صفر واقعی (صفر جعل)؛ موبایل کارشناس جا زده نمی‌شود. */
-  async ownerExtractionStats(): Promise<OwnerExtractionStat[]> {
-    const deptTenants = [TENANT_DB_VALUES.kalanshahr, TENANT_DB_VALUES.royalmelk, TENANT_DB_VALUES.azarmelk];
-    // آخرین Worker استخراج هر دپارتمان (dept-extract-* — قانون ۹: Worker مستقل)
-    type DeptExtractJob = { jobId: string; status: string; updatedAt: Date };
-    const jobRows: DeptExtractJob[] = await this.client.syncJobState
-      .findMany({
-        where: { jobId: { in: ["dept-extract-kalanshahr", "dept-extract-royalmelk", "dept-extract-azarmelk"] } },
-        select: { jobId: true, status: true, updatedAt: true },
-      })
-      .catch(() => [] as DeptExtractJob[]);
-    const [distinctRows, withMobileRows] = await Promise.all([
-      // مالکان متمایز — گروه (tenantId × ownerMobile)، سپس شمارش در JS
-      this.client.propertyRecord.groupBy({
-        by: ["tenantId", "ownerMobile"],
-        where: { tenantId: { in: deptTenants }, ownerMobile: { not: null } },
-      }),
-      // رکوردهای واقعی دارای موبایل مالک
-      this.client.propertyRecord.groupBy({
-        by: ["tenantId"],
-        where: { tenantId: { in: deptTenants }, ownerMobile: { not: null } },
-        _count: { _all: true },
-      }),
-    ]);
-    const withOwnerMobileMap = new Map<string, number>(
-      withMobileRows.map((r) => [r.tenantId ?? "", r._count._all] as [string, number]),
-    );
-    const distinctOwnersMap = new Map<string, number>();
-    for (const r of distinctRows) {
-      if (r.tenantId) distinctOwnersMap.set(r.tenantId, (distinctOwnersMap.get(r.tenantId) ?? 0) + 1);
-    }
-    const jobByTenant = new Map<string, DeptExtractJob>(jobRows.map((j) => [j.jobId.replace("dept-extract-", ""), j]));
-    return deptTenants.map((t) => {
-      const job = jobByTenant.get(t);
-      return {
-        tenantId: t,
-        fa: tenantDbValueToFa(t) ?? t,
-        withOwnerMobile: withOwnerMobileMap.get(t) ?? 0,
-        distinctOwners: distinctOwnersMap.get(t) ?? 0,
-        lastWorkerAt: job ? job.updatedAt.toISOString() : null,
-        lastWorkerStatus: job?.status ?? null,
-      };
-    });
   }
 
   /** DIR-M1-TIER-001 (ثانیاً · دستور مالک — سه وضعیت فایل طلایی/نقره‌ای/برنزی) —

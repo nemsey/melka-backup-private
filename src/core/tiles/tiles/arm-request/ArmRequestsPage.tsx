@@ -3,8 +3,8 @@
 /**
  * کاشی «درخواست ملک تبریز» — صفحه داخلی (P6.5-10 + P6521/M2 + P6530/گام ۲)
  * ------------------------------------------------------
- * فهرست ستون‌ها (PN-020/گام اول-ب — چهار اصلاح مالک · DIR-CUST-LOG-002):
- *   ردیف · کد درخواست · کارشناس · شعبه · متقاضی (نام + موبایل زیر نام) ·
+ * فهرست ستون‌ها (PN-020/گام اول-ب — چهار اصلاح مالک · DIR-CUST-LOG-002 · DIR-EXPERT-PHONE-001):
+ *   ردیف · کد درخواست · کارشناس (نام + موبایل زیر نام — ثانیاً دستور مالک) · شعبه · متقاضی (نام + موبایل زیر نام) ·
  *   قیمت از...تا... (کاما + تومان) · **ثبت (ستون عادی — مابین قیمت و مناطق ·
  *   دستور مالک ۱۴۰۵/۰۹/۱۵)** · مناطق (نکته ۲ — فقط نام مناطق؛
  *   >۳ منطقه = فایل مناطق P6526/ب) · نوع ملک · دسته‌بندی ·
@@ -84,6 +84,8 @@ interface RequestRow {
   title: string | null;
   status: string | null;
   actorName: string | null;
+  /** DIR-EXPERT-PHONE-001 (ثانیاً · دستور مالک) — موبایل کارشناس زیر نام او (ستون کارشناس) */
+  actorMobile: string | null;
   /** P6547/گام دوم — فوریت درخواست (urgent خود ردیف فهرست ARM) */
   urgent: boolean | null;
   /** P6547/گام دوم — جدیت متقاضی (userSeriousity.name از رجیستری ARM) */
@@ -1098,12 +1100,26 @@ export function ArmRequestsPage({ settings, onSettingsChange: _osc, userRole, on
                         </TableCell>
                         {/* PN-046/گام اول-۱ — ملکتون: عنوان درخواست (potentialName خود CRM) */}
                         
-                        {/* ۳ — کارشناس */}
+                        {/* ۳ — کارشناس — DIR-EXPERT-PHONE-001: شمارهٔ کارشناس زیر نام او (عین الگوی ستون متقاضی) */}
                         <TableCell>
-                          <span className="inline-flex items-center gap-1.5 font-bold">
-                            <Landmark className="w-3.5 h-3.5 text-sec-m2-700 shrink-0" aria-hidden />
-                            {r.actorName ?? "ثبت نشده در سامانه"}
-                          </span>
+                          <div className="flex flex-col items-center gap-0.5">
+                            <span className="inline-flex items-center gap-1.5 font-bold">
+                              <Landmark className="w-3.5 h-3.5 text-sec-m2-700 shrink-0" aria-hidden />
+                              {r.actorName ?? "ثبت نشده در سامانه"}
+                            </span>
+                            {r.actorName && r.actorMobile ? (
+                              <a
+                                href={`tel:${r.actorMobile}`}
+                                dir="ltr"
+                                className="font-mono text-[11px] text-sec-m2-700 hover:underline w-fit tabular-nums"
+                                title={`تماس با کارشناس: ${faDigits(r.actorMobile)}`}
+                              >
+                                {faDigits(r.actorMobile)}
+                              </a>
+                            ) : r.actorName ? (
+                              <span className="text-[10px] text-muted-foreground">موبایل ثبت‌نشده</span>
+                            ) : null}
+                          </div>
                         </TableCell>
                         {/* ۴ — تبریز: شعبهٔ کارشناس (PM) · ملکتون M8: شعبهٔ ملکتون (سه شعبهٔ سطح تبریز — PN-047) */}
                         {(

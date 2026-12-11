@@ -2,280 +2,110 @@
   "case": "PN-001",
   "block": "2.1",
   "witness": "گام پنجم — اطلاعات کامل گزینه‌ها",
-  "generatedAt": "2026-12-10T16:38:37.883Z",
+  "generatedAt": "2026-12-11T09:25:35.674Z",
   "realMatches": [
     {
-      "listingCode": "10580",
+      "listingCode": "60682",
       "top": [
         {
-          "code": "19114",
-          "score": 0.51,
-          "ownerName": null,
+          "code": "17876",
+          "score": 0.77,
+          "ownerName": "سیامک کاظمی",
           "mobile": null,
-          "region": null,
-          "priceFrom": null,
-          "priceTo": null,
-          "freshness": "2026-12-10T15:34:34.907Z"
+          "region": "زعفرانیه، یاغچیان، باغچه بان",
+          "priceFrom": 25000000000,
+          "priceTo": 40000000000,
+          "freshness": "2026-12-11T09:25:29.578Z"
         },
         {
-          "code": "19104",
+          "code": "19147",
           "score": 0.51,
           "ownerName": null,
           "mobile": null,
           "region": null,
           "priceFrom": null,
           "priceTo": null,
-          "freshness": "2026-12-10T15:34:34.904Z"
-        },
-        {
-          "code": "19279",
-          "score": 0.51,
-          "ownerName": null,
-          "mobile": null,
-          "region": null,
-          "priceFrom": null,
-          "priceTo": null,
-          "freshness": "2026-12-10T15:24:46.923Z"
-        },
-        {
-          "code": "19305",
-          "score": 0.51,
-          "ownerName": null,
-          "mobile": null,
-          "region": null,
-          "priceFrom": null,
-          "priceTo": null,
-          "freshness": "2026-12-10T15:23:09.616Z"
-        },
-        {
-          "code": "19303",
-          "score": 0.51,
-          "ownerName": null,
-          "mobile": null,
-          "region": null,
-          "priceFrom": null,
-          "priceTo": null,
-          "freshness": "2026-12-10T15:23:09.613Z"
+          "freshness": "2026-12-11T08:38:52.911Z"
         }
       ]
     },
     {
-      "listingCode": "11457",
+      "listingCode": "60905",
       "top": [
         {
-          "code": "52211",
-          "score": 0.85,
-          "ownerName": "حسین احمدی",
-          "mobile": "09143148717",
-          "region": "ولیعصر",
-          "priceFrom": 30000000000,
-          "priceTo": 50000000000,
-          "freshness": "2026-12-09T00:13:26.512Z"
+          "code": "17876",
+          "score": 0.9,
+          "ownerName": "سیامک کاظمی",
+          "mobile": null,
+          "region": "زعفرانیه، یاغچیان، باغچه بان",
+          "priceFrom": 25000000000,
+          "priceTo": 40000000000,
+          "freshness": "2026-12-11T09:25:29.578Z"
         },
         {
-          "code": "19114",
+          "code": "19147",
           "score": 0.51,
           "ownerName": null,
           "mobile": null,
           "region": null,
           "priceFrom": null,
           "priceTo": null,
-          "freshness": "2026-12-10T15:34:34.907Z"
-        },
-        {
-          "code": "19104",
-          "score": 0.51,
-          "ownerName": null,
-          "mobile": null,
-          "region": null,
-          "priceFrom": null,
-          "priceTo": null,
-          "freshness": "2026-12-10T15:34:34.904Z"
-        },
-        {
-          "code": "19279",
-          "score": 0.51,
-          "ownerName": null,
-          "mobile": null,
-          "region": null,
-          "priceFrom": null,
-          "priceTo": null,
-          "freshness": "2026-12-10T15:24:46.923Z"
-        },
-        {
-          "code": "19305",
-          "score": 0.51,
-          "ownerName": null,
-          "mobile": null,
-          "region": null,
-          "priceFrom": null,
-          "priceTo": null,
-          "freshness": "2026-12-10T15:23:09.616Z"
+          "freshness": "2026-12-11T08:38:52.911Z"
         }
       ]
     },
     {
-      "listingCode": "11651",
+      "listingCode": "47854",
       "top": [
         {
-          "code": "19114",
+          "code": "19147",
           "score": 0.51,
           "ownerName": null,
           "mobile": null,
           "region": null,
           "priceFrom": null,
           "priceTo": null,
-          "freshness": "2026-12-10T15:34:34.907Z"
-        },
-        {
-          "code": "19104",
-          "score": 0.51,
-          "ownerName": null,
-          "mobile": null,
-          "region": null,
-          "priceFrom": null,
-          "priceTo": null,
-          "freshness": "2026-12-10T15:34:34.904Z"
-        },
-        {
-          "code": "19279",
-          "score": 0.51,
-          "ownerName": null,
-          "mobile": null,
-          "region": null,
-          "priceFrom": null,
-          "priceTo": null,
-          "freshness": "2026-12-10T15:24:46.923Z"
-        },
-        {
-          "code": "19305",
-          "score": 0.51,
-          "ownerName": null,
-          "mobile": null,
-          "region": null,
-          "priceFrom": null,
-          "priceTo": null,
-          "freshness": "2026-12-10T15:23:09.616Z"
-        },
-        {
-          "code": "19303",
-          "score": 0.51,
-          "ownerName": null,
-          "mobile": null,
-          "region": null,
-          "priceFrom": null,
-          "priceTo": null,
-          "freshness": "2026-12-10T15:23:09.613Z"
+          "freshness": "2026-12-11T08:38:52.911Z"
         }
       ]
     },
     {
-      "listingCode": "11652",
+      "listingCode": "43069",
       "top": [
         {
-          "code": "19114",
-          "score": 0.51,
+          "code": "19147",
+          "score": 0.68,
           "ownerName": null,
           "mobile": null,
           "region": null,
           "priceFrom": null,
           "priceTo": null,
-          "freshness": "2026-12-10T15:34:34.907Z"
-        },
-        {
-          "code": "19104",
-          "score": 0.51,
-          "ownerName": null,
-          "mobile": null,
-          "region": null,
-          "priceFrom": null,
-          "priceTo": null,
-          "freshness": "2026-12-10T15:34:34.904Z"
-        },
-        {
-          "code": "19279",
-          "score": 0.51,
-          "ownerName": null,
-          "mobile": null,
-          "region": null,
-          "priceFrom": null,
-          "priceTo": null,
-          "freshness": "2026-12-10T15:24:46.923Z"
-        },
-        {
-          "code": "19305",
-          "score": 0.51,
-          "ownerName": null,
-          "mobile": null,
-          "region": null,
-          "priceFrom": null,
-          "priceTo": null,
-          "freshness": "2026-12-10T15:23:09.616Z"
-        },
-        {
-          "code": "19303",
-          "score": 0.51,
-          "ownerName": null,
-          "mobile": null,
-          "region": null,
-          "priceFrom": null,
-          "priceTo": null,
-          "freshness": "2026-12-10T15:23:09.613Z"
+          "freshness": "2026-12-11T08:38:52.911Z"
         }
       ]
     },
     {
-      "listingCode": "11653",
+      "listingCode": "57451",
       "top": [
         {
-          "code": "19114",
-          "score": 0.51,
-          "ownerName": null,
-          "mobile": null,
-          "region": null,
-          "priceFrom": null,
-          "priceTo": null,
-          "freshness": "2026-12-10T15:34:34.907Z"
+          "code": "44589",
+          "score": 0.88,
+          "ownerName": "مهدی  سعید",
+          "mobile": "09143200437",
+          "region": "17 شهریور جدید، 17 شهریور قدیم، یاغچیان",
+          "priceFrom": 8000000000,
+          "priceTo": 17000000000000,
+          "freshness": "2026-10-07T07:25:57.821Z"
         },
         {
-          "code": "19104",
+          "code": "19147",
           "score": 0.51,
           "ownerName": null,
           "mobile": null,
           "region": null,
           "priceFrom": null,
           "priceTo": null,
-          "freshness": "2026-12-10T15:34:34.904Z"
-        },
-        {
-          "code": "19279",
-          "score": 0.51,
-          "ownerName": null,
-          "mobile": null,
-          "region": null,
-          "priceFrom": null,
-          "priceTo": null,
-          "freshness": "2026-12-10T15:24:46.923Z"
-        },
-        {
-          "code": "19305",
-          "score": 0.51,
-          "ownerName": null,
-          "mobile": null,
-          "region": null,
-          "priceFrom": null,
-          "priceTo": null,
-          "freshness": "2026-12-10T15:23:09.616Z"
-        },
-        {
-          "code": "19303",
-          "score": 0.51,
-          "ownerName": null,
-          "mobile": null,
-          "region": null,
-          "priceFrom": null,
-          "priceTo": null,
-          "freshness": "2026-12-10T15:23:09.613Z"
+          "freshness": "2026-12-11T08:38:52.911Z"
         }
       ]
     }

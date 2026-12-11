@@ -1,9 +1,9 @@
 {
   "schema": "melka-pn012-api-versioning",
-  "generatedAt": "2026-12-10T14:33:39.933Z",
+  "generatedAt": "2026-12-11T09:13:30.837Z",
   "policy": "v1 = مسیر نسخه‌دار (re-export سبک) · مسیر قدیمی = alias زنده · صفر تغییر رفتار",
   "note": "بازتولید پس از حذف فراکامل DIR-OWNER-MOBILE-001 (owner-discovery) و افزودن PN-084 (credentials · owner-extraction)",
-  "totalRoutes": 130,
+  "totalRoutes": 127,
   "created": 1,
   "routes": [
     {
@@ -237,14 +237,6 @@
     {
       "aliasOf": "/api/crm/data-freshness",
       "v1": "/api/v1/crm/data-freshness"
-    },
-    {
-      "aliasOf": "/api/crm/departments/credentials",
-      "v1": "/api/v1/crm/departments/credentials"
-    },
-    {
-      "aliasOf": "/api/crm/departments/owner-extraction",
-      "v1": "/api/v1/crm/departments/owner-extraction"
     },
     {
       "aliasOf": "/api/crm/departments/status",
@@ -521,10 +513,6 @@
     {
       "aliasOf": "/api/version",
       "v1": "/api/v1/version"
-    },
-    {
-      "original": "/api/crm/departments/request-extraction",
-      "v1": "/api/v1/crm/departments/request-extraction"
     }
   ]
 }

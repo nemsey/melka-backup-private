@@ -13,7 +13,7 @@
 
 import type { PrismaClient } from "@prisma/client";
 
-export type SyncJobKind = "catalog" | "enrichment" | "sync" | "owner-extraction" | "request-extraction";
+export type SyncJobKind = "catalog" | "enrichment" | "sync";
 export type SyncJobStatus = "idle" | "running" | "paused" | "done" | "failed";
 
 export interface JobStateUpsertInput {
@@ -64,15 +64,9 @@ export const JOB_IDS = {
   deptKalanshahr: "dept-kalanshahr",
   deptRoyalmelk: "dept-royalmelk",
   deptAzarmelk: "dept-azarmelk",
-  /**
-   * PN-084 (Worker استخراج مالک) — وضعیت Worker استخراج اطلاعات مالک هر دپارتمان:
-   * روت owner-extraction و کارت تنظیمات از همین ردیف‌ها تغذیه می‌شوند.
-   * (کارت «کشف زندهٔ DIR-OWNER-MOBILE-001» با حذف فراکامل ۱۴۰۵/۰۹/۲۳ بازنشسته شد —
-   * ردیف‌های تاریخی dept-owner-* مطابق قانون ۱۵ در DB ماندگارند.)
-   */
-  deptExtractKalanshahr: "dept-extract-kalanshahr",
-  deptExtractRoyalmelk: "dept-extract-royalmelk",
-  deptExtractAzarmelk: "dept-extract-azarmelk",
+  // DIR-OWNER-ORDER-001 (گام اول · حذف فراکامل دیوار احراز هویت — قانون ۲۱ + ۱۶):
+  // شناسه‌های کار Worker استخراج مالک (dept-extract-*) و Worker کشف درخواست‌ها
+  // (dept-req-*) حذف شدند؛ ردیف‌های تاریخی مربوطه از DB نیز پاک‌سازی شدند.
 } as const;
 
 export class JobStateService {

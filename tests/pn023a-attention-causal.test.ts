@@ -334,12 +334,12 @@ describe("PN-023-A · گراف علّی پایدار — CausalEdgeRecord", () =
     con.close();
   });
 
-  test("گ-۷) twin schema: توازن ۷۱=۷۱ (گارد postgres-compat — ن۰۵۵: −۱ OtpRateLimit · PN-025: +۳ · PN-03۱: +۲ رلهٔ موبایل · ن۰۵۷: +۱ RelayJob · ن۰۶۳: +۱ GlmProbe · PN-084: +۱ DepartmentCredential)", async () => {
+  test("گ-۷) twin schema: توازن ۷۰=۷۰ (گارد postgres-compat — ن۰۵۵: −۱ OtpRateLimit · PN-025: +۳ · PN-03۱: +۲ رلهٔ موبایل · ن۰۵۷: +۱ RelayJob · ن۰۶۳: +۱ GlmProbe · PN-084: +۱ DepartmentCredential)", async () => {
     const { readFileSync } = await import("node:fs");
     const models = (p: string) => [...readFileSync(p, "utf8").matchAll(/^model\s+(\w+)\s*\{/gm)].map((m) => m[1]);
     const sq = models("prisma/schema.prisma");
     const pg = models("prisma/schema.postgres.prisma");
-    expect(sq.length).toBe(71); // ۷۲ − ۱ OtpRateLimit (ن۰۵۵) + ۱ RelayJob (ن۰۵۷) + ۱ GlmProbe (ن۰۶۳ · آزمون زندهٔ GLM) + ۱ DepartmentCredential (PN-084 خزانهٔ دپارتمان‌ها)
+    expect(sq.length).toBe(70); // ۷۲ − ۱ OtpRateLimit (ن۰۵۵) + ۱ RelayJob (ن۰۵۷) + ۱ GlmProbe (ن۰۶۳ · آزمون زندهٔ GLM) − ۱ DepartmentCredential (DIR-OWNER-ORDER-001 · حذف خزانه)
     expect(new Set(pg)).toEqual(new Set(sq));
   });
 
