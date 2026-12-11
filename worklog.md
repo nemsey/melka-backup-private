@@ -6027,3 +6027,7 @@ published_build_id: 9f96b9e-20261110-0605 (بیلد رسمی از HEAD همین 
 **تست‌ها:** tsc صفر خطا · dir-m1-m2-master ۲۱/۲۱ · dir-m1-dept ۱۶/۱۶ · pn087-departments ۲۶/۲۶ · pn022-infra + pn023a ۶۹/۶۹ · کل ۳٬۶۴۱ pass / ۱۳ شکست محیطی مستند (parallel-DB + شبکه — هر یک در ایزوله سبز؛ pn038/pn035 روی HEAD بدون تغییرات هم خراب — تأیید با git stash).
 
 **مستندات:** AGENTS.md §۸-ث بازنویسی (حذف فراکامل + ماندگارها + گام دوم صادقانه) · README اسکریپت‌ها بی‌تغییر.
+
+**انتشار و راستی‌آزمایی زنده (نهایی):** کامیت 726e7ac + c6ef5ce → پوش به آینهٔ GitHub (origin/main = c6ef5ce — گارد reset-guard اکنون HEALTHY equal: محلی=آینه=بیلد زنده c6ef5ce) · بیلد production 726e7ac-0938 → c6ef5ce-0943 با ری‌استارت Blue/Green (deploy-done ۱۸ث/۲ث · drift match). شواهد مرورگر زنده (ورود مدیر، BUILD نهایی): M1 پنج کارت KPI (DOM: cardCount=5 · sixth=false) · M2 ستون کارشناس «علی اکبر رضازاد | ۰۹۱۴۶۶۶۸۳۱۰» با لینک tel (VLM تأیید کرد: «امیررضا سامانی ۰۹۱۴۶۹۸۰۸۳۶…» عین الگوی ستون متقاضی) · تنظیمات: بدون کارت خزانه/Worker (DOM + VLM: سه کارت دپارتمان با M1/M4/M2=۰ و سینک). اسکرین‌شات‌ها: download/DIR-OWNER-ORDER-001/{m1-kpi-five-cards, m2-expert-phone, settings-departments}.png + direct-extraction-run.json.
+
+**درس انتقال (قانون ۱۵ — برای جلسات بعد):** reset-guard پلتفرم (PN-015/K3) HEAD محلیِ جلوتر از آینه را با بیلد ناهمگا BUILD-STALE می‌بیند و درخت را به نوک آینه برمی‌گرداند — پایدارسازی تغییرات = کامیت + پوش به origin/main در همان پنجره + بیلد/ری‌استارت تا live==HEAD؛ در این جلسه یک چرخهٔ reset خورد و با reset--hard به c6ef5ce + push بازیابی شد.
