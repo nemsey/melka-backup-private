@@ -331,8 +331,9 @@ describe("CONSTITUTION-2.1 · بخش ۳ — ثبت و حاکمیت سند", () =
     expect(AGENTS).toContain("CONSTITUTION-2.1");
     expect(AGENTS).toContain("CONSTITUTION-2.0");
     expect(AGENTS).toContain("constitution-2.1-sync.test.ts");
-    // گارد تازهٔ PN-084 (خزانه + Worker استخراج مالک) در §۰ ثبت شده
-    expect(AGENTS).toContain("dir-owner-extract-supreme-001.test.ts");
+    // DIR-OWNER-ORDER-001 — گارد PN-084 (خزانه + Worker استخراج مالک) با حذف فراکامل
+    // دیوار احراز هویت کنار رفت؛ §۰ دیگر به تستِ حذف‌شده ارجاع نمی‌دهد
+    expect(AGENTS).not.toContain("dir-owner-extract-supreme-001.test.ts");
   });
 
   test("۴-۳ سند ۲.۰ عیناً پابرجاست (قوانین ۱-۱۸ بدون تغییر معنوی)", () => {

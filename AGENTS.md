@@ -21,7 +21,7 @@
 > - پروتکل‌های عملیاتی این فایل (زیر سند مافوق) به‌عنوان «پیاده‌سازی» قانون اساسی معتبر می‌مانند؛
 >   تعارض احتمالی = سند قانون اساسی برنده است.
 > - حسابرسی انطباق قابل‌تکرار نسخه‌های ۲.۰/۲.۱: `scripts/constitution-2.{0,1}-audit.py` → شواهد `download/CONSTITUTION-2.{0,1}/`.
-> - گاردهای دائمی تست: `tests/constitution-2.0.test.ts` + `tests/constitution-2.1-sync.test.ts` + `tests/dir-owner-extract-supreme-001.test.ts` (قانون ۷).
+> - گاردهای دائمی تست: `tests/constitution-2.0.test.ts` + `tests/constitution-2.1-sync.test.ts` (قانون ۷). (گارد PN-084 با حذف فراکامل دیوار احراز هویت — DIR-OWNER-ORDER-001 — کنار رفت.)
 
 ---
 
@@ -149,3 +149,4 @@
 - **حذف فراکامل (گام اول):** خزانهٔ اعتبارنامه (`department-vault.ts` + جدول `DepartmentCredential` + روت‌های `/api/crm/departments/{credentials,owner-extraction,request-extraction}` + آینه‌های v1)، موتور استخراج مالک (`owner-extractor.ts` + `owner-registry.ts`)، موتور کشف درخواست‌ها (`request-extractor.ts`)، اسکریپت‌های Worker مستقل (`run-department-extraction.ts` · `run-department-request-extraction.ts`)، کارت‌های خزانه/Worker در تنظیمات، شناسه‌های کار `dept-extract-*`/`dept-req-*` (ردیف‌های تاریخی DB پاک‌سازی شدند) و تست رگرسیون `dir-owner-extract-supreme-001` — همه حذف شدند. مهاجرت: `prisma/migrations/20261211_dir_owner_order_001_drop_auth_wall` (DROP TABLE).
 - **ماندگار:** سینک عمومی کاتالوگ دپارتمان‌ها (`sync.ts` — M1 آگهی + M4 کارشناسان + شمار رکورد M2) و شمار صادقانهٔ رکوردها؛ فیلتر چندانتخابی «دپارتمان» (از PN-087).
 - **گام دوم (استخراج مستقیم و ثبت در فهرست‌ها):** شواهد زندهٔ کاوش مستقیم در `download/DIR-OWNER-ORDER-001/` — منابع عمومی سه دپارتمان فیلد مالک/متقاضی منتشر نمی‌کنند و اعتبارنامه‌های ثبت‌شدهٔ مالک در مبدأ رد شدند (کلانشهر/رویال‌ملک: ۴۰۰ «درخواست نامعتبر است» — شماره در سامانه کاربران ثبت نیست؛ آذرملک: ۴۰۱ «دسترسی منقضی شده است»). طبق قانون ۱۶ هیچ عددی جعل نشد؛ فهرست‌ها صادقانه تهی ماندند و هیچ ساز‌وکار احراز اضافه ساخته نشد.
+- **تکمیل نهایی (۲۰۲۶-۱۲-۱۱ بعدازظهر — دستور «پروسه ناقص را کامل کن»):** چرخهٔ reset-guard نسخه‌های untrackedِ همان ۱۴ فایل حذف‌شده (خزانه/موتورها/روت‌های crm+v1/Workerها/تست کهنه) را روی دیسک زنده نگه داشته بود؛ همه با مانیفست SHA-256 (`purge-manifest.json`) پاک شدند، جدول باقی‌ماندهٔ `DepartmentCredential` از `db/test.db` DROP شد، §۰ از ارجاع به گارد حذف‌شده پاک شد و گارد constitution-2.1-sync ۴-۲ به عدم-ارجاع به‌روز شد. گواه: `tsc` صفر خطا · ۱۹۱/۱۹۱ گارد سبز · `COMPLETION-REPORT.md` + `db-reconciliation.json` در همان پوشه.

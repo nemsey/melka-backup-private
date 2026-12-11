@@ -6031,3 +6031,15 @@ published_build_id: 9f96b9e-20261110-0605 (بیلد رسمی از HEAD همین 
 **انتشار و راستی‌آزمایی زنده (نهایی):** کامیت 726e7ac + c6ef5ce → پوش به آینهٔ GitHub (origin/main = c6ef5ce — گارد reset-guard اکنون HEALTHY equal: محلی=آینه=بیلد زنده c6ef5ce) · بیلد production 726e7ac-0938 → c6ef5ce-0943 با ری‌استارت Blue/Green (deploy-done ۱۸ث/۲ث · drift match). شواهد مرورگر زنده (ورود مدیر، BUILD نهایی): M1 پنج کارت KPI (DOM: cardCount=5 · sixth=false) · M2 ستون کارشناس «علی اکبر رضازاد | ۰۹۱۴۶۶۶۸۳۱۰» با لینک tel (VLM تأیید کرد: «امیررضا سامانی ۰۹۱۴۶۹۸۰۸۳۶…» عین الگوی ستون متقاضی) · تنظیمات: بدون کارت خزانه/Worker (DOM + VLM: سه کارت دپارتمان با M1/M4/M2=۰ و سینک). اسکرین‌شات‌ها: download/DIR-OWNER-ORDER-001/{m1-kpi-five-cards, m2-expert-phone, settings-departments}.png + direct-extraction-run.json.
 
 **درس انتقال (قانون ۱۵ — برای جلسات بعد):** reset-guard پلتفرم (PN-015/K3) HEAD محلیِ جلوتر از آینه را با بیلد ناهمگا BUILD-STALE می‌بیند و درخت را به نوک آینه برمی‌گرداند — پایدارسازی تغییرات = کامیت + پوش به origin/main در همان پنجره + بیلد/ری‌استارت تا live==HEAD؛ در این جلسه یک چرخهٔ reset خورد و با reset--hard به c6ef5ce + push بازیابی شد.
+
+## 2026-12-11 (بعدازظهر) — DIR-OWNER-ORDER-001 · تکمیل نهایی: پاک‌سازی زامبی‌های دیوار احراز هویت از درخت کاری (دستور مالک «پروسه ناقص را کامل کن»)
+
+**تشخیص صادقانه (قانون ۱۶):** حذف فراکمل دیوار احراز هویت در کامیت‌های 726e7ac/c6ef5ce انجام و منتشر شده بود؛ اما چرخهٔ reset-guard (نکتهٔ «درس انتقال» همین ورک‌لاگ) ۱۴ فایلِ حذف‌شده را به‌صورت untracked روی دیسک زنده نگه داشته بود: خزانهٔ AES-256 (`department-vault.ts`) · موتورها (`owner-extractor` · `owner-registry` · `request-extractor`) · شش روت crm/v1 (`credentials`/`owner-extraction`/`request-extraction`) · دو Worker (`run-department-extraction` · `run-department-request-extraction`) · `pn084-auth-diagnosis.ts` · تست رگرسیون کهنهٔ `dir-owner-extract-supreme-001` (نگهبان وضعیت پیش از حذف). درخت کاری واقعی ناقص بود — پروسه ناقص همین‌جا بود.
+
+**پاک‌سازی (گام اول — تکمیل حقیقی):** هر ۱۴ فایل با اثر انگشت SHA-256 ثبت و حذف شد (`download/DIR-OWNER-ORDER-001/purge-manifest.json` — قانون ۲۰) · جدول باقی‌ماندهٔ `DepartmentCredential` از `db/test.db` DROP شد (custom.db از قبل پاک بود) · `AGENTS.md` §۰ ارجاع به گارد حذف‌شده را کنار گذاشت و `constitution-2.1-sync.test.ts` ۴-۲ به عدم-ارجاع به‌روز شد · انواع کهنهٔ `.next/types` بازتولید شد.
+
+**گواه سلامت:** `bunx tsc --noEmit` صفر خطا · گاردهای هدفمند ۱۹۱/۱۹۱ سبز (dir-m1-m2-master · dir-m1-dept · pn087-departments · constitution-2.0/2.1-sync · pn022-infra · pn023a · dir-owner-4steps).
+
+**گام دوم (آشتی‌سازی زندهٔ DB — `db-reconciliation.json`):** M1 ثبت‌شده: کلانشهر ۶۱۷ · رویال‌ملک ۲۱۰ · آذرملک ۲۲۱۷ (عمومی)؛ نام/موبایل مالک دپارتمان‌ها = صادقانه صفر (منبع عمومی فیلد مالک ندارد؛ رجیستری پشت احراز مبدأ — گواه‌های HTTP در `direct-extraction-run.json`)؛ M2 دپارتمان‌ها = صادقانه صفر. طبق قانون ۱۶ هیچ عددی جعل نشد و هیچ ساز‌وکار احرازی بازسازی نشد.
+
+**شواهد:** `download/DIR-OWNER-ORDER-001/{COMPLETION-REPORT.md · purge-manifest.json · db-reconciliation.json}`.
