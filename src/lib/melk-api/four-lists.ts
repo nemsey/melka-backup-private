@@ -312,6 +312,8 @@ export interface FourListsUnifiedView {
   departments: Array<{
     key: string;
     fa: string;
+    /** DIR-SYNERGY-MASTER (اولاً) — اختصار دپارتمان در بینش کاشی‌ها (KSH/RLM/AZM) */
+    short: string;
     dialect: string;
     jobId: string;
     status: string | null;
@@ -499,6 +501,7 @@ export async function readFourListsUnified(db: PrismaClient): Promise<FourListsU
       departments = views.map((v) => ({
         key: v.key,
         fa: v.fa,
+        short: v.short,
         dialect: v.dialect,
         jobId: v.jobId,
         status: v.status,

@@ -40,7 +40,7 @@ import {
 import { AgentPanel } from "@/components/app/AgentPanel";
 import { KpiCard, TileCoverageTable, FilterGroup, FilterChip, ExcelImportButton, type DataSourceInfo } from "@/components/app/shared";
 // PN-087 (دپارتمان‌های چهارگانه) — رجیستری دپارتمان‌ها: ستون + فیلتر «دپارتمان»
-import { TENANT_KEYS, TENANT_FA, TENANT_CHIP_CLASS, tenantFaToKey, type TenantKey } from "@/lib/tenants";
+import { TENANT_KEYS, TENANT_FA, TENANT_CHIP_CLASS, tenantFaToKey, tenantFullLabel, type TenantKey } from "@/lib/tenants";
 import type { TilePageProps } from "@/core/tiles/tile-contract";
 import { api, apiBlob, downloadBlob, ApiClientError } from "@/lib/client/api";
 import { faNumber, faJalaliShort } from "@/lib/format";
@@ -313,7 +313,7 @@ export function ExpertsPage({ settings, onSettingsChange: _osc, userRole: _role,
               خالی = فهرست ادغامی هر چهار دپارتمان (ملک تبریز + کلانشهر + رویال‌ملک + آذرملک) */}
           <FilterGroup
             label="دپارتمان (چندانتخابی — خالی = هر چهار دپارتمان)"
-            hint={selectedDepartments.length > 0 ? `${faNumber(selectedDepartments.length)} دپارتمان انتخاب شده` : "فهرست ادغامی هر چهار دپارتمان (ملک تبریز · کلانشهر · رویال ملک · آذرملک)"}
+            hint={selectedDepartments.length > 0 ? `${faNumber(selectedDepartments.length)} دپارتمان انتخاب شده` : "فهرست ادغامی هر چهار دپارتمان (TBM · KSH · RLM · AZM)"}
             action={
               selectedDepartments.length > 0 ? (
                 <Button
@@ -615,7 +615,7 @@ export function ExpertsPage({ settings, onSettingsChange: _osc, userRole: _role,
                         <Badge
                           variant="outline"
                           className={`gap-1 text-[10px] ${TENANT_CHIP_CLASS[tenantFaToKey(r.department) ?? "tabriz"]}`}
-                          title={`دپارتمان ${r.department}`}
+                          title={`دپارتمان ${tenantFullLabel(tenantFaToKey(r.department) ?? "tabriz")}`}
                         >
                           <Globe className="w-3 h-3" aria-hidden /> {r.department}
                         </Badge>

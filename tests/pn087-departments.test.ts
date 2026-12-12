@@ -46,20 +46,32 @@ describe("PN-087 · رجیستری چهار دپارتمان (tenants.ts)", () =
     expect(TENANTS).toContain('kalanshahr: "kalanshahr"');
     expect(TENANTS).toContain('royalmelk: "royalmelk"');
     expect(TENANTS).toContain('azarmelk: "azarmelk"');
+    // نام کامل فارسی در TENANT_FA_FULL (بافت تنظیمات/وضعیت)
     expect(TENANTS).toContain('tabriz: "ملک تبریز"');
     expect(TENANTS).toContain('kalanshahr: "کلانشهر"');
     expect(TENANTS).toContain('royalmelk: "رویال ملک"');
-    expect(TENANTS).toContain('azarmelk: "آذرملک"');
+    expect(TENANTS).toContain('azarmelk: "آذر ملک"');
+    // DIR-SYNERGY-MASTER (اولاً) — حروف اختصاری بینش/فهرست/فیلتر
+    expect(TENANTS).toContain('tabriz: "TBM"');
+    expect(TENANTS).toContain('kalanshahr: "KSH"');
+    expect(TENANTS).toContain('royalmelk: "RLM"');
+    expect(TENANTS).toContain('azarmelk: "AZM"');
   });
 
   test("۱-ب) helperهای فیلتر دپارتمان (parse → DB values → برچسب)", async () => {
     const mod = await import("@/lib/tenants");
     expect(mod.parseDepartmentParams(["tabriz", "kalanshahr", "invalid"])).toEqual(["tabriz", "kalanshahr"]);
     expect(mod.departmentDbValues(["tabriz", "azarmelk"])).toEqual(["melk-tabriz", "azarmelk"]);
-    expect(mod.tenantDbValueToFa("melk-tabriz")).toBe("ملک تبریز");
-    expect(mod.tenantDbValueToFa("azarmelk")).toBe("آذرملک");
+    // DIR-SYNERGY-MASTER (اولاً) — ستون «دپارتمان» فهرست‌های چهارگانه = اختصار
+    expect(mod.tenantDbValueToFa("melk-tabriz")).toBe("TBM");
+    expect(mod.tenantDbValueToFa("azarmelk")).toBe("AZM");
     expect(mod.tenantDbValueToFa(null)).toBeNull();
+    // هر دو گونهٔ برچسب (اختصار + نام کامل) → کلید tenant
     expect(mod.tenantFaToKey("کلانشهر")).toBe("kalanshahr");
+    expect(mod.tenantFaToKey("KSH")).toBe("kalanshahr");
+    expect(mod.tenantFaToKey("TBM")).toBe("tabriz");
+    expect(mod.tenantFaToKey("RLM")).toBe("royalmelk");
+    expect(mod.tenantFaToKey("AZM")).toBe("azarmelk");
     // tenantDbValue قدیمی (PN-059) عین ماند — سازگاری مسیرهای اکسل/ایمپورت
     expect(mod.tenantDbValue("anything")).toBe("melk-tabriz");
   });
@@ -281,11 +293,14 @@ describe("PN-087 · وضعیت اتصال (گام ۶ — سه چراغ جدید)
 
   test("۶-پ) بخش تنظیمات دپارتمان‌ها + ثبت در SettingsPage", () => {
     expect(SETTINGS_PAGE).toContain("DepartmentsSection");
-    expect(SETTINGS_DEPT).toContain("کلانشهر");
+    // DIR-SYNERGY-MASTER (فاز دوم/۲) — کارت «وضعیت همگام‌سازی دپارتمان‌ها» (فقط وضعیت — بدون فرم)
+    expect(SETTINGS_DEPT).toContain("وضعیت همگام‌سازی دپارتمان‌ها");
     expect(SETTINGS_DEPT).toContain("/api/crm/departments/status");
-    expect(SETTINGS_DEPT).toContain("سینک هر سه دپارتمان");
     expect(SETTINGS_DEPT).toContain("اعتبارنامه");
-    expect(SETTINGS_DEPT).toContain("رلهٔ ترموکس لازم نیست");
+    expect(SETTINGS_DEPT).toContain("d.short"); // اختصار KSH/RLM/AZM (اولاً)
+    expect(SETTINGS_DEPT).toContain("d.rows.requests");
+    expect(SETTINGS_DEPT).not.toContain("<Input"); // صفر فرم احراز (Frictionless)
+    expect(SETTINGS_DEPT).not.toContain("runSync"); // صفر دکمهٔ سینک دستی در تنظیمات
   });
 
   test("۶-ت) سربرگ کاشی‌های M1-M4: ادغام چهار دپارتمان (بدون کاشی جدا)", () => {

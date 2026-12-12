@@ -27,7 +27,7 @@ import { JobStateService } from "@/lib/melk-api/job-state";
 import { getPropertyRecordRepository } from "@/core/repositories";
 import { mergeNonNullUpdate } from "@/core/repositories/prisma/base";
 import { db as defaultDb } from "@/lib/db";
-import { TENANT_DB_VALUES } from "@/lib/tenants";
+import { TENANT_DB_VALUES, TENANT_FA } from "@/lib/tenants";
 import type { TenantKey } from "@/lib/tenants";
 import { getJahatDepartment, JAHAT_DEPARTMENT_KEYS, type JahatDepartment } from "./departments";
 import { fetchAdvisorsV2, fetchEstateDetailV1, fetchEstateListV1, fetchEstateSearchPageV2 } from "./client";
@@ -474,6 +474,8 @@ export async function syncAllJahatDepartments(
 export interface DepartmentStatusView {
   key: string;
   fa: string;
+  /** DIR-SYNERGY-MASTER (اولاً) — اختصار نمایشی دپارتمان در بینش کاشی‌ها (KSH/RLM/AZM) */
+  short: string;
   apiBase: string;
   website: string;
   dialect: string;
@@ -509,6 +511,7 @@ export async function readJahatDepartmentsStatus(dbParam: PrismaClient | null): 
     views.push({
       key: dept.key,
       fa: dept.fa,
+      short: TENANT_FA[dept.key],
       apiBase: dept.apiBase,
       website: dept.website,
       dialect: dept.dialect,

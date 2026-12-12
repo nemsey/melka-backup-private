@@ -59,7 +59,7 @@ import { useAppStore } from "@/lib/client/store";
 import { EmptyState, ErrorState } from "@/components/app/shared/list-states";
 import { useToast } from "@/hooks/use-toast";
 import {
-  Loader2, RotateCcw, Search, Home, Users, Phone, MapPin, Hash, CheckCircle2, Clock,
+  Loader2, RotateCcw, Search, Home, Users, MapPin, Hash, CheckCircle2, Clock,
   Landmark, Building2, Banknote, Tag, History, Network, Filter, Ruler, BedDouble, Layers,
   CalendarDays, TrendingUp, Globe, FileSpreadsheet, Eye, ExternalLink,
 } from "lucide-react";
@@ -90,7 +90,7 @@ import { canonicalPropertyType, propertyTypeFacetList } from "@/lib/property-typ
 import { TABRIZ_BRANCHES, BRANCH_UNSET } from "@/lib/branches";
 // PN-087 (دپارتمان‌های چهارگانه) — رجیستری دپارتمان‌ها: ستون + فیلتر «دپارتمان»
 // DIR-M1-DEPT-001 (اولاً) — TENANT_DB_VALUES: نگاشت کلید→مقدار DB برای آمار تفکیکی
-import { TENANT_KEYS, TENANT_FA, TENANT_CHIP_CLASS, TENANT_DB_VALUES, tenantFaToKey, type TenantKey } from "@/lib/tenants";
+import { TENANT_KEYS, TENANT_FA, TENANT_CHIP_CLASS, TENANT_DB_VALUES, tenantFaToKey, tenantFullLabel, type TenantKey } from "@/lib/tenants";
 
 interface ListingRow {
   id: string;
@@ -423,13 +423,10 @@ export function ArmListingsPage({ settings, onSettingsChange: _osc, userRole, on
   const ownerAddrComplete = ownerAddrScope.reduce((acc, s) => acc + s.ownerAddressComplete, 0);
   const ownerAddrTotal = ownerAddrScope.reduce((acc, s) => acc + s.total, 0);
   const coveragePct = ownerAddrTotal > 0 ? Math.round((ownerAddrComplete / ownerAddrTotal) * 100) : 0;
-  // DIR-OWNER-INSIGHT-SPLIT-001 (گام اول) — دو بینش مستقل از همان departmentStats:
-  //   · اطلاعات مالک (نام + موبایل) ← ownerComplete (rawOwnerName + ownerMobile)
-  //   · آدرس تکمیل‌شده ← addressComplete (address)
-  // coveragePct ترکیبی فقط برای نوار «در حال تکمیل خودکار» (پیشرفت غنی‌سازی) ماند.
-  const ownerInfoComplete = ownerAddrScope.reduce((acc, s) => acc + s.ownerComplete, 0);
+  // DIR-SYNERGY-MASTER (فاز سوم/۱): بینش «اطلاعات مالک دپارتمان‌ها» به حکم شورا از UI حذف شد
+  // (کارت KPI پنجم) — دادهٔ ownerComplete همچنان از API می‌آید و در نوار «در حال تکمیل
+  // خودکار» و موتور owner-discovery استفاده می‌شود. بینش «آدرس تکمیل‌شده» ماندگار است.
   const addressComplete = ownerAddrScope.reduce((acc, s) => acc + s.addressComplete, 0);
-  const ownerInfoPct = ownerAddrTotal > 0 ? Math.round((ownerInfoComplete / ownerAddrTotal) * 100) : 0;
   const addressPct = ownerAddrTotal > 0 ? Math.round((addressComplete / ownerAddrTotal) * 100) : 0;
   // DIR-M1-DEPT-001 — خرده‌آمارهای تفکیکی برای کارت‌های KPI (کل · مالک · آدرس · امروز · کارشناسان)
   // DIR-SETTINGS-INSIGHTS-001 (رابعاً) — tooltipهای تفکیکی صیقل نوشتاری خوردند (زیبایی نوشتاری)
@@ -439,17 +436,6 @@ export function ArmListingsPage({ settings, onSettingsChange: _osc, userRole, on
     chipClass: TENANT_CHIP_CLASS[k],
     title: `شمار آگهی‌های ${TENANT_FA[k]}`,
   }));
-  // DIR-OWNER-INSIGHT-SPLIT-001 (گام اول) — تفکیک «اطلاعات مالک» (نام + موبایل)
-  const deptOwnerInfoBreakdown: KpiBreakdownItem[] = TENANT_KEYS.map((k) => {
-    const s = deptStatBy(k);
-    const pct = s && s.total > 0 ? Math.round((s.ownerComplete / s.total) * 100) : 0;
-    return {
-      label: TENANT_FA[k],
-      value: `${faNumber(pct)}٪`,
-      chipClass: TENANT_CHIP_CLASS[k],
-      title: `اطلاعات مالک ${TENANT_FA[k]}: ${faNumber(s?.ownerComplete ?? 0)} از ${faNumber(s?.total ?? 0)} آگهی دارای نام و موبایل مالک`,
-    };
-  });
   // DIR-OWNER-INSIGHT-SPLIT-001 (گام اول) — تفکیک «آدرس تکمیل‌شده»
   const deptAddressBreakdown: KpiBreakdownItem[] = TENANT_KEYS.map((k) => {
     const s = deptStatBy(k);
@@ -522,28 +508,19 @@ export function ArmListingsPage({ settings, onSettingsChange: _osc, userRole, on
       <AgentPanel tileId="arm-listings" />
 
       {/* شاخص‌ها — رنگ بخش M1 (سبز یشمی) · DIR-M1-DEPT-001 (اولاً): آمار به تفکیک دپارتمان‌ها
-          · DIR-OWNER-INSIGHT-SPLIT-001 (گام اول): بینش «اطلاعات مالک و آدرس تکمیل‌شده»
-          به دو بینش مستقل تفکیک شد — پنج کارت: کل · اطلاعات مالک · آدرس تکمیل‌شده · امروز · کارشناسان
+          · DIR-OWNER-INSIGHT-SPLIT-001 (گام اول): تفکیک بینش مالک/آدرس
+          · DIR-SYNERGY-MASTER (فاز سوم/۱): کارت «اطلاعات مالک» حذف شد — چهار کارت:
+          کل · آدرس تکمیل‌شده · امروز · کارشناسان
           · DIR-SETTINGS-INSIGHTS-001 (ثانیاً + رابعاً): برچسب «کل آگهی ها» + صیقل فراژرف زیبایی نوشتاری و ظاهری */}
-      <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3 sm:gap-4" id="m1-kpi-section">
+      <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4" id="m1-kpi-section">
         <KpiCard
           label={"کل آگهی ها"}
           value={loading ? undefined : faNumber(data?.total ?? 0)}
-          sub={loading ? undefined : "همهٔ دپارتمان‌ها — ملک تبریز · کلانشهر · رویال ملک · آذرملک"}
+          sub={loading ? undefined : "همهٔ دپارتمان‌ها — TBM · KSH · RLM · AZM"}
           icon={Home}
           iconWrapperClassName="bg-sec-m1-50"
           iconColorClassName="text-sec-m1-700"
           breakdown={loading ? undefined : deptTotalBreakdown}
-        />
-        {/* DIR-OWNER-INSIGHT-SPLIT-001 (گام اول) — بینش «اطلاعات مالک» (نام + موبایل) */}
-        <KpiCard
-          label={"اطلاعات مالک"}
-          value={loading ? undefined : `${faNumber(ownerInfoPct)}٪`}
-          sub={loading ? undefined : `نام و موبایل مالک ثبت‌شده در ${faNumber(ownerInfoComplete)} از ${faNumber(ownerAddrTotal)} آگهی`}
-          icon={Phone}
-          iconWrapperClassName="bg-sec-m1-50"
-          iconColorClassName="text-sec-m1-700"
-          breakdown={loading ? undefined : deptOwnerInfoBreakdown}
         />
         {/* DIR-OWNER-INSIGHT-SPLIT-001 (گام اول) — بینش «آدرس تکمیل‌شده» */}
         <KpiCard
@@ -762,7 +739,7 @@ export function ArmListingsPage({ settings, onSettingsChange: _osc, userRole, on
                   خالی = فهرست ادغامی هر چهار دپارتمان (ملک تبریز + کلانشهر + رویال‌ملک + آذرملک) */}
               <FilterGroup
                 label="دپارتمان (چندانتخابی — خالی = هر چهار دپارتمان)"
-                hint={selectedDepartments.length > 0 ? `${faNumber(selectedDepartments.length)} دپارتمان انتخاب شده` : "فهرست ادغامی هر چهار دپارتمان (ملک تبریز · کلانشهر · رویال ملک · آذرملک)"}
+                hint={selectedDepartments.length > 0 ? `${faNumber(selectedDepartments.length)} دپارتمان انتخاب شده` : "فهرست ادغامی هر چهار دپارتمان (TBM · KSH · RLM · AZM)"}
                 action={
                   selectedDepartments.length > 0 ? (
                     <Button
@@ -1109,7 +1086,7 @@ export function ArmListingsPage({ settings, onSettingsChange: _osc, userRole, on
                             <Badge
                               variant="outline"
                               className={`gap-1 text-[10px] ${TENANT_CHIP_CLASS[tenantFaToKey(r.department) ?? "tabriz"]}`}
-                              title={`دپارتمان ${r.department}`}
+                              title={`دپارتمان ${tenantFullLabel(tenantFaToKey(r.department) ?? "tabriz")}`}
                             >
                               <Globe className="w-3 h-3" aria-hidden /> {r.department}
                             </Badge>

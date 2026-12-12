@@ -556,7 +556,18 @@ export function buildWorkerJobs(db: PrismaClient): WorkerJobDef[] {
       run: async (database) => {
         const { syncAllJahatDepartments } = await import("@/lib/integrations/jahat/sync");
         const stages = await syncAllJahatDepartments(database, { source: "auto" });
-        return stages as unknown as Record<string, unknown>;
+        // DIR-SYNERGY-MASTER (فاز دوم/۳ — استخراج خاموش پس‌زمینه): پس از سینک عمومی،
+        // موتور owner-discovery (چرخه حیات سشن + Refresh Token) به‌صورت خودمختار
+        // اطلاعات مالک (M1) و متقاضی (M2) را با برچسب دپارتمان ثبت می‌کند.
+        // بی‌اعتبارنامه = auth_required صادقانه — هیچ خطایی چرخه را نمی‌شکند (قانون ۱۸).
+        let discoveryStages: Array<Record<string, unknown>> = [];
+        try {
+          const { runJahatDiscoveryAll } = await import("@/lib/integrations/jahat/owner-discovery");
+          discoveryStages = (await runJahatDiscoveryAll(database, { source: "cycle" })) as unknown as Array<Record<string, unknown>>;
+        } catch {
+          discoveryStages = [];
+        }
+        return { stages, discoveryStages } as unknown as Record<string, unknown>;
       },
       toDomain: (result) => {
         if (result && typeof result === "object") return result as Record<string, unknown>;

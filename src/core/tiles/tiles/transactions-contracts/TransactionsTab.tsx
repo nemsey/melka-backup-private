@@ -57,7 +57,7 @@ import {
 } from "recharts";
 import { KpiCard, useTileData, TileCoverageTable, ExcelImportButton, FilterChip, type DataSourceInfo } from "@/components/app/shared";
 // PN-087 (دپارتمان‌های چهارگانه) — رجیستری دپارتمان‌ها: ستون + فیلتر «دپارتمان»
-import { TENANT_KEYS, TENANT_FA, TENANT_CHIP_CLASS, tenantFaToKey, type TenantKey } from "@/lib/tenants";
+import { TENANT_KEYS, TENANT_FA, TENANT_CHIP_CLASS, tenantFaToKey, tenantFullLabel, type TenantKey } from "@/lib/tenants";
 import { api, downloadExcelByTicket } from "@/lib/client/api";
 // PN-002 گام ۶-۲ — اعلان‌های خروجی اکسل
 import { useToast } from "@/hooks/use-toast";
@@ -665,7 +665,7 @@ export function TransactionsTab({ sortBy, showCharts, updateSection, syncDoneSig
               {filters.departments.length > 0 ? (
                 <p className="text-[10px] text-muted-foreground">{faNumber(filters.departments.length)} دپارتمان فعال — اعمال خودکار</p>
               ) : (
-                <p className="text-[10px] text-muted-foreground">فهرست ادغامی هر چهار دپارتمان (ملک تبریز · کلانشهر · رویال ملک · آذرملک)</p>
+                <p className="text-[10px] text-muted-foreground">فهرست ادغامی هر چهار دپارتمان (TBM · KSH · RLM · AZM)</p>
               )}
             </div>
             {/* BLOCK D — نوع قرارداد: دقیقاً ۵ گزینهٔ چندانتخابی (۴ نوع + بدون قرارداد) — PN-009: چیپ یکدست مشترک */}
@@ -831,7 +831,7 @@ export function TransactionsTab({ sortBy, showCharts, updateSection, syncDoneSig
                           <Badge
                             variant="outline"
                             className={`gap-1 text-[10px] ${TENANT_CHIP_CLASS[tenantFaToKey(t.department) ?? "tabriz"]}`}
-                            title={`دپارتمان ${t.department}`}
+                            title={`دپارتمان ${tenantFullLabel(tenantFaToKey(t.department) ?? "tabriz")}`}
                           >
                             <Globe className="w-3 h-3" aria-hidden /> {t.department}
                           </Badge>

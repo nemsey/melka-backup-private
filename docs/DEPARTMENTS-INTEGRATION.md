@@ -123,3 +123,20 @@ src/core/runtime/jobs.ts               ← چرخهٔ Worker (پیش‌فرض ۶
 - **Worker مستقل (قانون ۹):** `scripts/run-department-request-extraction.ts` + روت `/api/crm/departments/request-extraction` (GET وضعیت/پوشش · POST spawn detached) + آینهٔ v1 (PN-012). SyncJobState: `dept-req-*` با jobKind `request-extraction`.
 - **وضعیت زنده:** بی‌اعتبارنامه (خزانه/env تهی) = صادقانه `auth_required` — شاهد: `download/DIR-M2-REQ-EXTRACT-001/request-extraction-run.json`. با ذخیرهٔ اعتبارنامه در تنظیمات → دپارتمان‌ها، درخواست‌ها با ستون متقاضی در فهرست ادغامی M2 می‌نشینند (فیلتر دپارتمان + KPI تفکیکی از پیش آماده‌اند).
 - **گارد رگرسیون:** `tests/dir-m1-m2-master-001.test.ts` (۲۸ تست — شامل تجزیهٔ دفاعی/نگاشت/قوانین آهنین).
+
+---
+
+## ۱۲. DIR-SYNERGY-MASTER (حکم شورا ۱۴۰۵/۰۹/۳۱ — «دروازهٔ یکپارچه‌سازی هوشمند») — اولاً + سه فاز
+
+**اولاً — حروف اختصاری دپارتمان‌ها:** برچسب نمایشی هر دپارتمان از این پس اختصار است (منبع یگانه `tenants.ts`): ملک تبریز → **TBM** · کلانشهر → **KSH** · رویال ملک → **RLM** · آذر ملک → **AZM** — در «همهٔ بینش‌های کاشی‌ها» (KPI خرده‌آمارها + زیرنویس کارت‌های کل + نوار دپارتمان‌های بخش فوق پیشرفته + نوار فشردهٔ نشانگرها)، «ستون دپارتمان فهرست‌های چهارگانه» (چیپ ردیف‌ها — تولتیپ: `KSH — کلانشهر`) و «فیلتر دپارتمان» هر چهار فهرست (چیپ‌ها + راهنما). نام کامل در `TENANT_FA_FULL` برای تنظیمات/وضعیت سینک ماندگار است؛ `tenantFaToKey` هر دو گونه را می‌پذیرد.
+
+**فاز اول — ارتقای موتور اتصال (`src/lib/integrations/jahat/owner-discovery.ts`):**
+- **چرخه حیات سشن + Refresh Token:** پاسخ ۴۰۱/۴۰۰/۴۰۳ = قطع کار نیست → نشست ریست → ورود خودکار از خزانه → توکن تازه → «یک» تلاش مجدد همان مسیر (`authedGet`). خزانه = متغیرهای محیطی امن سرور `MELK_DEPT_{KSH,RML,AZM}_{PHONE,PASSWORD,TOKEN}` (عین نمونهٔ .env.example) — هیچ رازی در UI/گیت نیست.
+- **استانداردهای HTTP عین Swagger:** v2 ورود `POST /api/v1/user/login` (phoneNumber/password → JWT) → هدر `Authorization: Bearer …` + `X-Site-Token` برای account/*؛ v1 آذرملک → `authorization` خام؛ کوکی نشست همراه.
+- **Headless Integration آذرملک (`headless-azarmelk.ts`):** محیط ایزوله Playwright/Chromium — ورود «کاربر مجاز» با اعتبارنامهٔ خزانه → استخراج توکن از localStorage نشست زنده + کوکی‌ها. import تنبل؛ غیبت بسته/باینری = `headless_unavailable` صادقانه (قانون ۱۶). `serverExternalPackages` باندل را از Playwright پاک نگه می‌دارد.
+
+**فاز دوم — تجربهٔ بدون اصطکاک:** کارت تنظیمات به «وضعیت همگام‌سازی دپارتمان‌ها» بازنویسی شد — صرفاً وضعیت (در حال اتصال… / دریافت N آگهی / همگام‌سازی موفق + وضعیت موتور یکپارچه‌سازی زیر هر دپارتمان)، صفر فرم رمز/توکن، پایش ۳۰ث. سینک خاموش: چرخهٔ Worker `departmentsCycle` پس از سینک عمومی، `runJahatDiscoveryAll` را خودمختار اجرا می‌کند (شکست/بی‌اعتبارنامه چرخه را نمی‌شکند — قانون ۱۸).
+
+**فاز سوم — داده و UI:** کارت KPI «اطلاعات مالک» از کاشی M1 حذف شد (پنج→چهار کارت؛ دادهٔ ownerComplete ماندگار در API/نوار تکمیل خودکار). موبایل کارشناس زیر نام در M2 از قبل پابرجاست (DIR-EXPERT-PHONE-001). ثبت داده: اطلاعات مالک با وصلهٔ غیرتهی روی PropertyRecord (قانون ۴) و متقاضی با upsert درخواست — هر دو با برچسب دپارتمان (`tenantId` + `source` + پیشوند کد + `rawSourceVersion="jahat-owner-discovery"`).
+
+**گاردها:** `tests/dir-synergy-master-001.test.ts` (۲۱ تست) — از جمله اجرای کاملِ کشف با fetch سرکش: ۴۰۱ → ورود مجدد → تلاش دیگر → ثبت مالک KSH-1805 و متقاضی KSH-901 با برچسب کلانشهر؛ صداقت auth_required بی‌اعتبارنامه.

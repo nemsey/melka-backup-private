@@ -13,6 +13,7 @@ import { MelkApiError } from "@/lib/melk-api/types";
 import { errorResponse, requireRole } from "@/lib/auth/guard";
 import { audit } from "@/lib/auth/session";
 import { readJahatDepartmentsStatus, syncJahatDepartment, syncAllJahatDepartments } from "@/lib/integrations/jahat/sync";
+import { readJahatDiscoveryStatus } from "@/lib/integrations/jahat/owner-discovery";
 import { getJahatDepartment } from "@/lib/integrations/jahat/departments";
 
 /** P2-03 — روت‌ها هرگز import مستقیم @/lib/db ندارند (الگوی db تنبل) */
@@ -26,8 +27,12 @@ export async function GET(request: NextRequest) {
   if (role instanceof MelkApiError) return errorResponse(role);
   try {
     const db = await getDb();
-    const departments = await readJahatDepartmentsStatus(db);
-    return Response.json({ ok: true, departments });
+    const [departments, discovery] = await Promise.all([
+      readJahatDepartmentsStatus(db),
+      // DIR-SYNERGY-MASTER (فاز دوم/۲) — وضعیت موتور یکپارچه‌سازی (کشف مالک/متقاضی)
+      readJahatDiscoveryStatus(db),
+    ]);
+    return Response.json({ ok: true, departments, discovery });
   } catch {
     return errorResponse(new MelkApiError("UNKNOWN", "خطا در خواندن وضعیت دپارتمان‌ها.", 500, false));
   }

@@ -70,6 +70,8 @@ interface FourListsViewUi {
   departments?: Array<{
     key: string;
     fa: string;
+    /** DIR-SYNERGY-MASTER (اولاً) — اختصار دپارتمان (KSH/RLM/AZM) در نوار بینش کاشی */
+    short: string;
     dialect: string;
     jobId: string;
     status: string | null;
@@ -589,7 +591,7 @@ export function SuperListUpdate({ listId }: { listId: FourListId }) {
         <div className="rounded-lg border bg-card/70 p-2" data-testid="super-update-departments">
           <div className="flex items-center gap-1.5 text-[11px] font-bold mb-1.5">
             <Globe className="w-3.5 h-3.5 text-primary" aria-hidden />
-            دپارتمان‌های سه‌گانه (پلتفرم جهات — کلانشهر · رویال‌ملک · آذرملک)
+            دپارتمان‌های سه‌گانه (پلتفرم جهات — KSH · RLM · AZM)
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-1">
             {(view.departments ?? []).map((d) => {
@@ -599,12 +601,12 @@ export function SuperListUpdate({ listId }: { listId: FourListId }) {
                 <div
                   key={d.key}
                   className="rounded-md border bg-card px-2 py-1.5 text-[10px] leading-4"
-                  title={`${d.fa} (${d.dialect}) — ${STATUS_FA[st] ?? st}${d.updatedAt ? ` · ${faDateTime(d.updatedAt)}` : ""}`}
+                  title={`${d.fa} (${d.short} · ${d.dialect}) — ${STATUS_FA[st] ?? st}${d.updatedAt ? ` · ${faDateTime(d.updatedAt)}` : ""}`}
                 >
                   <div className="flex items-center justify-between gap-1">
-                    <span className="font-bold flex items-center gap-1">
+                    <span className="font-bold flex items-center gap-1" dir="ltr">
                       <span className={`inline-flex h-1.5 w-1.5 rounded-full flex-none ${dot}`} aria-hidden />
-                      {d.fa}
+                      {d.short}
                     </span>
                     <span className="text-muted-foreground">{STATUS_FA[st] ?? st}</span>
                   </div>

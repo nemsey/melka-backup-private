@@ -170,7 +170,9 @@ describe("گام اول-رابعاً + گام دوم-خامساً — بخش ف�
   test("۴-۲) بخش فوق پیشرفته — نوار سه دپارتمان جهات رندر می‌شود", () => {
     const comp = read("src/components/tiles/SuperListUpdate.tsx");
     expect(comp).toContain('data-testid="super-update-departments"');
-    expect(comp).toContain("دپارتمان‌های سه‌گانه (پلتفرم جهات — کلانشهر · رویال‌ملک · آذرملک)");
+    // DIR-SYNERGY-MASTER (اولاً) — اختصار دپارتمان‌ها در بینش کاشی‌ها
+    expect(comp).toContain("دپارتمان‌های سه‌گانه (پلتفرم جهات — KSH · RLM · AZM)");
+    expect(comp).toContain("{d.short}");
   });
 });
 
@@ -255,10 +257,11 @@ test("۷-۵) دروازهٔ نوشتار انبوه — source/tenantId اختی
 
   });
 
-describe("گام دوم-ثانیاً — تنظیمات: کارت Worker کشف درخواست‌ها + ستون متقاضی همه دپارتمان‌ها", () => {
+describe("گام دوم-ثانیاً — تنظیمات: کارت وضعیت دپارتمان‌ها + ستون متقاضی همه دپارتمان‌ها", () => {
   test("۸-۲) کارت هر دپارتمان — شمار درخواست‌های استخراج‌شده (M2) کنار آگهی/کارشناس", () => {
     const section = read(`${TILES}/settings/DepartmentsSection.tsx`);
-    expect(section).toContain("درخواست‌ها (M2)");
+    expect(section).toContain("درخواست");
     expect(section).toContain("d.rows.requests");
+    expect(section).toContain("دریافت"); // «دریافت N آگهی» — DIR-SYNERGY-MASTER (فاز دوم/۲)
   });
 });
