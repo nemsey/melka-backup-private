@@ -196,7 +196,7 @@ describe("گام دوم-اولاً/ثالثا‌ب — آمار تفکیکی M2 
   test("۵-۳) صفحه M2 — پنج KPI کارت با چیپ تفکیکی دپارتمان‌ها", () => {
     const page = read(`${TILES}/arm-request/ArmRequestsPage.tsx`);
     expect(page).toContain('id="m2-kpi-section"');
-    expect(page).toContain('label={"کل درخواست‌ها (چهار دپارتمان)"}');
+    expect(page).toContain('label={"کل درخواست ها"}'); // DIR-SETTINGS-INSIGHTS-001 (ثالثاً) — برچسب تازهٔ دستور مالک
     expect(page).toContain('label={"اطلاعات متقاضی"}');
     expect(page).toContain('label={"مناطق تکمیل‌شده"}');
     expect(page).toContain("deptTotalBreakdown");

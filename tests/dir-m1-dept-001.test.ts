@@ -96,7 +96,7 @@ describe("DIR-M1-DEPT-001 · گام دوم-اولا — آمار تفکیکی د
     expect(page).toContain("deptAddressBreakdown");
     expect(page).toContain("deptTodayBreakdown");
     expect(page).toContain("deptRealtorsBreakdown");
-    expect(page).toContain('label={"کل آگهی‌ها (چهار دپارتمان)"}');
+    expect(page).toContain('label={"کل آگهی ها"}'); // DIR-SETTINGS-INSIGHTS-001 (ثانیاً) — برچسب تازهٔ دستور مالک
     expect(page).toContain('label={"اطلاعات مالک"}');
     expect(page).toContain('label={"آدرس تکمیل‌شده"}');
     // شاخص مالک+آدرس صادقانهٔ میدانی (قانون ۱۶): rawOwnerName+ownerMobile+address

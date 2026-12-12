@@ -6,7 +6,7 @@
  * §۳ مرتب‌سازی ارقام ۰-۹ و حروف فارسی/عربی در فهرست‌ها (نکتهٔ بسیار مهم ۲)
  * §۴ رفع خطای 502/504 در بروزرسانی فهرست‌ها (نکتهٔ بسیار مهم ۳)
  */
-import { readFileSync, mkdtempSync, rmSync } from "node:fs";
+import { readFileSync, mkdtempSync, rmSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, test } from "bun:test";
@@ -15,13 +15,16 @@ const SRC = "/home/z/my-project/src";
 const TILES = "/home/z/my-project/src/core/tiles/tiles";
 
 /* ==========================================================================
- * §۱ — ترتیب الزامی بخش‌های تنظیمات عمومی (P6546/گام صفر — ساختار جدید هفت‌بخشی)
+ * §۱ — ترتیب الزامی بخش‌های تنظیمات عمومی (P6546/گام صفر — ساختار جدید)
  * بازنویسی P6546: ساختار قدیمی پنج‌بخشی جای خود را به پیکرهٔ یکپارچهٔ
- * «اتصال به ملک تبریز» + بخش ادغامی «حساب کاربری و تنظیمات کلی» داده است.
+ * «اتصال به ملک تبریز» داده است.
+ * DIR-SETTINGS-INSIGHTS-001 (اولاً · دستور مالک ۲۰۲۶-۱۲-۱۳): دو بخش
+ * «حساب کاربری و تنظیمات کلی» و «مدیریت دسترسی کارشناسان ملکا» به طور کلی
+ * از تنظیمات حذف شدند — ترتیب بازمانده: تبریز ← دیوار ← اینستاگرام ← مغز ← کارهای پس‌زمینه.
  * ========================================================================== */
 
-describe("گام صفر P6546 — ترتیب هفت‌بخشی تنظیمات عمومی", () => {
-  test("۱-۱) هفت بخش به ترتیب عین دستور مالک", async () => {
+describe("گام صفر P6546 — ترتیب بخش‌های تنظیمات عمومی (به‌روز DIR-SETTINGS-INSIGHTS-001)", () => {
+  test("۱-۱) پنج بخش به‌مانده به ترتیب عین دستور مالک", async () => {
     const s = readFileSync(`${TILES}/settings/SettingsPage.tsx`, "utf8");
     const order = [
       { name: "اتصال به ملک تبریز", idx: s.indexOf("<MelkTabrizConnectionSection />") },
@@ -29,7 +32,6 @@ describe("گام صفر P6546 — ترتیب هفت‌بخشی تنظیمات ع
       { name: "اتصال به اینستاگرام", idx: s.indexOf("<InstagramConnectionSection />") },
       { name: "مغز هوشمند", idx: s.indexOf("<BrainStatusSection />") },
       { name: "هشدار فرصت و کارهای پس‌زمینه", idx: s.indexOf("<OpportunityJobsSection />") },
-      { name: "حساب کاربری و تنظیمات کلی", idx: s.indexOf("<AccountGeneralSection />") },
     ];
     for (const { name, idx } of order) expect(idx, `بخش ${name} باید در صفحه باشد`).toBeGreaterThan(-1);
     for (let i = 1; i < order.length; i += 1) {
@@ -68,13 +70,14 @@ describe("گام صفر P6546 — ترتیب هفت‌بخشی تنظیمات ع
     }
   });
 
-  test("۱-۴) بخش ادغامی حساب کاربری و تنظیمات کلی شامل هر چهار بخش پیشین", async () => {
-    const s = readFileSync(`${TILES}/settings/AccountGeneralSection.tsx`, "utf8");
-    expect(s).toContain("حساب کاربری و تنظیمات کلی");
-    expect(s).toContain("تم نمایش");
-    expect(s).toContain("زبان اپلیکیشن");
-    expect(s).toContain("راهنمای اپلیکیشن");
-    expect(s).toContain("خروج از حساب");
+  test("۱-۴) DIR-SETTINGS-INSIGHTS-001 (اولاً · دستور مالک ۲۰۲۶-۱۲-۱۳): دو بخش حذف فراکامل شدند", async () => {
+    // «حساب کاربری و تنظیمات کلی» + «مدیریت دسترسی کارشناسان ملکا» — UI حذف؛ روت/داده محفوظ
+    const s = readFileSync(`${TILES}/settings/SettingsPage.tsx`, "utf8");
+    expect(s).not.toContain("<AccountGeneralSection />");
+    expect(s).not.toContain("<PersonnelAccessSection />");
+    expect(s).toContain("DIR-SETTINGS-INSIGHTS-001"); // شاهد حذفِ مستند در سورس
+    expect(existsSync(`${TILES}/settings/AccountGeneralSection.tsx`)).toBe(false);
+    expect(existsSync(`${TILES}/settings/PersonnelAccessSection.tsx`)).toBe(false);
   });
 
   test("۱-۵) جلسهٔ ۰۳۳ (دستور مالک): بخش GAP از تنظیمات حذف شده — روت API باقی و صفر ارجاع UI", async () => {

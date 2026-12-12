@@ -432,11 +432,12 @@ export function ArmListingsPage({ settings, onSettingsChange: _osc, userRole, on
   const ownerInfoPct = ownerAddrTotal > 0 ? Math.round((ownerInfoComplete / ownerAddrTotal) * 100) : 0;
   const addressPct = ownerAddrTotal > 0 ? Math.round((addressComplete / ownerAddrTotal) * 100) : 0;
   // DIR-M1-DEPT-001 — خرده‌آمارهای تفکیکی برای کارت‌های KPI (کل · مالک · آدرس · امروز · کارشناسان)
+  // DIR-SETTINGS-INSIGHTS-001 (رابعاً) — tooltipهای تفکیکی صیقل نوشتاری خوردند (زیبایی نوشتاری)
   const deptTotalBreakdown: KpiBreakdownItem[] = TENANT_KEYS.map((k) => ({
     label: TENANT_FA[k],
     value: faNumber(deptStatBy(k)?.total ?? 0),
     chipClass: TENANT_CHIP_CLASS[k],
-    title: `کل آگهی‌های ${TENANT_FA[k]}`,
+    title: `شمار آگهی‌های ${TENANT_FA[k]}`,
   }));
   // DIR-OWNER-INSIGHT-SPLIT-001 (گام اول) — تفکیک «اطلاعات مالک» (نام + موبایل)
   const deptOwnerInfoBreakdown: KpiBreakdownItem[] = TENANT_KEYS.map((k) => {
@@ -446,7 +447,7 @@ export function ArmListingsPage({ settings, onSettingsChange: _osc, userRole, on
       label: TENANT_FA[k],
       value: `${faNumber(pct)}٪`,
       chipClass: TENANT_CHIP_CLASS[k],
-      title: `اطلاعات مالک ${TENANT_FA[k]}: ${faNumber(s?.ownerComplete ?? 0)} از ${faNumber(s?.total ?? 0)} — نام + موبایل`,
+      title: `اطلاعات مالک ${TENANT_FA[k]}: ${faNumber(s?.ownerComplete ?? 0)} از ${faNumber(s?.total ?? 0)} آگهی دارای نام و موبایل مالک`,
     };
   });
   // DIR-OWNER-INSIGHT-SPLIT-001 (گام اول) — تفکیک «آدرس تکمیل‌شده»
@@ -457,20 +458,20 @@ export function ArmListingsPage({ settings, onSettingsChange: _osc, userRole, on
       label: TENANT_FA[k],
       value: `${faNumber(pct)}٪`,
       chipClass: TENANT_CHIP_CLASS[k],
-      title: `آدرس تکمیل‌شده ${TENANT_FA[k]}: ${faNumber(s?.addressComplete ?? 0)} از ${faNumber(s?.total ?? 0)}`,
+      title: `آدرس ${TENANT_FA[k]}: ${faNumber(s?.addressComplete ?? 0)} از ${faNumber(s?.total ?? 0)} آگهی دارای آدرس کامل ملک`,
     };
   });
   const deptTodayBreakdown: KpiBreakdownItem[] = TENANT_KEYS.map((k) => ({
     label: TENANT_FA[k],
     value: faNumber(deptStatBy(k)?.todayCount ?? 0),
     chipClass: TENANT_CHIP_CLASS[k],
-    title: `آگهی امروز ${TENANT_FA[k]} (از نیمه‌شب تهران)`,
+    title: `آگهی امروز ${TENANT_FA[k]} — شمارش از نیمه‌شب تهران`,
   }));
   const deptRealtorsBreakdown: KpiBreakdownItem[] = TENANT_KEYS.map((k) => ({
     label: TENANT_FA[k],
     value: faNumber(deptStatBy(k)?.activeRealtors ?? 0),
     chipClass: TENANT_CHIP_CLASS[k],
-    title: `کارشناسان فعال ${TENANT_FA[k]}`,
+    title: `کارشناسان فعال ${TENANT_FA[k]} — دارای آگهی ثبت‌شده`,
   }));
   // DIR-TODAY-DROP-001 — «آگهی امروز» = رکوردهای دارای ثبت/فعالیت ARM از نیمه‌شب تهران.
   // پنجرهٔ غلتان ۲۴ساعتهٔ قبلی باعث می‌شد رکوردهای بعدازظهر دیروز ظرف روز از
@@ -522,12 +523,13 @@ export function ArmListingsPage({ settings, onSettingsChange: _osc, userRole, on
 
       {/* شاخص‌ها — رنگ بخش M1 (سبز یشمی) · DIR-M1-DEPT-001 (اولاً): آمار به تفکیک دپارتمان‌ها
           · DIR-OWNER-INSIGHT-SPLIT-001 (گام اول): بینش «اطلاعات مالک و آدرس تکمیل‌شده»
-          به دو بینش مستقل تفکیک شد — پنج کارت: کل · اطلاعات مالک · آدرس تکمیل‌شده · امروز · کارشناسان */}
+          به دو بینش مستقل تفکیک شد — پنج کارت: کل · اطلاعات مالک · آدرس تکمیل‌شده · امروز · کارشناسان
+          · DIR-SETTINGS-INSIGHTS-001 (ثانیاً + رابعاً): برچسب «کل آگهی ها» + صیقل فراژرف زیبایی نوشتاری و ظاهری */}
       <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3 sm:gap-4" id="m1-kpi-section">
         <KpiCard
-          label={"کل آگهی‌ها (چهار دپارتمان)"}
+          label={"کل آگهی ها"}
           value={loading ? undefined : faNumber(data?.total ?? 0)}
-          sub={loading ? undefined : "ملک تبریز · کلانشهر · رویال ملک · آذرملک"}
+          sub={loading ? undefined : "همهٔ دپارتمان‌ها — ملک تبریز · کلانشهر · رویال ملک · آذرملک"}
           icon={Home}
           iconWrapperClassName="bg-sec-m1-50"
           iconColorClassName="text-sec-m1-700"
@@ -537,7 +539,7 @@ export function ArmListingsPage({ settings, onSettingsChange: _osc, userRole, on
         <KpiCard
           label={"اطلاعات مالک"}
           value={loading ? undefined : `${faNumber(ownerInfoPct)}٪`}
-          sub={loading ? undefined : `${faNumber(ownerInfoComplete)} از ${faNumber(ownerAddrTotal)} — نام مالک + موبایل مالک`}
+          sub={loading ? undefined : `نام و موبایل مالک ثبت‌شده در ${faNumber(ownerInfoComplete)} از ${faNumber(ownerAddrTotal)} آگهی`}
           icon={Phone}
           iconWrapperClassName="bg-sec-m1-50"
           iconColorClassName="text-sec-m1-700"
@@ -547,7 +549,7 @@ export function ArmListingsPage({ settings, onSettingsChange: _osc, userRole, on
         <KpiCard
           label={"آدرس تکمیل‌شده"}
           value={loading ? undefined : `${faNumber(addressPct)}٪`}
-          sub={loading ? undefined : `${faNumber(addressComplete)} از ${faNumber(ownerAddrTotal)} — آدرس ملک (منطقه، کوی، پلاک)`}
+          sub={loading ? undefined : `آدرس دقیق ملک (منطقه، کوی، پلاک) در ${faNumber(addressComplete)} از ${faNumber(ownerAddrTotal)} آگهی`}
           icon={MapPin}
           iconWrapperClassName="bg-sec-m1-50"
           iconColorClassName="text-sec-m1-700"
@@ -556,7 +558,7 @@ export function ArmListingsPage({ settings, onSettingsChange: _osc, userRole, on
         <KpiCard
           label={"آگهی امروز"}
           value={loading ? undefined : faNumber(todayCount)}
-          sub={loading ? undefined : "از نیمه‌شب تهران"}
+          sub={loading ? undefined : "شمارش از نیمه‌شب امروز — تقویم تهران"}
           icon={Clock}
           iconWrapperClassName="bg-sec-m1-50"
           iconColorClassName="text-sec-m1-700"
@@ -565,6 +567,7 @@ export function ArmListingsPage({ settings, onSettingsChange: _osc, userRole, on
         <KpiCard
           label={"کارشناسان فعال"}
           value={loading ? undefined : faNumber(activeRealtors)}
+          sub={loading ? undefined : "کارشناس دارای آگهی در دامنهٔ جاری"}
           icon={Users}
           iconWrapperClassName="bg-sec-m1-50"
           iconColorClassName="text-sec-m1-700"

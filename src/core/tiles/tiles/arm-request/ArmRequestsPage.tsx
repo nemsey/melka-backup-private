@@ -458,7 +458,7 @@ export function ArmRequestsPage({ settings, onSettingsChange: _osc, userRole, on
     label: TENANT_FA[k],
     value: faNumber(deptStatBy(k)?.total ?? 0),
     chipClass: TENANT_CHIP_CLASS[k],
-    title: `کل درخواست‌های ${TENANT_FA[k]}`,
+    title: `شمار درخواست‌های ${TENANT_FA[k]}`,
   }));
   const deptCustomerBreakdown: KpiBreakdownItem[] = TENANT_KEYS.map((k) => {
     const s = deptStatBy(k);
@@ -467,7 +467,7 @@ export function ArmRequestsPage({ settings, onSettingsChange: _osc, userRole, on
       label: TENANT_FA[k],
       value: `${faNumber(pct)}٪`,
       chipClass: TENANT_CHIP_CLASS[k],
-      title: `اطلاعات متقاضی ${TENANT_FA[k]}: ${faNumber(s?.customerComplete ?? 0)} از ${faNumber(s?.total ?? 0)} — نام + موبایل`,
+      title: `اطلاعات متقاضی ${TENANT_FA[k]}: ${faNumber(s?.customerComplete ?? 0)} از ${faNumber(s?.total ?? 0)} درخواست دارای نام و موبایل متقاضی`,
     };
   });
   const deptAreasBreakdown: KpiBreakdownItem[] = TENANT_KEYS.map((k) => {
@@ -477,20 +477,20 @@ export function ArmRequestsPage({ settings, onSettingsChange: _osc, userRole, on
       label: TENANT_FA[k],
       value: `${faNumber(pct)}٪`,
       chipClass: TENANT_CHIP_CLASS[k],
-      title: `مناطق تکمیل‌شده ${TENANT_FA[k]}: ${faNumber(s?.areasComplete ?? 0)} از ${faNumber(s?.total ?? 0)}`,
+      title: `مناطق ${TENANT_FA[k]}: ${faNumber(s?.areasComplete ?? 0)} از ${faNumber(s?.total ?? 0)} درخواست دارای منطقهٔ منتخب`,
     };
   });
   const deptTodayBreakdown: KpiBreakdownItem[] = TENANT_KEYS.map((k) => ({
     label: TENANT_FA[k],
     value: faNumber(deptStatBy(k)?.todayCount ?? 0),
     chipClass: TENANT_CHIP_CLASS[k],
-    title: `درخواست امروز ${TENANT_FA[k]} (از نیمه‌شب تهران)`,
+    title: `درخواست امروز ${TENANT_FA[k]} — شمارش از نیمه‌شب تهران`,
   }));
   const deptActorsBreakdown: KpiBreakdownItem[] = TENANT_KEYS.map((k) => ({
     label: TENANT_FA[k],
     value: faNumber(deptStatBy(k)?.activeActors ?? 0),
     chipClass: TENANT_CHIP_CLASS[k],
-    title: `کارشناسان ثبت‌کنندهٔ ${TENANT_FA[k]}`,
+    title: `کارشناسان ثبت‌کنندهٔ ${TENANT_FA[k]} — دارای درخواست ثبت‌شده`,
   }));
 
   // DIR-M2-INSIGHT-DEL-001 (ثالثاً · دستور مالک) — بینش‌های حذف‌شده:
@@ -525,7 +525,8 @@ export function ArmRequestsPage({ settings, onSettingsChange: _osc, userRole, on
           · DIR-M2-DEPT-STATS-001 (اولاً): آمار به تفکیک دپارتمان‌ها (چیپ‌های چهارگانه)
           · DIR-M2-INSIGHT-SPLIT-001 (ثالثا‌ب): بینش «اطلاعات متقاضی و مناطق تکمیل‌شده»
             به دو بینش مستقل تبدیل شد: «اطلاعات متقاضی» + «مناطق تکمیل‌شده»
-            → پنج KPI کارت: کل · اطلاعات متقاضی · مناطق تکمیل‌شده · امروز · کارشناسان */}
+            → پنج KPI کارت: کل · اطلاعات متقاضی · مناطق تکمیل‌شده · امروز · کارشناسان
+          · DIR-SETTINGS-INSIGHTS-001 (ثالثاً + رابعاً): برچسب «کل درخواست ها» + صیقل فراژرف زیبایی نوشتاری و ظاهری */}
       {/* DIR-M2-INSIGHT-DEL-001 (ثالثاً · دستور مالک): بینش «توزیع وضعیت درخواست‌ها
           (نظام شش‌حالته)» حذف شد. دادهٔ status در API/اکسل/فیلتر وضعیت (بالای فهرست)
           دست‌نخورده ماند — فقط نما حذف شد (قانون دادهٔ مقدس). */}
@@ -533,9 +534,9 @@ export function ArmRequestsPage({ settings, onSettingsChange: _osc, userRole, on
       {/* DIR-M2-DEPT-STATS-001 — خرده‌آمارهای تفکیکی برای کارت‌های KPI (هر چهار دپارتمان) */}
       <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-5 gap-3 sm:gap-4" id="m2-kpi-section">
         <KpiCard
-          label={"کل درخواست‌ها (چهار دپارتمان)"}
+          label={"کل درخواست ها"}
           value={loading ? undefined : faNumber(data?.total ?? 0)}
-          sub={loading ? undefined : "ملک تبریز · کلانشهر · رویال ملک · آذرملک"}
+          sub={loading ? undefined : "همهٔ دپارتمان‌ها — ملک تبریز · کلانشهر · رویال ملک · آذرملک"}
           icon={ClipboardList}
           iconWrapperClassName="bg-sec-m2-50"
           iconColorClassName="text-sec-m2-700"
@@ -545,7 +546,7 @@ export function ArmRequestsPage({ settings, onSettingsChange: _osc, userRole, on
         <KpiCard
           label={"اطلاعات متقاضی"}
           value={loading ? undefined : `${faNumber(customerInfoPct)}٪`}
-          sub={loading ? undefined : `${faNumber(customerInfoComplete)} از ${faNumber(deptTotal)} — نام متقاضی + موبایل متقاضی`}
+          sub={loading ? undefined : `نام و موبایل متقاضی ثبت‌شده در ${faNumber(customerInfoComplete)} از ${faNumber(deptTotal)} درخواست`}
           icon={Phone}
           iconWrapperClassName="bg-sec-m2-50"
           iconColorClassName="text-sec-m2-700"
@@ -555,7 +556,7 @@ export function ArmRequestsPage({ settings, onSettingsChange: _osc, userRole, on
         <KpiCard
           label={"مناطق تکمیل‌شده"}
           value={loading ? undefined : `${faNumber(areasPct)}٪`}
-          sub={loading ? undefined : `${faNumber(areasComplete)} از ${faNumber(deptTotal)} — مناطق منتخب درخواست`}
+          sub={loading ? undefined : `مناطق منتخب ثبت‌شده در ${faNumber(areasComplete)} از ${faNumber(deptTotal)} درخواست`}
           icon={Globe}
           iconWrapperClassName="bg-sec-m2-50"
           iconColorClassName="text-sec-m2-700"
@@ -564,7 +565,7 @@ export function ArmRequestsPage({ settings, onSettingsChange: _osc, userRole, on
         <KpiCard
           label="درخواست امروز"
           value={loading ? undefined : faNumber(todayCount)}
-          sub={loading ? undefined : "از نیمه‌شب تهران"}
+          sub={loading ? undefined : "شمارش از نیمه‌شب امروز — تقویم تهران"}
           icon={CalendarDays}
           iconWrapperClassName="bg-sec-m2-50"
           iconColorClassName="text-sec-m2-700"
@@ -573,6 +574,7 @@ export function ArmRequestsPage({ settings, onSettingsChange: _osc, userRole, on
         <KpiCard
           label={"کارشناسان ثبت‌کننده"}
           value={loading ? undefined : faNumber(activeRealtors)}
+          sub={loading ? undefined : "کارشناس ثبت‌کنندهٔ درخواست در دامنهٔ جاری"}
           icon={Network}
           iconWrapperClassName="bg-sec-m2-50"
           iconColorClassName="text-sec-m2-700"

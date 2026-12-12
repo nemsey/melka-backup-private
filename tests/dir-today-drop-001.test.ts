@@ -84,11 +84,11 @@ describe("DIR-TODAY-DROP-001 · ۲ — هر دو کاشی و هر دو ایجن�
     expect(AGENT_M2).toContain("درخواست امروز (از نیمه‌شب)");
   });
 
-  test("۲-۴ KPI هر دو کاشی زیرنویس مرز را به مالک می‌گوید", () => {
+  test("۲-۴ KPI هر دو کاشی زیرنویس مرز را به مالک می‌گوید (به‌روز DIR-SETTINGS-INSIGHTS-001 رابعاً)", () => {
     expect(M1).toContain('label={"آگهی امروز"}');
-    expect(M1).toContain('sub={loading ? undefined : "از نیمه‌شب تهران"}');
+    expect(M1).toContain('sub={loading ? undefined : "شمارش از نیمه‌شب امروز — تقویم تهران"}');
     expect(M2).toContain('label="درخواست امروز"');
-    expect(M2).toContain('sub={loading ? undefined : "از نیمه‌شب تهران"}');
+    expect(M2).toContain('sub={loading ? undefined : "شمارش از نیمه‌شب امروز — تقویم تهران"}');
   });
 });
 
