@@ -38,9 +38,9 @@ import {
   CheckCircle2, IdCard, CalendarClock, BriefcaseBusiness, FileSpreadsheet, UserCheck, Phone, Globe,
 } from "lucide-react";
 import { AgentPanel } from "@/components/app/AgentPanel";
-import { KpiCard, TileCoverageTable, FilterGroup, FilterChip, ExcelImportButton, type DataSourceInfo } from "@/components/app/shared";
+import { KpiCard, TileCoverageTable, FilterGroup, FilterChip, ExcelImportButton, type DataSourceInfo, type KpiBreakdownItem } from "@/components/app/shared";
 // PN-087 (دپارتمان‌های چهارگانه) — رجیستری دپارتمان‌ها: ستون + فیلتر «دپارتمان»
-import { TENANT_KEYS, TENANT_FA, TENANT_CHIP_CLASS, tenantFaToKey, tenantFullLabel, type TenantKey } from "@/lib/tenants";
+import { TENANT_KEYS, TENANT_FA, TENANT_CHIP_CLASS, TENANT_DB_VALUES, tenantFaToKey, tenantFullLabel, type TenantKey } from "@/lib/tenants";
 import type { TilePageProps } from "@/core/tiles/tile-contract";
 import { api, apiBlob, downloadBlob, ApiClientError } from "@/lib/client/api";
 import { faNumber, faJalaliShort } from "@/lib/format";
@@ -77,10 +77,21 @@ interface ExRow {
   syncedAt: string;
 }
 
+/** سطر آمار تفکیکی دپارتمان — DIR-ETERNAL-RESILIENCE-PROTOCOL (ثانیاً · عین ExpertDepartmentStat سرور) */
+interface ExDeptStat {
+  tenantId: string;
+  total: number;
+  withBranch: number;
+  saleTotal: number;
+  rentTotal: number;
+}
+
 interface ExResponse {
   rows: ExRow[];
   total: number;
   filterOptions: { branches: string[]; employmentTypes: Array<{ value: number; label: string }>; managers: string[]; roles: string[]; cities: string[] };
+  /** ثانیاً — آمار بینش‌ها به تفکیک چهار دپارتمان (همیشه مستقل از فیلتر جاری) */
+  departmentStats?: ExDeptStat[];
   dataSource: DataSourceInfo & { coverage?: Record<string, string> };
 }
 
@@ -244,6 +255,54 @@ export function ExpertsPage({ settings, onSettingsChange: _osc, userRole: _role,
     () => ({ ...expertFamilyStats(rows), withBranch: expertWithBranchCount(rows) }),
     [rows]
   );
+  // DIR-ETERNAL-RESILIENCE-PROTOCOL (ثانیاً — دستور مالک): آمار بینش‌های کاشی M4
+  // به تفکیک چهار دپارتمان — همان الگوی M1/M2 (departmentCatalogStats): چیپ‌ها
+  // همیشه از شمارش سمت سرور روی کل رجیستری می‌آیند و ارزش اصلی کارت وقتی
+  // departmentStats حاضر است از جمع همان سطرهای سرور ساخته می‌شود (دامنهٔ
+  // دپارتمان‌های انتخابی) — پایدار و هم‌ارز چیپ‌ها؛ غیبت stats = همان شمارش
+  // صفحه‌ای پیشین (سازگار عقبه). جمع چهار ردیف سرور = «کل» بی‌فیلتر = ردیف‌های
+  // وضعیت دپارتمان‌ها — یک منبع حقیقت برای «پرسنل ثبت‌شده» در همهٔ نماها.
+  const deptStats = data?.departmentStats ?? [];
+  const deptStatBy = (key: TenantKey): ExDeptStat | null => {
+    const dbv = TENANT_DB_VALUES[key];
+    return deptStats.find((s) => s.tenantId === dbv) ?? null;
+  };
+  const scopeKeys: TenantKey[] = selectedDepartments.length > 0 ? selectedDepartments : [...TENANT_KEYS];
+  const deptScopeRows = scopeKeys.map((k) => deptStatBy(k)).filter((s): s is ExDeptStat => s !== null);
+  const withBranchServer = deptScopeRows.reduce((acc, s) => acc + s.withBranch, 0);
+  const saleTotalServer = deptScopeRows.reduce((acc, s) => acc + s.saleTotal, 0);
+  const rentTotalServer = deptScopeRows.reduce((acc, s) => acc + s.rentTotal, 0);
+  const withBranch = deptStats.length > 0 ? withBranchServer : kpis.withBranch;
+  const saleTotal = deptStats.length > 0 ? saleTotalServer : kpis.saleTotal;
+  const rentTotal = deptStats.length > 0 ? rentTotalServer : kpis.rentTotal;
+  const deptTotalBreakdown: KpiBreakdownItem[] = TENANT_KEYS.map((k) => ({
+    label: TENANT_FA[k],
+    value: faNumber(deptStatBy(k)?.total ?? 0),
+    chipClass: TENANT_CHIP_CLASS[k],
+    title: `پرسنل ثبت‌شدهٔ ${TENANT_FA[k]} — رجیستری کارشناسان (هم‌ارز ردیف وضعیت دپارتمان)`,
+  }));
+  const deptBranchBreakdown: KpiBreakdownItem[] = TENANT_KEYS.map((k) => {
+    const s = deptStatBy(k);
+    const pct = s && s.total > 0 ? Math.round((s.withBranch / s.total) * 100) : 0;
+    return {
+      label: TENANT_FA[k],
+      value: `${faNumber(pct)}٪`,
+      chipClass: TENANT_CHIP_CLASS[k],
+      title: `دارای شعبه ${TENANT_FA[k]}: ${faNumber(s?.withBranch ?? 0)} از ${faNumber(s?.total ?? 0)} پرسنل`,
+    };
+  });
+  const deptSaleBreakdown: KpiBreakdownItem[] = TENANT_KEYS.map((k) => ({
+    label: TENANT_FA[k],
+    value: faNumber(deptStatBy(k)?.saleTotal ?? 0),
+    chipClass: TENANT_CHIP_CLASS[k],
+    title: `مجموع مبایعه‌نامه‌های کارشناسان ${TENANT_FA[k]} (شامل پیش‌فروش)`,
+  }));
+  const deptRentBreakdown: KpiBreakdownItem[] = TENANT_KEYS.map((k) => ({
+    label: TENANT_FA[k],
+    value: faNumber(deptStatBy(k)?.rentTotal ?? 0),
+    chipClass: TENANT_CHIP_CLASS[k],
+    title: `مجموع اجاره‌نامه‌های کارشناسان ${TENANT_FA[k]} (شامل تمدید اجاره)`,
+  }));
   const options = data?.filterOptions ?? { branches: [], employmentTypes: [], managers: [], roles: [], cities: [] };
   const anyFilterActive = Object.values(applied).some((v) => v !== "") || Object.values(chips).some((a) => a.length > 0);
   // PN-009 مرحله F — شمارندهٔ فیلترهای فعال (الگوی [فیلترها ۵] بند ۶.۱) + چیپ‌های PN-011
@@ -274,14 +333,16 @@ export function ExpertsPage({ settings, onSettingsChange: _osc, userRole: _role,
       {/* ایجنت هوشمند */}
       <AgentPanel tileId="experts" />
 
-      {/* شاخص‌ها — رنگ بخش M4 (فیروزه‌ای) · ملکتون M10: شاخص‌های مختص CRM (PN-047) */}
+      {/* شاخص‌ها — رنگ بخش M4 (فیروزه‌ای) · ملکتون M10: شاخص‌های مختص CRM (PN-047)
+          · DIR-ETERNAL-RESILIENCE-PROTOCOL (ثانیاً — دستور مالک): آمار بینش‌ها به
+          تفکیک چهار دپارتمان (چیپ‌های تفکیکی + ارزش از شمارش سمت سرور — عین الگوی M1/M2) */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-        <KpiCard label={"کل کارشناسان و کارکنان"} value={loading ? undefined : faNumber(total)} icon={Users} iconWrapperClassName="bg-sec-m4-50" iconColorClassName="text-sec-m4-700" />
-        <KpiCard label={"دارای شعبه"} value={loading ? undefined : faNumber(kpis.withBranch)} icon={Network} iconWrapperClassName="bg-sec-m4-50" iconColorClassName="text-sec-m4-700" />
+        <KpiCard label={"کل کارشناسان و کارکنان"} value={loading ? undefined : faNumber(total)} sub={loading ? undefined : "پرسنل ثبت‌شده — تفکیک دپارتمانی در چیپ‌ها"} icon={Users} iconWrapperClassName="bg-sec-m4-50" iconColorClassName="text-sec-m4-700" breakdown={loading || deptStats.length === 0 ? undefined : deptTotalBreakdown} />
+        <KpiCard label={"دارای شعبه"} value={loading ? undefined : faNumber(withBranch)} sub={loading ? undefined : "پرسنل دارای شعبهٔ ثبت‌شده"} icon={Network} iconWrapperClassName="bg-sec-m4-50" iconColorClassName="text-sec-m4-700" breakdown={loading || deptStats.length === 0 ? undefined : deptBranchBreakdown} />
         {(
           <>
-            <KpiCard label="مجموع مبایعه‌نامه" value={loading ? undefined : faNumber(kpis.saleTotal)} sub="شامل پیش‌فروش" icon={FileSignature} iconWrapperClassName="bg-sec-m4-50" iconColorClassName="text-sec-m4-700" />
-            <KpiCard label="مجموع اجاره‌نامه" value={loading ? undefined : faNumber(kpis.rentTotal)} sub="شامل تمدید اجاره" icon={Banknote} iconWrapperClassName="bg-sec-m4-50" iconColorClassName="text-sec-m4-700" />
+            <KpiCard label="مجموع مبایعه‌نامه" value={loading ? undefined : faNumber(saleTotal)} sub="شامل پیش‌فروش" icon={FileSignature} iconWrapperClassName="bg-sec-m4-50" iconColorClassName="text-sec-m4-700" breakdown={loading || deptStats.length === 0 ? undefined : deptSaleBreakdown} />
+            <KpiCard label="مجموع اجاره‌نامه" value={loading ? undefined : faNumber(rentTotal)} sub="شامل تمدید اجاره" icon={Banknote} iconWrapperClassName="bg-sec-m4-50" iconColorClassName="text-sec-m4-700" breakdown={loading || deptStats.length === 0 ? undefined : deptRentBreakdown} />
           </>
         )}
       </div>

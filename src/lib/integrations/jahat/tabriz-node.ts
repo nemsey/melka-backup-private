@@ -77,8 +77,10 @@ async function readPmToken(db: PrismaClient): Promise<string | null> {
  * تمدید توکن ARM از زنجیرهٔ «اتصال ماندگار» خزانه (refreshToken) —
  * فقط وقتی تلاش می‌شود که توکن زنده‌ای در دسترس نباشد؛ توکن تازه هم‌زمان در
  * خزانه (ownerKey='master') شفاء می‌یابد تا زنجیره پس از این هم زنده بماند.
+ * فاز ۲ DIR-ETERNAL-RESILIENCE-PROTOCOL: از چرخهٔ تمدید خودکار سشن نیز صدا
+ * زده می‌شود (هر ۴ ساعت — درخواست به سرویس تمدید مبدأ، بی‌صدا در پس‌زمینه).
  */
-async function refreshArmTokenFromVault(db: PrismaClient): Promise<string | null> {
+export async function refreshArmTokenFromVault(db: PrismaClient): Promise<string | null> {
   let vaults: Array<{ ownerKey: string; tokenEnc: string | null; refreshTokenEnc: string | null }> = [];
   try {
     vaults = await db.armConnection.findMany({
@@ -141,11 +143,14 @@ export async function bootstrapTabrizMotherSession(db: PrismaClient): Promise<Mo
   const pmToken = await readPmToken(db);
 
   // کوکی‌های خزانهٔ پیشین (چرخش قبلی مرورگر) حفظ می‌شوند — پیوستگی سشن
+  // فاز ۱ DIR-ETERNAL-RESILIENCE-PROTOCOL: کلیدهای پایدار شکارشدهٔ پیشین نیز
+  // در بوت‌استرپ‌های بعدی میراث می‌ماند (merge کامل در خود خزانه).
   const prev = await readMotherSession(db, TABRIZ_NODE_KEY).catch(() => null);
   const material = newMotherMaterial(
     armToken,
     pmToken,
     prev?.cookies ?? [],
+    prev?.persistentKeys,
     expMs ?? Date.now() + FALLBACK_SESSION_TTL_MS,
   );
   // خزانه فقط سشنِ موجهِ زمانی می‌گیرد — سشن قطعاً منقضی را نگه نمی‌داریم (صداقت)
@@ -155,11 +160,12 @@ export async function bootstrapTabrizMotherSession(db: PrismaClient): Promise<Mo
   return material;
 }
 
-/** ساخت مواد خام سشن مادر (localStorage عین پنل ARM + کوکی + توکن) */
+/** ساخت مواد خام سشن مادر (localStorage عین پنل ARM + کوکی + توکن + کلیدهای پایدار) */
 function newMotherMaterial(
   armToken: string,
   pmToken: string | null,
   cookies: MotherSessionMaterial["cookies"],
+  persistentKeys: MotherSessionMaterial["persistentKeys"],
   expiresAt: number,
 ): MotherSessionMaterial {
   const localStoragePayload: Record<string, string> = { accessToken: armToken };
@@ -168,6 +174,7 @@ function newMotherMaterial(
     cookies,
     localStorage: localStoragePayload,
     token: armToken,
+    persistentKeys: persistentKeys && persistentKeys.length > 0 ? persistentKeys : undefined,
     obtainedAt: Date.now(),
     expiresAt,
     via: "owner-bootstrap",

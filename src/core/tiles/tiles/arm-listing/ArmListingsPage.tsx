@@ -482,8 +482,21 @@ export function ArmListingsPage({ settings, onSettingsChange: _osc, userRole, on
   // (نکتهٔ داده: createdAt آگهی = updatedAt منبع ARM است — فهرست لایه ۱ تاریخ ثبت
   // مستقل ندارد؛ این عدد یعنی «آگهی‌های دارای جریان ثبت/فعالیت امروز».)
   const todayStartMs = tehranDayStartMs();
-  const todayCount = rows.filter((r) => r.createdAt && new Date(r.createdAt).getTime() >= todayStartMs).length;
-  const activeRealtors = new Set(rows.map((r) => r.realtorName).filter(Boolean)).size;
+  // DIR-ETERNAL-RESILIENCE-PROTOCOL (اولاً — یکسان‌سازی منبع آمار):
+  //   «آگهی امروز» نیز از همان شمارش سمت سرور (departmentCatalogStats.todayCount —
+  //   مرز نیمه‌شب تهران) جمع دامنهٔ جاری می‌آید، نه از ردیف‌های بارگذاری‌شدهٔ صفحه؛
+  //   با غیبت departmentStats همان شمارش صفحه‌ای پیشین می‌ماند (سازگار عقبه).
+  const todayCountServer = ownerAddrScope.reduce((acc, s) => acc + s.todayCount, 0);
+  const todayCount = deptStats.length > 0 ? todayCountServer : rows.filter((r) => r.createdAt && new Date(r.createdAt).getTime() >= todayStartMs).length;
+  // DIR-ETERNAL-RESILIENCE-PROTOCOL (اولاً — ریشه‌یابی اختلاف آمار کارشناسان):
+  //   ارزش اصلی کارت «کارشناسان فعال» پیش از این از «ردیف‌های بارگذاری‌شدهٔ صفحه» در
+  //   JS (Set نام کارشناس) ساخته می‌شد — عددی وابسته به فیلتر/حجم صفحه که با چیپ‌های
+  //   همان کارت (شمارش سمت سرور روی کل کاتالوگ) هم‌خوان نبود و در سه نما ۲۶۱/۲۳۵/۳۲۲
+  //   را نشان می‌داد. اکنون همان منبع یگانهٔ سرور (departmentCatalogStats.activeRealtors —
+  //   نام‌های یکتای کارشناسِ دارای آگهی روی کل کاتالوگ هر دپارتمان) جمع دامنهٔ جاری
+  //   را می‌دهد؛ پایدار و هم‌ارز چیپ‌های همان کارت.
+  const activeRealtorsServer = ownerAddrScope.reduce((acc, s) => acc + s.activeRealtors, 0);
+  const activeRealtors = deptStats.length > 0 ? activeRealtorsServer : new Set(rows.map((r) => r.realtorName).filter(Boolean)).size;
   const stateFilterActive = selectedStates.length > 0;
   // DIR-M1-TIER-001 (ثانیاً) — فیلتر طبقات فرصت فروش فعال؟
   const tierFilterActive = selectedTiers.length > 0;
@@ -570,7 +583,7 @@ export function ArmListingsPage({ settings, onSettingsChange: _osc, userRole, on
         <KpiCard
           label={"کارشناسان فعال"}
           value={loading ? undefined : faNumber(activeRealtors)}
-          sub={loading ? undefined : "کارشناس دارای آگهی در دامنهٔ جاری"}
+          sub={loading ? undefined : "کارشناس دارای آگهی ثبت‌شده در دامنهٔ جاری — تفکیک دپارتمانی در چیپ‌ها"}
           icon={Users}
           iconWrapperClassName="bg-sec-m1-50"
           iconColorClassName="text-sec-m1-700"

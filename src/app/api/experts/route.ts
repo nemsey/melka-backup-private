@@ -15,7 +15,7 @@ import { errorResponse, requireSessionAsync } from "@/lib/auth/guard";
 import { tenantDbValue, departmentDbValues, parseDepartmentParams } from "@/lib/tenants";
 import { requireTileAccessFor } from "@/lib/access/personnel-access";
 import { normalizeFilterInput } from "@/lib/normalize-input";
-import { listExpertProfiles, expertFilterOptions, type ExpertProfileFilter } from "@/lib/experts/profile-store";
+import { listExpertProfiles, expertFilterOptions, expertDepartmentStats, type ExpertProfileFilter } from "@/lib/experts/profile-store";
 
 function num(v: string | null): number | undefined {
   if (v === null || v.trim() === "") return undefined;
@@ -86,9 +86,12 @@ export async function GET(request: NextRequest) {
       offset: num(sp.get("offset")) ?? 0,
     };
 
-    const [{ rows, total }, options] = await Promise.all([
+    const [{ rows, total }, options, departmentStats] = await Promise.all([
       listExpertProfiles(filter),
       expertFilterOptions(departmentIn !== undefined ? undefined : (filter.tenantId ?? "melk-tabriz")), // PN-087 — گزینه‌های فیلتر دامنهٔ فهرست (تعریف‌نشده = همه دپارتمان‌ها)
+      // DIR-ETERNAL-RESILIENCE-PROTOCOL (ثانیاً — دستور مالک): آمار بینش‌های کاشی M4
+      // به تفکیک چهار دپارتمان — همیشه مستقل از فیلتر جاری (عین الگوی M1/M2)
+      expertDepartmentStats().catch(() => []),
     ]);
 
     // شفافیت منبع داده
@@ -100,6 +103,8 @@ export async function GET(request: NextRequest) {
       rows,
       total,
       filterOptions: options,
+      // DIR-ETERNAL-RESILIENCE-PROTOCOL (ثانیاً) — آمار تفکیکی دپارتمان‌ها (چهار KPI کاشی M4)
+      departmentStats,
       dataSource: {
         real: true,
         source: "سامانهٔ PM (pm-api.melketabriz.ir) + شمارش ARM محلی",

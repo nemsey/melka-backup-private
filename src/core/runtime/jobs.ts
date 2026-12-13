@@ -130,6 +130,7 @@ export const WORKER_JOB_IDS = {
   divarFileTtl: "divar-file-ttl", // PN-059 · رابع — TTL سه‌روزهٔ فایل‌های بی‌اقدام فایل‌یابی
   expertsCycle: "experts-cycle", // PN-083 — چرخهٔ خودکار فهرست مشاوران (M4 · هماهنگ‌ساز چهار فهرست)
   departmentsCycle: "departments-cycle", // PN-087 — چرخهٔ خودکار سینک دپارتمان‌های جهات (کلانشهر/رویال‌ملک/آذرملک)
+  sessionRenewalCycle: "session-renewal-cycle", // DIR-ETERNAL-RESILIENCE-PROTOCOL (فاز ۲) — چرخهٔ خودکار تمدید نشست (هر ۴ ساعت)
   relayQueueJanitor: "relay-queue-janitor", // DIR-PN080-001 — مهار بادکنک RelayQueue (ریشهٔ حادثهٔ شب ۲۰۲۶-۱۱-۲۰)
 } as const;
 
@@ -571,6 +572,34 @@ export function buildWorkerJobs(db: PrismaClient): WorkerJobDef[] {
           discoveryStages = [];
         }
         return { stages, discoveryStages } as unknown as Record<string, unknown>;
+      },
+      toDomain: (result) => {
+        if (result && typeof result === "object") return result as Record<string, unknown>;
+        return {};
+      },
+    });
+  }
+
+  // ── DIR-ETERNAL-RESILIENCE-PROTOCOL (فاز ۲ · حکم شورا — The High Availability
+  //    Protocol): چرخهٔ خودکار تمدید نشست (Auto-Renewal Lifecycle) ──
+  // «یک مکانیزم زمان‌بندی (Scheduler) درون Worker ملکا پیاده‌سازی کن (مثلاً هر
+  //  ۴ ساعت یک‌بار). این مکانیزم موظف است با استفاده از توکن تمدید (Refresh
+  //  Token) که در خزانه ذخیره شده، به صورت کاملاً خودکار و در پس‌زمینه، یک
+  //  درخواست به سرویس تمدید نشست (Refresh Endpoint) مبدا ارسال کند.»
+  // رجیستری‌محور: هر گرهٔ فعال رجیستری (MTB = Refresh Endpoint مبدأ با
+  // refreshToken خزانه؛ KSH/RLM/AZM/آینده = تزریق سشن مادر و چرخش خزانه).
+  // کاملاً خاموش — صفر تغییر UI (عین بند پایانی حکم). خاموشی: MELK_SESSION_RENEWAL=disabled
+  if (process.env.MELK_SESSION_RENEWAL !== "disabled") {
+    const renewalIntervalMinutes = envInt("MELK_SESSION_RENEWAL_INTERVAL_MINUTES", 240, 30);
+    jobs.push({
+      id: WORKER_JOB_IDS.sessionRenewalCycle,
+      title: "چرخهٔ خودکار تمدید نشست دپارتمان‌ها (فاز ۲ · هر ۴ ساعت پیش‌فرض — DIR-ETERNAL-RESILIENCE-PROTOCOL)",
+      intervalMs: renewalIntervalMinutes * 60_000,
+      firstRunDelayMs: 15 * 60_000,
+      run: async (database) => {
+        const { runSessionRenewalCycle } = await import("@/lib/integrations/jahat/session-renewal");
+        const out = await runSessionRenewalCycle(database);
+        return out as unknown as Record<string, unknown>;
       },
       toDomain: (result) => {
         if (result && typeof result === "object") return result as Record<string, unknown>;

@@ -413,9 +413,11 @@ export function ArmRequestsPage({ settings, onSettingsChange: _osc, userRole, on
   // DIR-TODAY-DROP-001 — «درخواست امروز» = درخواست‌های ثبت‌شده از نیمه‌شب تقویمی تهران.
   // (درخواست‌ها createdAt واقعی منبع ARM را دارند — برخلاف آگهی که لایهٔ ۱ فقط updatedAt می‌دهد؛
   // اینجا مرزِ روز است که عوض شد: پنجرهٔ غلتان ۲۴ساعته باعث «کم‌شدنِ امروز» می‌شد.)
+  // DIR-ETERNAL-RESILIENCE-PROTOCOL (اولاً): ارزش «درخواست امروز» و «کارشناسان ثبت‌کننده»
+  // اکنون پس از departmentStats از «شمارش سمت سرور روی کل کاتالوگ» جمع دامنهٔ جاری
+  // ساخته می‌شوند (هم‌ارز چیپ‌های همان کارت) — نه از ردیف‌های بارگذاری‌شدهٔ صفحه
+  // (عدد وابسته به فیلتر/حجم صفحه — ریشهٔ اختلاف آماری سه‌گانهٔ ۲۶۱/۲۳۵/۳۲۲).
   const todayStartMs = tehranDayStartMs();
-  const todayCount = rows.filter((r) => r.createdAt && new Date(r.createdAt).getTime() >= todayStartMs).length;
-  const activeRealtors = new Set(rows.map((r) => r.actorName).filter(Boolean)).size;
   const stateFilterActive = selectedStates.length > 0;
   const areaLineActive = areaLine.areas.length > 0 || areaLine.lines.length > 0;
   const anyFilterActive =
@@ -447,6 +449,15 @@ export function ArmRequestsPage({ settings, onSettingsChange: _osc, userRole, on
   const scopeReqKeys: TenantKey[] = selectedDepartments.length > 0 ? selectedDepartments : [...TENANT_KEYS];
   const deptScopeRows = scopeReqKeys.map((k) => deptStatBy(k)).filter((s): s is DepartmentRequestStatRow => s !== null);
   const deptTotal = deptScopeRows.reduce((acc, s) => acc + s.total, 0);
+  // DIR-ETERNAL-RESILIENCE-PROTOCOL (اولاً — یکسان‌سازی منبع آمار، عین الگوی M1):
+  //   «درخواست امروز» و «کارشناسان ثبت‌کننده» از شمارش سمت سرور روی کل کاتالوگ
+  //   (departmentRequestCatalogStats: todayCount/activeActors) جمع دامنهٔ جاری
+  //   می‌شوند — پایدار و هم‌ارز چیپ‌های همان کارت؛ با غیبت departmentStats همان
+  //   شمارش صفحه‌ای پیشین می‌ماند (سازگار عقبه).
+  const todayCountServer = deptScopeRows.reduce((acc, s) => acc + s.todayCount, 0);
+  const activeRealtorsServer = deptScopeRows.reduce((acc, s) => acc + s.activeActors, 0);
+  const todayCount = deptStats.length > 0 ? todayCountServer : rows.filter((r) => r.createdAt && new Date(r.createdAt).getTime() >= todayStartMs).length;
+  const activeRealtors = deptStats.length > 0 ? activeRealtorsServer : new Set(rows.map((r) => r.actorName).filter(Boolean)).size;
   // DIR-M2-INSIGHT-SPLIT-001 (ثالثا‌ب) — دو بینش مستقل از همان departmentStats:
   //   · اطلاعات متقاضی ← customerComplete (customerName + customerMobile)
   //   · مناطق تکمیل‌شده ← areasComplete (areaNamesJson دست‌کم یک منطقه)
@@ -574,7 +585,7 @@ export function ArmRequestsPage({ settings, onSettingsChange: _osc, userRole, on
         <KpiCard
           label={"کارشناسان ثبت‌کننده"}
           value={loading ? undefined : faNumber(activeRealtors)}
-          sub={loading ? undefined : "کارشناس ثبت‌کنندهٔ درخواست در دامنهٔ جاری"}
+          sub={loading ? undefined : "کارشناس ثبت‌کنندهٔ درخواست در دامنهٔ جاری — تفکیک دپارتمانی در چیپ‌ها"}
           icon={Network}
           iconWrapperClassName="bg-sec-m2-50"
           iconColorClassName="text-sec-m2-700"

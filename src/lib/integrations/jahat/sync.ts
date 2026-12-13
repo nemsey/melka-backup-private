@@ -505,9 +505,14 @@ export async function readJahatDepartmentsStatus(dbParam: PrismaClient | null): 
   // DIR-ECOSYSTEM-FINAL-ORCHESTRATOR (دستور اول) — گرهٔ ملک تبریز هم ردیف
   // وضعیت اکوسیستم است: شمار رکورد واقعی (M1 آگهی · M2 درخواست · پرسنل PM) +
   // وضعیت سینک خودکار پس‌زمینه (SyncState خودِ سامانه ARM) — عین ردیف جهات‌ها.
+  // DIR-ETERNAL-RESILIENCE-PROTOCOL (اولاً — ریشه‌یابی اختلاف آمار کارشناسان):
+  //   شمار «کارشناس» گرهٔ ملک تبریز پیش از این از جدول موازی ExpertRecord (آینهٔ کهنهٔ ARM ·
+  //   ۳۲۲ ردیف) خوانده می‌شد در حالی که ردیف سه دپارتمان جهات و کاشی M4 از ExpertProfile
+  //   می‌خوانند — دو منبع، دو عدد، یک برچسب = اختلاف ۳۲۲/۲۳۵. منبع یگانهٔ «پرسنل ثبت‌شده»
+  //   از امروز ExpertProfile است (MTB=tenantId ملک تبریز) — جمع چهار ردیف = کل کاشی M4.
   const tabrizCounts = await Promise.all([
     db.propertyRecord.count({ where: { tenantId: TENANT_DB_VALUES.tabriz } }).catch(() => 0),
-    db.expertRecord.count().catch(() => 0),
+    db.expertProfile.count({ where: { tenantId: TENANT_DB_VALUES.tabriz } }).catch(() => 0),
     db.requestRecord.count({ where: { tenantId: TENANT_DB_VALUES.tabriz } }).catch(() => 0),
     db.syncState.findUnique({ where: { id: "singleton" } }).catch(() => null),
   ]);

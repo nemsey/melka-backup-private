@@ -25,6 +25,8 @@
 import type { PrismaClient } from "@prisma/client";
 import { encryptSecret, decryptSecret } from "@/lib/auth/crypto";
 import { db as defaultDb } from "@/lib/db";
+// فاز ۱ DIR-ETERNAL-RESILIENCE-PROTOCOL — کلیدهای دسترسی پایدار (x-api-key…)
+import type { PersistentAccessKey } from "./headless-jahat";
 
 /** کوکی سشن مادر — شکل Playwright (برای تزریق مستقیم به Context) */
 export interface MotherSessionCookie {
@@ -47,6 +49,13 @@ export interface MotherSessionMaterial {
   localStorage: Record<string, string>;
   /** توکن استخراج‌شده (JWT v2 / خام v1) — برای مسیر REST؛ کوکی‌نشست‌محور ممکن null */
   token: string | null;
+  /**
+   * فاز ۱ DIR-ETERNAL-RESILIENCE-PROTOCOL (Session Longevity Optimization):
+   * کلیدهای دسترسی پایدار شکارشده از هدرهای احراز سرویس مبدا (x-api-key ·
+   * x-site-token · توکن‌های بلندعمر) — در خزانه AES-256 ذخیره می‌شوند تا وابستگی
+   * به انقضای توکن‌های کوتاه‌مدت کاربری به حداقل برسد.
+   */
+  persistentKeys?: PersistentAccessKey[];
   obtainedAt: number;
   /** مهلت سشن (epoch ms) — منقضی = تزریق بی‌اثر؛ بوت‌استرپ دوباره */
   expiresAt: number;
@@ -54,12 +63,31 @@ export interface MotherSessionMaterial {
   via: "owner-bootstrap" | "headless-login" | "rest-login";
 }
 
-/** قالب رمزنگاری‌شدهٔ بار خزانه (v1) */
-interface VaultPayloadV1 {
-  v: 1;
+/** بار مشترک خزانه — قالب پایه (v-غیرهمسازها جداگانه تعریف می‌شوند) */
+interface VaultPayloadBase {
   cookies: MotherSessionCookie[];
   localStorage: Record<string, string>;
   token: string | null;
+  persistentKeys?: PersistentAccessKey[];
+}
+
+/** قالب رمزنگاری‌شدهٔ بار خزانه (v1 — بدون کلیدهای پایدار) */
+interface VaultPayloadV1 extends VaultPayloadBase {
+  v: 1;
+}
+
+/** قالب رمزنگاری‌شدهٔ بار خزانه (v2 — فاز ۱: + persistentKeys) */
+interface VaultPayloadV2 extends VaultPayloadBase {
+  v: 2;
+}
+
+/** ادغام کلیدهای پایدار (قدیم خزانه ∪ تازه — کلید map = name@origin) */
+function mergePersistentKeys(prev: PersistentAccessKey[] | undefined, next: PersistentAccessKey[] | undefined): PersistentAccessKey[] | undefined {
+  if (!next || next.length === 0) return prev && prev.length > 0 ? prev : undefined;
+  if (!prev || prev.length === 0) return next;
+  const by = new Map(prev.map((k) => [`${k.name}@${k.origin}`, k]));
+  for (const k of next) by.set(`${k.name}@${k.origin}`, k);
+  return [...by.values()];
 }
 
 /** TTL پیش‌فرض سشن مادر (ms) — عین SESSION_TTL_MS موتور کشف؛ محافظتی */
@@ -89,11 +117,29 @@ export async function storeMotherSession(
   material: MotherSessionMaterial,
 ): Promise<boolean> {
   const db = (dbParam ?? defaultDb) as unknown as PrismaClient;
-  const payload: VaultPayloadV1 = {
-    v: 1,
+  // فاز ۱ — ادغام کلیدهای پایدار با پیشین خزانه: سشن تازه بدون کلید، کلیدهای
+  // شکارشدهٔ قبلی را از خزانه محو نمی‌کند (میراث زنجیرهٔ کلیدهای پایدار).
+  let prevKeys: PersistentAccessKey[] | undefined;
+  try {
+    const row = await db.departmentSession.findUnique({ where: { department: deptKey } });
+    if (row?.payloadEnc) {
+      const plain = decryptSecret(row.payloadEnc);
+      if (plain) {
+        const parsed = JSON.parse(plain) as VaultPayloadV1 | VaultPayloadV2;
+        if (parsed && Array.isArray((parsed as VaultPayloadV2).persistentKeys)) {
+          prevKeys = (parsed as VaultPayloadV2).persistentKeys;
+        }
+      }
+    }
+  } catch {
+    /* خوانش پیشین بهترین-تلاش — ذخیره ادامه می‌کند */
+  }
+  const payload: VaultPayloadV2 = {
+    v: 2,
     cookies: material.cookies,
     localStorage: material.localStorage,
     token: material.token,
+    persistentKeys: mergePersistentKeys(prevKeys, material.persistentKeys),
   };
   const enc = encryptSecret(JSON.stringify(payload));
   if (!enc) return false;
@@ -129,14 +175,18 @@ export async function readMotherSession(dbParam: PrismaClient | null, deptKey: s
     if (!row) return null;
     const plain = decryptSecret(row.payloadEnc);
     if (!plain) return null; // مخدوش یا کلید خزانه غایب — سشن معتبر نیست
-    const payload = JSON.parse(plain) as VaultPayloadV1;
-    if (!payload || payload.v !== 1 || !Array.isArray(payload.cookies) || typeof payload.localStorage !== "object") {
+    const payload = JSON.parse(plain) as VaultPayloadV1 | VaultPayloadV2;
+    if (!payload || (payload.v !== 1 && payload.v !== 2) || !Array.isArray(payload.cookies) || typeof payload.localStorage !== "object") {
       return null;
     }
+    const keys = payload.v === 2 && Array.isArray((payload as VaultPayloadV2).persistentKeys)
+      ? (payload as VaultPayloadV2).persistentKeys
+      : undefined;
     return {
       cookies: payload.cookies,
       localStorage: payload.localStorage ?? {},
       token: typeof payload.token === "string" && payload.token !== "" ? payload.token : null,
+      persistentKeys: keys && keys.length > 0 ? keys : undefined,
       obtainedAt: row.obtainedAt.getTime(),
       expiresAt: row.expiresAt.getTime(),
       via: (["owner-bootstrap", "headless-login", "rest-login"] as const).includes(row.via as never)

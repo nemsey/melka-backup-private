@@ -68,7 +68,8 @@ describe("PN-020/فاز۱۰ — خودآگاهی: ۲۵ بررسی + نمره", (
     expect(diag).toBeDefined();
     expect(diag!.intervalMs).toBe(6 * 60 * 60_000);
     expect(jobs.find((j) => j.id === WORKER_JOB_IDS.departmentsCycle)).toBeDefined(); // PN-087
-    expect(jobs.length).toBe(27); // PN-041-R: ۲۲ · PN-051: +lcpp ×۲ · PN-083: +experts · DIR-PN080-001: +janitor · PN-087: +departments
+    expect(jobs.find((j) => j.id === WORKER_JOB_IDS.sessionRenewalCycle)).toBeDefined(); // DIR-ETERNAL-RESILIENCE-PROTOCOL (فاز ۲)
+    expect(jobs.length).toBe(28); // PN-041-R: ۲۲ · PN-051: +lcpp ×۲ · PN-083: +experts · DIR-PN080-001: +janitor · PN-087: +departments · DIR-ETERNAL-RESILIENCE: +session-renewal
   });
 
   test("۱۰-۶) مرز روت تشخیص — بدون احراز ۴۰۱", async () => {

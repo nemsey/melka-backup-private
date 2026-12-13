@@ -38,6 +38,7 @@
 
 import type { JahatDepartment } from "./departments";
 import type { MotherSessionCookie, MotherSessionMaterial } from "./session-vault";
+import { armTokenExpiresAtMs } from "@/lib/auth/arm-token-exp";
 
 /** دادهٔ شکار‌شده از پنل دپارتمان (Network Interception) */
 export interface HeadlessCapture {
@@ -45,6 +46,22 @@ export interface HeadlessCapture {
   ownerRows: Record<string, unknown>[];
   /** ردیف‌های درخواست (متقاضی) — تغذیهٔ M2 */
   requestRows: Record<string, unknown>[];
+}
+
+/**
+ * «کلید دسترسی پایدار» — DIR-ETERNAL-RESILIENCE-PROTOCOL (فاز ۱ · حکم شورا):
+ * هدرهای احراز هویت سرویس‌های مبدا هنگام گشت‌وگذار مرورگری تحلیل می‌شوند؛
+ * کلیدهای پایدار (مثل x-api-key · x-site-token یا توکن‌های بدون انقضای کوتاه‌مدت)
+ * شکار و در خزانهٔ امن DepartmentSession ذخیره می‌شوند تا وابستگی سیستم به
+ * انقضای توکن‌های کوتاه‌مدت کاربری حذف/به حداقل برسد (Session Longevity).
+ */
+export interface PersistentAccessKey {
+  /** نام هدر (عین منبع — مثل x-api-key) */
+  name: string;
+  /** مقدار کلید (رمزنگاری‌شده در خزانه — هرگز خام روی دیسک) */
+  value: string;
+  /** دامنهٔ مبدأ کلید (orgin host) */
+  origin: string;
 }
 
 /**
@@ -78,20 +95,22 @@ export interface HeadlessTarget {
 /** نشانهٔ مبدأ ردیف شکارشده — کل ردیف در URL پاسخ (خوانده و کنار گذاشته می‌شود) */
 export const ORIGIN_URL_TAG = "__originUrl" as const;
 
-/** وضعیت شنود شبکهٔ یک اجرای مرورگری — شمار ردشدگی‌های احراز (401/403) */
+/** وضعیت شنود شبکهٔ یک اجرای مرورگری — شمار ردشدگی‌های احراز (401/403)
+ *  + کلیدهای پایدار شکارشده از «هدرهای درخواست» (فاز ۱ DIR-ETERNAL-RESILIENCE-PROTOCOL) */
 interface NetworkWatch {
   authRejected: number;
   dataResponses: number;
+  persistentKeys: Map<string, PersistentAccessKey>;
 }
 
 /** نتیجهٔ بوت‌استرپ مرورگری (ورود با اعتبارنامهٔ خزانه) + سشن کامل برای خزانه سشن مادر */
 export type HeadlessLoginResult =
-  | { ok: true; token: string; cookie: string | null; captured: HeadlessCapture; session: MotherSessionMaterial }
+  | { ok: true; token: string; cookie: string | null; captured: HeadlessCapture; session: MotherSessionMaterial; persistentKeys: PersistentAccessKey[] }
   | { ok: false; state: "headless_unavailable" | "auth_failed"; detail: string };
 
 /** نتیجهٔ گشت‌وگذار با «سشن مادر تزریق‌شده» — بدون تایپ رمز */
 export type MotherSessionBrowseResult =
-  | { ok: true; captured: HeadlessCapture; refreshed: MotherSessionMaterial }
+  | { ok: true; captured: HeadlessCapture; refreshed: MotherSessionMaterial; persistentKeys: PersistentAccessKey[] }
   | { ok: false; state: "headless_unavailable" | "session_expired" | "session_invalid"; detail: string };
 
 /** کلیدهای کاندید توکن در localStorage (کشف زندهٔ پنل jahat) */
@@ -168,6 +187,51 @@ interface ResponseLike {
   url: () => string;
   json?: () => Promise<unknown>;
   status?: () => number;
+}
+
+/** ردپای درخواست Playwright (شکل عمومی — با mock سازگار) */
+interface RequestLike {
+  url?: () => string;
+  headers?: () => Record<string, string>;
+}
+
+/**
+ * فاز ۱ — تحلیل هدرهای احراز هویت درخواست (Session Longevity Optimization):
+ * «به دنبال کلیدهای پایدار (مثل x-api-key یا توکن‌های بدون تاریخ انقضای کوتاه‌مدت) بگرد».
+ *   · هدرهای کلید-محور (x-api-key/api-key/x-site-token/x-auth-token…) ذاتاً پایدارند؛
+ *   · هدر authorization (Bearer JWT) فقط وقتی «کلید پایدار» شمرده می‌شود که عمرش
+ *     بلندمدت باشد (exp > ۲۴ ساعت از اکنون) — توکن کوتاه‌مدت کاربری شکار نمی‌شود.
+ * کلیدهای شکارشده به خزانهٔ سشن مادر (DepartmentSession · AES-256) می‌روند.
+ */
+function harvestRequestHeaders(req: RequestLike, watch: NetworkWatch): void {
+  const readHeaders = (req as { headers?: () => Record<string, string> }).headers;
+  if (typeof readHeaders !== "function") return;
+  let headers: Record<string, string> = {};
+  try {
+    headers = readHeaders.call(req as never) ?? {};
+  } catch {
+    return;
+  }
+  const url = safeUrl(typeof req.url === "function" ? req.url() : "");
+  const origin = url?.host ?? "unknown";
+  for (const [rawName, rawValue] of Object.entries(headers)) {
+    const name = rawName.toLowerCase();
+    const value = (rawValue ?? "").trim();
+    if (value === "") continue;
+    const isKeyHeader = /^(x-api-key|api-key|x-site-token|x-auth-token|x-auth|api_token|x-access-key)$/.test(name);
+    if (isKeyHeader) {
+      watch.persistentKeys.set(`${name}@${origin}`, { name, value, origin });
+      continue;
+    }
+    if (name === "authorization" && /^bearer\s+\S+$/i.test(value)) {
+      const token = value.replace(/^bearer\s+/i, "");
+      const expMs = armTokenExpiresAtMs(token);
+      // توکن بدون انقضای کوتاه‌مدت (exp بلندمدت یا اصلاً بدون exp) = کلید پایدار
+      if (expMs === null || expMs - Date.now() > 24 * 60 * 60 * 1000) {
+        watch.persistentKeys.set(`${name}@${origin}`, { name, value: token, origin });
+      }
+    }
+  }
 }
 
 /** شکار یک پاسخ داخلی شبکه → دسته‌بندی ردیف‌ها (مالک/متقاضی) + پایش احراز */
@@ -247,11 +311,13 @@ interface PageLike {
   url?: () => string;
 }
 
-/** شنود پاسخ‌های داخلی شبکه روی صفحه — پیش از هر ناوبری (Network Interception) */
+/** شنود پاسخ‌های داخلی شبکه + هدرهای درخواست روی صفحه — پیش از هر ناوبری
+ *  (Network Interception + تحلیل هدرهای احراز — فاز ۱ DIR-ETERNAL-RESILIENCE-PROTOCOL) */
 function wireResponseListener(page: PageLike, captured: HeadlessCapture, watch: NetworkWatch, target: HeadlessTarget): void {
   const onPage = (page as { on?: (ev: string, fn: (res: ResponseLike) => void) => unknown }).on;
   if (typeof onPage !== "function") return;
   onPage.call(page as never, "response", (res: ResponseLike) => harvestResponse(res, captured, watch, target));
+  onPage.call(page as never, "request", (req: RequestLike) => harvestRequestHeaders(req, watch));
 }
 
 /** خواندن توکن از localStorage صفحه (کلیدهای کاندید هدف مرورگی — دفاعی) */
@@ -392,7 +458,7 @@ export async function jahatHeadlessWithMotherSessionWith(
   const target = toTarget(deptOrTarget);
   let browser: import("playwright").Browser | null = null;
   const captured: HeadlessCapture = { ownerRows: [], requestRows: [] };
-  const watch: NetworkWatch = { authRejected: 0, dataResponses: 0 };
+  const watch: NetworkWatch = { authRejected: 0, dataResponses: 0, persistentKeys: new Map() };
   try {
     browser = await chromium.launch({ headless: true });
   } catch (err) {
@@ -419,9 +485,12 @@ export async function jahatHeadlessWithMotherSessionWith(
     await browsePanelPages(page, target, watch);
 
     // ── سشن تازه (چرخش کوکی/توکن) برای بازگرداندن به خزانه ──
+    // فاز ۱ — کلیدهای پایدار شکارشده از هدرهای درخواست هم همراه سشن تازه
+    // به خزانهٔ سشن مادر می‌روند (با پیشینِ خزانه merge می‌شوند — session-vault).
     const refreshedCookies = toMotherCookies(await context.cookies());
     const refreshedStorage = await readLocalStorageFromPage(page);
     const refreshedToken = await readTokenFromPage(page, target);
+    const persistentKeys = [...watch.persistentKeys.values()];
 
     // ── صداقت (قانون ۱۶): سشن ردشده/منقضی = session_expired صادقانه ──
     if (watch.authRejected > 0 && watch.dataResponses === 0) {
@@ -442,10 +511,13 @@ export async function jahatHeadlessWithMotherSessionWith(
     return {
       ok: true,
       captured,
+      persistentKeys,
       refreshed: {
         cookies: refreshedCookies.length > 0 ? refreshedCookies : material.cookies,
         localStorage: Object.keys(refreshedStorage).length > 0 ? refreshedStorage : material.localStorage ?? {},
         token: refreshedToken ?? material.token,
+        // فاز ۱ — کلیدهای پایدار: شکارهای این چرخه + میراث مواد قبلی (merge در خزانه)
+        persistentKeys: [...persistentKeys, ...(material.persistentKeys ?? [])],
         obtainedAt: Date.now(),
         expiresAt: Date.now() + SESSION_TTL_MS,
         via: material.via,
@@ -480,7 +552,7 @@ export async function jahatHeadlessLoginWith(
   const target = toTarget(dept);
   let browser: import("playwright").Browser | null = null;
   const captured: HeadlessCapture = { ownerRows: [], requestRows: [] };
-  const watch: NetworkWatch = { authRejected: 0, dataResponses: 0 };
+  const watch: NetworkWatch = { authRejected: 0, dataResponses: 0, persistentKeys: new Map() };
   try {
     browser = await chromium.launch({ headless: true });
     const context = (await browser.newContext({ locale: "fa-IR", timezoneId: "Asia/Tehran" })) as unknown as BrowserContextLike;
@@ -535,16 +607,18 @@ export async function jahatHeadlessLoginWith(
     const cookies = await context.cookies();
     const cookieHeader = cookies.length > 0 ? cookies.map((c) => `${c.name}=${c.value}`).join("; ") : null;
 
-    // ── سشن مادر کامل (کوکی + localStorage + توکن) — برای ذخیره در خزانه سشن مادر ──
+    // ── سشن مادر کامل (کوکی + localStorage + توکن + کلیدهای پایدار فاز ۱) — برای ذخیره در خزانه سشن مادر ──
+    const persistentKeys = [...watch.persistentKeys.values()];
     const session: MotherSessionMaterial = {
       cookies: toMotherCookies(cookies),
       localStorage: await readLocalStorageFromPage(page),
       token,
+      persistentKeys: persistentKeys.length > 0 ? persistentKeys : undefined,
       obtainedAt: Date.now(),
       expiresAt: Date.now() + SESSION_TTL_MS,
       via: "headless-login",
     };
-    return { ok: true, token, cookie: cookieHeader, captured, session };
+    return { ok: true, token, cookie: cookieHeader, captured, session, persistentKeys };
   } catch (err) {
     return { ok: false, state: "auth_failed", detail: `ورود مرورگری ${target.fa}: ${err instanceof Error ? err.message : "خطای ناشناخته"}` };
   } finally {

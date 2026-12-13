@@ -327,7 +327,7 @@ describe("PN-019/فاز۹ · Worker + API + گارد", () => {
     expect(pe).toContain("PASS");
   });
 
-  test("Worker پس از PN-087: ۲۷ کار شناسهٔ یکتا (۲۶ قبلی + departments-cycle)", async () => {
+  test("Worker پس از PN-087 + DIR-ETERNAL-RESILIENCE: ۲۸ کار شناسهٔ یکتا (۲۷ قبلی + session-renewal-cycle)", async () => {
     const { WORKER_JOB_IDS } = await import("@/core/runtime/jobs");
     const ids = Object.values(WORKER_JOB_IDS);
     expect(ids).toContain("decision-shadow");
@@ -342,6 +342,7 @@ describe("PN-019/فاز۹ · Worker + API + گارد", () => {
     expect(ids).toContain("experts-cycle"); // PN-083 — چرخهٔ خودکار فهرست مشاوران (M4)
     expect(ids).toContain("relay-queue-janitor"); // DIR-PN080-001 — مهار بادکنک RelayQueue
     expect(ids).toContain("departments-cycle"); // PN-087 — سینک دپارتمان‌های جهات
-    expect(new Set(ids).size).toBe(27); // PN-041-R: ۲۲ · PN-051: +lcpp ×۲ · PN-083: +experts · DIR-PN080-001: +janitor · PN-087: +departments
+    expect(ids).toContain("session-renewal-cycle"); // DIR-ETERNAL-RESILIENCE-PROTOCOL (فاز ۲) — چرخهٔ خودکار تمدید نشست
+    expect(new Set(ids).size).toBe(28); // PN-041-R: ۲۲ · PN-051: +lcpp ×۲ · PN-083: +experts · DIR-PN080-001: +janitor · PN-087: +departments · DIR-ETERNAL-RESILIENCE: +session-renewal
   });
 });
