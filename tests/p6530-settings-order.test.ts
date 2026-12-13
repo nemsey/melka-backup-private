@@ -49,25 +49,23 @@ describe("گام صفر P6546 — ترتیب بخش‌های تنظیمات عم
     expect(melkIdx).toBeLessThan(divarIdx);
   });
 
-  test("۱-۳) پیکرهٔ یکپارچهٔ اتصال به ملک تبریز: مدیریت + اتصال ARM مستقیم + رله + PM (ن۰۵۵: احیای ARM · حذف ورود مجدد)", async () => {
+  test("۱-۳) پیکرهٔ یکپارچهٔ اتصال به ملک تبریز: مدیریت + رلهٔ Termux (DIR-ECOSYSTEM-FINAL: فرم‌های ARM/PM و سینک دستی حذف فراکامل)", async () => {
     const s = readFileSync(`${TILES}/settings/MelkTabrizConnectionSection.tsx`, "utf8");
     expect(s).toContain('id="settings-connection-hub"');
     expect(s).toContain("اتصال به ملک تبریز");
-    // ترتیب توکار (پس از احیای ن۰۵۵): مدیریت → اتصال ARM (فرم مستقیم) → رلهٔ Termux → PM
-    const order = [
-      s.indexOf('id="settings-connection-hub"'),
-      s.indexOf("<ArmConnectionSection embedded />"),
-      s.indexOf("<RelaySetupSection />"),
-      s.indexOf("<PmConnectionSection embedded />"),
-    ];
+    // DIR-ECOSYSTEM-FINAL-ORCHESTRATOR (دستور اول/۳ — حکم شورا): هرگونه فرم/مکانیزم
+    // موازی لاگین (ARM/PM کد پرسنلی + پیامک) و سینک دستی ملک تبریز کاملاً حذف شد؛
+    // ملک تبریز در پس‌زمینه توسط همان Worker ارکستراتور سینک می‌شود.
+    expect(s).not.toContain("<ArmConnectionSection embedded />");
+    expect(s).not.toContain("<PmConnectionSection embedded />");
+    expect(s).not.toContain("syncNow");
+    expect(s).not.toContain("resetConnection");
+    expect(s).not.toContain("AlertDialog");
+    expect(s).toContain("<RelaySetupSection />"); // زیرساخت مسیریابی — ماندگار
     // PN-029 اولاً — بخش رابط سامانهٔ عمومی از تنظیمات حذف شده است
     expect(s).not.toContain('aria-label="رابط سامانه عمومی ملک تبریز"');
     // PN-034 (شورا-ن۰۵۵): «ورود مجدد» حذف کامل — فرم مستقیم ARM بدون قفل احیا شد
     expect(s).not.toContain("OtpReloginSection");
-    for (const idx of order) expect(idx).toBeGreaterThan(-1);
-    for (let i = 1; i < order.length; i += 1) {
-      expect(order[i]).toBeGreaterThan(order[i - 1]);
-    }
   });
 
   test("۱-۴) DIR-SETTINGS-INSIGHTS-001 (اولاً · دستور مالک ۲۰۲۶-۱۲-۱۳): دو بخش حذف فراکامل شدند", async () => {

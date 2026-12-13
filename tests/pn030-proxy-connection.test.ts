@@ -267,11 +267,10 @@ describe("PN-030 · C) نقطهٔ یگانهٔ خروج (client.ts)", () => {
   });
 });
 
-// ───────────────────── D) UI — (ن۰۵۵) حذف کامل «ورود مجدد» + احیای ARM مستقیم ─────────────────────
+// ───────────────────── D) UI — (ن۰۵۵→DIR-ECOSYSTEM-FINAL) حذف کامل «ورود مجدد» + حذف فراکامل فرم ARM (سینک MTB خودکار) ─────────────────────
 
-describe("PN-030 · D) (ن۰۵۵) بخش «ورود مجدد» حذف کامل — جایگزین: اتصال مستقیم ARM (PN-034)", () => {
+describe("PN-030 · D) بخش D — حذف کامل «ورود مجدد»؛ DIR-ECOSYSTEM-FINAL: فرم مستقیم ARM/PM هم حذف فراکمل", () => {
   const MELK_SECTION = readFileSync(join(REPO, "src/core/tiles/tiles/settings/MelkTabrizConnectionSection.tsx"), "utf8");
-  const ARM_SECTION = readFileSync(join(REPO, "src/core/tiles/tiles/settings/ArmConnectionSection.tsx"), "utf8");
 
   test("D-1) (ن۰۵۵) بخش و روت تک‌تلاش — حذف کامل (قانون مالک: صفر محدودیت)", () => {
     // سند ن۰۵۵: «بخش ورود مجدد به ملک تبریز کامل حذف شود زیرا خطای قفل میدهد»
@@ -279,24 +278,27 @@ describe("PN-030 · D) (ن۰۵۵) بخش «ورود مجدد» حذف کامل �
     expect(existsSync(join(REPO, "src/app/api/admin/otp-burn/route.ts"))).toBe(false);
   });
 
-  test("D-2) (ن۰۵۵) فرم مستقیم احیا — ArmConnectionSection بدون هیچ قفلی (بدون otp-burn/confirm)", () => {
-    expect(ARM_SECTION).toContain('"/api/arm/connection"');
-    expect(ARM_SECTION).toContain('action: "start-otp"');
-    expect(ARM_SECTION).toContain('action: "verify"');
-    expect(ARM_SECTION).not.toContain("otp-burn");
-    expect(ARM_SECTION).not.toContain("confirm: true");
+  test("D-2) (DIR-ECOSYSTEM-FINAL) فرم مستقیم ARM — حذف فراکامل از تنظیمات (حکم شورا دستور اول/۳)", () => {
+    // «در تنظیمات هرگونه فرم یا مکانیزم موازیِ مربوط به لاگین یا سینکِ دستیِ
+    //  ملک تبریز را کاملاً حذف کن» — کامپوننت فیزیکی حذف شد؛ روت استاندارد
+    // /api/arm/connection پابرجاست (زنجیرهٔ توکن ARM — سوخت سشن مادر MTB).
+    expect(existsSync(join(REPO, "src/core/tiles/tiles/settings/ArmConnectionSection.tsx"))).toBe(false);
+    expect(existsSync(join(REPO, "src/core/tiles/tiles/settings/PmConnectionSection.tsx"))).toBe(false);
+    expect(MELK_SECTION).not.toContain("ArmConnectionSection embedded");
+    expect(MELK_SECTION).not.toContain("PmConnectionSection embedded");
   });
 
-  test("D-3) فرم مستقیم — روت استاندارد اتصال ARM (توکن ← نشست + Vault)", () => {
-    expect(ARM_SECTION).toContain('action: "verify"');
-    // Vault ماندگار + ریست (P6.5-09) پابرجا
-    expect(ARM_SECTION).toContain("durable");
-    expect(ARM_SECTION).toContain('action: "reset"');
+  test("D-3) روت استاندارد اتصال ARM پابرجا (توکن ← نشست + Vault) — بدون سقف نرخ", () => {
+    expect(existsSync(join(REPO, "src/app/api/arm/connection/route.ts"))).toBe(true);
+    const ROUTE = readFileSync(join(REPO, "src/app/api/arm/connection/route.ts"), "utf8");
+    expect(ROUTE).not.toContain("checkRate");
+    expect(existsSync(join(REPO, "src/app/api/pm/connection/route.ts"))).toBe(true);
   });
 
-  test("D-4) (ن۰۵۵) داخل پیکرهٔ «اتصال به ملک تبریز» رندر می‌شود — توکار (embedded)", () => {
-    expect(MELK_SECTION).toContain('import { ArmConnectionSection } from "./ArmConnectionSection"');
-    expect(MELK_SECTION).toContain("<ArmConnectionSection embedded />");
+  test("D-4) (DIR-ECOSYSTEM-FINAL) سینک دستی ملک تبریز از پیکره حذف شد — Worker پس‌زمینه حاکم", () => {
+    expect(MELK_SECTION).not.toContain("syncNow");
+    expect(MELK_SECTION).not.toContain("/api/sync");
+    expect(MELK_SECTION).not.toContain("resetConnection");
     expect(MELK_SECTION).not.toContain("OtpReloginSection");
   });
 

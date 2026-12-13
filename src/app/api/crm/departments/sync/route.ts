@@ -1,11 +1,14 @@
 /**
- * GET /api/crm/departments/status — وضعیت سینک دپارتمان‌های جهات (PN-087)
+ * GET /api/crm/departments/status — وضعیت سینک دپارتمان‌های اکوسیستم
  * POST /api/crm/departments/sync — اجرای سینک (فقط OWNER)
  * ---------------------------------------------------------------------------
- * سه دپارتمان: کلانشهر · رویال‌ملک · آذرملک (پلتفرم جهات — API عمومی اینترنت).
- * GET: شمار رکورد M1/M4 هر دپارتمان + آخرین وضعیت سینک (SyncJobState dept-*).
- * POST: { department?: "kalanshahr|royalmelk|azarmelk|all", deepRows?: number }
- *   → قفل بین‌فرایندی update:dept:<key> · وضعیت SyncJobState · قانون ۱۹/۲۰ در سطح ردیف.
+ * DIR-ECOSYSTEM-FINAL-ORCHESTRATOR: گره‌ها = رجیستری دینامیک
+ * (MTB ملک تبریز + KSH/RLM/AZM جهات + دپارتمان‌های آیندهٔ ثبت‌شده در
+ * DepartmentRegistry). GET: شمار رکورد M1/M4/M2 هر گره + آخرین وضعیت سینک
+ * (SyncJobState dept-*). POST: { department?: "tabriz|kalanshahr|royalmelk|azarmelk|all" }
+ *   · tabriz → چرخهٔ کشف گرهٔ ملک تبریز (واکشی/تزریق سشن مادر ARM/PM + شکار M1/M2)
+ *   · all → سینک عمومی جهات + حلقهٔ دینامیک رجیستری (هر گرهٔ فعالِ موقل)
+ *   · قفل بین‌فرایندی update:dept:<key> · وضعیت SyncJobState · قانون ۱۹/۲۰ در سطح ردیف.
  */
 
 import { NextRequest } from "next/server";
@@ -55,17 +58,29 @@ export async function POST(request: NextRequest) {
     const deepRows =
       typeof body.deepRows === "number" && Number.isFinite(body.deepRows) ? Math.floor(body.deepRows) : undefined;
 
-    // «all» = هر سه دپارتمان ترتیبی؛ وشکست یکی بقیه را نمی‌شکند
+    // ── DIR-ECOSYSTEM-FINAL-ORCHESTRATOR (دستور سوم) — گرهٔ ملک تبریز:
+    // چرخهٔ کشف سشن مادر (واکشی از زنجیرهٔ ARM/PM مالک → خزانه → تزریق → شکار M1/M2)
+    if (department === "tabriz") {
+      const { runTabrizDiscovery } = await import("@/lib/integrations/jahat/tabriz-node");
+      const stage = await runTabrizDiscovery(db, { source: "manual" });
+      await audit("DEPARTMENTS_SYNC_RUN", guard.personnelCode, JSON.stringify({ dept: "tabriz", ran: stage.ran, state: stage.state, owners: stage.ownerPatched, requests: stage.requestWritten }));
+      return Response.json({ ok: true, stages: [stage] });
+    }
+
+    // «all» = سینک عمومی جهات + حلقهٔ دینامیک رجیستری (رجیستری‌محور — بدون هاردکد)
     if (department === "all") {
       const stages = await syncAllJahatDepartments(db, { source: "manual", deepRows });
-      await audit("DEPARTMENTS_SYNC_RUN", guard.personnelCode, JSON.stringify(stages.map((s) => ({ dept: s.department, ran: s.ran, total: s.listings?.sourceTotal ?? 0 }))));
-      return Response.json({ ok: true, stages });
+      // DIR-ECOSYSTEM-FINAL-ORCHESTRATOR — حلقهٔ رجیستری (MTB + جهات‌ها + آینده‌ها)
+      const { runDepartmentsDiscoveryCycle } = await import("@/lib/integrations/jahat/orchestrator");
+      const discoveryStages = await runDepartmentsDiscoveryCycle(db, { source: "manual", force: true });
+      await audit("DEPARTMENTS_SYNC_RUN", guard.personnelCode, JSON.stringify({ discovery: discoveryStages.map((s) => ({ dept: s.department, ran: s.ran, state: s.state })) }));
+      return Response.json({ ok: true, stages, discoveryStages });
     }
 
     const dept = getJahatDepartment(department);
     if (!dept) {
       return errorResponse(
-        new MelkApiError("UNKNOWN", "دپارتمان نامعتبر است — مقدارهای مجاز: kalanshahr | royalmelk | azarmelk | all", 400, false),
+        new MelkApiError("UNKNOWN", "دپارتمان نامعتبر است — مقدارهای مجاز: tabriz | kalanshahr | royalmelk | azarmelk | all", 400, false),
       );
     }
     const stage = await syncJahatDepartment(db, dept.key, { source: "manual", deepRows });

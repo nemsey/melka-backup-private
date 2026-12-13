@@ -571,15 +571,35 @@ export async function runJahatOwnerDiscovery(
   deptKey: string,
   opts: { source?: "auto" | "manual" | "cycle" } = {},
 ): Promise<DiscoveryStageStats & { ran: boolean }> {
-  const db = (dbParam ?? defaultDb) as unknown as PrismaClient;
   const dept = getJahatDepartment(deptKey);
+  if (!dept) {
+    const empty: DiscoveryStageStats & { ran: boolean } = {
+      state: "auth_required", detail: "", endpoint: null, ownerPatched: 0, ownerCandidates: 0,
+      requestWritten: 0, requestCandidates: 0, durationMs: 0, ran: false,
+    };
+    return { ...empty, detail: "دپارتمان شناخته نشد" };
+  }
+  return runJahatDiscoveryForDept(dbParam, dept, opts);
+}
+
+/**
+ * هستهٔ کشف یک دپارتمان جهات — DIR-ECOSYSTEM-FINAL-ORCHESTRATOR:
+ * عین بدنهٔ پیشین، اما «شیء دپارتمان» را می‌پذیرد نه کلید رجیستری ثابت؛
+ * ارکستراتور برای دپارتمان‌های ثبت‌شدهٔ خودکار (Auto-Registration) همین هسته را
+ * با شیء ساخته‌شده از رکورد رجیستری صدا می‌زند — صفر کپی، صفر هاردکد.
+ */
+export async function runJahatDiscoveryForDept(
+  dbParam: PrismaClient | null,
+  dept: JahatDepartment,
+  opts: { source?: "auto" | "manual" | "cycle" } = {},
+): Promise<DiscoveryStageStats & { ran: boolean }> {
+  const db = (dbParam ?? defaultDb) as unknown as PrismaClient;
   const t0 = Date.now();
   const source = opts.source ?? "auto";
   const empty: DiscoveryStageStats & { ran: boolean } = {
     state: "auth_required", detail: "", endpoint: null, ownerPatched: 0, ownerCandidates: 0,
     requestWritten: 0, requestCandidates: 0, durationMs: 0, ran: false,
   };
-  if (!dept) return { ...empty, detail: "دپارتمان شناخته نشد" };
 
   const res = await withLock(db, `discovery:dept:${dept.key}`, async () => {
     const jobs = new JobStateService(db);
@@ -777,7 +797,8 @@ export async function readJahatDiscoveryStatus(dbParam: PrismaClient | null): Pr
       _count: { _all: true },
     }),
     // DIR-MASTER-ECOSYSTEM-ORCHESTRATOR — وضعیت خزانه سشن مادر (بدون رمزگشایی بار)
-    readMotherSessionStatus(db, JAHAT_DEPARTMENT_KEYS).catch(
+    // DIR-ECOSYSTEM-FINAL-ORCHESTRATOR — گرهٔ ملک تبریز هم خوانده می‌شود
+    readMotherSessionStatus(db, [...JAHAT_DEPARTMENT_KEYS, "tabriz"]).catch(
       () => [] as Array<{ key: string; present: boolean; active: boolean; via: string | null; obtainedAt: string | null; expiresAt: string | null }>,
     ),
   ]);
@@ -788,6 +809,34 @@ export async function readJahatDiscoveryStatus(dbParam: PrismaClient | null): Pr
   );
 
   const views: DiscoveryStatusView[] = [];
+
+  // ── DIR-ECOSYSTEM-FINAL-ORCHESTRATOR (دستور اول/سوم) — گرهٔ ملک تبریز:
+  // وضعیت چرخهٔ کشف سشن مادر (dept-disc-tabriz) + شمار مالک/متقاضی ثبت‌شدهٔ M1/M2
+  // + وضعیت خزانهٔ سشن مادر — عین ردیف جهات‌ها (بدون هیچ فرم؛ صرفاً شفافیت).
+  try {
+    const [tabrizOwners, tabrizCustomers] = await Promise.all([
+      db.propertyRecord.count({ where: { tenantId: TENANT_DB_VALUES.tabriz, rawOwnerName: { not: null } } }),
+      db.requestRecord.count({ where: { tenantId: TENANT_DB_VALUES.tabriz, customerName: { not: null } } }),
+    ]);
+    const stTabriz = await jobs.get(discoveryJobId("tabriz")).catch(() => null);
+    const statsTabriz = (stTabriz?.detail as { stats?: DiscoveryStageStats } | null)?.stats ?? null;
+    const motherTabriz = motherBy.get("tabriz");
+    views.push({
+      key: "tabriz",
+      state: statsTabriz?.state ?? "idle",
+      detail: statsTabriz?.detail ?? null,
+      hasCredentials: true, // سشن مادر ملک تبریز از زنجیرهٔ توکن ARM/PM مالک زنده می‌ماند — نه فرم
+      ownerComplete: tabrizOwners,
+      customerComplete: tabrizCustomers,
+      updatedAt: stTabriz?.updatedAt ?? null,
+      hasMotherSession: Boolean(motherTabriz?.active),
+      motherSessionVia: motherTabriz?.via ?? null,
+      motherSessionObtainedAt: motherTabriz?.obtainedAt ?? null,
+    });
+  } catch {
+    // شمارش ملک تبریز در دسترس نبود — ردیف جهات‌ها همچنان برمی‌گردد (قانون ۱۸)
+  }
+
   for (const key of JAHAT_DEPARTMENT_KEYS) {
     const st = await jobs.get(discoveryJobId(key)).catch(() => null);
     const stats = (st?.detail as { stats?: DiscoveryStageStats } | null)?.stats ?? null;

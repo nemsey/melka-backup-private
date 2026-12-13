@@ -291,19 +291,23 @@ describe("P6.5-07 — چرخه اتصال نشست (بدون تماس شبکه �
 });
 
 describe("P6.5-07 — رجیستری UI", () => {
-  test("K) (ن۰۵۵) ArmConnectionSection احیا شد — فرم مستقیم اتصال ARM بدون قفل (PN-034) · OtpReloginSection مرده", async () => {
+  test("K) (ن۰۵۵→DIR-ECOSYSTEM-FINAL) ArmConnectionSection حذف فراکامل — سینک ملک تبریز خودکار پس‌زمینه · OtpReloginSection مرده", async () => {
     const fs = await import("fs");
-    // PN-034 (شورا-ن۰۵۵ · قانون مالک: صفر محدودیت): بخش «ورود مجدد» حذف کامل؛
-    // فرم مستقیم «اتصال به حساب شخصی ARM» (همان روت /api/arm/connection) احیا شد
+    // DIR-ECOSYSTEM-FINAL-ORCHESTRATOR (دستور اول/۳ — حکم شورا): هرگونه فرم
+    // موازی لاگین ملک تبریز از تنظیمات کاملاً حذف شد؛ سینک MTB از همان Worker
+    // ارکستراتور (رجیستری دینامیک + سشن مادر ARM/PM) در پس‌زمینه اجرا می‌شود.
     const unifiedSrc = fs.readFileSync("src/core/tiles/tiles/settings/MelkTabrizConnectionSection.tsx", "utf8");
-    expect(unifiedSrc.includes("ArmConnectionSection")).toBe(true);
+    expect(unifiedSrc.includes("<ArmConnectionSection")).toBe(false);
+    expect(unifiedSrc.includes("<PmConnectionSection")).toBe(false);
     expect(unifiedSrc.includes("OtpReloginSection")).toBe(false);
     expect(fs.existsSync("src/core/tiles/tiles/settings/OtpReloginSection.tsx")).toBe(false);
+    // فرم‌های ARM/PM فیزیکی حذف شدند (UI حذف — قانون دادهٔ مقدس)
+    expect(fs.existsSync("src/core/tiles/tiles/settings/ArmConnectionSection.tsx")).toBe(false);
+    expect(fs.existsSync("src/core/tiles/tiles/settings/PmConnectionSection.tsx")).toBe(false);
     const settingsSrc = fs.readFileSync("src/core/tiles/tiles/settings/SettingsPage.tsx", "utf8");
     expect(settingsSrc.includes("MelkTabrizConnectionSection")).toBe(true);
-    // کامپوننت و روت پابرجا هستند — بدون هیچ سقف نرخ محلی
+    // روت استاندارد اتصال ARM پابرجاست (زنجیرهٔ توکن ARM مالک — سوخت سشن مادر MTB)
     expect(fs.existsSync("src/app/api/arm/connection/route.ts")).toBe(true);
-    expect(fs.existsSync("src/core/tiles/tiles/settings/ArmConnectionSection.tsx")).toBe(true);
     const routeSrc = fs.readFileSync("src/app/api/arm/connection/route.ts", "utf8");
     expect(routeSrc.includes("checkRate")).toBe(false);
   });

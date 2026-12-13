@@ -319,9 +319,10 @@ describe("DIR-SYNERGY-MASTER · فاز ۲ — Frictionless UI + سینک خام�
     expect(SETTINGS_DEPT).toContain("d.short");
   });
 
-  test("۴-۲) سینک خاموش پس‌زمینه — چرخه Worker اجرای discovery را دنبال سینک عمومی می‌آورد", () => {
-    expect(JOBS_SRC).toContain("runJahatDiscoveryAll");
-    expect(JOBS_SRC).toContain('await import("@/lib/integrations/jahat/owner-discovery")');
+  test("۴-۲) سینک خاموش پس‌زمینه — چرخه Worker اجرای discovery را دنبال سینک عمومی می‌آورد (DIR-ECOSYSTEM-FINAL: رجیستری‌محور)", () => {
+    // حلقهٔ دینامیک رجیستری (orchestrator.ts — findMany isActive) جایگزین حلقهٔ هاردکد شد
+    expect(JOBS_SRC).toContain("runDepartmentsDiscoveryCycle");
+    expect(JOBS_SRC).toContain('await import("@/lib/integrations/jahat/orchestrator")');
     expect(JOBS_SRC).toContain('{ source: "cycle" }');
   });
 

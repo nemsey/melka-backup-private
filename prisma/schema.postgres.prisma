@@ -1593,6 +1593,24 @@ model DepartmentSession {
   @@index([expiresAt])
 }
 
+/// DIR-ECOSYSTEM-FINAL-ORCHESTRATOR (دستور دوم · حکم شورا) — رجیستری دینامیک دپارتمان‌ها
+/// اکوسیستم (Future-Proofing): افزودن دپارتمان جدید = فقط یک رکورد در همین جدول.
+model DepartmentRegistry {
+  id          String   @id @default(cuid())
+  /// کد دپارتمان (MTB | KSH | RLM | AZM | دپارتمان‌های آینده) — یکتا
+  code        String   @unique
+  name        String
+  /// پایهٔ وب‌سایت دپارتمان (پنل مدیریتی مالک)
+  baseUrl     String
+  isActive    Boolean  @default(true)
+  /// فاصلهٔ سینک اختصاصی (دقیقه)
+  syncInterval Int     @default(360)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([isActive])
+}
+
 /// P6545/گام۱ (BLOCK 1.2) — سه گراف اصلی (جلسه ۰۰۷/۰۲۲/۰۳۰): گراف ملک، افراد، معاملات
 /// ذخیرهٔ generic در DB — هر گراف: nodes + edges + traverse + findPath + query.
 model GraphNode {

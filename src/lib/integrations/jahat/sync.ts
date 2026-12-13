@@ -27,7 +27,7 @@ import { JobStateService } from "@/lib/melk-api/job-state";
 import { getPropertyRecordRepository } from "@/core/repositories";
 import { mergeNonNullUpdate } from "@/core/repositories/prisma/base";
 import { db as defaultDb } from "@/lib/db";
-import { TENANT_DB_VALUES, TENANT_FA } from "@/lib/tenants";
+import { TENANT_DB_VALUES, TENANT_FA, TENANT_FA_FULL } from "@/lib/tenants";
 import type { TenantKey } from "@/lib/tenants";
 import { getJahatDepartment, JAHAT_DEPARTMENT_KEYS, type JahatDepartment } from "./departments";
 import { fetchAdvisorsV2, fetchEstateDetailV1, fetchEstateListV1, fetchEstateSearchPageV2 } from "./client";
@@ -502,7 +502,33 @@ export async function readJahatDepartmentsStatus(dbParam: PrismaClient | null): 
   const expertByTenant = new Map(expertCounts.map((g) => [g.tenantId ?? "", g._count._all]));
   const requestByTenant = new Map(requestCounts.map((g) => [g.tenantId ?? "", g._count._all]));
 
+  // DIR-ECOSYSTEM-FINAL-ORCHESTRATOR (دستور اول) — گرهٔ ملک تبریز هم ردیف
+  // وضعیت اکوسیستم است: شمار رکورد واقعی (M1 آگهی · M2 درخواست · پرسنل PM) +
+  // وضعیت سینک خودکار پس‌زمینه (SyncState خودِ سامانه ARM) — عین ردیف جهات‌ها.
+  const tabrizCounts = await Promise.all([
+    db.propertyRecord.count({ where: { tenantId: TENANT_DB_VALUES.tabriz } }).catch(() => 0),
+    db.expertRecord.count().catch(() => 0),
+    db.requestRecord.count({ where: { tenantId: TENANT_DB_VALUES.tabriz } }).catch(() => 0),
+    db.syncState.findUnique({ where: { id: "singleton" } }).catch(() => null),
+  ]);
+  const [tabrizListings, tabrizExperts, tabrizRequests, tabrizSyncState] = tabrizCounts as [number, number, number, { lastSyncedAt: Date | null; lastSuccessAt: Date | null; lastError: string | null } | null];
+
   const views: DepartmentStatusView[] = [];
+  // گرهٔ ملک تبریز — اول (ترتیب tenant رجیستری MTB · KSH · RLM · AZM)
+  views.push({
+    key: "tabriz",
+    fa: TENANT_FA_FULL.tabriz,
+    short: TENANT_FA.tabriz,
+    apiBase: "https://arus-api.melketabriz.ir/api/apm/",
+    website: "https://arm.melketabriz.ir",
+    dialect: "arm-pm",
+    jobId: "dept-sync-tabriz",
+    status: tabrizSyncState ? (tabrizSyncState.lastError ? "failed" : tabrizSyncState.lastSuccessAt ? "done" : "idle") : null,
+    updatedAt: tabrizSyncState?.lastSyncedAt ? tabrizSyncState.lastSyncedAt.toISOString() : null,
+    detail: null,
+    rows: { listings: tabrizListings, experts: tabrizExperts, requests: tabrizRequests },
+    extractable: { listings: true, experts: true, requests: true, transactions: true },
+  });
   for (const key of JAHAT_DEPARTMENT_KEYS) {
     const dept = getJahatDepartment(key);
     if (!dept) continue;

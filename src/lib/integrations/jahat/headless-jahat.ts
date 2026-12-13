@@ -1,5 +1,6 @@
 /**
  * موتور مرورگری ایزولهٔ جهات — «ارکستراتور سشن حاکمیتی» (DIR-MASTER-ECOSYSTEM-ORCHESTRATOR)
+ * + DIR-ECOSYSTEM-FINAL-ORCHESTRATOR (دستور اول · بند ۲ — گرهٔ ملک تبریز)
  * ---------------------------------------------------------------------------
  * حکم شورا (ثانیاً · ۱۴۰۵/۱۰/۰۳ — ارتقای DIR-MASTER-TOUCH «Playwright Everywhere»):
  *
@@ -9,6 +10,13 @@
  *    کرده، وارد سامانه‌های دپارتمان می‌شود … به جای خواندن DOM، پاسخ‌های داخلی
  *    شبکه (Network Responses) را شکار کن.»
  *
+ * حکم شورا (DIR-ECOSYSTEM-FINAL-ORCHESTRATOR · دستور اول):
+ *   «موتور headless-jahat.ts را طوری تنظیم کن که بتواند سشنِ ملک تبریز را هم
+ *    با همان مکانیزم (Context Injection) تزریق کند.» — از همین رو موتور از
+ *   «هدف مرورگری» (HeadlessTarget) عمومی شد: هر گرهٔ اکوسیستم (جهات‌ها + ملک
+ *   تبریز + دپارتمان‌های آیندهٔ رجیستری) الگوی خودش را می‌دهد و همان یک مکانیزم
+ *   تزریق/شکار را اجرا می‌کند.
+ *
  * دو سر موتور:
  *   ۱) jahatHeadlessWithMotherSession — «تزریق سشن مادر» (Context Injection):
  *      سشن خزانه (Cookies + LocalStorage مالک) مستقیماً به Context تزریق می‌شود؛
@@ -17,6 +25,8 @@
  *   ۲) jahatHeadlessLogin — «بوت‌استرپ یک‌بار در پس‌زمینه»: نخستین سشن مادر با
  *      اعتبارنامهٔ امن خزانهٔ env (MELK_DEPT_*) گرفته، کامل (کوکی + localStorage +
  *      توکن) برمی‌گردد تا در خزانه سشن مادر ذخیره شود؛ از آن پس مسیر ۱ حاکم است.
+ *      (ملک تبریز OTP-محور است — بوت‌استرپ آن از زنجیرهٔ توکن ARM/PM مالک
+ *      در tabriz-node.ts می‌آید، نه از فرم رمز.)
  *
  * صداقت (قانون ۱۶ — عین قانون اساسی ملکا):
  *   · غیبت باینری Playwright = headless_unavailable صادقانه؛ سشن ردشده/منقضی =
@@ -36,6 +46,37 @@ export interface HeadlessCapture {
   /** ردیف‌های درخواست (متقاضی) — تغذیهٔ M2 */
   requestRows: Record<string, unknown>[];
 }
+
+/**
+ * «هدف مرورگری» عمومی ارکستراتور — DIR-ECOSYSTEM-FINAL-ORCHESTRATOR (دستور اول/۲).
+ * هر گرهٔ اکوسیستم (دپارتمان جهات، ملک تبریز، دپارتمان آیندهٔ رجیستری) همین قرارداد
+ * را می‌دهد و همان یک مکانیزم «تزریق سشن مادر + شکار شبکه» را اجرا می‌کند:
+ *   · jahatDepartments → jahatHeadlessTarget(dept) از ثابت‌های جهات می‌سازد؛
+ *   · ملک تبریز → MTB_HEADLESS_TARGET (دامنه‌های melketabriz.ir)؛
+ *   · دپارتمان آینده → رجیستری، هدف را از baseUrl رکوردش می‌سازد (orchestrator.ts).
+ */
+export interface HeadlessTarget {
+  /** کلید گره (عین کلید tenant / کد رجیستری) */
+  key: string;
+  /** برچسب فارسی */
+  fa: string;
+  /** وب‌سایت پنل دپارتمان (پنل مدیریتی مالک) */
+  website: string;
+  /** صفحات پنل که پس از تزریق سشن بازدید می‌شوند (شکار شبکه) */
+  panelPaths: readonly string[];
+  /** الگوهای اندپوینت رجیستری مالک (M1) در «پاسخ داخلی شبکه» */
+  ownerPatterns: readonly RegExp[];
+  /** الگوهای اندپوینت درخواست/متقاضی (M2) در «پاسخ داخلی شبکه» */
+  requestPatterns: readonly RegExp[];
+  /** کلیدهای کاندید توکن در localStorage (پیش‌فرض: TOKEN_STORAGE_KEYS) */
+  tokenStorageKeys?: readonly string[];
+  /** ردیف‌های شکارشده با نشانهٔ مبدأ ("__originUrl") — وقتی شناسهٔ رکورد در URL است
+   *  (ملک تبریز: properties/owner/{id} · requests/applicant/{id}) */
+  tagRowsWithUrl?: boolean;
+}
+
+/** نشانهٔ مبدأ ردیف شکارشده — کل ردیف در URL پاسخ (خوانده و کنار گذاشته می‌شود) */
+export const ORIGIN_URL_TAG = "__originUrl" as const;
 
 /** وضعیت شنود شبکهٔ یک اجرای مرورگری — شمار ردشدگی‌های احراز (401/403) */
 interface NetworkWatch {
@@ -71,6 +112,46 @@ const REQUEST_URL_PATTERNS: RegExp[] = [
 /** صفحات پنل دپارتمان که پس از ورود/تزریق بازدید می‌شوند (شکار شبکه) */
 const PANEL_PATHS = ["/user-panel/requests", "/user-panel"] as const;
 
+/**
+ * هدف مرورگری گرهٔ ملک تبریز — DIR-ECOSYSTEM-FINAL-ORCHESTRATOR (دستور اول):
+ * دامنه‌های melketabriz.ir (پنل ARM + API درونی arus-api) با همان مکانیزم تزریق.
+ * شکار: رجیستری مالک آگهی (properties/owner) · درخواست‌ها/متقاضی (requests) —
+ * شناسهٔ رکورد در URL است → tagRowsWithUrl (کوکی + localStorage سشن در tabriz-node
+ * از زنجیرهٔ توکن ARM/PM مالک بوت‌استرپ می‌شود؛ ورود OTP-محور فرم رمز ندارد).
+ */
+export const MTB_HEADLESS_TARGET: HeadlessTarget = {
+  key: "tabriz",
+  fa: "ملک تبریز",
+  website: "https://arm.melketabriz.ir",
+  panelPaths: ["/", "/requests"],
+  ownerPatterns: [/\/api\/apm\/properties\/owner\//],
+  requestPatterns: [/\/api\/apm\/requests\/(list|applicant)/, /\/api\/pm\/realtors\/list/],
+  tokenStorageKeys: [...TOKEN_STORAGE_KEYS, "tokenArm", "armToken"],
+  tagRowsWithUrl: true,
+};
+
+/** تبدیل دپارتمان جهات به هدف مرورگی عمومی (همان الگوهای شکار ثابت‌های جهات) */
+export function jahatHeadlessTarget(dept: JahatDepartment): HeadlessTarget {
+  return {
+    key: dept.key,
+    fa: dept.fa,
+    website: dept.website,
+    panelPaths: PANEL_PATHS,
+    ownerPatterns: OWNER_URL_PATTERNS,
+    requestPatterns: REQUEST_URL_PATTERNS,
+    tokenStorageKeys: TOKEN_STORAGE_KEYS,
+  };
+}
+
+/** پذیرش هر دو شکل ورودی — دپارتمان جهات (خودکار تبدیل) یا هدف عمومی (گریز فنی) */
+function toTarget(deptOrTarget: JahatDepartment | HeadlessTarget): HeadlessTarget {
+  const t = deptOrTarget as HeadlessTarget;
+  if (Array.isArray(t.panelPaths) && Array.isArray(t.ownerPatterns) && Array.isArray(t.requestPatterns)) {
+    return t;
+  }
+  return jahatHeadlessTarget(deptOrTarget as JahatDepartment);
+}
+
 /** TTL سشن مادر تازه‌گرفته‌شده (ms) — عین SESSION_TTL_MS موتور کشف؛ محافظتی */
 const SESSION_TTL_MS = 50 * 60 * 1000;
 
@@ -90,11 +171,11 @@ interface ResponseLike {
 }
 
 /** شکار یک پاسخ داخلی شبکه → دسته‌بندی ردیف‌ها (مالک/متقاضی) + پایش احراز */
-function harvestResponse(res: ResponseLike, captured: HeadlessCapture, watch: NetworkWatch): void {
+function harvestResponse(res: ResponseLike, captured: HeadlessCapture, watch: NetworkWatch, target: HeadlessTarget): void {
   const url = safeUrl(res.url());
   if (!url) return;
-  const isOwner = OWNER_URL_PATTERNS.some((re) => re.test(url.pathname));
-  const isRequest = REQUEST_URL_PATTERNS.some((re) => re.test(url.pathname));
+  const isOwner = target.ownerPatterns.some((re) => re.test(url.pathname));
+  const isRequest = target.requestPatterns.some((re) => re.test(url.pathname));
   if (!isOwner && !isRequest) return;
   const status = typeof res.status === "function" ? res.status() : 200;
   if (status === 401 || status === 403) {
@@ -109,6 +190,10 @@ function harvestResponse(res: ResponseLike, captured: HeadlessCapture, watch: Ne
     .then(() => readJson.call(res as never))
     .then((payload) => {
       const rows = rowsFromPayload(payload);
+      if (target.tagRowsWithUrl) {
+        // نشانهٔ مبدأ — ردیف‌های ملک تبریز شناسه‌شان در URL پاسخ است (properties/owner/{id}…)
+        for (const row of rows) (row as Record<string, unknown>)[ORIGIN_URL_TAG] = url.href;
+      }
       if (isOwner) captured.ownerRows.push(...rows);
       if (isRequest) captured.requestRows.push(...rows);
     })
@@ -163,18 +248,19 @@ interface PageLike {
 }
 
 /** شنود پاسخ‌های داخلی شبکه روی صفحه — پیش از هر ناوبری (Network Interception) */
-function wireResponseListener(page: PageLike, captured: HeadlessCapture, watch: NetworkWatch): void {
+function wireResponseListener(page: PageLike, captured: HeadlessCapture, watch: NetworkWatch, target: HeadlessTarget): void {
   const onPage = (page as { on?: (ev: string, fn: (res: ResponseLike) => void) => unknown }).on;
   if (typeof onPage !== "function") return;
-  onPage.call(page as never, "response", (res: ResponseLike) => harvestResponse(res, captured, watch));
+  onPage.call(page as never, "response", (res: ResponseLike) => harvestResponse(res, captured, watch, target));
 }
 
-/** خواندن توکن از localStorage صفحه (کلیدهای کاندید — دفاعی) */
-async function readTokenFromPage(page: PageLike): Promise<string | null> {
+/** خواندن توکن از localStorage صفحه (کلیدهای کاندید هدف مرورگی — دفاعی) */
+async function readTokenFromPage(page: PageLike, target: HeadlessTarget): Promise<string | null> {
+  const keys = [...(target.tokenStorageKeys ?? TOKEN_STORAGE_KEYS)];
   try {
     const token = await page.evaluate<string | null>(
-      (keys: string[]) => {
-        for (const k of keys) {
+      (ks: string[]) => {
+        for (const k of ks) {
           const v = window.localStorage.getItem(k);
           if (v && v.trim() !== "") {
             try {
@@ -187,7 +273,7 @@ async function readTokenFromPage(page: PageLike): Promise<string | null> {
         }
         return null;
       },
-      [...TOKEN_STORAGE_KEYS],
+      keys,
     );
     return typeof token === "string" && token !== "" ? token : null;
   } catch {
@@ -254,10 +340,10 @@ async function injectLocalStorage(context: BrowserContextLike, items: Record<str
 }
 
 /** ناوبری پنل‌ها + شکار شبکه — بازدید صفحات مدیریتی (رجیستری مالکین/درخواست‌ها) */
-async function browsePanelPages(page: PageLike, dept: JahatDepartment, watch: NetworkWatch): Promise<void> {
-  for (const path of PANEL_PATHS) {
+async function browsePanelPages(page: PageLike, target: HeadlessTarget, watch: NetworkWatch): Promise<void> {
+  for (const path of target.panelPaths) {
     try {
-      await page.goto(`${dept.website}${path}`, { waitUntil: "domcontentloaded", timeout: 30_000 });
+      await page.goto(`${target.website}${path}`, { waitUntil: "domcontentloaded", timeout: 30_000 });
     } catch {
       // ناوبری رد شد — صفحهٔ بعدی؛ دادهٔ شبکهٔ شکارشده معتبر می‌ماند
     }
@@ -286,12 +372,12 @@ async function browsePanelPages(page: PageLike, dept: JahatDepartment, watch: Ne
 
 /** موتور تزریق سشن مادر — سشن خزانه را مستقیماً به Context مرورگر می‌دمد (بدون تایپ رمز) */
 export async function jahatHeadlessWithMotherSession(
-  dept: JahatDepartment,
+  deptOrTarget: JahatDepartment | HeadlessTarget,
   material: MotherSessionMaterial,
 ): Promise<MotherSessionBrowseResult> {
   try {
     const pw = (await import("playwright")) as unknown as { chromium: { launch: (opts?: { headless?: boolean }) => Promise<import("playwright").Browser> } };
-    return await jahatHeadlessWithMotherSessionWith(dept, material, pw.chromium);
+    return await jahatHeadlessWithMotherSessionWith(deptOrTarget, material, pw.chromium);
   } catch (err) {
     return { ok: false, state: "headless_unavailable", detail: `playwright در دسترس نیست (${err instanceof Error ? err.message : "import"})` };
   }
@@ -299,10 +385,11 @@ export async function jahatHeadlessWithMotherSession(
 
 /** بدنهٔ موتور تزریق — از تست با Chromium mock هم فراخوانده می‌شود */
 export async function jahatHeadlessWithMotherSessionWith(
-  dept: JahatDepartment,
+  deptOrTarget: JahatDepartment | HeadlessTarget,
   material: MotherSessionMaterial,
   chromium: { launch: (opts?: { headless?: boolean }) => Promise<import("playwright").Browser> },
 ): Promise<MotherSessionBrowseResult> {
+  const target = toTarget(deptOrTarget);
   let browser: import("playwright").Browser | null = null;
   const captured: HeadlessCapture = { ownerRows: [], requestRows: [] };
   const watch: NetworkWatch = { authRejected: 0, dataResponses: 0 };
@@ -326,29 +413,29 @@ export async function jahatHeadlessWithMotherSessionWith(
     await injectLocalStorage(context, material.localStorage ?? {});
 
     // ── شکار «پاسخ‌های داخلی شبکه» — شنود پیش از هر ناوبری ──
-    wireResponseListener(page, captured, watch);
+    wireResponseListener(page, captured, watch, target);
 
     // ── بازدید صفحات مدیریتی (رجیستری مالکین + درخواست‌ها) — عین پنل مالکِ لاگین‌شده ──
-    await browsePanelPages(page, dept, watch);
+    await browsePanelPages(page, target, watch);
 
     // ── سشن تازه (چرخش کوکی/توکن) برای بازگرداندن به خزانه ──
     const refreshedCookies = toMotherCookies(await context.cookies());
     const refreshedStorage = await readLocalStorageFromPage(page);
-    const refreshedToken = await readTokenFromPage(page);
+    const refreshedToken = await readTokenFromPage(page, target);
 
     // ── صداقت (قانون ۱۶): سشن ردشده/منقضی = session_expired صادقانه ──
     if (watch.authRejected > 0 && watch.dataResponses === 0) {
       return {
         ok: false,
         state: "session_expired",
-        detail: `سشن مادر ${dept.fa} توسط سامانه رد شد (هدایت به ورود/۴۰۱) — خزانه پاک می‌شود و بوت‌استرپ دوباره می‌آید`,
+        detail: `سشن مادر ${target.fa} توسط سامانه رد شد (هدایت به ورود/۴۰۱) — خزانه پاک می‌شود و بوت‌استرپ دوباره می‌آید`,
       };
     }
     if (watch.dataResponses === 0 && captured.ownerRows.length === 0 && captured.requestRows.length === 0 && refreshedToken === null) {
       return {
         ok: false,
         state: "session_invalid",
-        detail: `سشن مادر ${dept.fa} داده‌ای باز نکرد (نه پاسخ شبکه، نه توکن) — سشن معتبر نیست`,
+        detail: `سشن مادر ${target.fa} داده‌ای باز نکرد (نه پاسخ شبکه، نه توکن) — سشن معتبر نیست`,
       };
     }
 
@@ -365,7 +452,7 @@ export async function jahatHeadlessWithMotherSessionWith(
       },
     };
   } catch (err) {
-    return { ok: false, state: "session_invalid", detail: `تزریق سشن مادر ${dept.fa}: ${err instanceof Error ? err.message : "خطای ناشناخته"}` };
+    return { ok: false, state: "session_invalid", detail: `تزریق سشن مادر ${target.fa}: ${err instanceof Error ? err.message : "خطای ناشناخته"}` };
   } finally {
     await browser?.close().catch(() => undefined);
   }
@@ -390,6 +477,7 @@ export async function jahatHeadlessLoginWith(
   phone: string,
   password: string,
 ): Promise<HeadlessLoginResult> {
+  const target = toTarget(dept);
   let browser: import("playwright").Browser | null = null;
   const captured: HeadlessCapture = { ownerRows: [], requestRows: [] };
   const watch: NetworkWatch = { authRejected: 0, dataResponses: 0 };
@@ -399,9 +487,9 @@ export async function jahatHeadlessLoginWith(
     const page = await context.newPage();
 
     // ── شکار «پاسخ‌های داخلی شبکه» — شنود پیش از هر ناوبری (Network Interception) ──
-    wireResponseListener(page, captured, watch);
+    wireResponseListener(page, captured, watch, target);
 
-    await page.goto(dept.website, { waitUntil: "domcontentloaded", timeout: 45_000 });
+    await page.goto(target.website, { waitUntil: "domcontentloaded", timeout: 45_000 });
 
     // ── پر کردن فرم ورود (کشف زنده: فیلدهای تلفن/رمز پنل jahat) ──
     const phoneSel = 'input[type="tel"], input[name="phone"], input[name="phoneNumber"], input[placeholder*="موبیل"], input[placeholder*="شماره"]';
@@ -425,24 +513,24 @@ export async function jahatHeadlessLoginWith(
       if (await submit.count()) await submit.click();
     } else {
       // فرم تک‌مرحله‌ای موبایل (OTP) — بدون رمز، ورود کامل نیست؛ صادقانه رد
-      return { ok: false, state: "auth_failed", detail: `پنل ${dept.fa} رمز نمی‌خواهد (OTP) — توکن پنل را در خزانه ثبت کنید` };
+      return { ok: false, state: "auth_failed", detail: `پنل ${target.fa} رمز نمی‌خواهد (OTP) — توکن پنل را در خزانه ثبت کنید` };
     }
 
     // ── انتظار برای نشست (توکن در localStorage) ──
     const wls = (page as { waitForLoadState?: (s: string, o?: unknown) => Promise<unknown> }).waitForLoadState;
     if (typeof wls === "function") await wls.call(page as never, "networkidle", { timeout: 30_000 }).catch(() => undefined);
-    const token = await readTokenFromPage(page);
+    const token = await readTokenFromPage(page, target);
 
     if (!token) {
       return {
         ok: false,
         state: "auth_failed",
-        detail: `نشست ورود در پنل ${dept.fa} برقرار نشد (توکن در localStorage نبود) — اعتبارنامه یا فرم پنل تغییر کرده است`,
+        detail: `نشست ورود در پنل ${target.fa} برقرار نشد (توکن در localStorage نبود) — اعتبارنامه یا فرم پنل تغییر کرده است`,
       };
     }
 
     // ── پس از گشوده‌شدن پنل مدیریت: بازدید صفحات درخواست‌ها برای شکار داده ──
-    await browsePanelPages(page, dept, watch);
+    await browsePanelPages(page, target, watch);
 
     const cookies = await context.cookies();
     const cookieHeader = cookies.length > 0 ? cookies.map((c) => `${c.name}=${c.value}`).join("; ") : null;
@@ -458,7 +546,7 @@ export async function jahatHeadlessLoginWith(
     };
     return { ok: true, token, cookie: cookieHeader, captured, session };
   } catch (err) {
-    return { ok: false, state: "auth_failed", detail: `ورود مرورگری ${dept.fa}: ${err instanceof Error ? err.message : "خطای ناشناخته"}` };
+    return { ok: false, state: "auth_failed", detail: `ورود مرورگری ${target.fa}: ${err instanceof Error ? err.message : "خطای ناشناخته"}` };
   } finally {
     await browser?.close().catch(() => undefined);
   }

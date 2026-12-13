@@ -298,7 +298,10 @@ describe("PN-029 · E) وضعیت آفلاین و نمایش (دسته‌بند�
     const ui = readFileSync("src/core/tiles/tiles/settings/MelkTabrizConnectionSection.tsx", "utf-8");
     expect(ui).not.toContain("رابط سامانهٔ عمومی ملک تبریز");
     expect(ui).not.toContain("melkPublicApiBase");
-    expect(ui).toContain("PmConnectionSection"); // ARM و PM می‌مانند
+    // DIR-ECOSYSTEM-FINAL-ORCHESTRATOR (دستور اول/۳): فرم‌های ARM/PM هم حذف فراکامل شدند —
+    // سینک ملک تبریز از همان Worker ارکستراتور پس‌زمینه می‌آید (بدون فرم)
+    expect(ui).not.toContain("<ArmConnectionSection");
+    expect(ui).not.toContain("<PmConnectionSection");
     // سرویس استخراج عمومی (apu) پابرجاست — فقط از تنظیمات حذف شد
     const svc = readFileSync("src/lib/melk-api/melk-public.ts", "utf-8");
     expect(svc).toContain("melkPublic");

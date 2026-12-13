@@ -251,9 +251,11 @@ describe("DIR-MASTER-TOUCH · رابعاً — موتور مرورگری هر س
 /* ═════════ سینک خاموش پس‌زمینه — چرخه Worker پابرجا ═════════ */
 
 describe("DIR-MASTER-TOUCH · رابعاً/ب — سینک خاموش پس‌زمینه پابرجا", () => {
-  test("۵-۱) چرخه Worker همچنان discovery را پس از سینک عمومی اجرا می‌کند", () => {
+  test("۵-۱) چرخه Worker همچنان discovery را پس از سینک عمومی اجرا می‌کند (DIR-ECOSYSTEM-FINAL: رجیستری‌محور)", () => {
     const jobs = read("src/core/runtime/jobs.ts");
-    expect(jobs).toContain("runJahatDiscoveryAll");
+    // حلقهٔ دینامیک رجیستری جایگزین runJahatDiscoveryAll هاردکد شد (دستور دوم حکم)
+    expect(jobs).toContain("runDepartmentsDiscoveryCycle");
     expect(jobs).toContain('{ source: "cycle" }');
+    expect(jobs).not.toContain("runJahatDiscoveryAll");
   });
 });

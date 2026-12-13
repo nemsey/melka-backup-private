@@ -304,7 +304,8 @@ describe("DIR-MASTER-ECOSYSTEM-ORCHESTRATOR · ثانیاً/۳ — ارکستر�
 
   test("۴-۵) نمای وضعیت — خزانه سشن مادر در پاسخ وضعیت (شفافیت بدون فرم)", () => {
     expect(ENGINE).toContain("hasMotherSession");
-    expect(ENGINE).toContain("readMotherSessionStatus(db, JAHAT_DEPARTMENT_KEYS)");
+    expect(ENGINE).toContain("readMotherSessionStatus(db, [...JAHAT_DEPARTMENT_KEYS, \"tabriz\"])");
+    expect(ENGINE).toContain('key: "tabriz"'); // DIR-ECOSYSTEM-FINAL: گرهٔ MTB در همان نمای وضعیت
   });
 });
 
