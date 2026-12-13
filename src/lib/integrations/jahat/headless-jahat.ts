@@ -1,32 +1,35 @@
 /**
- * موتور مرورگری ایزولهٔ جهات — «Playwright Everywhere» (DIR-MASTER-TOUCH · ۱۴۰۵/۱۰/۰۱)
+ * موتور مرورگری ایزولهٔ جهات — «ارکستراتور سشن حاکمیتی» (DIR-MASTER-ECOSYSTEM-ORCHESTRATOR)
  * ---------------------------------------------------------------------------
- * حکم شورا: «به جای تکیه بر متغیرهای خالی (MELK_DEPT_KSH_*)، از Playwright برای
- * هر سه دپارتمان استفاده کن … به محض باز شدن پنل مدیریت، اطلاعات مالکین و
- * متقاضیان را از DOM یا پاسخ‌های داخلی شبکه (Network Interception) شکار کن.»
+ * حکم شورا (ثانیاً · ۱۴۰۵/۱۰/۰۳ — ارتقای DIR-MASTER-TOUCH «Playwright Everywhere»):
  *
- * این موتور برای «هر سه دپارتمان» (کلانشهر · رویال‌ملک · آذرملک) یک
- * «مرورگر خودکار مجهز به سشن» می‌سازد:
- *   ۱) launch chromium headless در کانتکست ایزوله (fa-IR · Asia/Tehran)
- *   ۲) صفحهٔ لاگین دپارتمان → پر کردن موبایل/رمز از خزانهٔ env (MELK_DEPT_*)
- *   ۳) انتظار برای نشست (localStorage JWT / کوکی)
- *   ۴) شکار داده از «پاسخ‌های داخلی شبکه» (page.on("response")) و به‌عنوان
- *      پشتیبان «DOM جداول پنل» — ردیف‌های مالک/متقاضی جمع‌آوری می‌شوند
- *   ۵) خروجی: توکن + کوکی + دادهٔ شکار‌شده (برای ثبت با برچسب دپارتمان)
+ *   «موتور headless-jahat.ts باید به گونه‌ای بازنویسی شود که مرورگر Playwright را باز
+ *    کند، و بدون نیاز به تایپ کردن رمز، فایل سشن (Cookies) را مستقیماً به Context
+ *    مرورگر تزریق کند. مرورگر با این سشن، دقیقاً مانند زمانی که مالک خودش لاگین
+ *    کرده، وارد سامانه‌های دپارتمان می‌شود … به جای خواندن DOM، پاسخ‌های داخلی
+ *    شبکه (Network Responses) را شکار کن.»
+ *
+ * دو سر موتور:
+ *   ۱) jahatHeadlessWithMotherSession — «تزریق سشن مادر» (Context Injection):
+ *      سشن خزانه (Cookies + LocalStorage مالک) مستقیماً به Context تزریق می‌شود؛
+ *      مرورگر عین پنل مالکِ لاگین‌شده صفحات مدیریتی را می‌گردد و داده (رجیستری
+ *      مالکین M1 + درخواست‌ها M2) از پاسخ‌های داخلی شبکه شکار می‌شود — صفر تایپ رمز.
+ *   ۲) jahatHeadlessLogin — «بوت‌استرپ یک‌بار در پس‌زمینه»: نخستین سشن مادر با
+ *      اعتبارنامهٔ امن خزانهٔ env (MELK_DEPT_*) گرفته، کامل (کوکی + localStorage +
+ *      توکن) برمی‌گردد تا در خزانه سشن مادر ذخیره شود؛ از آن پس مسیر ۱ حاکم است.
  *
  * صداقت (قانون ۱۶ — عین قانون اساسی ملکا):
- *   · اعتبارنامه‌ها فقط از خزانهٔ امن سرور (env) خوانده می‌شوند — این موتور
- *     هرگز اعتبارنامه‌ای از خود نمی‌سازد و «کد مدیر ملکا» (MASTER_ACCESS_CODE)
- *     کلید سامانه‌های دپارتمانی نیست؛ کلید درست همان اعتبارنامهٔ ثبت‌شدهٔ مالک
- *     در خزانه است (موبایل/رمز یا توکن پنل). با ثبت MELK_DEPT_* در env سرور،
- *     همین چرخه به‌صورت خودکار ورود/کشف/ثبت را ادامه می‌دهد — بدون هیچ فرم UI.
- *   · غیبت بسته/باینری Playwright = صادقانه headless_unavailable؛ ورود ردشده =
- *     auth_failed؛ هیچ Worker متوقف نمی‌شود (قانون ۱۸) و هیچ عددی جعل نمی‌شود.
+ *   · غیبت باینری Playwright = headless_unavailable صادقانه؛ سشن ردشده/منقضی =
+ *     session_expired صادقانه (خزانه پاک می‌شود و بوت‌استرپ دوباره می‌آید)؛
+ *   · این موتور هرگز اعتبارنامه نمی‌سازد: «کد مدیر ملکا» (MASTER_ACCESS_CODE) سشنِ
+ *     سامانه‌های دپارتمانی نیست — سشن مادر یا از خزانه سشن (تزریق) یا از اعتبارنامهٔ
+ *     ثبت‌شدهٔ همان سامانه در خزانه env (بوت‌استرپ) می‌آید.
  */
 
 import type { JahatDepartment } from "./departments";
+import type { MotherSessionCookie, MotherSessionMaterial } from "./session-vault";
 
-/** دادهٔ شکار‌شده از پنل دپارتمان (Network Interception / DOM) */
+/** دادهٔ شکار‌شده از پنل دپارتمان (Network Interception) */
 export interface HeadlessCapture {
   /** ردیف‌های رجیستری مالک (کد/نام/موبایل) — تغذیهٔ M1 */
   ownerRows: Record<string, unknown>[];
@@ -34,10 +37,21 @@ export interface HeadlessCapture {
   requestRows: Record<string, unknown>[];
 }
 
-/** نتیجهٔ ورود مرورگری + شکار داده */
+/** وضعیت شنود شبکهٔ یک اجرای مرورگری — شمار ردشدگی‌های احراز (401/403) */
+interface NetworkWatch {
+  authRejected: number;
+  dataResponses: number;
+}
+
+/** نتیجهٔ بوت‌استرپ مرورگری (ورود با اعتبارنامهٔ خزانه) + سشن کامل برای خزانه سشن مادر */
 export type HeadlessLoginResult =
-  | { ok: true; token: string; cookie: string | null; captured: HeadlessCapture }
+  | { ok: true; token: string; cookie: string | null; captured: HeadlessCapture; session: MotherSessionMaterial }
   | { ok: false; state: "headless_unavailable" | "auth_failed"; detail: string };
+
+/** نتیجهٔ گشت‌وگذار با «سشن مادر تزریق‌شده» — بدون تایپ رمز */
+export type MotherSessionBrowseResult =
+  | { ok: true; captured: HeadlessCapture; refreshed: MotherSessionMaterial }
+  | { ok: false; state: "headless_unavailable" | "session_expired" | "session_invalid"; detail: string };
 
 /** کلیدهای کاندید توکن در localStorage (کشف زندهٔ پنل jahat) */
 const TOKEN_STORAGE_KEYS = ["accessToken", "token", "authorization", "Authorization", "jwt"] as const;
@@ -54,8 +68,11 @@ const REQUEST_URL_PATTERNS: RegExp[] = [
   /\/api\/v1\/admin\/estate\/getRequestList/,
 ];
 
-/** صفحات پنل دپارتمان که پس از ورود بازدید می‌شوند (شکار شبکه + DOM) */
+/** صفحات پنل دپارتمان که پس از ورود/تزریق بازدید می‌شوند (شکار شبکه) */
 const PANEL_PATHS = ["/user-panel/requests", "/user-panel"] as const;
+
+/** TTL سشن مادر تازه‌گرفته‌شده (ms) — عین SESSION_TTL_MS موتور کشف؛ محافظتی */
+const SESSION_TTL_MS = 50 * 60 * 1000;
 
 /** استخراج ردیف‌ها از پوشهٔ NestJS (data آرایه یا خودِ پاسخ آرایه) — دفاعی */
 function rowsFromPayload(payload: unknown): Record<string, unknown>[] {
@@ -72,13 +89,20 @@ interface ResponseLike {
   status?: () => number;
 }
 
-/** شکار یک پاسخ داخلی شبکه → دسته‌بندی ردیف‌ها (مالک/متقاضی) */
-function harvestResponse(res: ResponseLike, captured: HeadlessCapture): void {
+/** شکار یک پاسخ داخلی شبکه → دسته‌بندی ردیف‌ها (مالک/متقاضی) + پایش احراز */
+function harvestResponse(res: ResponseLike, captured: HeadlessCapture, watch: NetworkWatch): void {
   const url = safeUrl(res.url());
   if (!url) return;
   const isOwner = OWNER_URL_PATTERNS.some((re) => re.test(url.pathname));
   const isRequest = REQUEST_URL_PATTERNS.some((re) => re.test(url.pathname));
   if (!isOwner && !isRequest) return;
+  const status = typeof res.status === "function" ? res.status() : 200;
+  if (status === 401 || status === 403) {
+    // سشن تزریق‌شده رد شد — شمارش برای تشخیص session_expired (صداقت قانون ۱۶)
+    watch.authRejected += 1;
+    return;
+  }
+  watch.dataResponses += 1;
   const readJson = (res as { json?: () => Promise<unknown> }).json;
   if (typeof readJson !== "function") return;
   void Promise.resolve()
@@ -100,7 +124,256 @@ function safeUrl(raw: string): URL | null {
   }
 }
 
-/** موتور Playwright ایزولهٔ هر سه دپارتمان — موبایل/رمز از خزانه؛ خروجی توکن + کوکی + شکار داده */
+/** کوکی‌های Context مرورگر → شکل سشن مادر (واحد expires عین Playwright: ثانیه) */
+function toMotherCookies(raw: Array<Record<string, unknown>>): MotherSessionCookie[] {
+  const out: MotherSessionCookie[] = [];
+  for (const c of raw) {
+    if (typeof c.name !== "string" || typeof c.value !== "string" || typeof c.domain !== "string") continue;
+    out.push({
+      name: c.name,
+      value: c.value,
+      domain: c.domain,
+      path: typeof c.path === "string" ? c.path : "/",
+      expires: typeof c.expires === "number" ? c.expires : -1,
+      httpOnly: Boolean(c.httpOnly),
+      secure: Boolean(c.secure),
+      sameSite: typeof c.sameSite === "string" ? c.sameSite : undefined,
+    });
+  }
+  return out;
+}
+
+/** قرص‌های Context مرورگر — هر متد به‌صورت دفاعی فراخوانده می‌شود (mock-سازگار) */
+interface BrowserContextLike {
+  newPage: () => Promise<PageLike>;
+  cookies: () => Promise<Array<Record<string, unknown>>>;
+  addCookies?: (cookies: unknown[]) => Promise<void>;
+  addInitScript?: (script: unknown, arg?: unknown) => Promise<void>;
+  close?: () => Promise<void>;
+}
+
+/** ردپای صفحهٔ Playwright (شکل عمومی — با mock سازگار) */
+interface PageLike {
+  on?: (ev: string, fn: (res: ResponseLike) => void) => unknown;
+  goto: (url: string, opts?: unknown) => Promise<unknown>;
+  locator?: (selector: string) => { first: () => { waitFor: (o: unknown) => Promise<void>; fill: (v: string) => Promise<void>; count: () => Promise<number>; click: () => Promise<void> } };
+  waitForLoadState?: (state: string, opts?: unknown) => Promise<unknown>;
+  evaluate: <T>(fn: unknown, arg?: unknown) => Promise<T>;
+  url?: () => string;
+}
+
+/** شنود پاسخ‌های داخلی شبکه روی صفحه — پیش از هر ناوبری (Network Interception) */
+function wireResponseListener(page: PageLike, captured: HeadlessCapture, watch: NetworkWatch): void {
+  const onPage = (page as { on?: (ev: string, fn: (res: ResponseLike) => void) => unknown }).on;
+  if (typeof onPage !== "function") return;
+  onPage.call(page as never, "response", (res: ResponseLike) => harvestResponse(res, captured, watch));
+}
+
+/** خواندن توکن از localStorage صفحه (کلیدهای کاندید — دفاعی) */
+async function readTokenFromPage(page: PageLike): Promise<string | null> {
+  try {
+    const token = await page.evaluate<string | null>(
+      (keys: string[]) => {
+        for (const k of keys) {
+          const v = window.localStorage.getItem(k);
+          if (v && v.trim() !== "") {
+            try {
+              const j = JSON.parse(v) as { accessToken?: string; token?: string };
+              if (j && typeof j === "object" && (j.accessToken || j.token)) return j.accessToken ?? j.token ?? null;
+            } catch {
+              return v.trim();
+            }
+          }
+        }
+        return null;
+      },
+      [...TOKEN_STORAGE_KEYS],
+    );
+    return typeof token === "string" && token !== "" ? token : null;
+  } catch {
+    return null;
+  }
+}
+
+/** خواندن عکس localStorage صفحه — دفاعی (خروجی غیر-شیء → تهی) */
+async function readLocalStorageFromPage(page: PageLike): Promise<Record<string, string>> {
+  try {
+    const snapshot = await page.evaluate<unknown>(() => {
+      try {
+        // پیمایش دفاعی Storage (Object.fromEntries روی Storage در تایپ‌ها مجاز نیست)
+        const out: Record<string, string> = {};
+        for (let i = 0; i < window.localStorage.length; i++) {
+          const k = window.localStorage.key(i);
+          if (k !== null) {
+            const v = window.localStorage.getItem(k);
+            if (v !== null) out[k] = v;
+          }
+        }
+        return JSON.stringify(out);
+      } catch {
+        return "{}";
+      }
+    });
+    if (typeof snapshot === "string" && snapshot.trim() !== "") {
+      try {
+        const parsed = JSON.parse(snapshot) as Record<string, unknown>;
+        if (parsed && typeof parsed === "object") {
+          const out: Record<string, string> = {};
+          for (const [k, v] of Object.entries(parsed)) if (typeof v === "string") out[k] = v;
+          return out;
+        }
+      } catch {
+        /* قالب نامعتبر — تهی صادقانه */
+      }
+    }
+    return {};
+  } catch {
+    return {};
+  }
+}
+
+/** «درج localStorage سشن مادر در هر صفحه پیش از اسکریپتهای پنل» — Context Injection بخش دوم */
+async function injectLocalStorage(context: BrowserContextLike, items: Record<string, string>): Promise<void> {
+  const add = (context as { addInitScript?: (script: unknown, arg?: unknown) => Promise<void> }).addInitScript;
+  if (typeof add !== "function") return; // mock — بی‌صدا
+  try {
+    await add.call(
+      context as never,
+      (entries: [string, string][]) => {
+        try {
+          for (const [k, v] of entries) window.localStorage.setItem(k, v);
+        } catch {
+          /* دسترسی localStorage مسدود — کوکی‌ها هنوز حمل می‌کنند */
+        }
+      },
+      Object.entries(items),
+    );
+  } catch {
+    // مرورگر نپذیرفت — تلاش صفحه-محور بعد از باز شدن صفحه انجام می‌شود
+  }
+}
+
+/** ناوبری پنل‌ها + شکار شبکه — بازدید صفحات مدیریتی (رجیستری مالکین/درخواست‌ها) */
+async function browsePanelPages(page: PageLike, dept: JahatDepartment, watch: NetworkWatch): Promise<void> {
+  for (const path of PANEL_PATHS) {
+    try {
+      await page.goto(`${dept.website}${path}`, { waitUntil: "domcontentloaded", timeout: 30_000 });
+    } catch {
+      // ناوبری رد شد — صفحهٔ بعدی؛ دادهٔ شبکهٔ شکارشده معتبر می‌ماند
+    }
+    const wls = (page as { waitForLoadState?: (s: string, o?: unknown) => Promise<unknown> }).waitForLoadState;
+    if (typeof wls === "function") {
+      try {
+        await wls.call(page as never, "networkidle", { timeout: 15_000 });
+      } catch {
+        /* تایم‌اوت شبکه-آرام — ادامه */
+      }
+    }
+    // نشانهٔ هدایت به صفحهٔ ورود = سشن تزریق‌شده پذیرفته نشده (صداقت)
+    const url = (page as { url?: () => string }).url;
+    if (typeof url === "function") {
+      try {
+        const u = url.call(page as never);
+        if (typeof u === "string" && /login|auth|sign-?in/i.test(u)) watch.authRejected += 1;
+      } catch {
+        /* خواندن URL ناممکن — شبکه خودش حقیقت را می‌گوید */
+      }
+    }
+  }
+}
+
+/* ═══════════════════ ۱) Mother Session Injection — تزریق سشن خزانه به Context ═══════════════════ */
+
+/** موتور تزریق سشن مادر — سشن خزانه را مستقیماً به Context مرورگر می‌دمد (بدون تایپ رمز) */
+export async function jahatHeadlessWithMotherSession(
+  dept: JahatDepartment,
+  material: MotherSessionMaterial,
+): Promise<MotherSessionBrowseResult> {
+  try {
+    const pw = (await import("playwright")) as unknown as { chromium: { launch: (opts?: { headless?: boolean }) => Promise<import("playwright").Browser> } };
+    return await jahatHeadlessWithMotherSessionWith(dept, material, pw.chromium);
+  } catch (err) {
+    return { ok: false, state: "headless_unavailable", detail: `playwright در دسترس نیست (${err instanceof Error ? err.message : "import"})` };
+  }
+}
+
+/** بدنهٔ موتور تزریق — از تست با Chromium mock هم فراخوانده می‌شود */
+export async function jahatHeadlessWithMotherSessionWith(
+  dept: JahatDepartment,
+  material: MotherSessionMaterial,
+  chromium: { launch: (opts?: { headless?: boolean }) => Promise<import("playwright").Browser> },
+): Promise<MotherSessionBrowseResult> {
+  let browser: import("playwright").Browser | null = null;
+  const captured: HeadlessCapture = { ownerRows: [], requestRows: [] };
+  const watch: NetworkWatch = { authRejected: 0, dataResponses: 0 };
+  try {
+    browser = await chromium.launch({ headless: true });
+  } catch (err) {
+    // غیبت باینری مرورگر = headless_unavailable صادقانه (قانون ۱۶)
+    return { ok: false, state: "headless_unavailable", detail: `playwright در دسترس نیست (${err instanceof Error ? err.message : "launch"})` };
+  }
+  try {
+    const context = (await browser.newContext({ locale: "fa-IR", timezoneId: "Asia/Tehran" })) as unknown as BrowserContextLike;
+    const page = await context.newPage();
+
+    // ── تزریق سشن مادر به Context (Mother Session Injection — عین بند ۲ حکم) ──
+    //   · کوکی‌های مالک مستقیم در Context (بدون هیچ تایپ رمز)
+    //   · localStorage سشن پیش از اسکریپت‌های پنل در هر صفحه درج می‌شود
+    const add = (context as { addCookies?: (cookies: unknown[]) => Promise<void> }).addCookies;
+    if (typeof add === "function" && material.cookies.length > 0) {
+      await add.call(context as never, material.cookies);
+    }
+    await injectLocalStorage(context, material.localStorage ?? {});
+
+    // ── شکار «پاسخ‌های داخلی شبکه» — شنود پیش از هر ناوبری ──
+    wireResponseListener(page, captured, watch);
+
+    // ── بازدید صفحات مدیریتی (رجیستری مالکین + درخواست‌ها) — عین پنل مالکِ لاگین‌شده ──
+    await browsePanelPages(page, dept, watch);
+
+    // ── سشن تازه (چرخش کوکی/توکن) برای بازگرداندن به خزانه ──
+    const refreshedCookies = toMotherCookies(await context.cookies());
+    const refreshedStorage = await readLocalStorageFromPage(page);
+    const refreshedToken = await readTokenFromPage(page);
+
+    // ── صداقت (قانون ۱۶): سشن ردشده/منقضی = session_expired صادقانه ──
+    if (watch.authRejected > 0 && watch.dataResponses === 0) {
+      return {
+        ok: false,
+        state: "session_expired",
+        detail: `سشن مادر ${dept.fa} توسط سامانه رد شد (هدایت به ورود/۴۰۱) — خزانه پاک می‌شود و بوت‌استرپ دوباره می‌آید`,
+      };
+    }
+    if (watch.dataResponses === 0 && captured.ownerRows.length === 0 && captured.requestRows.length === 0 && refreshedToken === null) {
+      return {
+        ok: false,
+        state: "session_invalid",
+        detail: `سشن مادر ${dept.fa} داده‌ای باز نکرد (نه پاسخ شبکه، نه توکن) — سشن معتبر نیست`,
+      };
+    }
+
+    return {
+      ok: true,
+      captured,
+      refreshed: {
+        cookies: refreshedCookies.length > 0 ? refreshedCookies : material.cookies,
+        localStorage: Object.keys(refreshedStorage).length > 0 ? refreshedStorage : material.localStorage ?? {},
+        token: refreshedToken ?? material.token,
+        obtainedAt: Date.now(),
+        expiresAt: Date.now() + SESSION_TTL_MS,
+        via: material.via,
+      },
+    };
+  } catch (err) {
+    return { ok: false, state: "session_invalid", detail: `تزریق سشن مادر ${dept.fa}: ${err instanceof Error ? err.message : "خطای ناشناخته"}` };
+  } finally {
+    await browser?.close().catch(() => undefined);
+  }
+}
+
+/* ═══════════════════ ۲) بوت‌استرپ سشن مادر — ورود یک‌بار در پس‌زمینه ═══════════════════ */
+
+/** موتور بوت‌استرپ — ورود با اعتبارنامهٔ خزانه env؛ خروجی سشن کامل برای خزانه سشن مادر */
 export async function jahatHeadlessLogin(dept: JahatDepartment, phone: string, password: string): Promise<HeadlessLoginResult> {
   try {
     const pw = (await import("playwright")) as unknown as { chromium: { launch: (opts?: { headless?: boolean }) => Promise<import("playwright").Browser> } };
@@ -110,7 +383,7 @@ export async function jahatHeadlessLogin(dept: JahatDepartment, phone: string, p
   }
 }
 
-/** بدنهٔ موتور مرورگری — از تست با Chromium سرکش (mock) هم فراخوانده می‌شود */
+/** بدنهٔ موتور بوت‌استرپ — از تست با Chromium سرکش (mock) هم فراخوانده می‌شود */
 export async function jahatHeadlessLoginWith(
   dept: JahatDepartment,
   chromium: { launch: (opts?: { headless?: boolean }) => Promise<import("playwright").Browser> },
@@ -119,38 +392,36 @@ export async function jahatHeadlessLoginWith(
 ): Promise<HeadlessLoginResult> {
   let browser: import("playwright").Browser | null = null;
   const captured: HeadlessCapture = { ownerRows: [], requestRows: [] };
+  const watch: NetworkWatch = { authRejected: 0, dataResponses: 0 };
   try {
     browser = await chromium.launch({ headless: true });
-    const context = await browser.newContext({ locale: "fa-IR", timezoneId: "Asia/Tehran" });
+    const context = (await browser.newContext({ locale: "fa-IR", timezoneId: "Asia/Tehran" })) as unknown as BrowserContextLike;
     const page = await context.newPage();
 
     // ── شکار «پاسخ‌های داخلی شبکه» — شنود پیش از هر ناوبری (Network Interception) ──
-    const onPage = (page as { on?: (ev: string, fn: (res: ResponseLike) => void) => unknown }).on;
-    if (typeof onPage === "function") {
-      onPage.call(page as never, "response", (res: ResponseLike) => harvestResponse(res, captured));
-    }
+    wireResponseListener(page, captured, watch);
 
     await page.goto(dept.website, { waitUntil: "domcontentloaded", timeout: 45_000 });
 
     // ── پر کردن فرم ورود (کشف زنده: فیلدهای تلفن/رمز پنل jahat) ──
     const phoneSel = 'input[type="tel"], input[name="phone"], input[name="phoneNumber"], input[placeholder*="موبیل"], input[placeholder*="شماره"]';
     const passSel = 'input[type="password"]';
-    const phoneInput = page.locator(phoneSel).first();
-    const passInput = page.locator(passSel).first();
+    const phoneInput = page.locator!(phoneSel).first();
+    const passInput = page.locator!(passSel).first();
     await phoneInput.waitFor({ state: "visible", timeout: 20_000 });
     await phoneInput.fill(phone);
     const hasPass = await passInput.count();
     if (hasPass > 0) {
       await passInput.fill(password);
-      const submit = page.locator('button[type="submit"], form button').first();
+      const submit = page.locator!('button[type="submit"], form button').first();
       if (await submit.count()) await submit.click();
     } else if (password.trim() !== "") {
       // فرم دومرحله‌ای: پس از موبایل، مرحلهٔ رمز جداگانه
-      const continueBtn = page.locator('button[type="submit"], button:has-text("ورود"), button:has-text("ادامه")').first();
+      const continueBtn = page.locator!('button[type="submit"], button:has-text("ورود"), button:has-text("ادامه")').first();
       if (await continueBtn.count()) await continueBtn.click();
       await passInput.waitFor({ state: "visible", timeout: 15_000 });
       await passInput.fill(password);
-      const submit = page.locator('button[type="submit"], form button').first();
+      const submit = page.locator!('button[type="submit"], form button').first();
       if (await submit.count()) await submit.click();
     } else {
       // فرم تک‌مرحله‌ای موبایل (OTP) — بدون رمز، ورود کامل نیست؛ صادقانه رد
@@ -158,21 +429,9 @@ export async function jahatHeadlessLoginWith(
     }
 
     // ── انتظار برای نشست (توکن در localStorage) ──
-    await page.waitForLoadState("networkidle", { timeout: 30_000 }).catch(() => undefined);
-    const token = await page.evaluate((keys: string[]): string | null => {
-      for (const k of keys) {
-        const v = window.localStorage.getItem(k);
-        if (v && v.trim() !== "") {
-          try {
-            const j = JSON.parse(v) as { accessToken?: string; token?: string };
-            if (j && typeof j === "object" && (j.accessToken || j.token)) return j.accessToken ?? j.token ?? null;
-          } catch {
-            return v.trim();
-          }
-        }
-      }
-      return null;
-    }, [...TOKEN_STORAGE_KEYS]).catch(() => null);
+    const wls = (page as { waitForLoadState?: (s: string, o?: unknown) => Promise<unknown> }).waitForLoadState;
+    if (typeof wls === "function") await wls.call(page as never, "networkidle", { timeout: 30_000 }).catch(() => undefined);
+    const token = await readTokenFromPage(page);
 
     if (!token) {
       return {
@@ -183,14 +442,21 @@ export async function jahatHeadlessLoginWith(
     }
 
     // ── پس از گشوده‌شدن پنل مدیریت: بازدید صفحات درخواست‌ها برای شکار داده ──
-    for (const path of PANEL_PATHS) {
-      await page.goto(`${dept.website}${path}`, { waitUntil: "domcontentloaded", timeout: 30_000 }).catch(() => undefined);
-      await page.waitForLoadState("networkidle", { timeout: 15_000 }).catch(() => undefined);
-    }
+    await browsePanelPages(page, dept, watch);
 
     const cookies = await context.cookies();
     const cookieHeader = cookies.length > 0 ? cookies.map((c) => `${c.name}=${c.value}`).join("; ") : null;
-    return { ok: true, token, cookie: cookieHeader, captured };
+
+    // ── سشن مادر کامل (کوکی + localStorage + توکن) — برای ذخیره در خزانه سشن مادر ──
+    const session: MotherSessionMaterial = {
+      cookies: toMotherCookies(cookies),
+      localStorage: await readLocalStorageFromPage(page),
+      token,
+      obtainedAt: Date.now(),
+      expiresAt: Date.now() + SESSION_TTL_MS,
+      via: "headless-login",
+    };
+    return { ok: true, token, cookie: cookieHeader, captured, session };
   } catch (err) {
     return { ok: false, state: "auth_failed", detail: `ورود مرورگری ${dept.fa}: ${err instanceof Error ? err.message : "خطای ناشناخته"}` };
   } finally {

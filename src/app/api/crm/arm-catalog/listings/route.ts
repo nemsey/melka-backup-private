@@ -50,6 +50,11 @@ import {
   filterRowsByTier,
   type ListingTierKey,
 } from "@/lib/listing-tier";
+// DIR-MASTER-ECOSYSTEM-ORCHESTRATOR (اولاً) — شاخص مشترک موبایل کارشناس از دو رجیستری:
+// ExpertRecord (PM تبریز) + ExpertProfile (M4 — کارشناسان هر چهار دپارتمان KSH/RLM/AZM)
+import { buildExpertMobileIndex, expertMobileFor } from "@/lib/experts/expert-mobile-index";
+// DIR-MASTER-ECOSYSTEM-ORCHESTRATOR (اولاً) — رجیستری M4 کارشناسان دپارتمان‌ها (منبع موبایل)
+import { listExpertProfiles } from "@/lib/experts/profile-store";
 // DIR-M1-PROPTYPE-001 (ثالثاً) — رجیستری تجمیع انواع ملک (حذف موارد تکراری فیلتر)
 import { expandPropertyTypeFilter } from "@/lib/property-type-registry";
 // PN-082 (فاز ۴-۲ · دستور مالک ۱۴۰۵/۰۹/۱۶) — کش ۶۰ثانیه‌ای KPIهای کاشی
@@ -204,7 +209,10 @@ export async function GET(request: NextRequest) {
     );
 
     // ---- P6530/گام ۱ + P6547/گام یک-۵ — شعبهٔ کارشناس هر ردیف (زنجیرهٔ تفکیک: PM ← مالک ← کسب‌وکار) ----
-    const [ownerMap, experts, pmBranchMap] = await Promise.all([
+    // DIR-MASTER-ECOSYSTEM-ORCHESTRATOR (اولاً) — موبایل کارشناس زیر نام او از «دو رجیستری»:
+    // ExpertRecord (PM تبریز) + ExpertProfile (M4 — کارشناسان کلانشهر/آذرملک/رویال‌ملک).
+    // تطبیق دو-سطحی (دقیق + نرمال‌شدهٔ فاصله/ی/ک): پوشش زندهٔ DB دپارتمان‌ها ~۹۷٪ ردیف‌ها.
+    const [ownerMap, experts, pmBranchMap, expertProfiles] = await Promise.all([
       readOwnerBranchMap().catch(() => ({} as Record<string, string>)),
       getExpertRepository()
         .findAll()
@@ -212,14 +220,19 @@ export async function GET(request: NextRequest) {
         .catch(() => [] as Array<{ fullName: string; businessTitle: string | null; mobile: string | null }>),
       // P6547 — شعبهٔ واقعی از سامانهٔ PM (branchId.title از personnelInfo)
       readPmBranchMap().catch(() => ({} as Record<string, string>)),
+      // DIR-MASTER-ECOSYSTEM-ORCHESTRATOR (اولاً) — رجیستری M4 برای موبایل کارشناسان دپارتمان‌ها
+      listExpertProfiles({})
+        .then((r) => r.rows as Array<{ fullName: string | null; mobile: string | null }>)
+        .catch(() => [] as Array<{ fullName: string | null; mobile: string | null }>),
     ]);
     const businessByExpert = new Map<string, string | null>();
-    const mobileByExpert = new Map<string, string | null>();
     for (const e of experts) {
       businessByExpert.set(e.fullName, e.businessTitle);
-      // DIR-M1-EXPERT-MOBILE-001 — موبایل کارشناس از دیتابیس ملکا (ExpertRecord) زیر نام کارشناس
-      mobileByExpert.set(e.fullName, (e as { mobile?: string | null }).mobile ?? null);
     }
+    const mobileIndex = buildExpertMobileIndex(
+      experts.map((e) => ({ fullName: e.fullName, mobile: (e as { mobile?: string | null }).mobile ?? null })),
+      expertProfiles,
+    );
     const branchOf = (expertName: string | null): string =>
       expertName
         ? resolveExpertBranch(expertName, ownerMap, businessByExpert.get(expertName) ?? null, pmBranchMap).branch
@@ -227,11 +240,12 @@ export async function GET(request: NextRequest) {
 
     // فیلتر شعبه (نکته ۲) — بعد از تفکیک، روی ستون شعبه
     // PN-011 ثالثاً — چندانتخابی: عضویت در مجموعهٔ شعبه‌های انتخاب‌شده (unset = تعیین‌نشده)
-    // DIR-M1-EXPERT-MOBILE-001 — realtorMobile: موبایل کارشناس ثبت‌شده در دیتابیس ملکا (زیر نام در ستون کارشناس)
+    // DIR-MASTER-ECOSYSTEM-ORCHESTRATOR (اولاً) — realtorMobile: زیر نام کارشناس «هر دپارتمان»
+    // (MTB + KSH/RLM/AZM از رجیستری M4) — تطبیق دو-سطحی، نبود = null صادقانه
     const rowsWithBranch = rows.map((r) => ({
       ...r,
       branch: branchOf(r.realtorName),
-      realtorMobile: r.realtorName ? (mobileByExpert.get(r.realtorName) ?? null) : null,
+      realtorMobile: expertMobileFor(mobileIndex, r.realtorName),
     }));
     const filtered = branchFilterSet
       ? rowsWithBranch.filter((r) =>

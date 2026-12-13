@@ -1,7 +1,18 @@
 /**
  * دروازهٔ یکپارچه‌سازی هوشمند — DIR-SYNERGY-MASTER (حکم شورا ۱۴۰۵/۰۹/۳۱)
  * + DIR-MASTER-TOUCH (گام نهایی یکپارچه‌سازی — ۱۴۰۵/۱۰/۰۱)
+ * + DIR-MASTER-ECOSYSTEM-ORCHESTRATOR (ارکستراتور سشن حاکمیتی — ۱۴۰۵/۱۰/۰۳)
  * ---------------------------------------------------------------------------
+ * معماری «تزریق سشن مادر» (Mother Session Injection — بند ۲ حکم):
+ *   · خزانه سشن مادر (session-vault.ts): سشن مرورگر مالک (Cookies + LocalStorage)
+ *     هر دپارتمان AES-256-GCM ذخیره می‌شود — نه رمز عبور؛
+ *   · مسیر نخست چرخهٔ سشن = تزریق سشن خزانه به Context مرورگر
+ *     (jahatHeadlessWithMotherSession — بدون تایپ رمز)؛ منقضی/ردشده = پاک‌سازی
+ *     خودکار خزانه + بوت‌استرپ دوباره؛
+ *   · بوت‌استرپ خودکار: نخستین ورود موفق مرورگری (اعتبارنامهٔ env) سشن کامل
+ *     (کوکی + localStorage + توکن) را خودکار در خزانه ذخیره می‌کند — از آن پس
+ *     Worker فقط خزانه را می‌گشاید و سشن را تزریق می‌کند (صفر فرم، صفر تایپ رمز).
+ *
  * «پل ارتباطی هوشمند و استاندارد» (Smart Integration Gateway) میان سامانه‌های
  * دپارتمانی جهات و ملکا. سه فاز حکم DIR-SYNERGY-MASTER + ارتقای DIR-MASTER-TOUCH:
  *
@@ -46,6 +57,15 @@ import { db as defaultDb } from "@/lib/db";
 import { TENANT_DB_VALUES } from "@/lib/tenants";
 import { getJahatDepartment, JAHAT_DEPARTMENT_KEYS, type JahatDepartment } from "./departments";
 import type { HeadlessCapture } from "./headless-jahat";
+// DIR-MASTER-ECOSYSTEM-ORCHESTRATOR — خزانه سشن مادر (The Session Vault):
+// سشن مرورگر مالک (Cookies + LocalStorage) — AES-256-GCM — به‌جای رمز عبور.
+import {
+  readMotherSession,
+  storeMotherSession,
+  clearMotherSession,
+  readMotherSessionStatus,
+  type MotherSessionStatusView,
+} from "./session-vault";
 
 /* ═══════════════════════════ ۱) خزانهٔ اعتبارنامه (Vault) ═══════════════════════════ */
 
@@ -92,8 +112,8 @@ export interface JahatSession {
   obtainedAt: number;
   /** مهلت سشن (ms) — پیش‌فرض ۵۰ دقیقه؛ منقضی = ورود مجدد خودکار */
   expiresAt: number;
-  /** منبع نشست (لاگ REST یا مرورگر headless) */
-  via: "login" | "headless" | "env-token";
+  /** منبع نشست: REST · مرورگر headless · توکن env · تزریق سشن مادر خزانه */
+  via: "login" | "headless" | "env-token" | "vault-session";
 }
 
 /** TTL پیش‌فرض نشست (ms) — محافظتی؛ ۴۰۱/۴۰۳ قبل از آن هم ورود مجدد می‌آورد */
@@ -118,13 +138,57 @@ export function clearJahatSession(key: string): void {
  *  DIR-MASTER-TOUCH: با نشست headless ذخیره و در همان چرخهٔ کشف ثبت می‌شود */
 const headlessCaptureCache = new Map<string, HeadlessCapture>();
 
-/** ورود خودکار یک دپارتمان — REST (v2) یا توکن/مرورگر (v1 آذرملک) */
-async function loginJahatDepartment(dept: JahatDepartment): Promise<
+/** ورود خودکار یک دپارتمان — سشن مادر خزانه (تزریق) · توکن/REST · مرورگر (بوت‌استرپ) */
+async function loginJahatDepartment(
+  dept: JahatDepartment,
+  dbParam: PrismaClient | null,
+): Promise<
   { ok: true; session: JahatSession } | { ok: false; state: "auth_required" | "auth_failed" | "headless_unavailable"; detail: string }
 > {
+  const db = (dbParam ?? defaultDb) as unknown as PrismaClient;
+
+  // ── الف) سشن مادر خزانه (Mother Session Injection — DIR-MASTER-ECOSYSTEM-ORCHESTRATOR) ──
+  //   سشن مرورگر مالک (Cookies + LocalStorage) مستقیماً به Context تزریق می‌شود —
+  //   بدون تایپ رمز؛ داده از Network Interception شکار می‌شود. مسیر نخست و حاکم.
+  const stored = await readMotherSession(db, dept.key);
+  if (stored && stored.expiresAt > Date.now()) {
+    const { jahatHeadlessWithMotherSession } = await import("./headless-jahat");
+    const browse = await jahatHeadlessWithMotherSession(dept, stored);
+    if (browse.ok) {
+      // سشن تازه (چرخش کوکی/توکن) به خزانه بازمی‌گردد — تزریق بعدی خودکار می‌ماند
+      void storeMotherSession(db, dept.key, browse.refreshed).catch(() => undefined);
+      if (browse.captured.ownerRows.length > 0 || browse.captured.requestRows.length > 0) {
+        headlessCaptureCache.set(dept.key, browse.captured);
+      }
+      const token = browse.refreshed.token ?? "";
+      const cookieHeader =
+        browse.refreshed.cookies.length > 0
+          ? browse.refreshed.cookies.map((c) => `${c.name}=${c.value}`).join("; ")
+          : null;
+      const session: JahatSession = {
+        accessToken: token,
+        authKind: token
+          ? dept.dialect === "v2-public"
+            ? "bearer"
+            : "raw-authorization"
+          : "cookie",
+        cookie: cookieHeader,
+        obtainedAt: Date.now(),
+        expiresAt: Date.now() + SESSION_TTL_MS,
+        via: "vault-session",
+      };
+      return { ok: true, session };
+    }
+    // صداقت (قانون ۱۶): سشن مادر ردشده/منقضی = خزانه پاک + ادامه به مسیرهای بعدی
+    if (browse.state === "session_expired") {
+      await clearMotherSession(db, dept.key);
+    }
+    // headless_unavailable / session_invalid → ادامه به مسیرهای بعدی (Worker متوقف نمی‌شود)
+  }
+
   const cred = readDeptCredentials(dept.key);
 
-  // ── الف) توکن آمادهٔ خزانه → نشست بی‌ورود (سریع‌ترین مسیر) ──
+  // ── ب) توکن آمادهٔ خزانه env → نشست بی‌ورود (سریع‌ترین مسیر REST) ──
   if (cred.token) {
     const session: JahatSession = {
       accessToken: cred.token,
@@ -137,17 +201,17 @@ async function loginJahatDepartment(dept: JahatDepartment): Promise<
     return { ok: true, session };
   }
 
-  // ── ب) بدون اعتبارنامه = صادقانه auth_required (قانون ۱۶ — صفر جعل) ──
+  // ── ج) بدون اعتبارنامه و بدون سشن مادر = صادقانه auth_required (قانون ۱۶ — صفر جعل) ──
   if (!cred.phone || !cred.password) {
     return {
       ok: false,
       state: "auth_required",
       detail:
-        "اعتبارنامهٔ دپارتمان در خزانه (env) ثبت نشده است — کلید ورود به سامانه‌های دپارتمانی، اعتبارنامهٔ همان سامانه است (موبایل/رمز یا توکن پنل: MELK_DEPT_*). پس از ثبت، همان چرخهٔ پس‌زمینه ورود/کشف/ثبت را خودکار ادامه می‌دهد",
+        "اعتبارنامهٔ دپارتمان در خزانه (env) ثبت نشده و سشن مادر نیز در خزانه سشن نیست — کلید ورود به سامانه‌های دپارتمانی، اعتبارنامهٔ همان سامانه است (موبایل/رمز یا توکن پنل: MELK_DEPT_*)؛ نخستین ورود موفق، سشن مادر را خودکار در خزانه ذخیره می‌کند و از آن پس چرخهٔ پس‌زمینه فقط سشن را «تزریق» می‌کند",
     };
   }
 
-  // ── ج) v2 (کلانشهر/رویال‌ملک) — ورود REST استاندارد؛ اگر رد شد،
+  // ── د) v2 (کلانشهر/رویال‌ملک) — ورود REST استاندارد؛ اگر رد شد،
   //        «مرورگر خودکار مجهز به سشن مالک» (Playwright Everywhere) می‌آید ──
   if (dept.dialect === "v2-public") {
     const controller = new AbortController();
@@ -183,11 +247,14 @@ async function loginJahatDepartment(dept: JahatDepartment): Promise<
     }
   }
 
-  // ── د) موتور مرورگری ایزوله — برای «هر سه دپارتمان» (DIR-MASTER-TOUCH):
-  //        کلانشهر · رویال‌ملک (مسیر دوم پس از REST) · آذرملک (مسیر نخست) ──
+  // ── هـ) موتور مرورگری ایزوله — بوت‌استرپ سشن مادر (برای هر سه دپارتمان):
+  //        نخستین ورود موفق، سشن کامل (کوکی + localStorage + توکن) را «خودکار»
+  //        در خزانه سشن مادر ذخیره می‌کند — از آن پس مسیر الف (تزریق) حاکم است ──
   const { jahatHeadlessLogin } = await import("./headless-jahat");
   const headless = await jahatHeadlessLogin(dept, cred.phone, cred.password);
   if (headless.ok) {
+    // DIR-MASTER-ECOSYSTEM-ORCHESTRATOR — بوت‌استرپ خودکار خزانه سشن مادر
+    void storeMotherSession(db, dept.key, headless.session).catch(() => undefined);
     const session: JahatSession = {
       accessToken: headless.token,
       authKind: dept.dialect === "v2-public" ? "bearer" : "raw-authorization",
@@ -204,13 +271,16 @@ async function loginJahatDepartment(dept: JahatDepartment): Promise<
   return { ok: false, state: headless.state, detail: headless.detail };
 }
 
-/** نشست معتبر دپارتمان (کش‌شده) — منقضی/غایب = ورود مجدد */
-async function getSession(dept: JahatDepartment): Promise<
+/** نشست معتبر دپارتمان (کش‌شده) — منقضی/غایب = ورود مجدد (تزریق سشن مادر → REST/env) */
+async function getSession(
+  dept: JahatDepartment,
+  dbParam: PrismaClient | null = null,
+): Promise<
   { ok: true; session: JahatSession } | { ok: false; state: string; detail: string }
 > {
   const cached = sessionCache.get(dept.key);
   if (cached && cached.expiresAt > Date.now()) return { ok: true, session: cached };
-  const login = await loginJahatDepartment(dept);
+  const login = await loginJahatDepartment(dept, dbParam);
   if (login.ok) sessionCache.set(dept.key, login.session);
   return login;
 }
@@ -523,8 +593,8 @@ export async function runJahatOwnerDiscovery(
       ownerPatched: 0, ownerCandidates: 0, requestWritten: 0, requestCandidates: 0, durationMs: 0,
     };
 
-    // ── نشست (ورود خودکار خزانه/مرورگر) ──
-    const sess = await getSession(dept);
+    // ── نشست (تزریق سشن مادر خزانه → توکن env → REST → بوت‌استرپ مرورگر) ──
+    const sess = await getSession(dept, db);
     if (!sess.ok) {
       stats.state = sess.state === "auth_required" ? "auth_required" : sess.state === "headless_unavailable" ? "headless_unavailable" : "auth_failed";
       stats.detail = sess.detail;
@@ -541,72 +611,58 @@ export async function runJahatOwnerDiscovery(
     }).catch(() => undefined);
 
     // ── الف) کشف رجیستری مالک (M1 · اطلاعات مالک) ──
-    // DIR-MASTER-TOUCH: ردیف‌های شکارشدهٔ «مرورگر مجهز به سشن» (Network
-    // Interception/DOM پنل) نیز همان خط لولهٔ ثبت مالک را تغذیه می‌کنند.
+    // DIR-MASTER-ECOSYSTEM-ORCHESTRATOR: ردیف‌های شکارشده از «تزریق سشن مادر»
+    // (Network Interception پنل) حتی اگر REST بدون توکن رد شود، همان خط لولهٔ
+    // ثبت مالک را تغذیه می‌کنند — سشن مرورگرِ تزریق‌شده، خودش احراز است.
     const captured = headlessCaptureCache.get(dept.key) ?? { ownerRows: [], requestRows: [] };
+    let ownerAuthErr: DiscoveryApiError | null = null;
+    let probedOwnerRows: Record<string, unknown>[] = [];
+    let probePath: string | null = null;
     try {
       const probe = await probeFirstResponding(dept, OWNER_ENDPOINT_CANDIDATES_V2, { query: { page: 1, limit: 50 }, kind: "account" });
-      const probedRows = probe ? envelopeRows<Record<string, unknown>>(probe.data).rows : [];
-      const rows = [...probedRows, ...captured.ownerRows];
       if (probe) {
-        stats.endpoint = probe.path;
-        const owners = parseOwnerRegistryRows(rows);
-        stats.ownerCandidates = owners.length;
-        // ثبت با برچسب دپارتمان — وصلهٔ غیرتهی (قانون ۴: merge non-null)
-        for (const o of owners) {
-          const patch = mergeNonNullUpdate({
-            rawOwnerName: o.ownerName,
-            rawOwnerMobile: o.ownerMobile,
-            ownerMobile: o.ownerMobile,
-            rawSourceVersion: "jahat-owner-discovery",
-            extractedAt: new Date(),
-            extractionBatchId: sourceRunId,
-          });
-          if (Object.keys(patch).length === 0) continue;
-          const where = { propertyCode: `${dept.codePrefix}${o.estateCode}` };
-          try {
-            const updated = await db.propertyRecord.update({ where, data: patch as never });
-            void updated;
-            stats.ownerPatched += 1;
-          } catch {
-            // رکورد متناظر نبود — صادقانه رد می‌شود؛ ردیف بعدی
-          }
-        }
-      } else if (captured.ownerRows.length > 0) {
-        // اندپوینت REST پاسخ نداد اما مرورگر داده شکار کرده بود — همان ثبت صادقانه
-        const owners = parseOwnerRegistryRows(captured.ownerRows);
-        stats.ownerCandidates = owners.length;
-        for (const o of owners) {
-          const patch = mergeNonNullUpdate({
-            rawOwnerName: o.ownerName,
-            rawOwnerMobile: o.ownerMobile,
-            ownerMobile: o.ownerMobile,
-            rawSourceVersion: "jahat-owner-discovery",
-            extractedAt: new Date(),
-            extractionBatchId: sourceRunId,
-          });
-          if (Object.keys(patch).length === 0) continue;
-          try {
-            await db.propertyRecord.update({ where: { propertyCode: `${dept.codePrefix}${o.estateCode}` }, data: patch as never });
-            stats.ownerPatched += 1;
-          } catch {
-            // رکورد متناظر نبود — ردیف بعدی
-          }
-        }
-      } else {
-        stats.detail = "اندپوینت رجیستری مالک یافت نشد";
+        probePath = probe.path;
+        probedOwnerRows = envelopeRows<Record<string, unknown>>(probe.data).rows;
       }
     } catch (err) {
       if (err instanceof DiscoveryApiError && (err.state === "auth_required" || err.state === "auth_failed")) {
-        stats.state = err.state;
-        stats.detail = err.message;
-        stats.durationMs = Date.now() - t0;
-        return stats;
+        // REST رد شد — اما دادهٔ شکارشدهٔ سشن تزریق‌شده همچنان معتبر است (ادامه)
+        ownerAuthErr = err;
       }
+    }
+    const ownerRows = [...probedOwnerRows, ...captured.ownerRows];
+    if (probePath !== null || ownerRows.length > 0) {
+      stats.endpoint = probePath ?? (captured.ownerRows.length > 0 ? "browser-capture" : stats.endpoint);
+      const owners = parseOwnerRegistryRows(ownerRows);
+      stats.ownerCandidates = owners.length;
+      // ثبت با برچسب دپارتمان — وصلهٔ غیرتهی (قانون ۴: merge non-null)
+      for (const o of owners) {
+        const patch = mergeNonNullUpdate({
+          rawOwnerName: o.ownerName,
+          rawOwnerMobile: o.ownerMobile,
+          ownerMobile: o.ownerMobile,
+          rawSourceVersion: "jahat-owner-discovery",
+          extractedAt: new Date(),
+          extractionBatchId: sourceRunId,
+        });
+        if (Object.keys(patch).length === 0) continue;
+        const where = { propertyCode: `${dept.codePrefix}${o.estateCode}` };
+        try {
+          const updated = await db.propertyRecord.update({ where, data: patch as never });
+          void updated;
+          stats.ownerPatched += 1;
+        } catch {
+          // رکورد متناظر نبود — صادقانه رد می‌شود؛ ردیف بعدی
+        }
+      }
+    } else if (!stats.detail) {
+      stats.detail = ownerAuthErr ? ownerAuthErr.message : "اندپوینت رجیستری مالک یافت نشد";
     }
 
     // ── ب) کشف درخواست‌ها (M2 · اطلاعات متقاضی) ──
-    // DIR-MASTER-TOUCH: ردیف‌های شکارشدهٔ مرورگر (پنل درخواست‌ها) نیز وارد همان upsert می‌شوند
+    // DIR-MASTER-ECOSYSTEM-ORCHESTRATOR: ردیف‌های شکارشده از تزریق سشن مادر
+    // (پنل درخواست‌ها) حتی با REST ردشده وارد همان upsert می‌شوند — صادقانه.
+    let requestAuthErr: DiscoveryApiError | null = null;
     try {
       let payload: unknown = null;
       let endpoint: string | null = null;
@@ -633,18 +689,36 @@ export async function runJahatOwnerDiscovery(
       }
     } catch (err) {
       if (err instanceof DiscoveryApiError && (err.state === "auth_required" || err.state === "auth_failed")) {
-        stats.state = err.state;
-        stats.detail = err.message;
-        stats.durationMs = Date.now() - t0;
-        return stats;
+        // REST رد شد — دادهٔ شکارشدهٔ سشن تزریق‌شده همچنان معتبر است (ادامه)
+        requestAuthErr = err;
+        if (captured.requestRows.length > 0) {
+          stats.endpoint = stats.endpoint ?? "browser-capture";
+          const mapped = captured.requestRows.map((r) => mapDiscoveredRequestRow(dept, r)).filter((r): r is NonNullable<typeof r> => r !== null);
+          stats.requestCandidates = mapped.length;
+          if (mapped.length > 0) {
+            const repo = getRequestRepository();
+            const written = await repo.upsertArmBulk(mapped as never, { sourceRunId });
+            stats.requestWritten = written.created + written.updated;
+          }
+        }
       }
     }
 
     // دادهٔ شکارشدهٔ مرورگر مصرف شد — کش همان چرخه پاک می‌شود (تهی‌سازی صادقانه)
     headlessCaptureCache.delete(dept.key);
 
-    stats.state = stats.ownerPatched + stats.requestWritten > 0 ? "ok" : stats.ownerCandidates + stats.requestCandidates > 0 ? "no_data" : "endpoint_not_found";
+    // ── وضعیت نهایی — صداقت کامل: دادهٔ ثبت‌شده؟ ok؛ REST ردشده بدون شکار؟ همان خطای احراز ──
+    const authErr = requestAuthErr ?? ownerAuthErr;
+    stats.state =
+      stats.ownerPatched + stats.requestWritten > 0
+        ? "ok"
+        : authErr
+          ? (authErr.state as DiscoveryStageStats["state"])
+          : stats.ownerCandidates + stats.requestCandidates > 0
+            ? "no_data"
+            : "endpoint_not_found";
     if (stats.state === "ok") stats.detail = `کشف موفق (${sess.session.via})`;
+    else if (authErr && authErr.state === stats.state) stats.detail = authErr.message;
     stats.durationMs = Date.now() - t0;
     await jobs.upsert({
       jobId: discoveryJobId(dept.key), jobKind: "sync", status: "done",
@@ -681,13 +755,17 @@ export interface DiscoveryStatusView {
   ownerComplete: number;
   customerComplete: number;
   updatedAt: string | null;
+  /** DIR-MASTER-ECOSYSTEM-ORCHESTRATOR — وضعیت خزانه سشن مادر (فقط شفافیت؛ بدون فرم) */
+  hasMotherSession: boolean;
+  motherSessionVia: string | null;
+  motherSessionObtainedAt: string | null;
 }
 
 /** وضعیت کشف هر دپارتمان — برای کارت «وضعیت همگام‌سازی دپارتمان‌ها» (فاز دوم/۲ حکم) */
 export async function readJahatDiscoveryStatus(dbParam: PrismaClient | null): Promise<DiscoveryStatusView[]> {
   const db = (dbParam ?? defaultDb) as unknown as PrismaClient;
   const jobs = new JobStateService(db);
-  const [ownerCounts, customerCounts] = await Promise.all([
+  const [ownerCounts, customerCounts, motherSessions] = await Promise.all([
     db.propertyRecord.groupBy({
       by: ["tenantId"],
       where: { tenantId: { in: JAHAT_DEPARTMENT_KEYS.map((k) => TENANT_DB_VALUES[k]) }, rawOwnerName: { not: null } },
@@ -698,14 +776,22 @@ export async function readJahatDiscoveryStatus(dbParam: PrismaClient | null): Pr
       where: { tenantId: { in: JAHAT_DEPARTMENT_KEYS.map((k) => TENANT_DB_VALUES[k]) }, customerName: { not: null } },
       _count: { _all: true },
     }),
+    // DIR-MASTER-ECOSYSTEM-ORCHESTRATOR — وضعیت خزانه سشن مادر (بدون رمزگشایی بار)
+    readMotherSessionStatus(db, JAHAT_DEPARTMENT_KEYS).catch(
+      () => [] as Array<{ key: string; present: boolean; active: boolean; via: string | null; obtainedAt: string | null; expiresAt: string | null }>,
+    ),
   ]);
   const ownerByTenant = new Map(ownerCounts.map((g) => [g.tenantId ?? "", g._count._all]));
   const customerByTenant = new Map(customerCounts.map((g) => [g.tenantId ?? "", g._count._all]));
+  const motherBy = new Map<string, MotherSessionStatusView>(
+    (motherSessions as MotherSessionStatusView[]).map((m) => [m.key, m]),
+  );
 
   const views: DiscoveryStatusView[] = [];
   for (const key of JAHAT_DEPARTMENT_KEYS) {
     const st = await jobs.get(discoveryJobId(key)).catch(() => null);
     const stats = (st?.detail as { stats?: DiscoveryStageStats } | null)?.stats ?? null;
+    const mother = motherBy.get(key);
     views.push({
       key,
       state: stats?.state ?? "idle",
@@ -714,6 +800,9 @@ export async function readJahatDiscoveryStatus(dbParam: PrismaClient | null): Pr
       ownerComplete: ownerByTenant.get(TENANT_DB_VALUES[key]) ?? 0,
       customerComplete: customerByTenant.get(TENANT_DB_VALUES[key]) ?? 0,
       updatedAt: st?.updatedAt ?? null,
+      hasMotherSession: Boolean(mother?.active),
+      motherSessionVia: mother?.via ?? null,
+      motherSessionObtainedAt: mother?.obtainedAt ?? null,
     });
   }
   return views;

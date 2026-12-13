@@ -1,0 +1,57 @@
+{
+  "ranAt": "2026-12-13T04:53:31.642Z",
+  "directive": "DIR-MASTER-ECOSYSTEM-ORCHESTRATOR (ثانیاً — Mother Session Injection · Sovereign Session Orchestrator)",
+  "browser": "real Chromium via Playwright (headless)",
+  "vaultBootstrap": {
+    "stored": true,
+    "encryptedAtRest": {
+      "payloadIsCipher": true,
+      "cipherPrefix": "UIwePRIdz+k3B5rp…",
+      "via": "headless-login"
+    },
+    "readBackRoundtrip": {
+      "token": "ksh-mother-jwt-e2e",
+      "cookies": 1,
+      "localStorageKeys": [
+        "accessToken"
+      ]
+    }
+  },
+  "injectionRun": {
+    "state": "ok",
+    "detail": "کشف موفق (vault-session)",
+    "endpoint": "browser-capture",
+    "ownerPatched": 2,
+    "requestWritten": 0,
+    "durationMs": 2819
+  },
+  "registered": {
+    "m1": {
+      "propertyCode": "KSH-1805",
+      "tenantId": "kalanshahr",
+      "rawOwnerName": "مالک سشن مادر",
+      "rawOwnerMobile": "09141112233",
+      "rawSourceVersion": "jahat-owner-discovery",
+      "extractionBatchId": "disc-kalanshahr-1797137611698"
+    },
+    "m2": null
+  },
+  "vaultStatusAfterRun": [
+    {
+      "key": "kalanshahr",
+      "present": true,
+      "active": true,
+      "via": "headless-login",
+      "obtainedAt": "2026-12-13T04:53:33.254Z",
+      "expiresAt": "2026-12-13T05:43:33.254Z"
+    }
+  ],
+  "rejectedSessionHonesty": {
+    "state": "auth_required",
+    "detail": "اعتبارنامهٔ دپارتمان در خزانه (env) ثبت نشده و سشن مادر نیز در خزانه سشن نیست — کلید ورود به سامانه‌های دپارتمانی، اعتبارنامهٔ همان سامانه است (موبایل/رمز یا توکن پنل: MELK_DEPT_*)؛ نخستین ورود موفق، سشن مادر را خودکار در خزانه ذخیره می‌کند و از آن پس چرخهٔ پس‌زمینه فقط سشن را «تزریق» می‌کند",
+    "ownerPatched": 0,
+    "requestWritten": 0,
+    "vaultClearedAfterReject": true,
+    "note": "سشن ردشده → خزانه خودکار پاک شد و چرخه به auth_requiredِ دقیق برگشت (قانون ۱۶ — هیچ سشن جعلی ساخته نشد)"
+  }
+}

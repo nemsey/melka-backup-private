@@ -1677,6 +1677,27 @@ model SyncJobState {
 /// مدل DepartmentCredential (خزانهٔ اعتبارنامهٔ AES-256) حذف شد — از این پس ادعای مالک
 /// و تاییدیهٔ شورا فصل‌الخطاب استخراج دادهٔ دپارتمان‌هاست، بدون هیچ ساز‌وکار احراز اضافه.
 
+/// DIR-MASTER-ECOSYSTEM-ORCHESTRATOR (ثانیاً · حکم شورا ۱۴۰۵/۱۰/۰۳) — خزانه سشن مادر:
+/// به‌جای رمز عبور، «سشن مرورگر مالک» (Cookies + LocalStorage) هر دپارتمان ذخیره می‌شود —
+/// رمزنگاری AES-256-GCM با MELK_TOKEN_KEY (همان زیرساخت خزانهٔ ملکا — الگوی Session.armTokenEnc).
+/// موتور خودکار مجهز به سشن مالک (headless-jahat) این سشن را مستقیماً به Context مرورگر
+/// «تزریق» می‌کند (Mother Session Injection) — بدون تایپ رمز و بدون هیچ فرم UI.
+model DepartmentSession {
+  id          String   @id @default(cuid())
+  /// کلید دپارتمان (kalanshahr | royalmelk | azarmelk) — یکتا
+  department  String   @unique
+  /// بار سشن مادر (JSON: cookies + localStorage + token) — AES-256-GCM، هرگز متن ساده
+  payloadEnc  String
+  /// منبع سشن: owner-bootstrap | headless-login | rest-login
+  via         String   @default("owner-bootstrap")
+  obtainedAt  DateTime
+  expiresAt   DateTime
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([expiresAt])
+}
+
 /// P6545/گام۱ (BLOCK 1.2) — سه گراف اصلی (جلسه ۰۰۷/۰۲۲/۰۳۰): گراف ملک، افراد، معاملات
 /// ذخیرهٔ generic در DB — هر گراف: nodes + edges + traverse + findPath + query.
 model GraphNode {

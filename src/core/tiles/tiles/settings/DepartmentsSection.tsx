@@ -17,7 +17,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Globe, RefreshCw, Loader2, Satellite, CheckCircle2, AlertTriangle, Moon } from "lucide-react";
+import { Globe, RefreshCw, Loader2, Satellite, CheckCircle2, AlertTriangle, Moon, KeyRound } from "lucide-react";
 import { api } from "@/lib/client/api";
 import { faDateTime, faNumber } from "@/lib/format";
 
@@ -39,6 +39,10 @@ interface DiscoveryRow {
   ownerComplete: number;
   customerComplete: number;
   updatedAt: string | null;
+  /** DIR-MASTER-ECOSYSTEM-ORCHESTRATOR — وضعیت خزانه سشن مادر */
+  hasMotherSession: boolean;
+  motherSessionVia: string | null;
+  motherSessionObtainedAt: string | null;
 }
 
 interface DepartmentsStatusResponse {
@@ -181,15 +185,34 @@ export function DepartmentsSection() {
                 </div>
                 {/* موتور یکپارچه‌سازی (کشف مالک/متقاضی) — خاموش در پس‌زمینه */}
                 {disc ? (
-                  <div className="flex items-center gap-1.5 text-[10px] text-muted-foreground border-t pt-1.5">
-                    <Moon className="w-3 h-3 flex-none" aria-hidden />
-                    <span>
-                      یکپارچه‌سازی مالک/متقاضی: {DISCOVERY_STATE_FA[disc.state] ?? disc.state}
-                      {disc.ownerComplete + disc.customerComplete > 0
-                        ? ` — ${faNumber(disc.ownerComplete)} مالک · ${faNumber(disc.customerComplete)} متقاضی`
-                        : ""}
-                      {disc.updatedAt ? ` · ${faDateTime(disc.updatedAt)}` : ""}
-                    </span>
+                  <div className="flex flex-col gap-1">
+                    <div className="flex items-center gap-1.5 text-[10px] text-muted-foreground border-t pt-1.5">
+                      <Moon className="w-3 h-3 flex-none" aria-hidden />
+                      <span>
+                        یکپارچه‌سازی مالک/متقاضی: {DISCOVERY_STATE_FA[disc.state] ?? disc.state}
+                        {disc.ownerComplete + disc.customerComplete > 0
+                          ? ` — ${faNumber(disc.ownerComplete)} مالک · ${faNumber(disc.customerComplete)} متقاضی`
+                          : ""}
+                        {disc.updatedAt ? ` · ${faDateTime(disc.updatedAt)}` : ""}
+                      </span>
+                    </div>
+                    {/* DIR-MASTER-ECOSYSTEM-ORCHESTRATOR — خزانه سشن مادر (صرفاً وضعیت؛ بدون فرم) */}
+                    <div
+                      className="flex items-center gap-1.5 text-[10px]"
+                      data-testid={`mother-session-${d.key}`}
+                      title={disc.hasMotherSession
+                        ? `سشن مرورگر مالک (Cookies + LocalStorage) در خزانهٔ AES-256 — تزریق خودکار به مرورگر Worker بدون تایپ رمز${disc.motherSessionObtainedAt ? ` · آخرین بوت‌استرپ/چرخش: ${faDateTime(disc.motherSessionObtainedAt)}` : ""}`
+                        : "سشن مادر هنوز در خزانه ثبت نشده — نخستین ورود پس‌زمینه (اعتبارنامهٔ امن env) آن را خودکار ذخیره می‌کند"}
+                    >
+                      <KeyRound className="w-3 h-3 flex-none" aria-hidden />
+                      {disc.hasMotherSession ? (
+                        <span className="text-emerald-700 dark:text-emerald-400">
+                          خزانه سشن مادر: فعال (تزریق خودکار{disc.motherSessionVia ? ` · ${disc.motherSessionVia}` : ""})
+                        </span>
+                      ) : (
+                        <span className="text-muted-foreground">خزانه سشن مادر: در انتظار نخستین بوت‌استرپ</span>
+                      )}
+                    </div>
                   </div>
                 ) : null}
               </div>
@@ -201,8 +224,9 @@ export function DepartmentsSection() {
       {/* یادداشت صداقت (قانون ۱۶) — بدون ساز‌وکار احراز اضافه برای مالک */}
       <p className="text-[10px] leading-relaxed text-muted-foreground">
         سینک عمومی هر دپارتمان (آگهی‌های M1 · کارشناسان M4) و کشف خودکار اطلاعات مالک/متقاضی در پس‌زمینه انجام می‌شود؛
-        اعتبارنامهٔ دپارتمان‌ها فقط از خزانهٔ امن سرور (متغیرهای محیطی) خوانده می‌شود و هیچ فرم رمز/توکنی در ملکا وجود ندارد.
-        معاملات (M3) این دپارتمان‌ها اندپوینت عمومی ندارند.
+        اعتبارنامهٔ دپارتمان‌ها فقط از خزانهٔ امن سرور (متغیرهای محیطی) خوانده می‌شود، نخستین ورود پس‌زمینه «سشن مادر»
+        (Cookies + LocalStorage) را رمزنگاری‌شده AES-256 در خزانهٔ سشن ذخیره می‌کند و از آن پس Worker همان سشن را به مرورگر
+        «تزریق» می‌کند — هیچ فرم رمز/توکنی در ملکا وجود ندارد. معاملات (M3) این دپارتمان‌ها اندپوینت عمومی ندارند.
       </p>
     </div>
   );

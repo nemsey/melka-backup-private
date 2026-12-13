@@ -52,6 +52,8 @@ import { readOwnerBranchMap, readPmBranchMap } from "@/lib/branch-store";
 import { customerLogRowAggregates } from "@/lib/request/customer-log";
 // DIR-EXPERT-PHONE-001 — رجیستری M4 کارشناسان هر چهار دپارتمان (منبع موبایل کارشناس)
 import { listExpertProfiles } from "@/lib/experts/profile-store";
+// DIR-MASTER-ECOSYSTEM-ORCHESTRATOR (اولاً) — شاخص مشترک موبایل کارشناس (تطبیق دقیق + نرمال‌شده)
+import { buildExpertMobileIndex, expertMobileFor } from "@/lib/experts/expert-mobile-index";
 // DIR-M2-DEPT-STATS-001 (اولاً/ثالثاً-ب) — آمار تفکیکی دپارتمان + مرز نیمه‌شب تهران
 import { tehranDayStartMs } from "@/lib/jalali";
 
@@ -210,14 +212,15 @@ export async function GET(request: NextRequest) {
         .catch(() => [] as Array<{ fullName: string | null; mobile: string | null }>),
     ]);
     const businessByExpert = new Map<string, string | null>();
-    const mobileByExpert = new Map<string, string>();
     for (const e of experts) {
       businessByExpert.set(e.fullName, e.businessTitle);
-      if (e.mobile && !mobileByExpert.has(e.fullName)) mobileByExpert.set(e.fullName, e.mobile);
     }
-    for (const p of expertProfiles) {
-      if (p.fullName && p.mobile && !mobileByExpert.has(p.fullName)) mobileByExpert.set(p.fullName, p.mobile);
-    }
+    // DIR-MASTER-ECOSYSTEM-ORCHESTRATOR (اولاً) — شاخص مشترک با M1 (فهرست آگهی): تطبیق دو-سطحی
+    // (دقیق + نرمال‌شدهٔ فاصله/ی/ک) روی همان دو رجیستری — منبع یگانهٔ منطق موبایل کارشناس.
+    const mobileIndex = buildExpertMobileIndex(
+      experts.map((e) => ({ fullName: e.fullName, mobile: e.mobile ?? null })),
+      expertProfiles,
+    );
     const branchOf = (expertName: string | null): string =>
       expertName
         ? resolveExpertBranch(expertName, ownerMap, businessByExpert.get(expertName) ?? null, pmBranchMap).branch
@@ -227,7 +230,7 @@ export async function GET(request: NextRequest) {
       ...r,
       branch: branchOf(r.actorName),
       // DIR-EXPERT-PHONE-001 — شمارهٔ کارشناس زیر نام او (ستون کارشناس — عین الگوی ستون متقاضی)
-      actorMobile: r.actorName ? mobileByExpert.get(r.actorName) ?? null : null,
+      actorMobile: expertMobileFor(mobileIndex, r.actorName),
     }));
     // PN-011 ثالثاً — چندانتخابی: عضویت در مجموعهٔ شعبه‌های انتخاب‌شده (unset = تعیین‌نشده)
     const filtered = branchFilterSet

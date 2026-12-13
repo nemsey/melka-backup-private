@@ -25,10 +25,21 @@ const read = (p: string) => readFileSync(join(ROOT, p), "utf8");
 /* ═══════════ گام اول — M1: موبایل کارشناس + طبقات فرصت فروش + تجمیع نوع ملک ═══════════ */
 
 describe("گام اول-اولاً — موبایل کارشناس زیر نام کارشناس (ستون کارشناس M1)", () => {
-  test("۱-۱) روت listings موبایل کارشناس از ExpertRecord به ردیف می‌دهد", () => {
+  // DIR-MASTER-ECOSYSTEM-ORCHESTRATOR (اولاً) — ارتقای خزانهٔ موبایل کارشناس از رجیستری
+  // تنها PM به «دو رجیستری» (ExpertRecord + ExpertProfile M4 هر چهار دپارتمان) با
+  // تطبیق دو-سطحی (دقیق + نرمال‌شده) — منبع یگانه: expert-mobile-index.ts.
+  test("۱-۱) روت listings موبایل کارشناس از دو رجیستری (PM + M4 دپارتمان‌ها) به ردیف می‌دهد", () => {
     const route = read("src/app/api/crm/arm-catalog/listings/route.ts");
-    expect(route).toContain("mobileByExpert");
-    expect(route).toContain("realtorMobile: r.realtorName ? (mobileByExpert.get(r.realtorName) ?? null) : null");
+    expect(route).toContain("buildExpertMobileIndex");
+    expect(route).toContain("expertMobileFor(mobileIndex, r.realtorName)");
+    expect(route).toContain("listExpertProfiles({})");
+    expect(route).not.toContain("mobileByExpert.get(r.realtorName)");
+  });
+  test("۱-۱-ب) روت requests همان شاخص مشترک را می‌سازد (منبع یگانهٔ منطق)", () => {
+    const route = read("src/app/api/crm/arm-catalog/requests/route.ts");
+    expect(route).toContain("buildExpertMobileIndex");
+    expect(route).toContain("expertMobileFor(mobileIndex, r.actorName)");
+    expect(route).not.toContain("mobileByExpert.get(r.actorName)");
   });
 
   test("۱-۲) صفحه M1 موبایل کارشناس را زیر نام (لینک tel) رندر می‌کند", () => {
