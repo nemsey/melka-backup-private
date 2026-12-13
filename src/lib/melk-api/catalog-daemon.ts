@@ -21,7 +21,7 @@
  */
 
 import type { PrismaClient } from "@prisma/client";
-import { syncArmListingsCatalog, syncArmRequestsCatalog, enrichArmListings, enrichArmRequests } from "./arm-catalog";
+import { syncArmListingsCatalog, syncArmRequestsCatalog, enrichArmListings, enrichArmRequests, type ArmCatalogSyncResult } from "./arm-catalog";
 import { resolveBestArmToken } from "./arm-token-resolver";
 import { logEvent } from "@/lib/logger";
 // P6545/گام۱ — افزودنی: وضعیت کار پایدار در DB (BLOCK 1.1) + رویدادهای فرصت (BLOCK 1.4)
@@ -88,6 +88,12 @@ export interface CatalogDaemonStatus {
     /** P6547 — تعداد رجیستری‌های مرجع همگام‌شده در این تیک */
     typeRegistriesSynced?: number;
     cooldownSkip?: boolean;
+    /**
+     * DIR-ETERNAL-RESILIENCE-PROTOCOL (فاز ۳ — Mirror Redundancy & Fallback):
+     * سرویس مبدأ در همین تیک در دسترس نبود — سیستم به جای خطا/توقف، آینهٔ دادهٔ
+     * محلی را زنده نگه داشت و داشبورد همچنان از همان آینه تغذیه شد (خاموش — بدون UI).
+     */
+    degradedFromMirror?: boolean;
     /** PN-002 گام ۳ — نتیجهٔ همگام‌سازی CRM (معاملات/کارشناسان/...) با توکن خزانه */
     crmSync?: { ok: boolean; transactions: number; experts: number; source: "vault" | "session" };
   } | null;
@@ -326,18 +332,44 @@ export async function catalogDaemonTick(db: PrismaClient): Promise<CatalogDaemon
           const acq = await lockSvc.acquire(FOUR_LISTS.m1.lockId, { ttlMs: 300_000, metadata: { source: "auto", pipeline: "catalog-daemon", part: "listings" } });
           if (!acq.acquired) return; // held — پرش صادقانه
           try {
-            const lres = await syncArmListingsCatalog(armTokens.accessToken, { maxPages: PAGES_PER_TICK });
-            result.listingsPages = lres.pages;
+            // DIR-ETERNAL-RESILIENCE-PROTOCOL (فاز ۳ — Mirror Redundancy & Fallback):
+            // برش سینک آگهی زیر پوشش «آینهٔ داده» — قطعی مبدأ (شبکه/۵xx/فیوز) نه خطا
+            // نه توقف: آینهٔ محلی دست‌نخورده می‌ماند و وضعیت با degradedFromMirror
+            // صادقانه ثبت می‌شود؛ داشبورد همچنان از همان آینه زنده است.
+            const { withSourceFallback } = await import("@/lib/integrations/jahat/mirror-fallback");
+            // آینهٔ پشتیبان (فاز ۳): نتیجهٔ موقتی «صفر صفحه» — مبدأ در دسترس نیست؛
+            // آینهٔ محلی دست‌نخورده ماند و داشبورد از همان تغذیه می‌شود.
+            const mirrorResult = (): ArmCatalogSyncResult => ({
+              entity: "listings", ok: false, pages: 0, fetched: 0, created: 0, updated: 0,
+              duplicates: 0, errors: 0, totalAtSource: 0, durationMs: 0,
+              resumedFromPage: 0, cycleId: "mirror",
+            });
+            const lres = await withSourceFallback(
+              () => syncArmListingsCatalog(armTokens.accessToken, { maxPages: PAGES_PER_TICK }),
+              mirrorResult,
+            );
+            if (lres.from === "mirror") {
+              result.degradedFromMirror = true;
+              s.consecutiveFails += 1;
+              await jobs.upsert({
+                jobId: JOB_IDS.catalogListings,
+                jobKind: "catalog",
+                status: "failed",
+                detail: { error: lres.reason ?? "SOURCE_OUTAGE", degradedFromMirror: true, mirrorServed: true },
+              }).catch(() => {});
+              return;
+            }
+            result.listingsPages = lres.data.pages;
             await jobs.upsert({
               jobId: JOB_IDS.catalogListings,
               jobKind: "catalog",
-              status: lres.checkpoint?.phase === "complete" ? "done" : "running",
-              lastCompletedPage: lres.checkpoint?.lastCompletedPage ?? 0,
-              totalPages: lres.checkpoint?.totalPages ?? 0,
-              detail: { pages: lres.pages, created: lres.created, updated: lres.updated, resumedFromPage: lres.resumedFromPage, cycleId: lres.cycleId },
+              status: lres.data.checkpoint?.phase === "complete" ? "done" : "running",
+              lastCompletedPage: lres.data.checkpoint?.lastCompletedPage ?? 0,
+              totalPages: lres.data.checkpoint?.totalPages ?? 0,
+              detail: { pages: lres.data.pages, created: lres.data.created, updated: lres.data.updated, resumedFromPage: lres.data.resumedFromPage, cycleId: lres.data.cycleId },
             });
             // P6545/BLOCK 1.4 — رویداد فرصت برای آگهی‌های تازه (صفر اجرای خودکار)
-            if (lres.created > 0) await emitEvent("listing.created", { created: lres.created, pages: lres.pages, cycleId: lres.cycleId });
+            if (lres.data.created > 0) await emitEvent("listing.created", { created: lres.data.created, pages: lres.data.pages, cycleId: lres.data.cycleId });
           } catch (e) {
             s.status.lastError = (e as { code?: string })?.code ?? "LISTINGS_SLICE_FAILED";
             s.consecutiveFails += 1;
@@ -353,17 +385,41 @@ export async function catalogDaemonTick(db: PrismaClient): Promise<CatalogDaemon
           const acq = await lockSvc.acquire(FOUR_LISTS.m2.lockId, { ttlMs: 300_000, metadata: { source: "auto", pipeline: "catalog-daemon", part: "requests" } });
           if (!acq.acquired) return; // held — پرش صادقانه
           try {
-            const rres = await syncArmRequestsCatalog(armTokens.accessToken, { maxPages: PAGES_PER_TICK });
-            result.requestsPages = rres.pages;
+            // DIR-ETERNAL-RESILIENCE-PROTOCOL (فاز ۳) — عین برش آگهی: قطعی مبدأ =
+            // آینهٔ محلی دست‌نخورده + ثبت صادقانهٔ degradedFromMirror (نه خطا، نه توقف).
+            const { withSourceFallback } = await import("@/lib/integrations/jahat/mirror-fallback");
+            // آینهٔ پشتیبان (فاز ۳ — عین برش آگهی): نتیجهٔ موقتی «صفر صفحه» — قطعی
+            // مبدأ؛ آینهٔ محلی دست‌نخورده ماند و داشبورد از همان تغذیه می‌شود.
+            const mirrorResult = (): ArmCatalogSyncResult => ({
+              entity: "requests", ok: false, pages: 0, fetched: 0, created: 0, updated: 0,
+              duplicates: 0, errors: 0, totalAtSource: 0, durationMs: 0,
+              resumedFromPage: 0, cycleId: "mirror",
+            });
+            const rres = await withSourceFallback(
+              () => syncArmRequestsCatalog(armTokens.accessToken, { maxPages: PAGES_PER_TICK }),
+              mirrorResult,
+            );
+            if (rres.from === "mirror") {
+              result.degradedFromMirror = true;
+              s.consecutiveFails += 1;
+              await jobs.upsert({
+                jobId: JOB_IDS.catalogRequests,
+                jobKind: "catalog",
+                status: "failed",
+                detail: { error: rres.reason ?? "SOURCE_OUTAGE", degradedFromMirror: true, mirrorServed: true },
+              }).catch(() => {});
+              return;
+            }
+            result.requestsPages = rres.data.pages;
             await jobs.upsert({
               jobId: JOB_IDS.catalogRequests,
               jobKind: "catalog",
-              status: rres.checkpoint?.phase === "complete" ? "done" : "running",
-              lastCompletedPage: rres.checkpoint?.lastCompletedPage ?? 0,
-              totalPages: rres.checkpoint?.totalPages ?? 0,
-              detail: { pages: rres.pages, created: rres.created, updated: rres.updated, resumedFromPage: rres.resumedFromPage, cycleId: rres.cycleId },
+              status: rres.data.checkpoint?.phase === "complete" ? "done" : "running",
+              lastCompletedPage: rres.data.checkpoint?.lastCompletedPage ?? 0,
+              totalPages: rres.data.checkpoint?.totalPages ?? 0,
+              detail: { pages: rres.data.pages, created: rres.data.created, updated: rres.data.updated, resumedFromPage: rres.data.resumedFromPage, cycleId: rres.data.cycleId },
             });
-            if (rres.created > 0) await emitEvent("request.created", { created: rres.created, pages: rres.pages, cycleId: rres.cycleId });
+            if (rres.data.created > 0) await emitEvent("request.created", { created: rres.data.created, pages: rres.data.pages, cycleId: rres.data.cycleId });
           } catch (e) {
             s.status.lastError = (e as { code?: string })?.code ?? "REQUESTS_SLICE_FAILED";
             s.consecutiveFails += 1;

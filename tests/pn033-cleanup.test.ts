@@ -161,12 +161,17 @@ describe("PN-033 · C) UI — قانون مالک: صفر محدودیت (به�
     expect(schema).not.toContain("model OtpRateLimit");
   });
 
-  test("C-3) (ن۰۵۵) پیکرهٔ اتصال — «اتصال به حساب شخصی ARM» احیا (embedded · فرم مستقیم بدون قفل) + رله + PM", () => {
+  test("C-3) (ن۰۵۵→DIR-ECOSYSTEM-FINAL) پیکرهٔ اتصال — فرم‌های ARM/PM حذف فراکامل (سینک MTB خودکار پس‌زمینه) + رله ماندگار", () => {
     expect(melk).not.toContain("حالت آفلینی ملک تبریز فعال است");
     expect(melk).not.toContain("فیوز قطع‌کنندهٔ اتصال");
     expect(melk).not.toContain("IP عمومی کانتینر");
     expect(melk).not.toContain("OtpReloginSection");
-    expect(melk).toContain("<ArmConnectionSection embedded />");
+    // DIR-ECOSYSTEM-FINAL-ORCHESTRATOR (دستور اول/۳): فرم‌های موازی لاگین ARM/PM
+    // کاملاً حذف شدند — سینک ملک تبریز از همان Worker ارکستراتور می‌آید
+    expect(melk).not.toContain("<ArmConnectionSection embedded />");
+    expect(melk).not.toContain("<PmConnectionSection embedded />");
+    expect(melk).not.toContain("syncNow");
+    expect(melk).not.toContain("resetConnection");
     expect(melk).toContain('s.service === "ARM_API" || s.service === "ARM_PUBLIC" || s.service === "PM_API" || s.service === "MELK_PUBLIC_API"');
     expect(melk).toContain("<RelaySetupSection />");
   });

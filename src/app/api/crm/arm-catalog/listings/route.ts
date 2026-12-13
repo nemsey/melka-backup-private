@@ -24,7 +24,7 @@
 import { NextRequest } from "next/server";
 import { MelkApiError } from "@/lib/melk-api/types";
 import { errorResponse, requireSessionAsync } from "@/lib/auth/guard";
-import { tenantDbValue, departmentDbValues, parseDepartmentParams } from "@/lib/tenants";
+import { tenantDbValue, departmentDbValues, parseDepartmentParams, TENANT_DB_VALUES, tenantFaToKey } from "@/lib/tenants";
 import { requireTileAccessFor } from "@/lib/access/personnel-access";
 import { ownerLoginPath, resolveEntityAccess, catalogUserScope } from "@/lib/access/scope";
 import { witnessScopedRead } from "@/lib/audit";
@@ -42,6 +42,21 @@ import { resolveExpertBranch, TABRIZ_BRANCHES, BRANCH_UNSET } from "@/lib/branch
 import { readOwnerBranchMap, readPmBranchMap } from "@/lib/branch-store";
 // DIR-M1-DEPT-001 (اولاً) — آمار چهار KPI کارت M1 به تفکیک دپارتمان (روز = نیمه‌شب تهران)
 import { tehranDayStartMs } from "@/lib/jalali";
+// DIR-M1-TIER-001 (ثانیاً) — رجیستری طبقه‌بندی فرصت فروش (طلایی/نقره‌ای/برنزی)
+import {
+  parseListingTierFilter,
+  computeSaleSegmentMedians,
+  classifyListingTier,
+  filterRowsByTier,
+  type ListingTierKey,
+} from "@/lib/listing-tier";
+// DIR-MASTER-ECOSYSTEM-ORCHESTRATOR (اولاً) — شاخص مشترک موبایل کارشناس از دو رجیستری:
+// ExpertRecord (PM تبریز) + ExpertProfile (M4 — کارشناسان هر چهار دپارتمان KSH/RLM/AZM)
+import { buildExpertMobileIndex, expertMobileFor } from "@/lib/experts/expert-mobile-index";
+// DIR-MASTER-ECOSYSTEM-ORCHESTRATOR (اولاً) — رجیستری M4 کارشناسان دپارتمان‌ها (منبع موبایل)
+import { listExpertProfiles } from "@/lib/experts/profile-store";
+// DIR-M1-PROPTYPE-001 (ثالثاً) — رجیستری تجمیع انواع ملک (حذف موارد تکراری فیلتر)
+import { expandPropertyTypeFilter } from "@/lib/property-type-registry";
 // PN-082 (فاز ۴-۲ · دستور مالک ۱۴۰۵/۰۹/۱۶) — کش ۶۰ثانیه‌ای KPIهای کاشی
 import { cachedKpi, cachedKpiServer, stableFilterKey } from "@/lib/http/kpi-cache";
 
@@ -134,7 +149,14 @@ export async function GET(request: NextRequest) {
     const addedToInsta = sp.get("addedToInsta") === "1" ? true : sp.get("addedToInsta") === "0" ? false : undefined;
     const lineName = normalizeFilterInput(sp.get("lineName")) || undefined;
     const stateName = normalizeFilterInput(sp.get("stateName")) || undefined;
-    const propertyTypes = (sp.getAll("propertyType") || []).map((t) => normalizeFilterInput(t)).filter(Boolean);
+    // DIR-M1-PROPTYPE-001 (ثالثاً) — فیلتر نوع ملک تجمیعی: چیپ = برچسب واحد؛
+    // گسترش به همهٔ متغیرهای خام همان گروه برای WHERE IN سرور (حذف موارد تکراری فیلتر)
+    const propertyTypeCanonicals = (sp.getAll("propertyType") || []).map((t) => normalizeFilterInput(t)).filter(Boolean);
+    const propertyTypes = expandPropertyTypeFilter(propertyTypeCanonicals);
+    // DIR-M1-TIER-001 (ثانیاً) — فیلتر «دسته‌بندی فرصت فروش» (طلایی/نقره‌ای/برنزی):
+    // طبقه‌بندی از میانهٔ گروه همتا محاسبه می‌شود (ر.ک. listing-tier.ts)؛ فیلتر در روت
+    // پس از واکشی اعمال می‌شود (عین الگوی شعبه — مقادیر محاسبه‌ای در SQL نیستند).
+    const tierKeys = parseListingTierFilter(sp.get("tier"));
 
     const repo = getPropertyRecordRepository();
 
@@ -187,16 +209,30 @@ export async function GET(request: NextRequest) {
     );
 
     // ---- P6530/گام ۱ + P6547/گام یک-۵ — شعبهٔ کارشناس هر ردیف (زنجیرهٔ تفکیک: PM ← مالک ← کسب‌وکار) ----
-    const [ownerMap, experts, pmBranchMap] = await Promise.all([
+    // DIR-MASTER-ECOSYSTEM-ORCHESTRATOR (اولاً) — موبایل کارشناس زیر نام او از «دو رجیستری»:
+    // ExpertRecord (PM تبریز) + ExpertProfile (M4 — کارشناسان کلانشهر/آذرملک/رویال‌ملک).
+    // تطبیق دو-سطحی (دقیق + نرمال‌شدهٔ فاصله/ی/ک): پوشش زندهٔ DB دپارتمان‌ها ~۹۷٪ ردیف‌ها.
+    const [ownerMap, experts, pmBranchMap, expertProfiles] = await Promise.all([
       readOwnerBranchMap().catch(() => ({} as Record<string, string>)),
       getExpertRepository()
         .findAll()
-        .catch(() => [] as Array<{ fullName: string; businessTitle: string | null }>),
+        // DIR-M1-EXPERT-MOBILE-001 (اولاً) — موبایل کارشناس هم در کنار کسب‌وکار خوانده می‌شود
+        .catch(() => [] as Array<{ fullName: string; businessTitle: string | null; mobile: string | null }>),
       // P6547 — شعبهٔ واقعی از سامانهٔ PM (branchId.title از personnelInfo)
       readPmBranchMap().catch(() => ({} as Record<string, string>)),
+      // DIR-MASTER-ECOSYSTEM-ORCHESTRATOR (اولاً) — رجیستری M4 برای موبایل کارشناسان دپارتمان‌ها
+      listExpertProfiles({})
+        .then((r) => r.rows as Array<{ fullName: string | null; mobile: string | null }>)
+        .catch(() => [] as Array<{ fullName: string | null; mobile: string | null }>),
     ]);
     const businessByExpert = new Map<string, string | null>();
-    for (const e of experts) businessByExpert.set(e.fullName, e.businessTitle);
+    for (const e of experts) {
+      businessByExpert.set(e.fullName, e.businessTitle);
+    }
+    const mobileIndex = buildExpertMobileIndex(
+      experts.map((e) => ({ fullName: e.fullName, mobile: (e as { mobile?: string | null }).mobile ?? null })),
+      expertProfiles,
+    );
     const branchOf = (expertName: string | null): string =>
       expertName
         ? resolveExpertBranch(expertName, ownerMap, businessByExpert.get(expertName) ?? null, pmBranchMap).branch
@@ -204,7 +240,13 @@ export async function GET(request: NextRequest) {
 
     // فیلتر شعبه (نکته ۲) — بعد از تفکیک، روی ستون شعبه
     // PN-011 ثالثاً — چندانتخابی: عضویت در مجموعهٔ شعبه‌های انتخاب‌شده (unset = تعیین‌نشده)
-    const rowsWithBranch = rows.map((r) => ({ ...r, branch: branchOf(r.realtorName) }));
+    // DIR-MASTER-ECOSYSTEM-ORCHESTRATOR (اولاً) — realtorMobile: زیر نام کارشناس «هر دپارتمان»
+    // (MTB + KSH/RLM/AZM از رجیستری M4) — تطبیق دو-سطحی، نبود = null صادقانه
+    const rowsWithBranch = rows.map((r) => ({
+      ...r,
+      branch: branchOf(r.realtorName),
+      realtorMobile: expertMobileFor(mobileIndex, r.realtorName),
+    }));
     const filtered = branchFilterSet
       ? rowsWithBranch.filter((r) =>
           branchFilterSet.has("unset") && r.branch === BRANCH_UNSET
@@ -217,6 +259,25 @@ export async function GET(request: NextRequest) {
             return r.branch === branchFilter;
           })
         : rowsWithBranch;
+
+    // DIR-M1-TIER-001 (ثانیاً) — میانهٔ گروه‌های همتای فروش (دپارتمان × منطقه × نوع ملک)
+    // از کش ۶۰ثانیه‌ای: محاسبه روی کل رکوردهای فروش (مستقل از فیلتر جاری — مبنای مقایسه ثابت).
+    const saleMedians = await cachedKpi(
+      ["listings-sale-tier-medians", "v1"],
+      async () => computeSaleSegmentMedians(await repo.saleTierSegments()),
+    );
+    // نگاشت برچسب فارسی دپارتمان ردیف → مقدار DB tenant (منبع tenants.ts — صادقانه)
+    const departmentToTenantDb = (fa: string | null): string | null =>
+      fa ? (tenantFaToKey(fa) ? TENANT_DB_VALUES[tenantFaToKey(fa)!] : null) : null;
+    // فیلتر طبقات انتخابی (عین الگوی فیلتر شعبه — پس از واکشی، روی کل ردیف‌های شعبه‌چین‌شده)
+    const tierFiltered = filterRowsByTier(filtered, tierKeys, saleMedians, departmentToTenantDb);
+    // شمارش هر سه طبقه روی دامنهٔ جاری (پیش از فیلتر طبقه — برای راهنمای چیپ‌ها)
+    const tierCounts: Record<ListingTierKey, number> = { gold: 0, silver: 0, bronze: 0 };
+    for (const r of filtered) {
+      // طبقه‌بندی صادقانه — فقط فروش‌ها؛ غیرفروش در هیچ طبقه‌ای شمرده نمی‌شود (قانون ۱۶)
+      const t = classifyListingTier(r, saleMedians, departmentToTenantDb);
+      if (t) tierCounts[t] += 1;
+    }
 
     await witnessScopedRead(guard, "property", total, access.isOwnerRead, ownerLoginPath(guard));
 
@@ -231,8 +292,9 @@ export async function GET(request: NextRequest) {
     // P6530/گام ۱ — بینش توزیع ده‌حالته (بند ۳ — همیشه از کل کاتالوگ، مستقل از فیلتر فعال)
     const statusCounts = rollupStatusCounts(breakdown.map((b) => [b.status, b.count] as [string | null, number]));
 
-    // DIR-M1-DEPT-001 (اولاً · دستور مالک «تغییرات در کاشی‌ها/گام دوم-اولاً) — آمار به
-    // تفکیک دپارتمان برای چهار بینش/KPI کارت M1 (کل · مالک+آدرس · امروز · کارشناسان فعال).
+    // DIR-M1-DEPT-001 (اولاً · دستور مالک «تغییرات در کاشی‌ها/گام دوم-اولاً) + DIR-OWNER-INSIGHT-SPLIT-001
+    // (گام اول) — آمار به تفکیک دپارتمان برای پنج بینش/KPI کارت M1 (کل · اطلاعات مالک ·
+    // آدرس تکمیل‌شده · امروز · کارشناسان فعال).
     // همیشه هر چهار دپارتمان — مستقل از فیلتر جاری؛ semantic صادقانهٔ میدانی از ستون‌های رکورد
     // (قانون ۱۶ — شواهد زندهٔ ۱۴۰۵/۰۹/۲۲: تبریز ۲۹٬۵۳۹/مالک+آدرس ۲۵٬۵۸۷ · کلانشهر ۶۰۹ آدرس ۶۰۹ ·
     // رویال‌ملک ۱۹۵/۱۹۵ · آذرملک ۲٬۲۱۴/آدرس ۱۱ پیش از بک‌فیل گام دوم-ثانیاً).
@@ -250,13 +312,16 @@ export async function GET(request: NextRequest) {
     return await compressedJson(
       {
         ok: true,
-        rows: filtered,
+        rows: tierFiltered,
         total: trueTotal,
-        rowsTotal: filtered.length,
+        rowsTotal: tierFiltered.length,
         limit,
         enrichment: counts,
         statusCounts,
-        // DIR-M1-DEPT-001 (اولاً) — آمار چهار KPI به تفکیک دپارتمان (هر چهار دپارتمان، صادقانهٔ میدانی)
+        // DIR-M1-TIER-001 (ثانیاً) — شمارش سه طبقه فرصت فروش + طبقات انتخاب‌شده (برای راهنمای فیلتر)
+        tier: { counts: tierCounts, selected: tierKeys },
+        // DIR-M1-DEPT-001 (اولاً) + DIR-OWNER-INSIGHT-SPLIT-001 (گام اول) — آمار پنج KPI
+        // به تفکیک دپارتمان (هر چهار دپارتمان، صادقانهٔ میدانی)
         departmentStats,
         branches: {
           registry: TABRIZ_BRANCHES,
@@ -278,7 +343,8 @@ export async function GET(request: NextRequest) {
         dataSource: {
           system: "سامانه مدیریت آگهی و درخواست ملک تبریز (ARM)",
           layer1: "فهرست کامل آگهی‌ها — کد، عنوان، کارشناس، وضعیت، قیمت، دسته‌بندی، موقعیت",
-          layer2: `مالک و آدرس دقیق (منطقه، کوی، پلاک) — ${counts.complete} از ${counts.total} تکمیل شده`,
+          // DIR-OWNER-INSIGHT-SPLIT-001 (گام اول) — دو بُعد مستقل: مالک (نام+موبایل) · آدرس
+          layer2: `اطلاعات مالک (نام + موبایل) و آدرس دقیق (منطقه، کوی، پلاک) — زنجیرهٔ عین سامانه — ${counts.complete} از ${counts.total} تکمیل شده`,
         },
       },
       request.headers.get("accept-encoding")

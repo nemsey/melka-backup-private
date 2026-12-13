@@ -3,55 +3,31 @@
 /**
  * پیکرهٔ یکپارچهٔ «اتصال به ملک تبریز» (P6546/گام صفر-۳)
  * ------------------------------------------------------
- * همانند «اتصال به دیوار» که پیکرهٔ واحدی دارد، تمام مدیریت اتصال‌ها و
- * اتصال به سامانه‌های ملک تبریز در «یک پیکرهٔ واحد» جمع شده است:
+ * DIR-ECOSYSTEM-FINAL-ORCHESTRATOR (دستور اول · بند ۳ — حکم شورا):
+ * «در تنظیمات (Settings)، هرگونه فرم یا مکانیزم موازیِ مربوط به لاگین یا
+ *  سینکِ دستیِ ملک تبریز را کاملاً حذف کن. ملک تبریز هم باید در پس‌زمینه،
+ *  توسط همان Worker و بدون دخالت مالک سینک شود.»
  *
- *   ۱. مدیریت اتصال‌ها — وضعیت زندهٔ خدمات + تست + همگام‌سازی + ریست
- *   ۲. اتصال به سامانه ARM (آگهی و درخواست) — کد پرسنلی + پیامک
- *   ۳. اتصال به حساب شخصی سامانه PM — کد پرسنلی + پیامک
- *
- * جلسهٔ ۰۳۳ (دستور مالک): بخش «اتصال به سامانه GAP» از تنظیمات حذف شد
- * (به‌همراه نشانگر «حساب GAP» در وضعیت اتصال‌ها — سرویس gapApi پابرجاست).
- *
- * PN-029 اولاً (دستور مالک — جلسهٔ فوق‌العاده ۰۳۳): بخش چهارم — رابطِ وب‌سایت
- * عمومی ملک تبریز — از تنظیمات عمومی حذف شد (سرویس استخراج apu پابرجاست —
- * کدهای ملکِ غایب همچنان از مسیر پایدارساز کاتالوگ افزوده می‌شوند).
- *
- * PN-033 (شورا-ن۰۵۴ · ۱۴۰۵/۰۷/۲۶ · پاکسازی نهایی): حذف‌ها — بنر/نشانگرهای حالت
- * آفلینی PN-۰۲۹، کارت IP کانتینر، کارت فیوز قطع‌کننده (قفل جنگی برداشته شد).
- * فهرست سرویس‌ها به ARM/PM/APU ساده شد (GAP از نمایش حذف شد).
- *
- * PN-034 (شورا-ن۰۵۵ · ۱۴۰۵/۰۷/۲۶ · قانون مالک: صفر محدودیت اتصال):
- * «پاکسازی بیش از حد، به اندازهٔ ناکافی بد است» (درس ماندگار ۰۵۴).
- *   · حذف کامل: بخش «ورود مجدد به ملک تبریز» (تک‌تلاش · PN-030) — مکانیزم
- *     OTP تک‌بارة PN-029 برای همیشه برافتاد (قانون صفر-محدودیت).
- *   · احیا: بخش «اتصال به حساب شخصی سامانه ARM» (فرم مستقیم بدون قفل —
- *     همان روت استاندارد /api/arm/connection، بدون هیچ محدودیتی).
+ * حذف‌فراکامل این جلسه (حذف نما — داده/روت‌های API مقدس ماندند):
+ *   · فرم «اتصال به حساب شخصی سامانه ARM» (کد پرسنلی + پیامک) — ArmConnectionSection
+ *   · فرم «اتصال به حساب شخصی سامانه PM» (کد پرسنلی + پیامک) — PmConnectionSection
+ *   · دکمه‌های «همگام‌سازی داده‌ها» (سینک دستی) و «ریست اتصال» — مکانیزم‌های موازی
+ * مانده: وضعیت زندهٔ سرویس‌ها + تست اتصال (شفافیت خالص) + رلهٔ مسیریابی
+ * (زیرساخت انتقال — نه لاگین/سینک). سینک ملک تبریز اکنون از همان چرخهٔ Worker
+ * ارکستراتور (departmentsCycle ← رجیستری دینامیک ← گرهٔ MTB سشن مادر) می‌آید —
+ * وضعیت گره در کارت «وضعیت همگام‌سازی دپارتمان‌ها» (ردیف MTB) نمایش داده می‌شود.
  */
 
 import { useCallback, useEffect, useState } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from "@/components/ui/alert-dialog";
 import { useToast } from "@/hooks/use-toast";
-import { Loader2, RefreshCcw, Wifi, WifiOff, Server, Landmark } from "lucide-react";
+import { Loader2, RefreshCcw, Wifi, WifiOff, Server, Landmark, Moon } from "lucide-react";
 import { api, ApiClientError } from "@/lib/client/api";
 import { faDateTime, faNumber } from "@/lib/format";
-import { PmConnectionSection } from "./PmConnectionSection";
-// PN-034 (شورا-ن۰۵۵ · قانون صفر-محدودیت): احیای فرم مستقیم اتصال ARM — بدون قفل
-import { ArmConnectionSection } from "./ArmConnectionSection";
-// PN-031 (شورا-ن۰۳۷): راه‌اندازی رلهٔ موبایل ایرانی (Poco F3) — فقط مالک
+// PN-031 (شورا-ن۰۳۷): راه‌اندازی رلهٔ موبایل ایرانی (Poco F3) — زیرساخت مسیریابی
+// (نقش: انتقال؛ نه لاگین/سینک دستی — عین فایروال/مسیر هوشمند)
 import { RelaySetupSection } from "./RelaySetupSection";
 
 interface ServiceStatus {
@@ -88,25 +64,6 @@ interface ConnectionInfo {
     maxRetries: number;
     syncIntervalMinutes: number;
   };
-  /** PN-029 — لایهٔ احتیاط اتصال خارجی (شورا-ن۰۳۳) */
-  offlineMode?: boolean;
-  circuitBreakers?: Array<{
-    target: string;
-    consecutiveFailures: number;
-    lockUntil: string | null;
-    nextAttemptAt: string | null;
-    locked: boolean;
-    cooling: boolean;
-  }>;
-  containerIp?: {
-    currentIp: string | null;
-    source: string | null;
-    detectedAt: string | null;
-    changed: boolean;
-    historyCount: number;
-  };
-  /** PN-030 (شورا-ن۰۳۵) — وضعیت لایهٔ پروکسی عبوری ابری */
-  proxy?: { configured: boolean; host: string | null; secretConfigured: boolean; relayMode?: string };
   /** PN-031 (شورا-ن۰۳۷) — وضعیت رلهٔ موبایل ایرانی */
   relay?: { mode: string; active: boolean };
 }
@@ -119,8 +76,6 @@ export function MelkTabrizConnectionSection() {
   const { toast } = useToast();
   const [conn, setConn] = useState<ConnectionInfo | null>(null);
   const [testing, setTesting] = useState(false);
-  const [resetting, setResetting] = useState(false);
-  const [syncing, setSyncing] = useState(false);
 
   const testConnection = useCallback(async () => {
     setTesting(true);
@@ -144,69 +99,10 @@ export function MelkTabrizConnectionSection() {
 
   useEffect(() => {
     // بارگذاری اولیهٔ بی‌صدای وضعیت (بدون توست)
-    // PN-029 — بارگذاری بی‌صدا: بدون live؛ در حالت آفلینی صفر پروب
     api<ConnectionInfo>("/api/connection/status")
       .then((res) => setConn(res))
       .catch(() => undefined);
   }, []);
-
-  const syncNow = async () => {
-    setSyncing(true);
-    try {
-      const res = await api<{ ok: boolean; sync: { ok: boolean; transactions: number; experts: number; interactions: number; error?: string } }>("/api/sync", {
-        method: "POST",
-      });
-      if (res.sync.ok) {
-        toast({
-          title: "همگام‌سازی موفق",
-          description: `${faNumber(res.sync.transactions)} معامله، ${faNumber(res.sync.experts)} کاربر و ${faNumber(res.sync.interactions)} تعامل از سامانه واقعی ملک تبریز استخراج شد.`,
-        });
-      } else {
-        toast({
-          title: "همگام‌سازی ناموفق",
-          description: res.sync.error ?? "خطای نامشخص در استخراج داده از سامانه ملک تبریز.",
-          variant: "destructive",
-        });
-      }
-      void testConnection();
-    } catch (err) {
-      const e = err as ApiClientError;
-      toast({ title: "همگام‌سازی ناموفق", description: e.message, variant: "destructive" });
-    } finally {
-      setSyncing(false);
-    }
-  };
-
-  const resetConnection = async () => {
-    setResetting(true);
-    try {
-      const res = await api<{ ok: boolean; resync?: { ok: boolean; error?: string } }>("/api/connection/reset", {
-        method: "POST",
-        body: { withData: true },
-      });
-      if ("caches" in window) {
-        const keys = await caches.keys();
-        await Promise.all(keys.map((k) => caches.delete(k)));
-      }
-      navigator.serviceWorker?.controller?.postMessage("RESET_CACHES");
-      localStorage.removeItem("melk-app-state");
-      toast({
-        title: "اتصال بازنشانی شد",
-        description: res.resync?.ok
-          ? "نشست ابطال، کش پاک و داده‌های واقعی مجدداً استخراج شدند. اکنون دوباره وارد شوید."
-          : `نشست ابطال و کش پاک شد. استخراج مجدد داده در دسترس نبود: ${res.resync?.error ?? "نامشخص"}. پس از ورود با کد پرسنلی، دکمه «همگام‌سازی داده‌ها» را بزنید.`,
-      });
-      window.location.assign("/");
-    } catch (err) {
-      const e = err as ApiClientError;
-      toast({ title: "ریست اتصال ناموفق", description: e.message, variant: "destructive" });
-    } finally {
-      setResetting(false);
-    }
-  };
-
-  const gapDbUp = conn?.status.services?.find((s) => s.service === "GAP_API")?.databaseUp;
-  void gapDbUp; // سرویس gapApi پابرجاست؛ نشانگر اختصاصی از جلسهٔ ۰۳۳ حذف شده است
 
   return (
     <Card id="settings-melk-tabriz" className="border-sec-settings-200">
@@ -215,24 +111,25 @@ export function MelkTabrizConnectionSection() {
           <Landmark className="w-5 h-5 text-sec-settings-700" aria-hidden /> اتصال به ملک تبریز
         </CardTitle>
         <CardDescription>
-          پیکرهٔ واحد مدیریت اتصال به سامانه‌های ملک تبریز — ARM (آگهی و درخواست) و PM (پرسنلی)
+          وضعیت زندهٔ سرویس‌های ملک تبریز (ARM · PM · سامانه عمومی) — سینک داده‌ها کاملاً خودکار در پس‌زمینهٔ Worker اکوسیستم
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-5">
-        {/* ========== ۱) مدیریت اتصال‌ها — وضعیت پنج سرویس ========== */}
-        <section className="rounded-xl border p-4 space-y-3" aria-label="مدیریت اتصال به سامانه‌های ملک تبریز" id="settings-connection-hub">
+        {/* ========== ۱) وضعیت اتصال‌ها — شفافیت خالص (بدون هیچ فرم/سینک دستی) ========== */}
+        <section className="rounded-xl border p-4 space-y-3" aria-label="وضعیت اتصال به سامانه‌های ملک تبریز" id="settings-connection-hub">
           <header className="space-y-0.5">
             <h4 className="text-sm font-bold flex items-center gap-2">
-              <Server className="w-4 h-4 text-primary" aria-hidden /> مدیریت اتصال‌ها
+              <Server className="w-4 h-4 text-primary" aria-hidden /> وضعیت سرویس‌ها
             </h4>
             <p className="text-xs text-muted-foreground leading-relaxed">
-              وضعیت زندهٔ سرویس‌های ملک تبریز — در صورت بروز اختلال، اتصال را ریست کنید.
+              سینک آگهی/درخواست/پرسنل ملک تبریز (گرهٔ MTB ارکستراتور) بدون دخالت مالک در پس‌زمینه انجام می‌شود —
+              وضعیت گره در کارت «وضعیت همگام‌سازی دپارتمان‌ها» نمایش داده می‌شود.
             </p>
           </header>
 
           {conn && (
             <>
-              {/* وضعیت ساده — سه شاخص (سند ن۰۵۴: ARM/PM/APU · بدون بنر آفلینی/فیوز/IP) */}
+              {/* وضعیت ساده — سه شاخص (سند ن۰۵۴: ARM/PM/APU) */}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div className="rounded-lg border bg-card p-3 flex items-center gap-2">
                   {conn.status.services?.some((s) => s.databaseUp) ? (
@@ -265,7 +162,7 @@ export function MelkTabrizConnectionSection() {
                 </div>
               </div>
 
-              {/* وضعیت تفصیلی هر سرویس (ARM ×۲ + PM + سامانه عمومی + GAP) */}
+              {/* وضعیت تفصیلی هر سرویس (ARM ×۲ + PM + سامانه عمومی) */}
               {conn.status.services && (
                 <div className="rounded-lg border divide-y">
                   {conn.status.services
@@ -301,11 +198,12 @@ export function MelkTabrizConnectionSection() {
                 </div>
               )}
 
-              {/* وضعیت آخرین همگام‌سازی داده واقعی */}
+              {/* آخرین همگام‌سازی خودکار پس‌زمینه (شفافیت — نه دکمه) */}
               {conn.sync && (
                 <div className="rounded-lg border bg-muted/40 p-3 space-y-1 text-xs leading-relaxed">
-                  <p>
-                    آخرین استخراج موفق داده واقعی:{" "}
+                  <p className="flex items-center gap-1.5">
+                    <Moon className="w-3.5 h-3.5 flex-none" aria-hidden />
+                    آخرین استخراج خودکار موفق:{" "}
                     <b>{conn.sync.lastSuccessAt ? faDateTime(conn.sync.lastSuccessAt) : "هنوز انجام نشده"}</b>
                   </p>
                   <p>
@@ -314,14 +212,13 @@ export function MelkTabrizConnectionSection() {
                     <b>{faNumber(conn.sync.interactionCount)}</b> تعامل،{" "}
                     <b>{faNumber(conn.sync.visitCount)}</b> بازدید و{" "}
                     <b>{faNumber(conn.sync.supplyDemandCount)}</b> بازه عرضه/تقاضا
-                    {conn.sync.attempts > 0 && conn.sync.lastError ? ` — آخرین خطا: ${conn.sync.lastError}` : ""}
                   </p>
                 </div>
               )}
             </>
           )}
 
-          {/* نشانی رابط‌های برنامه‌نویسی همهٔ سامانه‌های ملک تبریز (گام صفر-۱) */}
+          {/* نشانی رابط‌های برنامه‌نویسی (گام صفر-۱) */}
           <div className="text-xs text-muted-foreground space-y-1">
             <p>
               رابط سامانه آگهی و درخواست (آرم):{" "}
@@ -342,50 +239,17 @@ export function MelkTabrizConnectionSection() {
               {testing ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden /> : <RefreshCcw className="w-4 h-4" aria-hidden />}
               تست اتصال
             </Button>
-
-            <Button variant="secondary" size="sm" className="gap-2" onClick={() => void syncNow()} disabled={syncing}>
-              {syncing ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden /> : <Server className="w-4 h-4" aria-hidden />}
-              همگام‌سازی داده‌ها
-            </Button>
-
-            <AlertDialog>
-              <AlertDialogTrigger asChild>
-                <Button variant="destructive" size="sm" className="gap-2" disabled={resetting}>
-                  {resetting ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden /> : <RefreshCcw className="w-4 h-4" aria-hidden />}
-                  ریست اتصال
-                </Button>
-              </AlertDialogTrigger>
-              <AlertDialogContent dir="rtl">
-                <AlertDialogHeader className="text-right space-y-2 items-start">
-                  <AlertDialogTitle className="text-right">ریست کامل اتصال؟</AlertDialogTitle>
-                  <AlertDialogDescription className="text-right leading-relaxed">
-                    این عملیات نشست شما را ابطال، کش داده‌ها را پاک و اتصال به سامانه ملک تبریز را از نو برقرار می‌کند.
-                    سپس باید دوباره وارد شوید. ادامه می‌دهید؟
-                  </AlertDialogDescription>
-                </AlertDialogHeader>
-                <AlertDialogFooter className="gap-2">
-                  <AlertDialogCancel>انصراف</AlertDialogCancel>
-                  <AlertDialogAction onClick={() => void resetConnection()}>بله، ریست کن</AlertDialogAction>
-                </AlertDialogFooter>
-              </AlertDialogContent>
-            </AlertDialog>
           </div>
         </section>
 
-        {/* ========== ۲) اتصال به حساب شخصی سامانه ARM (PN-034 · احیا بدون قفل) ========== */}
-        {/* حذف کامل «ورود مجدد به ملک تبریز» (تک‌تلاش · PN-030) — قانون مالک:
-            صفر محدودیت اتصال؛ مکانیزم OTP تک‌بارة PN-029 برای همیشه برافتاد. */}
-        <ArmConnectionSection embedded />
+        {/* DIR-ECOSYSTEM-FINAL-ORCHESTRATOR — فرم‌های «اتصال به حساب ARM» و «اتصال به
+            حساب PM» (کد پرسنلی + پیامک) و دکمه‌های «همگام‌سازی داده‌ها»/«ریست اتصال»
+            به حکم شورا کاملاً حذف شدند — سشن مادر ملک تبریز (زنجیرهٔ توکن ARM/PM
+            مالک) در خزانهٔ AES-256 سشن مادر ذخیره و به مرورگر Worker «تزریق» می‌شود؛
+            سینک گرهٔ MTB از همان چرخهٔ رجیستری‌محور پس‌زمینه اجرا می‌شود. */}
 
-        {/* ========== ۲-ب) رلهٔ موبایل ایرانی (PN-031 · سند شورا-ن۰۳۷) ========== */}
+        {/* رلهٔ Termux — زیرساخت مسیریابی انتقال (نه لاگین/سینک دستی) */}
         <RelaySetupSection />
-
-        {/* ========== ۴) اتصال به حساب شخصی سامانه PM ========== */}
-        <PmConnectionSection embedded />
-
-        {/* PN-029 اولاً (جلسهٔ فوق‌العاده ۰۳۳): بخش چهارم — رابط سامانهٔ وب‌سایت عمومی —
-            به دستور مالک از تنظیمات حذف شد (سرویس استخراج apu پابرجاست — از مسیر
-            پایدارساز کاتالوگ، بدون حضور در تنظیمات) */}
       </CardContent>
     </Card>
   );

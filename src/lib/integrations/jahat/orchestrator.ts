@@ -1,0 +1,240 @@
+/**
+ * orchestrator.ts — «ارکستراتور کاملاً دینامیک دپارتمان‌ها»
+ * DIR-ECOSYSTEM-FINAL-ORCHESTRATOR (دستور دوم · حکم شورا — Future-Proofing)
+ * ---------------------------------------------------------------------------
+ * «اکوسیستم ملکا در آینده ده‌ها دپارتمان جدید خواهد داشت. ما نمی‌توانیم کدها را
+ *   برای هر دپارتمان جدیدی که اضافه می‌شود، دستی تغییر دهیم. سیستم باید خودش
+ *   با دپارتمان‌های جدید «هم‌زیست» شود.»
+ *
+ *   ۱) جدول DepartmentRegistry (id · name · code · baseUrl · isActive ·
+ *      syncInterval) — منبع حقیقت گره‌های اکوسیستم؛
+ *   ۲) حلقهٔ دینامیک: «const activeDepartments = await
+ *      db.departmentRegistry.findMany({ where: { isActive: true } })» — هیچ
+ *      دپارتمانی در چرخه هاردکد نیست؛ هر گرهٔ فعالِ موقل (syncInterval) چرخهٔ
+ *      کشف و تزریق سشن خودش را می‌گیرد؛
+ *   ۳) ثبت خودکار (Auto-Registration): دپارتمان جدید = فقط یک رکورد در همین
+ *      جدول — سیستم خودکار برای آن Session Vault می‌سازد (DepartmentSession)،
+ *      موتور Playwright را فعال می‌کند و داده‌اش را در M1/M2 می‌نشاند.
+ *
+ * نگاشت گره‌ها (resolveDepartmentNode):
+ *   · MTB → گرهٔ ملک تبریز (tabriz-node.ts — سشن ARM/PM مالک)؛
+ *   · KSH/RLM/AZM → دپارتمان‌های جهات (owner-discovery.ts)؛
+ *   · کد جدید → گرهٔ خانوادهٔ جهات (سایت‌های سفید-برچسب پلتفرم) — هدف مرورگی
+ *      از baseUrl رکورد ساخته می‌شود؛ اعتبارنامه از خزانهٔ env همان کد خوانده
+ *      می‌شود (MELK_DEPT_<CODE>_*)؛ نخستین ورود موفق، سشن مادر را در خزانه
+ *      ذخیره می‌کند و از آن پس Worker فقط سشن را تزریق می‌کند.
+ *
+ * صداقت (قانون ۱۶ + ۱۸): جدول رجیستری در دسترس نبود → چرخه با همان گره‌های
+ * شناخته‌شدهٔ ثابت ادامه می‌دهد (fall-back صادقانه)؛ شکست یک گره بقیه را
+ * نمی‌شکند؛ گرهٔ ناشناخته صادقانه گزارش می‌شود.
+ */
+
+import type { PrismaClient } from "@prisma/client";
+import { db as defaultDb } from "@/lib/db";
+import { JobStateService } from "@/lib/melk-api/job-state";
+import { TENANT_FA_FULL, tenantFaToKey } from "@/lib/tenants";
+import { getJahatDepartment, type JahatDepartment } from "./departments";
+import { discoveryJobId, runJahatDiscoveryForDept, runJahatOwnerDiscovery, type DiscoveryStageStats } from "./owner-discovery";
+import { runTabrizDiscovery, TABRIZ_NODE_KEY } from "./tabriz-node";
+import { jahatHeadlessTarget, MTB_HEADLESS_TARGET, type HeadlessTarget } from "./headless-jahat";
+
+/** ردیف رجیستری دپارتمان — عین مدل DepartmentRegistry (بدون id/تاریخ) */
+export interface DepartmentRegistryRow {
+  code: string;
+  name: string;
+  baseUrl: string;
+  isActive: boolean;
+  syncInterval: number;
+}
+
+/** یک گرهٔ اکوسیستم در ارکستراتور — قابل اجرا (jahat | ملک تبریز | خودکار) */
+export interface DepartmentNode {
+  /** کلید tenant (عین tenants.ts) یا کد رجیستری برای گرهٔ خودکار */
+  key: string;
+  kind: "jahat" | "tabriz" | "auto";
+  fa: string;
+  /** هدف مرورگی Playwright — تزریق سشن مادر با همان مکانیزم واحد */
+  headlessTarget: HeadlessTarget;
+  /** دپارتمان جهات (برای هستهٔ کشف) — فقط kind=jahat/auto */
+  dept?: JahatDepartment;
+}
+
+/** بذر کانونی رجیستری — چهار گرهٔ شناخته‌شدهٔ اکوسیستم (idempotent) */
+const REGISTRY_SEED: ReadonlyArray<DepartmentRegistryRow> = [
+  { code: "MTB", name: "ملک تبریز", baseUrl: "https://arm.melketabriz.ir", isActive: true, syncInterval: 360 },
+  { code: "KSH", name: "کلانشهر", baseUrl: "https://kalanshahr.com", isActive: true, syncInterval: 360 },
+  { code: "RLM", name: "رویال ملک", baseUrl: "https://royalmelk.com", isActive: true, syncInterval: 360 },
+  { code: "AZM", name: "آذر ملک", baseUrl: "https://azarmelk.com", isActive: true, syncInterval: 360 },
+];
+
+/**
+ * بذر خودکار رجیستری — هر چرخه (سبک: یک count): رکوردهای کانونیِ فاقد ساخته
+ * می‌شوند؛ ویرایش‌های مالک (isActive/syncInterval/baseUrl) هرگز بازنویسی نمی‌شوند.
+ * دپارتمان جدید مالک = رکورد تازه، نه رکورد بذر — دست‌نخورده.
+ */
+export async function ensureRegistrySeeded(dbParam: PrismaClient | null): Promise<boolean> {
+  const db = (dbParam ?? defaultDb) as unknown as PrismaClient;
+  try {
+    const count = await db.departmentRegistry.count();
+    if (count > 0) return true;
+    for (const row of REGISTRY_SEED) {
+      await db.departmentRegistry.upsert({
+        where: { code: row.code },
+        create: { code: row.code, name: row.name, baseUrl: row.baseUrl, isActive: row.isActive, syncInterval: row.syncInterval },
+        update: {},
+      });
+    }
+    return true;
+  } catch {
+    // جدول در دسترس نیست — چرخه با گره‌های ثابت ادامه می‌دهد (قانون ۱۸)
+    return false;
+  }
+}
+
+/** خواندن دپارتمان‌های فعال رجیستری — عین فرمان حکم (findMany isActive:true) */
+export async function readActiveDepartments(dbParam: PrismaClient | null): Promise<DepartmentRegistryRow[]> {
+  const db = (dbParam ?? defaultDb) as unknown as PrismaClient;
+  try {
+    const rows = await db.departmentRegistry.findMany({ where: { isActive: true } });
+    return rows
+      .filter((r) => typeof r.code === "string" && r.code.trim() !== "")
+      .map((r) => ({
+        code: r.code,
+        name: r.name,
+        baseUrl: r.baseUrl,
+        isActive: r.isActive,
+        syncInterval: Number.isFinite(r.syncInterval) && r.syncInterval >= 5 ? r.syncInterval : 360,
+      }));
+  } catch {
+    // fall-back صادقانه: رجیستری در دسترس نیست → گره‌های شناخته‌شدهٔ ثابت
+    return REGISTRY_SEED.filter((r) => r.isActive);
+  }
+}
+
+/** کلید tenant از کد رجیستری (MTB/KSH/RLM/AZM) — یا null */
+function tenantKeyFromCode(code: string): string | null {
+  return tenantFaToKey(code); // رجیستری اختصارها را همان tenant keys نگه می‌دارد
+}
+
+/** ساختن دپارتمان خانوادهٔ جهات از رکورد رجیستری (گرهٔ خودکار — صفر هاردکد) */
+function autoJahatDepartment(row: DepartmentRegistryRow): JahatDepartment {
+  let website = row.baseUrl.trim().replace(/\/$/, "");
+  if (!/^https?:\/\//i.test(website)) website = `https://${website}`;
+  const host = new URL(website).host;
+  const key = row.code.trim().toLowerCase();
+  return {
+    key: key as JahatDepartment["key"],
+    fa: row.name.trim() !== "" ? row.name.trim() : row.code,
+    apiBase: `https://api.${host}`,
+    website,
+    dialect: "v2-public",
+    codePrefix: `${row.code.toUpperCase()}-`,
+    bucket: `${key}-bucket`,
+  };
+}
+
+/**
+ * نگاشت رکورد رجیستری → گرهٔ قابل اجرا (Auto-Registration):
+ * کدهای شناخته‌شده (MTB/KSH/RLM/AZM) به گره‌های کانونی می‌روند؛ کد جدید به
+ * گرهٔ خانوادهٔ جهات از خودِ رکورد (baseUrl) — هدف مرورگی از همان ساخته می‌شود.
+ */
+export function resolveDepartmentNode(row: DepartmentRegistryRow): DepartmentNode | null {
+  const key = tenantKeyFromCode(row.code);
+  if (key === "tabriz") {
+    // دستور اول — گرهٔ ملک تبریز با معماری سشن مادر
+    return {
+      key: TABRIZ_NODE_KEY,
+      kind: "tabriz",
+      fa: row.name.trim() !== "" ? row.name.trim() : TENANT_FA_FULL.tabriz,
+      headlessTarget: MTB_HEADLESS_TARGET,
+    };
+  }
+  const jahatDept = key ? getJahatDepartment(key) : null;
+  if (jahatDept) {
+    return { key: jahatDept.key, kind: "jahat", fa: jahatDept.fa, headlessTarget: jahatHeadlessTarget(jahatDept), dept: jahatDept };
+  }
+  if (key) return null; // tenant شناخته‌شده اما بدون موتور (نباید رخ دهد)
+  // کد جدید — گرهٔ خودکار خانوادهٔ جهات (Future-Proofing عین حکم)
+  const dept = autoJahatDepartment(row);
+  return { key: dept.key, kind: "auto", fa: dept.fa, headlessTarget: jahatHeadlessTarget(dept), dept };
+}
+
+/** آیا گره موقل است؟ (آخرین اجرا + syncInterval دقیقه ≤ اکنون) */
+export async function isDepartmentDue(
+  dbParam: PrismaClient | null,
+  nodeKey: string,
+  syncIntervalMinutes: number,
+): Promise<boolean> {
+  const db = (dbParam ?? defaultDb) as unknown as PrismaClient;
+  try {
+    const jobs = new JobStateService(db);
+    const st = await jobs.get(discoveryJobId(nodeKey)).catch(() => null);
+    if (!st?.updatedAt) return true; // هرگز اجرا نشده — موقل
+    const elapsed = Date.now() - new Date(st.updatedAt).getTime();
+    return elapsed >= syncIntervalMinutes * 60_000;
+  } catch {
+    return true; // وضعیت ناخوانا — موقل (صادقانه محافظتی)
+  }
+}
+
+/** یک مرحلهٔ چرخه در خروجی — وضعیت هر گره (اجرا/پرش/ناشناخته) */
+export interface DepartmentCycleStage extends DiscoveryStageStats {
+  department: string;
+  fa: string;
+  /** اجرا شد؟ (false = موقل نبود یا گره ناشناخته) */
+  ran: boolean;
+  skipped?: "not_due";
+}
+
+/**
+ * حلقهٔ دینامیک ارکستراتور — عین بند ۲ حکم:
+ * «const activeDepartments = await db.departmentRegistry.findMany({ where: { isActive: true } })»
+ * سپس برای هر دپارتمان فعالِ موقل، چرخهٔ کشف و تزریق سشن اجرا می‌شود.
+ * شکست/بی‌اعتبارنامهٔ یک گره بقیه را نمی‌شکند (قانون ۱۸).
+ * opts.runnerOverride فقط برای گارد تست — موتور واقعی همان چرخهٔ کشف است.
+ */
+export async function runDepartmentsDiscoveryCycle(
+  dbParam: PrismaClient | null,
+  opts: {
+    source?: "auto" | "manual" | "cycle";
+    force?: boolean;
+    /** گارد تست — جایگزین اجرای موتور (شب/moc شبکه)؛ تولید untouched */
+    runnerOverride?: (node: DepartmentNode) => Promise<DiscoveryStageStats & { ran: boolean }>;
+  } = {},
+): Promise<DepartmentCycleStage[]> {
+  const db = (dbParam ?? defaultDb) as unknown as PrismaClient;
+  const source = opts.source ?? "cycle";
+  const force = opts.force ?? false;
+  await ensureRegistrySeeded(db);
+  const activeDepartments = await readActiveDepartments(db);
+  const out: DepartmentCycleStage[] = [];
+  for (const row of activeDepartments) {
+    const node = resolveDepartmentNode(row);
+    if (!node) {
+      out.push({
+        department: row.code, fa: row.name, ran: false, state: "endpoint_not_found",
+        detail: "گرهٔ رجیستری شناخته نشد — کد دپارتمان با هیچ موتوری نگاشت نشد", endpoint: null,
+        ownerPatched: 0, ownerCandidates: 0, requestWritten: 0, requestCandidates: 0, durationMs: 0,
+      });
+      continue;
+    }
+    if (!force && !(await isDepartmentDue(db, node.key, row.syncInterval))) {
+      out.push({
+        department: node.key, fa: node.fa, ran: false, skipped: "not_due", state: "no_data",
+        detail: `موقل نیست — فاصلهٔ سینک اختصاصی ${row.syncInterval} دقیقه هنوز پر نشده`, endpoint: null,
+        ownerPatched: 0, ownerCandidates: 0, requestWritten: 0, requestCandidates: 0, durationMs: 0,
+      });
+      continue;
+    }
+    // چرخهٔ کشف و تزریق سشن گره — همان یک مکانیزم برای همهٔ گره‌ها
+    const stage = opts.runnerOverride
+      ? await opts.runnerOverride(node)
+      : node.kind === "tabriz"
+        ? await runTabrizDiscovery(db, { source })
+        : node.dept && node.kind === "auto"
+          ? await runJahatDiscoveryForDept(db, node.dept, { source })
+          : await runJahatOwnerDiscovery(db, node.key, { source });
+    out.push({ ...stage, department: node.key, fa: node.fa });
+  }
+  return out;
+}

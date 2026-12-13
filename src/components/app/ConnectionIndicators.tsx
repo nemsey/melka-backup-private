@@ -52,7 +52,7 @@ const LABELS_FA: Record<string, string> = {
   azarmelkApi: "اتصال به api دپارتمان آذرملک",
 };
 
-/** برچسب کوتاه برای حالت فشردهٔ کاشی‌ها */
+/** برچسب کوتاه برای حالت فشردهٔ کاشی‌ها — DIR-SYNERGY-MASTER (اولاً): حروف اختصاری */
 const LABELS_SHORT_FA: Record<string, string> = {
   armAccount: "حساب ARM",
   armApi: "API ARM",
@@ -63,10 +63,10 @@ const LABELS_SHORT_FA: Record<string, string> = {
   divarApi: "API دیوار",
   divarAccount: "حساب دیوار",
   instagramAccount: "اینستاگرام",
-  // PN-087 — دپارتمان‌های جهات
-  kalanshahrApi: "کلانشهر",
-  royalmelkApi: "رویال ملک",
-  azarmelkApi: "آذرملک",
+  // PN-087 — دپارتمان‌های جهات · DIR-SYNERGY-MASTER (اولاً): اختصار KSH/RLM/AZM
+  kalanshahrApi: "KSH",
+  royalmelkApi: "RLM",
+  azarmelkApi: "AZM",
 };
 
 /** ترتیب مالک: سامانه‌های ملک تبریز اول، سپس دیوار و اینستاگرام، سپس دپارتمان‌های جهات (PN-087) */

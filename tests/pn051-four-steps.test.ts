@@ -20,13 +20,14 @@ const read = (p: string) => readFileSync(path.join(ROOT, p), "utf8");
 // ─────────────── گام اول-الف: صفر محدودیت ورود PM/ARM ───────────────
 
 describe("PN-051 · گام ۱-الف — لغو هرگونه محدودیت ورود PM/ARM", () => {
-  test("۱-الف-۱) مسیر personnel-login هیچ درگاه نرخی ندارد (audit-only)", () => {
+  test("۱-الف-۱) مسیر personnel-login — بسته به حکم مالک (DIR-MASTER-TOUCH/ثالثاً): 403 OWNER_ONLY · صفر درگاه نرخ", () => {
     const src = read("src/app/api/auth/personnel-login/route.ts");
     expect(src).not.toContain("checkRate(");
     expect(src).not.toContain("{ checkRate"); // نه در ایمپورت و نه در بدنه
-    // حسابرسی می‌ماند — رد تلاش‌ها برای AuditLog/OtpAttempt
-    expect(src).toContain("recordAttempt");
-    expect(src).toContain("PN-051");
+    // DIR-MASTER-TOUCH (ثالثاً): تنها کلید ورود کد مدیر مالک است — مسیر پرسنلی
+    // برای همیشه بسته شد؛ گارد مالک-تنها جایگزین منطق ورود PN-051 شد (تاریخچه در git).
+    expect(src).toContain("ownerOnlyDenied");
+    expect(src).toContain("master-login");
   });
 
   test("۱-الف-۲) مسیرهای request-otp/verify-otp (صفحهٔ ورود) بی‌درگاه می‌مانند", () => {

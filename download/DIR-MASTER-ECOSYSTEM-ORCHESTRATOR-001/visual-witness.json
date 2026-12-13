@@ -1,0 +1,102 @@
+{
+  "base": "http://localhost:3000",
+  "ranAt": "2026-12-13T05:22:29Z",
+  "checks": {
+    "login_master": true,
+    "settings_opened": true,
+    "vault_line_ksh": true,
+    "vault_line_rlm": true,
+    "vault_line_azm": true,
+    "vault_pending_honest": true,
+    "settings_zero_forms": true,
+    "m1_opened": true,
+    "m1_expert_tel_links": 31,
+    "m1_ksh_tel_links": 31,
+    "m1_azm_tel_links": 31,
+    "m2_opened": true,
+    "m2_expert_tel_links": 29
+  },
+  "expertSamples": {
+    "m1": {
+      "all": [
+        {
+          "name": "مهرداد مرادی",
+          "mobile": "09397289768"
+        },
+        {
+          "name": "رامین نجفی",
+          "mobile": "9147818870"
+        },
+        {
+          "name": "علی اسمعیلی",
+          "mobile": "09143163988"
+        },
+        {
+          "name": "پویا ملکی",
+          "mobile": "09032880549"
+        }
+      ],
+      "ksh": [
+        {
+          "name": "مهرداد مرادی",
+          "mobile": "09397289768"
+        },
+        {
+          "name": "رامین نجفی",
+          "mobile": "9147818870"
+        },
+        {
+          "name": "علی اسمعیلی",
+          "mobile": "09143163988"
+        },
+        {
+          "name": "پویا ملکی",
+          "mobile": "09032880549"
+        }
+      ],
+      "azm": [
+        {
+          "name": "مهرداد مرادی",
+          "mobile": "09397289768"
+        },
+        {
+          "name": "رامین نجفی",
+          "mobile": "9147818870"
+        },
+        {
+          "name": "علی اسمعیلی",
+          "mobile": "09143163988"
+        },
+        {
+          "name": "پویا ملکی",
+          "mobile": "09032880549"
+        }
+      ]
+    },
+    "m2": {
+      "all": [
+        {
+          "name": "فاطمه یحیی زاده",
+          "mobile": "09304468410"
+        },
+        {
+          "name": "محمد حبیبی",
+          "mobile": "09142002018"
+        },
+        {
+          "name": "امیررضا سمنکان",
+          "mobile": "09146988086"
+        },
+        {
+          "name": "فاطمه یحیی زاده",
+          "mobile": "09304468410"
+        }
+      ]
+    }
+  },
+  "summary": {
+    "vaultLinesAll": true,
+    "m1ExpertTel": 31,
+    "m2ExpertTel": 29
+  }
+}

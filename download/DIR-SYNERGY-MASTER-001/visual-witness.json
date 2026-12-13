@@ -1,0 +1,55 @@
+{
+  "base": "http://localhost:3000",
+  "ranAt": "2026-12-12T23:27:09Z",
+  "checks": {
+    "login": true,
+    "m1_opened": true,
+    "m1_cards_4": true,
+    "m1_owner_card_gone": true,
+    "m1_cards_kept": true,
+    "m1_sub_abbrev": true,
+    "m1_sub_oldname_gone": true,
+    "m1_super_dept_abbrev": true,
+    "m1_filter_hints": true,
+    "m1_filter_chip_count": 4,
+    "m1_filter_chips_abbrev": [
+      "TBM",
+      "KSH",
+      "RLM",
+      "AZM"
+    ],
+    "m1_dept_column_cells": [
+      "TBM",
+      "TBM",
+      "TBM",
+      "TBM",
+      "TBM",
+      "TBM"
+    ],
+    "m1_dept_column_abbrev": true,
+    "m2_opened": true,
+    "m2_sub_abbrev": true,
+    "m2_filter_hints": true,
+    "m2_filter_chips_abbrev": [
+      "TBM",
+      "KSH",
+      "RLM",
+      "AZM"
+    ],
+    "m2_expert_tel_links": [
+      "۰۹۳۰۴۴۶۸۴۱۰",
+      "۰۹۱۴۴۱۶۶۲۵۹",
+      "۰۹۱۴۲۰۰۲۰۱۸",
+      "۰۹۱۴۱۰۰۲۴۲۷",
+      "۰۹۱۴۶۹۸۸۰۸۶"
+    ],
+    "m4_opened": true,
+    "m4_filter_hints": true,
+    "settings_opened": true,
+    "settings_sync_card_title": true,
+    "settings_sync_card_abbrev": true,
+    "settings_sync_receive": true,
+    "settings_no_password_form": true,
+    "settings_discovery_state": 1
+  }
+}

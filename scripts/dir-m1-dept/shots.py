@@ -70,12 +70,12 @@ t = page_text()
 print("هوم: کاشی «تطبیق» حذف شد:", "تطبیق" not in t, flush=True)
 shot("01-home-no-matching-tile.png")
 
-# ═══ M1 — چهار KPI با تفکیک دپارتمان (اولاً) ═══
-print("M1 باز شد:", "OK" if open_tile("آگهی", "کل آگهی‌ها (چهار دپارتمان)") else "NO-MARKER", flush=True)
+# ═══ M1 — چهار KPI با تفکیک دپارتمان (اولاً) — برچسب تازه DIR-SETTINGS-INSIGHTS-001 ═══
+print("M1 باز شد:", "OK" if open_tile("آگهی", "کل آگهی ها") else "NO-MARKER", flush=True)
 time.sleep(4)
 t = page_text()
 checks = {
-    "KPI کل (چهار دپارتمان)": "کل آگهی‌ها (چهار دپارتمان)" in t,
+    "KPI کل (کل آگهی ها)": "کل آگهی ها" in t,
     "KPI مالک+آدرس": "اطلاعات مالک و آدرس تکمیل‌شده" in t,
     "KPI امروز": "آگهی امروز" in t,
     "KPI کارشناسان فعال": "کارشناسان فعال" in t,

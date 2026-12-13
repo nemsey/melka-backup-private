@@ -16,6 +16,7 @@ import type {
   PendingEnrichmentRow,
   PropertyBulkInput,
   PropertyRecordRepository,
+  SaleTierSegmentRow,
 } from "../interfaces";
 import { resolveClient, runBulkUpsert, type PrismaRepoDeps } from "./base";
 import { propertyNormColumns } from "@/lib/search-norm";
@@ -569,6 +570,23 @@ export class PrismaPropertyRecordRepository implements PropertyRecordRepository 
       ownerAddressComplete: bothComplete.get(t) ?? 0,
       todayCount: today.get(t) ?? 0,
       activeRealtors: realtorsByTenant.get(t) ?? 0,
+    }));
+  }
+
+  /** DIR-M1-TIER-001 (ثانیاً · دستور مالک — سه وضعیت فایل طلایی/نقره‌ای/برنزی) —
+   *  رکوردهای فروش هر چهار دپارتمان (tenantId × منطقه × نوع ملک × قیمت هر متر)
+   *  برای میانهٔ گروه همتا. فیلتر SQL سبک: فقط فروش + قیمت هر متر مثبت (ستون ایندکسی price/meterage).
+   *  محاسبهٔ میانه در computeSaleSegmentMedians (رجیستری listing-tier.ts) — کش ۶۰ث روت دور آن می‌نشیند. */
+  async saleTierSegments(): Promise<SaleTierSegmentRow[]> {
+    const records = await this.client.propertyRecord.findMany({
+      where: { tradeTypeName: "فروش", pricePerMeter: { gt: 0 } },
+      select: { tenantId: true, areaName: true, propertyTypeName: true, pricePerMeter: true },
+    });
+    return records.map((r) => ({
+      tenantId: r.tenantId,
+      areaName: r.areaName,
+      propertyTypeName: r.propertyTypeName,
+      pricePerMeter: r.pricePerMeter,
     }));
   }
 

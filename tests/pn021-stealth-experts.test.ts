@@ -429,9 +429,9 @@ describe("PN-021 · ساختار بخش مدیریت کاربران (UI)", () =>
     // body: JSON.stringify(...) می‌فرستادند رشتهٔ کوتیت‌شده به سرور می‌رساندند → 400.
     // این باگ از PN-016 در تمام فرم‌های نوشتاری دو بخش تنظیمات بود و فقط کلیک واقعی
     // مرورگر آن را آشکار کرد (تست‌های خودکار از کلاینت عبور نمی‌کنند).
+    // DIR-SETTINGS-INSIGHTS-001 (اولاً): PersonnelAccessSection حذف فراکامل شد — از فهرست رفت
     const files = [
       "src/core/tiles/tiles/settings/MelkTabrizUsersSection.tsx",
-      "src/core/tiles/tiles/settings/PersonnelAccessSection.tsx",
     ];
     for (const f of files) {
       const src = await Bun.file(f).text();

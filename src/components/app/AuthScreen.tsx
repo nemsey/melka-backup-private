@@ -1,10 +1,19 @@
 "use client";
 
 /**
- * صفحه ورود — مرحله ۱: کد پرسنلی یا کد مدیر
- * ------------------------------------------------------
- * دو مسیر: (۱) کارشناس با کد پرسنلی → پیامک  (۲) مالک با کد مدیر → ورود مستقیم
- * ورودی‌ها ارقام فارسی/عربی را به لاتین تبدیل می‌کنند.
+ * صفحه ورود — DIR-MASTER-TOUCH (ثالثاً · ۱۴۰۵/۱۰/۰۱): تنها کلید ملکا، کد مدیر مالک است
+ * ---------------------------------------------------------------------------
+ * «جهت ورود به ملکا فقط کدمستر مالک (80211186) در env ثبت کن و تنها کاربر
+ * ملکا مالک خواهد بود لذا کلید ورود به ملکا فقط کدمستر مالک می‌باشد.»
+ *
+ * تغییرات این حکم:
+ *   · مسیر ورود کارشناس (کد پرسنلی + پیامک) از UI حذف شد — AuthScreen فقط
+ *     فرم «کد مدیر (مالک سامانه)» را نشان می‌دهد؛ صفحهٔ OTP حذف شد.
+ *   · روت‌های پرسنلی/مهمان (/api/auth/request-otp · verify-otp · personnel-login ·
+ *     guest-login · guest-request-otp) در سرور با گارد «مالک-تنها» بسته شدند.
+ *   · MASTER_ACCESS_CODE = 80211186 در env امن سرور (تنها کلید ورود).
+ *
+ * ورودی رقم فارسی/عربی را به لاتین تبدیل می‌کند (عین الگوی سابق).
  */
 
 import { useState, useCallback } from "react";
@@ -13,74 +22,18 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Separator } from "@/components/ui/separator";
 import { useToast } from "@/hooks/use-toast";
-import { Loader2, KeyRound, ShieldCheck, Smartphone, Building2 } from "lucide-react";
+import { Loader2, ShieldCheck, Building2 } from "lucide-react";
 import { api, ApiClientError } from "@/lib/client/api";
-import { pollRelayJob } from "@/lib/client/relay-job";
 import { useAppStore } from "@/lib/client/store";
 import { enDigits } from "@/lib/format";
 
 export function AuthScreen() {
   const { toast } = useToast();
-  const setPendingPersonnelCode = useAppStore((s) => s.setPendingPersonnelCode);
-  const setStage = useAppStore((s) => s.setStage);
   const login = useAppStore((s) => s.login);
 
-  const [personnelCode, setPersonnelCode] = useState("");
   const [masterCode, setMasterCode] = useState("");
-  const [mode, setMode] = useState<"CONSULTANT" | "MASTER">("CONSULTANT");
   const [loading, setLoading] = useState(false);
-
-  const submitPersonnel = useCallback(async () => {
-    const code = enDigits(personnelCode).trim();
-    if (!/^\d{6,12}$/.test(code)) {
-      toast({ title: "کد پرسنلی نامعتبر", description: "کد پرسنلی باید ۶ تا ۱۲ رقم باشد.", variant: "destructive" });
-      return;
-    }
-    setLoading(true);
-    try {
-      // PN-035 (شورا-ن۰۵۷ · فاز ۳+۴): الگوی Async — پاسخ فوری {jobId}؛
-      // صفحهٔ OTP «همان لحظه» نمایش داده می‌شود (Eager UI) و نتیجهٔ ارسال
-      // پیامک در پس‌زمینه poll می‌شود — پایان 502 دروازه روی جریان ورود.
-      const res = await api<{ ok: boolean; jobId?: string; expiresInSeconds?: number }>(
-        "/api/auth/request-otp",
-        { method: "POST", body: { personnelCode: code }, auth: false, timeoutMs: 10_000 }
-      );
-      setPendingPersonnelCode(code);
-      setStage("otp");
-      if (res.jobId) {
-        toast({
-          title: "در حال ارسال پیامک…",
-          description: "فیلد کد تأیید آماده است — پیامک از مسیر رلهٔ موبایل در راه است.",
-        });
-        void pollRelayJob<{ expiresInSeconds?: number }>(res.jobId, { auth: false, attempts: 60 }).then((out) => {
-          if (out.ok) {
-            toast({
-              title: "کد پیامکی ارسال شد",
-              description: "کد تأیید ۴ رقمی به شماره موبایل ثبت‌شده در سامانه ملک تبریز پیامک شد.",
-            });
-          } else if (out.kind === "failed") {
-            toast({
-              title: "ارسال پیامک ناموفق",
-              description: out.error?.message ?? "خطای ارسال کد پیامکی.",
-              variant: "destructive",
-            });
-          }
-        });
-      } else {
-        toast({
-          title: "کد پیامکی ارسال شد",
-          description: "کد تأیید ۴ رقمی به شماره موبایل ثبت‌شده در سامانه ملک تبریز پیامک شد.",
-        });
-      }
-    } catch (err) {
-      const e = err as ApiClientError;
-      toast({ title: "خطا در ارسال کد", description: e.message, variant: "destructive" });
-    } finally {
-      setLoading(false);
-    }
-  }, [personnelCode, setPendingPersonnelCode, setStage, toast]);
 
   const submitMaster = useCallback(async () => {
     const code = enDigits(masterCode).trim();
@@ -115,119 +68,58 @@ export function AuthScreen() {
           <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight brand-gradient-text">اکوسیستم هوشمند ملک ایران</h1>
           <p className="text-xs font-bold text-primary mt-1">ملکا</p>
           <p className="text-muted-foreground mt-2 text-sm sm:text-base leading-relaxed">
-            ملکا — لایه‌ی هوش تحلیلی و تصمیم‌یار، مکمل سامانه‌های ملک تبریز
+            ملکا — مادر اکوسیستم هوشمند دپارتمان‌های املاک ایران
           </p>
         </div>
 
         <Card className="tile-pop border-border/60 shadow-xl shadow-black/5">
           <CardHeader>
             <div className="flex items-center justify-between">
-              <CardTitle className="text-lg">
-                {mode === "CONSULTANT" ? "ورود کارشناس" : "ورود مدیر سامانه"}
-              </CardTitle>
-              <Badge variant={mode === "CONSULTANT" ? "secondary" : "outline"} className="gap-1">
-                {mode === "CONSULTANT" ? (
-                  <>
-                    <Smartphone className="w-3.5 h-3.5" aria-hidden /> تأیید پیامکی
-                  </>
-                ) : (
-                  <>
-                    <ShieldCheck className="w-3.5 h-3.5" aria-hidden /> دسترسی کامل
-                  </>
-                )}
+              <CardTitle className="text-lg">ورود مالک سامانه</CardTitle>
+              <Badge variant="outline" className="gap-1">
+                <ShieldCheck className="w-3.5 h-3.5" aria-hidden /> دسترسی کامل
               </Badge>
             </div>
             <CardDescription>
-              {mode === "CONSULTANT"
-                ? "کد پرسنلی خود را وارد کنید تا کد تأیید پیامکی صادر شود."
-                : "مالک سامانه با کد یکتای مدیر، بدون پیامک وارد می‌شود."}
+              مالک سامانه با کد یکتای مدیر، بدون پیامک وارد می‌شود — تنها کاربرِ ملکا، مالک است.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
-            {mode === "CONSULTANT" ? (
-              <form
-                className="space-y-4"
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  void submitPersonnel();
-                }}
-              >
-                <div className="space-y-2">
-                  <Label htmlFor="personnelCode">کد پرسنلی</Label>
-                  <Input
-                    id="personnelCode"
-                    inputMode="numeric"
-                    autoComplete="username"
-                    placeholder="مثال: ۴۱۰۰۳۱۳۲۰"
-                    dir="ltr"
-                    className="text-center text-lg tracking-widest font-medium"
-                    value={personnelCode}
-                    onChange={(e) => setPersonnelCode(e.target.value.replace(/[^\d۰-۹٠-٩]/g, ""))}
-                    disabled={loading}
-                    aria-describedby="personnelCodeHint"
-                  />
-                  <p id="personnelCodeHint" className="text-xs text-muted-foreground">
-                    کد پرسنلی شما در سامانه ملک تبریز ثبت شده است.
-                  </p>
-                </div>
-                <Button type="submit" className="w-full h-12 text-base font-bold" disabled={loading}>
-                  {loading ? (
-                    <>
-                      <Loader2 className="w-5 h-5 animate-spin" aria-hidden /> در حال ارسال…
-                    </>
-                  ) : (
-                    <>
-                      <KeyRound className="w-5 h-5 ml-2" aria-hidden /> دریافت کد پیامکی
-                    </>
-                  )}
-                </Button>
-              </form>
-            ) : (
-              <form
-                className="space-y-4"
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  void submitMaster();
-                }}
-              >
-                <div className="space-y-2">
-                  <Label htmlFor="masterCode">کد مدیر (۸ رقم)</Label>
-                  <Input
-                    id="masterCode"
-                    inputMode="numeric"
-                    type="password"
-                    dir="ltr"
-                    className="text-center text-lg tracking-widest font-medium"
-                    value={masterCode}
-                    onChange={(e) => setMasterCode(e.target.value.replace(/[^\d۰-۹٠-٩]/g, ""))}
-                    disabled={loading}
-                    aria-describedby="masterCodeHint"
-                  />
-                  <p id="masterCodeHint" className="text-xs text-muted-foreground">
-                    این کد فقط در اختیار مالک سامانه است و به‌صورت امن مقایسه می‌شود.
-                  </p>
-                </div>
-                <Button type="submit" variant="outline" className="w-full h-12 text-base font-bold" disabled={loading}>
-                  {loading ? (
-                    <>
-                      <Loader2 className="w-5 h-5 animate-spin" aria-hidden /> در حال بررسی…
-                    </>
-                  ) : (
-                    "ورود به عنوان مدیر"
-                  )}
-                </Button>
-              </form>
-            )}
-
-            <Separator />
-
-            <button
-              type="button"
-              className="w-full text-sm text-primary hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-md py-1"
-              onClick={() => setMode(mode === "CONSULTANT" ? "MASTER" : "CONSULTANT")}
+            <form
+              className="space-y-4"
+              onSubmit={(e) => {
+                e.preventDefault();
+                void submitMaster();
+              }}
             >
-              {mode === "CONSULTANT" ? "ورود با کد مدیر (مالک سامانه)" : "بازگشت به ورود با کد پرسنلی"}
-            </button>
+              <div className="space-y-2">
+                <Label htmlFor="masterCode">کد مدیر (۸ رقم)</Label>
+                <Input
+                  id="masterCode"
+                  inputMode="numeric"
+                  type="password"
+                  dir="ltr"
+                  className="text-center text-lg tracking-widest font-medium"
+                  value={masterCode}
+                  onChange={(e) => setMasterCode(e.target.value.replace(/[^\d۰-۹٠-٩]/g, ""))}
+                  disabled={loading}
+                  aria-describedby="masterCodeHint"
+                  autoFocus
+                />
+                <p id="masterCodeHint" className="text-xs text-muted-foreground">
+                  این کد فقط در اختیار مالک سامانه است و به‌صورت امن (مقایسهٔ زمان-ثابت) بررسی می‌شود.
+                </p>
+              </div>
+              <Button type="submit" className="w-full h-12 text-base font-bold" disabled={loading}>
+                {loading ? (
+                  <>
+                    <Loader2 className="w-5 h-5 animate-spin" aria-hidden /> در حال بررسی…
+                  </>
+                ) : (
+                  "ورود به ملکا"
+                )}
+              </Button>
+            </form>
           </CardContent>
         </Card>
 

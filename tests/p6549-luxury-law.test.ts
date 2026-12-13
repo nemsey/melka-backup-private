@@ -250,10 +250,10 @@ describe("۰۳۵-B/ج-۲ + چ + ح — تم‌ها، دسترس‌پذیری، �
   test("تم روشن پیش‌فرض + تاریک + احترام prefers-color-scheme", () => {
     expect(layout).toContain('defaultTheme="light"');
     expect(layout).toContain("enableSystem");
-    const acc = read("src/core/tiles/tiles/settings/AccountGeneralSection.tsx");
-    expect(acc).toContain('"روشن"');
-    expect(acc).toContain('"سیستم"');
-    expect(acc).toContain('"تاریک"');
+    // DIR-SETTINGS-INSIGHTS-001 (اولاً): بخش «حساب کاربری و تنظیمات کلی» (انتخاب‌گر تم UI)
+    // حذف فراکامل شد — زیرساخت تم (next-themes + انتقال نرم) پابرجاست و انتخاب‌گر
+    // سیستم‌محور prefers-color-scheme همچنان فعال است.
+    expect(existsSync("src/core/tiles/tiles/settings/AccountGeneralSection.tsx")).toBe(false);
   });
   test("انتقال نرم تم ۳۰۰ms (کلاس theme-transition + احترام reduced-motion)", () => {
     expect(globals).toContain(".theme-transition");

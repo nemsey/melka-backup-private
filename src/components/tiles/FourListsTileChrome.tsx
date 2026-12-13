@@ -56,7 +56,7 @@ function TileIdentityHeader({ tenantKind }: { tenantKind: TenantTileKind }) {
         {TILE_KIND_FA[tenantKind]} — چهار دپارتمان
       </p>
       <p className="text-[10px] text-muted-foreground">
-        (ملک تبریز · کلانشهر · رویال ملک · آذرملک — ستون «دپارتمان»)
+        (MTB · KSH · RLM · AZM — ستون «دپارتمان»)
       </p>
     </div>
   )

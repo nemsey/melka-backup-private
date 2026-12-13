@@ -1,0 +1,74 @@
+{
+  "purged": [
+    {
+      "path": "scripts/pn084-auth-diagnosis.ts",
+      "sha256": "05e89ab6bf85b5fcc9283fc7afa20fb8b368eebfbb36a4670096927150571646",
+      "bytes": 4386
+    },
+    {
+      "path": "scripts/run-department-extraction.ts",
+      "sha256": "ad2e9216f1bb1862dabcdf6691ae9cb4b049bbe85cf5d1262eb46621e2cae394",
+      "bytes": 7537
+    },
+    {
+      "path": "scripts/run-department-request-extraction.ts",
+      "sha256": "4549924870309d8466ea8bd2630e5f7e06ad1ebe1751061531cc361653481c85",
+      "bytes": 7271
+    },
+    {
+      "path": "src/app/api/crm/departments/credentials/route.ts",
+      "sha256": "c4ca329ee5c20cc221f91be11c552b34a9ce0febb200fd91140ea0054f5bd0f2",
+      "bytes": 5186
+    },
+    {
+      "path": "src/app/api/crm/departments/owner-extraction/route.ts",
+      "sha256": "395643a757bf0afbe2373d3ad13dd1bc5140e1fe5fcc43bbab87b436dd429a01",
+      "bytes": 5098
+    },
+    {
+      "path": "src/app/api/crm/departments/request-extraction/route.ts",
+      "sha256": "54b17703e819f7fcde0d1a05109ba930751afe408f3c3c661ee534051f93ea13",
+      "bytes": 5213
+    },
+    {
+      "path": "src/app/api/v1/crm/departments/credentials/route.ts",
+      "sha256": "23ad17ae7becfb2b5efbd8e7be580ccecff5edcdbf309f380511f60f3b34f128",
+      "bytes": 63
+    },
+    {
+      "path": "src/app/api/v1/crm/departments/owner-extraction/route.ts",
+      "sha256": "93dd1ffe9b67cba286ac5932e20cf36f149e84575f54b61a307d265035a223b7",
+      "bytes": 68
+    },
+    {
+      "path": "src/app/api/v1/crm/departments/request-extraction/route.ts",
+      "sha256": "7990dffed0f34ae52c0fd0288df3ccc3c940a95eea4831225665adc8f0528df8",
+      "bytes": 168
+    },
+    {
+      "path": "src/lib/integrations/jahat/department-vault.ts",
+      "sha256": "325e3f56060ca7a03a6d66700af4d6540e9690ddab0a557c3af57f73f9a52dce",
+      "bytes": 13084
+    },
+    {
+      "path": "src/lib/integrations/jahat/owner-extractor.ts",
+      "sha256": "7475f591ae8f4dc5e0120e5b82f3bb8c94b68f82d92f9c3eca39aa2a7368497b",
+      "bytes": 21073
+    },
+    {
+      "path": "src/lib/integrations/jahat/owner-registry.ts",
+      "sha256": "ce087de5a3ce637a7de111edcdf238d8efaf2155fb9f7069591eaa6dd0612c8a",
+      "bytes": 17023
+    },
+    {
+      "path": "src/lib/integrations/jahat/request-extractor.ts",
+      "sha256": "2f8a860e7b852a95807ae6e3424e071ccd891688666b429f69b29967318d8e7d",
+      "bytes": 31395
+    },
+    {
+      "path": "tests/dir-owner-extract-supreme-001.test.ts",
+      "sha256": "a1daaa9329ce9aa78d84ef7bb189eab22deebcfacfcb265173c2e1f4fd4efd41",
+      "bytes": 17232
+    }
+  ]
+}

@@ -1,0 +1,95 @@
+{
+  "ranAt": "2026-12-13T05:18:26Z",
+  "directive": "اولاً — موبایل کارشناسان دپارتمان‌ها زیر نام از دیتابیس ملکا",
+  "m1": [
+    {
+      "department": "kalanshahr",
+      "rows": 300,
+      "rowsWithExpertMobile": 300,
+      "sample": [
+        {
+          "expert": "توحید نور آبادی",
+          "mobile": "09145594271"
+        },
+        {
+          "expert": "کسری خیریه",
+          "mobile": "09192621965"
+        },
+        {
+          "expert": "حسین  داداشی",
+          "mobile": "09146425755"
+        },
+        {
+          "expert": "کسری خیریه",
+          "mobile": "09192621965"
+        }
+      ]
+    },
+    {
+      "department": "royalmelk",
+      "rows": 225,
+      "rowsWithExpertMobile": 225,
+      "sample": [
+        {
+          "expert": "آرش بنیادی",
+          "mobile": "09364941075"
+        },
+        {
+          "expert": "فریبا دیندار",
+          "mobile": "09051948971"
+        },
+        {
+          "expert": "آرش بنیادی",
+          "mobile": "09364941075"
+        },
+        {
+          "expert": "سبحان  یوسفیان",
+          "mobile": "09051586534"
+        }
+      ]
+    },
+    {
+      "department": "azarmelk",
+      "rows": 300,
+      "rowsWithExpertMobile": 300,
+      "sample": [
+        {
+          "expert": "احمد عبداله زاده",
+          "mobile": "09140014201"
+        },
+        {
+          "expert": "سعید پوردولتی",
+          "mobile": "09143077517"
+        },
+        {
+          "expert": "مهندس  علیپور",
+          "mobile": "09120538772"
+        },
+        {
+          "expert": "فرشته مهرنژاد",
+          "mobile": "09389633783"
+        }
+      ]
+    }
+  ],
+  "m2": [
+    {
+      "department": "kalanshahr",
+      "rows": 0,
+      "rowsWithExpertMobile": 0,
+      "sample": []
+    },
+    {
+      "department": "royalmelk",
+      "rows": 0,
+      "rowsWithExpertMobile": 0,
+      "sample": []
+    },
+    {
+      "department": "azarmelk",
+      "rows": 0,
+      "rowsWithExpertMobile": 0,
+      "sample": []
+    }
+  ]
+}

@@ -156,8 +156,8 @@ melk-tabriz-dashboard/
 │   │   ├── format.ts # فارسی‌سازی
 │   │   └── db.ts     # Prisma singleton
 │   └── components/app/
-│       ├── AuthScreen.tsx        # مرحله ۱ ورود + مسیر مدیر
-│       ├── OtpScreen.tsx         # مرحله ۲ + شمارش معکوس
+│       ├── AuthScreen.tsx        # ورود مالک-تنها (کد مدیر — DIR-MASTER-TOUCH)
+│       ├── (OtpScreen.tsx حذف فراکامل شد — DIR-MASTER-TOUCH/ثالثاً)
 │       ├── DashboardHome.tsx     # شبکه کاشی‌ها
 │       ├── AppHeader.tsx         # برندینگ/تم/حساب
 │       ├── TileShell.tsx         # قاب کاشی + Drawer تنظیمات اختصاصی
@@ -187,9 +187,9 @@ melk-tabriz-dashboard/
 
 ## ۵) جریان‌های کلیدی
 
-**ورود کارشناس**: `POST /api/auth/request-otp` (محدودیت ۳/۱۰د) → SMS → `POST /api/auth/verify-otp` (محدودیت ۵/۱۵د + قفل) → صدور Session (هش ذخیره) → کلاینت توکن را AES-GCM ذخیره و به home می‌رود. هر درخواست بعدی Bearer + اعتبارسنجی DB + به‌روزرسانی lastSeenAt.
+**ورود (DIR-MASTER-TOUCH · ۱۴۰۵/۱۰/۰۱ — مالک-تنها)**: تنها کلید ورود به ملکا، کد مدیر مالک است — `POST /api/auth/master-login` → مقایسه زمان-ثابت با `MASTER_ACCESS_CODE` → نشست نقش OWNER → کلاینت توکن را AES-GCM ذخیره و به home می‌رود. هر درخواست بعدی Bearer + اعتبارسنجی DB + به‌روزرسانی lastSeenAt.
 
-**ورود مدیر**: `POST /api/auth/master-login` → مقایسه زمان-ثابت با `MASTER_ACCESS_CODE` → نشست نقش OWNER (دسترسی Rollback سیاست). خودش هم Rate-limited است.
+**مسیرهای پرسنلی/مهمان (بسته به حکم مالک)**: `request-otp` · `verify-otp` · `personnel-login` · `guest-login` · `guest-request-otp` برای همیشه با گارد 403 OWNER_ONLY بسته شدند (`src/lib/auth/owner-only-gate.ts`)؛ مرحلهٔ otp و OtpScreen حذف فراکامل شد. (جریان تاریخی: پیامک پرسنلی → verify-otp → نشست — تاریخچه در git.)
 
 **ریست اتصال** (دکمه الزامی): `POST /api/connection/reset {withData}` → ابطال نشست + بازسازی Provider + پاک‌سازی و همگام‌سازی مجدد کش → کلاینت کش SW/localStorage را پاک و به auth برمی‌گردد.
 

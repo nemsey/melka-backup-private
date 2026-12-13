@@ -16,11 +16,13 @@
  */
 
 import { db } from "@/lib/db";
+import type { PrismaClient } from "@prisma/client";
 import { armCall } from "@/lib/melk-api/client";
 import { getMelkApiConfig } from "@/lib/melk-api/config";
 import { MELK_ENDPOINTS } from "@/lib/melk-api/endpoints";
 // PN-087 — برچسب فارسی دپارتمان از tenantId (منبع یگانه tenants.ts)
-import { tenantDbValueToFa } from "@/lib/tenants";
+// DIR-ETERNAL-RESILIENCE-PROTOCOL (ثانیاً) — TENANT_DB_VALUES برای دامنهٔ تفکیکی
+import { tenantDbValueToFa, TENANT_DB_VALUES } from "@/lib/tenants";
 
 // ─────────────────────────── انواع (قرارداد) ───────────────────────────
 
@@ -569,4 +571,61 @@ export async function expertFilterOptions(tenantScope?: string | string[]): Prom
 export async function findExpertNameByPersonnelCode(code: string): Promise<string | null> {
   const row = await db.expertProfile.findFirst({ where: { personnelCode: code }, select: { fullName: true } });
   return row?.fullName ?? null;
+}
+
+// ─────────────────────── ۶) آمار تفکیکی دپارتمان‌ها (ثانیاً — دستور مالک) ───────────────────────
+
+/** سطر آمار کارشناسان یک دپارتمان — چهار شاخص KPI کاشی M4 به تفکیک دپارتمان */
+export interface ExpertDepartmentStat {
+  /** مقدار DB tenant (منبع یگانه tenants.ts) */
+  tenantId: string;
+  /** پرسنل ثبت‌شدهٔ دپارتمان */
+  total: number;
+  /** دارای شعبه (branchTitle پر) */
+  withBranch: number;
+  /** مجموع مبایعه‌نامه‌های کارشناسان دپارتمان */
+  saleTotal: number;
+  /** مجموع اجاره‌نامه‌های کارشناسان دپارتمان */
+  rentTotal: number;
+}
+
+/**
+ * DIR-ETERNAL-RESILIENCE-PROTOCOL (ثانیاً — دستور مالک): «در کاشی کارشناسان
+ * همانند دو کاشی آگهی و درخواست، آمار بینش‌ها براساس دپارتمان‌های موجود
+ * (چهار دپارتمان) تفکیک و ثبت شود» — همان الگوی departmentCatalogStats در M1 و
+ * departmentRequestCatalogStats در M2: همیشه هر چهار دپارتمان، مستقل از فیلتر
+ * جاری فهرست؛ شمارش صادقانهٔ میدانی از ستون‌های واقعی رکورد.
+ * (نقش همین یکسان‌سازی در اختلاف آماری اولاً: جمع چهار ردیف = کل کاشی M4 —
+ * ۱۶۶+۲۹+۶+۳۴ = ۲۳۵ — همان عددی که ردیف‌های وضعیت دپارتمان‌ها نشان می‌دهند.)
+ */
+export async function expertDepartmentStats(dbParam?: PrismaClient): Promise<ExpertDepartmentStat[]> {
+  const dbParam1 = dbParam ?? db;
+  const tenantValues: string[] = Object.values(TENANT_DB_VALUES);
+  const where = tenantValues.length > 0 ? { tenantId: { in: tenantValues } } : {};
+  const [totals, branches] = await Promise.all([
+    dbParam1.expertProfile.groupBy({ by: ["tenantId"], where, _count: { _all: true } }),
+    dbParam1.expertProfile.groupBy({ by: ["tenantId"], where: { ...where, branchTitle: { not: null } }, _count: { _all: true } }),
+  ]);
+  // مجموع مبایعه/اجاره هر دپارتمان — aggregation روی همهٔ ردیف‌ها (SQLite: جمع در JS)
+  const profiles = await dbParam1.expertProfile.findMany({
+    where,
+    select: { tenantId: true, saleCount: true, rentCount: true },
+  });
+  const saleByTenant = new Map<string, number>();
+  const rentByTenant = new Map<string, number>();
+  for (const p of profiles) {
+    const t = p.tenantId ?? "";
+    saleByTenant.set(t, (saleByTenant.get(t) ?? 0) + (p.saleCount ?? 0));
+    rentByTenant.set(t, (rentByTenant.get(t) ?? 0) + (p.rentCount ?? 0));
+  }
+  const totalByTenant = new Map(totals.map((g) => [g.tenantId ?? "", g._count._all]));
+  const branchByTenant = new Map(branches.map((g) => [g.tenantId ?? "", g._count._all]));
+  const tenants = [...new Set([...totalByTenant.keys(), ...branchByTenant.keys()])].filter((t) => t !== "");
+  return tenants.map((t) => ({
+    tenantId: t,
+    total: totalByTenant.get(t) ?? 0,
+    withBranch: branchByTenant.get(t) ?? 0,
+    saleTotal: saleByTenant.get(t) ?? 0,
+    rentTotal: rentByTenant.get(t) ?? 0,
+  }));
 }

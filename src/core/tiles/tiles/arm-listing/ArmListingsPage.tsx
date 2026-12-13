@@ -4,9 +4,19 @@
  * کاشی «آگهی ملک تبریز» — صفحه داخلی (P6.5-10 + P6521/M1 + P6530/گام ۱)
  * ------------------------------------------------------
  * DIR-M1-DEPT-001 (دستور مالک — «تغییرات در کاشی‌ها»/گام دوم · ۱۴۰۵/۰۹/۲۲):
- *   · اولاً: چهار بینش/KPI کارت (کل آگهی‌ها · اطلاعات مالک و آدرس تکمیل‌شده ·
+ *   · اولاً: پنج بینش/KPI کارت (کل آگهی‌ها · اطلاعات مالک · آدرس تکمیل‌شده ·
  *     آگهی امروز · کارشناسان فعال) آمار را «به تفکیک دپارتمان‌ها» نمایش می‌دهند
  *     (چیپ‌های چهارگانه از departmentStats سرور — semantic صادقانهٔ میدانی).
+ * DIR-MASTER-TOUCH (ثانیاً · ۱۴۰۵/۱۰/۰۱): بینش «اطلاعات مالک» که در دوران
+ *   DIR-SYNERGY-MASTER (فاز سوم/۱) حذف شده بود، دوباره احیا و رله‌اندازی شد.
+ * DIR-OWNER-INSIGHT-SPLIT-001 (گام اول · دستور مالک ۱۴۰۵/۰۹/۲۲ — «شاهکار»):
+ *   بینش «اطلاعات مالک و آدرس تکمیل‌شده» به دو بینش مستقل تبدیل شد:
+ *   · «اطلاعات مالک» — نام مالک + موبایل مالک (rawOwnerName + ownerMobile)
+ *   · «آدرس تکمیل‌شده» — آدرس ملک (address)
+ *   → پنج KPI کارت؛ شمارش هر یک صادقانه از ستون‌های واقعی رکورد است.
+ * DIR-OWNER-ORDER-001 (اولاً · دستور مالک — «حذف بینش اطلاعات مالک دپارتمان‌های
+ *   سه‌گانه»): کارت ششم PN-084 «اطلاعات مالک (دپارتمان‌های سه‌گانه)» به طور کامل
+ *   حذف شد — همراه موتور استخراج و خزانهٔ اعتبارنامه (قانون ۲۱ + قانون ۱۶).
  *   · ثالثاً (حذف فراکامل): بینش «توزیع وضعیت آگهی‌ها (نظام ده‌حالته)» +
  *     جدول ۱۰ کارشناسان پرآگهی ملک تبریز + جدول ۱۰ قطب‌های عرضه آگه در مناطق
  *     تبریز + جدول پوشش اطلاعات فهرست — همه حذف شدند (فقط نما؛ داده/فیلتر وضعیت/
@@ -51,9 +61,9 @@ import { useAppStore } from "@/lib/client/store";
 import { EmptyState, ErrorState } from "@/components/app/shared/list-states";
 import { useToast } from "@/hooks/use-toast";
 import {
-  Loader2, RotateCcw, Search, Home, Users, Phone, MapPin, Hash, CheckCircle2, Clock,
+  Loader2, RotateCcw, Search, Home, Users, MapPin, Hash, CheckCircle2, Clock,
   Landmark, Building2, Banknote, Tag, History, Network, Filter, Ruler, BedDouble, Layers,
-  CalendarDays, TrendingUp, Globe, FileSpreadsheet, Eye, ExternalLink,
+  CalendarDays, TrendingUp, Globe, FileSpreadsheet, Eye, ExternalLink, Phone,
 } from "lucide-react";
 import { AgentPanel } from "@/components/app/AgentPanel";
 import { KpiCard, type KpiBreakdownItem, ExcelImportButton, FilterChip, FilterGroup, AreaLineFilter, type AreaLineSelection } from "@/components/app/shared";
@@ -75,10 +85,14 @@ import {
   listingStatusLabel,
   type ListingStateKey,
 } from "@/lib/listing-status";
+// DIR-M1-TIER-001 (ثانیاً) — سه وضعیت فرصت فروش (فایل طلایی/نقره‌ای/برنزی) در فیلتر وضعیت آگهی
+import { LISTING_TIERS, type ListingTierKey } from "@/lib/listing-tier";
+// DIR-M1-PROPTYPE-001 (ثالثاً) — تجمیع انواع ملک تکراری (چیپ واحد + ستون هم‌خانوادهٔ فیلتر)
+import { canonicalPropertyType, propertyTypeFacetList } from "@/lib/property-type-registry";
 import { TABRIZ_BRANCHES, BRANCH_UNSET } from "@/lib/branches";
 // PN-087 (دپارتمان‌های چهارگانه) — رجیستری دپارتمان‌ها: ستون + فیلتر «دپارتمان»
 // DIR-M1-DEPT-001 (اولاً) — TENANT_DB_VALUES: نگاشت کلید→مقدار DB برای آمار تفکیکی
-import { TENANT_KEYS, TENANT_FA, TENANT_CHIP_CLASS, TENANT_DB_VALUES, tenantFaToKey, type TenantKey } from "@/lib/tenants";
+import { TENANT_KEYS, TENANT_FA, TENANT_CHIP_CLASS, TENANT_DB_VALUES, tenantFaToKey, tenantFullLabel, type TenantKey } from "@/lib/tenants";
 
 interface ListingRow {
   id: string;
@@ -88,6 +102,8 @@ interface ListingRow {
   title: string | null;
   status: string | null;
   realtorName: string | null;
+  /** DIR-M1-EXPERT-MOBILE-001 (اولاً) — موبایل کارشناس از دیتابیس ملکا (زیر نام کارشناس) */
+  realtorMobile?: string | null;
   ownerName: string | null;
   ownerMobile: string | null;
   price: number | null;
@@ -131,9 +147,10 @@ interface Enrichment {
   complete: number;
 }
 
-/** DIR-M1-DEPT-001 (اولاً) — آمار کاتالوگ به تفکیک دپارتمان (چهار KPI کارت M1):
- *  کل · مالک+آدرس تکمیل‌شده · آگهی امروز · کارشناسان فعال — semantic صادقانهٔ میدانی
- *  از ستون‌های واقعی رکورد (rawOwnerName/ownerMobile/address) — قانون ۱۶. */
+/** DIR-M1-DEPT-001 (اولاً) + DIR-OWNER-INSIGHT-SPLIT-001 (گام اول) — آمار کاتالوگ به
+ * تفکیک دپارتمان (پنج KPI کارت M1):
+ *  کل · اطلاعات مالک (نام+موبایل) · آدرس تکمیل‌شده · آگهی امروز · کارشناسان فعال —
+ *  semantic صادقانهٔ میدانی از ستون‌های واقعی رکورد (rawOwnerName/ownerMobile/address) — قانون ۱۶. */
 interface DepartmentStatRow {
   tenantId: string;
   total: number;
@@ -177,6 +194,8 @@ interface ListingsResponse {
   statusCounts?: StatusCounts;
   /** DIR-M1-DEPT-001 (اولاً) — آمار چهار KPI به تفکیک دپارتمان (هر چهار دپارتمان) */
   departmentStats?: DepartmentStatRow[];
+  /** DIR-M1-TIER-001 (ثانیاً) — شمارش سه طبقهٔ فرصت فروش + طبقات انتخاب‌شده (راهنمای چیپ‌ها) */
+  tier?: { counts: Record<ListingTierKey, number>; selected: ListingTierKey[] };
   lastUpdate?: LastUpdate | null;
 }
 
@@ -201,6 +220,18 @@ const TRADE_CATEGORIES: readonly string[] = ["فروش", "پیش فروش", "ر�
 const MAX_AUTO_SLICES = 10;
 const AUTO_SLICE_ROWS = 25;
 
+/** DIR-M1-TIER-001 (ثانیاً) — رنگ چیپ هر طبقهٔ فرصت فروش (طلایی=کهربایی · نقره‌ای=خاکستری · برنزی=نارنجی) */
+function tierChipSoftClass(key: ListingTierKey): string {
+  if (key === "gold") return "bg-amber-50 text-amber-700 border-amber-300 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800";
+  if (key === "silver") return "bg-slate-100 text-slate-600 border-slate-300 dark:bg-slate-900/40 dark:text-slate-300 dark:border-slate-700";
+  return "bg-orange-50 text-orange-700 border-orange-300 dark:bg-orange-950/40 dark:text-orange-300 dark:border-orange-800";
+}
+function tierChipSolidClass(key: ListingTierKey): string {
+  if (key === "gold") return "bg-amber-400 text-amber-950 border-amber-500";
+  if (key === "silver") return "bg-slate-400 text-white border-slate-500";
+  return "bg-orange-500 text-white border-orange-600";
+}
+
 export function ArmListingsPage({ settings, onSettingsChange: _osc, userRole, onBack: _back }: TilePageProps) {
   const { toast } = useToast();
   // PN-011 خامسا-۲ — بار کاشی از M5 (کد ملک) یک‌بار در ساخت مقصد مصرف می‌شود؛
@@ -214,6 +245,8 @@ export function ArmListingsPage({ settings, onSettingsChange: _osc, userRole, on
   const [applied, setApplied] = useState<Filters>(() => ({ ...EMPTY_FILTERS, code: initialDeepCode.current ?? "" }));
   /** وضعیت‌های انتخاب‌شدهٔ فیلتر چندانتخابی (کلیدهای canonical ده‌حالته) */
   const [selectedStates, setSelectedStates] = useState<ListingStateKey[]>([]);
+  /** DIR-M1-TIER-001 (ثانیاً) — طبقات فرصت فروش انتخاب‌شده (طلایی/نقره‌ای/برنزی — اعمال خودکار) */
+  const [selectedTiers, setSelectedTiers] = useState<ListingTierKey[]>([]);
   /** دسته‌بندی‌های انتخاب‌شدهٔ فیلتر چندانتخابی */
   const [selectedTrades, setSelectedTrades] = useState<string[]>([]);
   /** شعبه‌های انتخاب‌شدهٔ فیلتر چندانتخابی (PN-011 ثالثاً — چیپ همانند دسته‌بندی) */
@@ -251,6 +284,8 @@ export function ArmListingsPage({ settings, onSettingsChange: _osc, userRole, on
     if (applied.activityTo) params.set("activityTo", applied.activityTo);
     // فیلترهای چندانتخابی — اعمال خودکار با هر کلیک
     if (selectedStates.length > 0) params.set("states", selectedStates.join(","));
+    // DIR-M1-TIER-001 (ثانیاً) — طبقات فرصت فروش (چندانتخابی — اعمال خودکار)
+    if (selectedTiers.length > 0) params.set("tier", selectedTiers.join(","));
     for (const t of selectedTrades) params.append("tradeType", t);
     // PN-087 — دپارتمان‌های چندانتخابی (چیپ): خالی = فهرست ادغامی هر چهار دپارتمان
     for (const d of selectedDepartments) params.append("department", d);
@@ -271,7 +306,7 @@ export function ArmListingsPage({ settings, onSettingsChange: _osc, userRole, on
     } finally {
       setLoading(false);
     }
-  }, [applied, selectedStates, selectedTrades, selectedBranches, selectedPropertyTypes, selectedDepartments, areaLine]);
+  }, [applied, selectedStates, selectedTiers, selectedTrades, selectedBranches, selectedPropertyTypes, selectedDepartments, areaLine]);
 
   useEffect(() => {
     setLoading(true);
@@ -329,6 +364,11 @@ export function ArmListingsPage({ settings, onSettingsChange: _osc, userRole, on
     setSelectedStates((prev) => (prev.includes(key) ? prev.filter((k) => k !== key) : [...prev, key]));
   }, []);
 
+  /** DIR-M1-TIER-001 (ثانیاً) — تاگل یک طبقهٔ فرصت فروش در فیلتر چندانتخابی (اعمال خودکار) */
+  const toggleTier = useCallback((key: ListingTierKey) => {
+    setSelectedTiers((prev) => (prev.includes(key) ? prev.filter((k) => k !== key) : [...prev, key]));
+  }, []);
+
   /** تاگل یک دسته‌بندی در فیلتر چندانتخابی (اعمال خودکار) */
   const toggleTrade = useCallback((t: string) => {
     setSelectedTrades((prev) => (prev.includes(t) ? prev.filter((x) => x !== t) : [...prev, t]));
@@ -346,12 +386,12 @@ export function ArmListingsPage({ settings, onSettingsChange: _osc, userRole, on
 
 
 
-  /** PN-039 (گام ۶) — وجه نوع ملک برای چیپ‌ها: مقادیر یکتای کاتالوگ بارخورده + انتخاب‌های جاری */
-  const propertyTypeFacet = useMemo(() => {
-    const set = new Set<string>(selectedPropertyTypes);
-    for (const r of data?.rows ?? []) if (r.propertyTypeName) set.add(r.propertyTypeName);
-    return Array.from(set).sort((a, b) => a.localeCompare(b, "fa"));
-  }, [data, selectedPropertyTypes]);
+  /** DIR-M1-PROPTYPE-001 (ثالثاً) — وجه نوع ملک برای چیپ‌ها: برچسب تجمیعی واحد
+   *  (۴۲ مقدار خام → ۲۷ برچسب — موارد تکراری فیلتر حذف شدند؛ دادهٔ خام مقدس است) */
+  const propertyTypeFacet = useMemo(
+    () => propertyTypeFacetList(data?.rows ?? [], selectedPropertyTypes).map((f) => f.label),
+    [data, selectedPropertyTypes],
+  );
 
   /** DIR-SUPER-UPDATE-001 — گوش دادن به رویداد بخش فوق پیشرفته: پس از پایان هر
    *  اجرای برشی همین فهرست (m1)، دادهٔ صفحه بدون دخالت کاربر تازه می‌شود.
@@ -385,34 +425,55 @@ export function ArmListingsPage({ settings, onSettingsChange: _osc, userRole, on
   const ownerAddrComplete = ownerAddrScope.reduce((acc, s) => acc + s.ownerAddressComplete, 0);
   const ownerAddrTotal = ownerAddrScope.reduce((acc, s) => acc + s.total, 0);
   const coveragePct = ownerAddrTotal > 0 ? Math.round((ownerAddrComplete / ownerAddrTotal) * 100) : 0;
-  // DIR-M1-DEPT-001 — چهاره خرده‌آمار تفکیکی برای کارت‌های KPI (کل · مالک+آدرس · امروز · کارشناسان)
+  // DIR-MASTER-TOUCH (ثانیاً — احیا): بینش «اطلاعات مالک» پس از حذف دوران
+  // DIR-SYNERGY-MASTER (فاز سوم/۱) دوباره احیا شد — پنجمین کارت KPI (گرید پنج‌تایی).
+  // دادهٔ ownerComplete همچنان از همان API می‌آید (semantic صادقانهٔ میدانی — قانون ۱۶).
+  const ownerInfoComplete = ownerAddrScope.reduce((acc, s) => acc + s.ownerComplete, 0);
+  const ownerInfoPct = ownerAddrTotal > 0 ? Math.round((ownerInfoComplete / ownerAddrTotal) * 100) : 0;
+  const addressComplete = ownerAddrScope.reduce((acc, s) => acc + s.addressComplete, 0);
+  const addressPct = ownerAddrTotal > 0 ? Math.round((addressComplete / ownerAddrTotal) * 100) : 0;
+  // DIR-M1-DEPT-001 — خرده‌آمارهای تفکیکی برای کارت‌های KPI (کل · مالک · آدرس · امروز · کارشناسان)
+  // DIR-SETTINGS-INSIGHTS-001 (رابعاً) — tooltipهای تفکیکی صیقل نوشتاری خوردند (زیبایی نوشتاری)
   const deptTotalBreakdown: KpiBreakdownItem[] = TENANT_KEYS.map((k) => ({
     label: TENANT_FA[k],
     value: faNumber(deptStatBy(k)?.total ?? 0),
     chipClass: TENANT_CHIP_CLASS[k],
-    title: `کل آگهی‌های ${TENANT_FA[k]}`,
+    title: `شمار آگهی‌های ${TENANT_FA[k]}`,
   }));
-  const deptOwnerAddrBreakdown: KpiBreakdownItem[] = TENANT_KEYS.map((k) => {
+  // DIR-OWNER-INSIGHT-SPLIT-001 (گام اول — احیاشده در DIR-MASTER-TOUCH/ثانیاً) —
+  // تفکیک «اطلاعات مالک» (نام + موبایل)
+  const deptOwnerInfoBreakdown: KpiBreakdownItem[] = TENANT_KEYS.map((k) => {
     const s = deptStatBy(k);
-    const pct = s && s.total > 0 ? Math.round((s.ownerAddressComplete / s.total) * 100) : 0;
+    const pct = s && s.total > 0 ? Math.round((s.ownerComplete / s.total) * 100) : 0;
     return {
       label: TENANT_FA[k],
       value: `${faNumber(pct)}٪`,
       chipClass: TENANT_CHIP_CLASS[k],
-      title: `مالک+آدرس تکمیل‌شده ${TENANT_FA[k]}: ${faNumber(s?.ownerAddressComplete ?? 0)} از ${faNumber(s?.total ?? 0)}`,
+      title: `اطلاعات مالک ${TENANT_FA[k]}: ${faNumber(s?.ownerComplete ?? 0)} از ${faNumber(s?.total ?? 0)} — نام + موبایل`,
+    };
+  });
+  // DIR-OWNER-INSIGHT-SPLIT-001 (گام اول) — تفکیک «آدرس تکمیل‌شده»
+  const deptAddressBreakdown: KpiBreakdownItem[] = TENANT_KEYS.map((k) => {
+    const s = deptStatBy(k);
+    const pct = s && s.total > 0 ? Math.round((s.addressComplete / s.total) * 100) : 0;
+    return {
+      label: TENANT_FA[k],
+      value: `${faNumber(pct)}٪`,
+      chipClass: TENANT_CHIP_CLASS[k],
+      title: `آدرس ${TENANT_FA[k]}: ${faNumber(s?.addressComplete ?? 0)} از ${faNumber(s?.total ?? 0)} آگهی دارای آدرس کامل ملک`,
     };
   });
   const deptTodayBreakdown: KpiBreakdownItem[] = TENANT_KEYS.map((k) => ({
     label: TENANT_FA[k],
     value: faNumber(deptStatBy(k)?.todayCount ?? 0),
     chipClass: TENANT_CHIP_CLASS[k],
-    title: `آگهی امروز ${TENANT_FA[k]} (از نیمه‌شب تهران)`,
+    title: `آگهی امروز ${TENANT_FA[k]} — شمارش از نیمه‌شب تهران`,
   }));
   const deptRealtorsBreakdown: KpiBreakdownItem[] = TENANT_KEYS.map((k) => ({
     label: TENANT_FA[k],
     value: faNumber(deptStatBy(k)?.activeRealtors ?? 0),
     chipClass: TENANT_CHIP_CLASS[k],
-    title: `کارشناسان فعال ${TENANT_FA[k]}`,
+    title: `کارشناسان فعال ${TENANT_FA[k]} — دارای آگهی ثبت‌شده`,
   }));
   // DIR-TODAY-DROP-001 — «آگهی امروز» = رکوردهای دارای ثبت/فعالیت ARM از نیمه‌شب تهران.
   // پنجرهٔ غلتان ۲۴ساعتهٔ قبلی باعث می‌شد رکوردهای بعدازظهر دیروز ظرف روز از
@@ -421,12 +482,28 @@ export function ArmListingsPage({ settings, onSettingsChange: _osc, userRole, on
   // (نکتهٔ داده: createdAt آگهی = updatedAt منبع ARM است — فهرست لایه ۱ تاریخ ثبت
   // مستقل ندارد؛ این عدد یعنی «آگهی‌های دارای جریان ثبت/فعالیت امروز».)
   const todayStartMs = tehranDayStartMs();
-  const todayCount = rows.filter((r) => r.createdAt && new Date(r.createdAt).getTime() >= todayStartMs).length;
-  const activeRealtors = new Set(rows.map((r) => r.realtorName).filter(Boolean)).size;
+  // DIR-ETERNAL-RESILIENCE-PROTOCOL (اولاً — یکسان‌سازی منبع آمار):
+  //   «آگهی امروز» نیز از همان شمارش سمت سرور (departmentCatalogStats.todayCount —
+  //   مرز نیمه‌شب تهران) جمع دامنهٔ جاری می‌آید، نه از ردیف‌های بارگذاری‌شدهٔ صفحه؛
+  //   با غیبت departmentStats همان شمارش صفحه‌ای پیشین می‌ماند (سازگار عقبه).
+  const todayCountServer = ownerAddrScope.reduce((acc, s) => acc + s.todayCount, 0);
+  const todayCount = deptStats.length > 0 ? todayCountServer : rows.filter((r) => r.createdAt && new Date(r.createdAt).getTime() >= todayStartMs).length;
+  // DIR-ETERNAL-RESILIENCE-PROTOCOL (اولاً — ریشه‌یابی اختلاف آمار کارشناسان):
+  //   ارزش اصلی کارت «کارشناسان فعال» پیش از این از «ردیف‌های بارگذاری‌شدهٔ صفحه» در
+  //   JS (Set نام کارشناس) ساخته می‌شد — عددی وابسته به فیلتر/حجم صفحه که با چیپ‌های
+  //   همان کارت (شمارش سمت سرور روی کل کاتالوگ) هم‌خوان نبود و در سه نما ۲۶۱/۲۳۵/۳۲۲
+  //   را نشان می‌داد. اکنون همان منبع یگانهٔ سرور (departmentCatalogStats.activeRealtors —
+  //   نام‌های یکتای کارشناسِ دارای آگهی روی کل کاتالوگ هر دپارتمان) جمع دامنهٔ جاری
+  //   را می‌دهد؛ پایدار و هم‌ارز چیپ‌های همان کارت.
+  const activeRealtorsServer = ownerAddrScope.reduce((acc, s) => acc + s.activeRealtors, 0);
+  const activeRealtors = deptStats.length > 0 ? activeRealtorsServer : new Set(rows.map((r) => r.realtorName).filter(Boolean)).size;
   const stateFilterActive = selectedStates.length > 0;
+  // DIR-M1-TIER-001 (ثانیاً) — فیلتر طبقات فرصت فروش فعال؟
+  const tierFilterActive = selectedTiers.length > 0;
   const areaLineActive = areaLine.areas.length > 0 || areaLine.lines.length > 0;
   const anyFilterActive =
     stateFilterActive ||
+    tierFilterActive ||
     selectedTrades.length > 0 ||
     selectedBranches.length > 0 ||
     areaLineActive ||
@@ -434,6 +511,7 @@ export function ArmListingsPage({ settings, onSettingsChange: _osc, userRole, on
   // PN-009 مرحله C — شمارندهٔ فیلترهای فعال برای سربرگ آکاردئون موبایل (الگوی [فیلترها ۵] دستور بند ۶.۱)
   const activeFilterCount =
     selectedStates.length +
+    selectedTiers.length +
     selectedTrades.length +
     selectedBranches.length +
     areaLine.areas.length +
@@ -458,30 +536,45 @@ export function ArmListingsPage({ settings, onSettingsChange: _osc, userRole, on
       {/* ایجنت هوشمند یادگیرندهٔ مولتی‌بینش */}
       <AgentPanel tileId="arm-listings" />
 
-      {/* شاخص‌ها — رنگ بخش M1 (سبز یشمی) · DIR-M1-DEPT-001 (اولاً): آمار به تفکیک دپارتمان‌ها */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4" id="m1-kpi-section">
+      {/* شاخص‌ها — رنگ بخش M1 (سبز یشمی) · DIR-M1-DEPT-001 (اولاً): آمار به تفکیک دپارتمان‌ها
+          · DIR-OWNER-INSIGHT-SPLIT-001 (گام اول): تفکیک بینش مالک/آدرس
+          · DIR-MASTER-TOUCH (ثانیاً): کارت «اطلاعات مالک» دوباره احیا شد — پنج کارت:
+          کل · اطلاعات مالک · آدرس تکمیل‌شده · امروز · کارشناسان
+          · DIR-SETTINGS-INSIGHTS-001 (ثانیاً + رابعاً): برچسب «کل آگهی ها» + صیقل فراژرف زیبایی نوشتاری و ظاهری */}
+      <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3 sm:gap-4" id="m1-kpi-section">
         <KpiCard
-          label={"کل آگهی‌ها (چهار دپارتمان)"}
+          label={"کل آگهی ها"}
           value={loading ? undefined : faNumber(data?.total ?? 0)}
-          sub={loading ? undefined : "ملک تبریز · کلانشهر · رویال ملک · آذرملک"}
+          sub={loading ? undefined : "همهٔ دپارتمان‌ها — MTB · KSH · RLM · AZM"}
           icon={Home}
           iconWrapperClassName="bg-sec-m1-50"
           iconColorClassName="text-sec-m1-700"
           breakdown={loading ? undefined : deptTotalBreakdown}
         />
+        {/* DIR-OWNER-INSIGHT-SPLIT-001 (گام اول — احیاشده DIR-MASTER-TOUCH/ثانیاً) — بینش «اطلاعات مالک» (نام + موبایل) */}
         <KpiCard
-          label={"اطلاعات مالک و آدرس تکمیل‌شده"}
-          value={loading ? undefined : `${faNumber(coveragePct)}٪`}
-          sub={loading ? undefined : `${faNumber(ownerAddrComplete)} از ${faNumber(ownerAddrTotal)} — نام مالک + موبایل + آدرس`}
+          label={"اطلاعات مالک"}
+          value={loading ? undefined : `${faNumber(ownerInfoPct)}٪`}
+          sub={loading ? undefined : `نام و موبایل مالک در ${faNumber(ownerInfoComplete)} از ${faNumber(ownerAddrTotal)} آگهی`}
           icon={Phone}
           iconWrapperClassName="bg-sec-m1-50"
           iconColorClassName="text-sec-m1-700"
-          breakdown={loading ? undefined : deptOwnerAddrBreakdown}
+          breakdown={loading ? undefined : deptOwnerInfoBreakdown}
+        />
+        {/* DIR-OWNER-INSIGHT-SPLIT-001 (گام اول) — بینش «آدرس تکمیل‌شده» */}
+        <KpiCard
+          label={"آدرس تکمیل‌شده"}
+          value={loading ? undefined : `${faNumber(addressPct)}٪`}
+          sub={loading ? undefined : `آدرس دقیق ملک (منطقه، کوی، پلاک) در ${faNumber(addressComplete)} از ${faNumber(ownerAddrTotal)} آگهی`}
+          icon={MapPin}
+          iconWrapperClassName="bg-sec-m1-50"
+          iconColorClassName="text-sec-m1-700"
+          breakdown={loading ? undefined : deptAddressBreakdown}
         />
         <KpiCard
           label={"آگهی امروز"}
           value={loading ? undefined : faNumber(todayCount)}
-          sub={loading ? undefined : "از نیمه‌شب تهران"}
+          sub={loading ? undefined : "شمارش از نیمه‌شب امروز — تقویم تهران"}
           icon={Clock}
           iconWrapperClassName="bg-sec-m1-50"
           iconColorClassName="text-sec-m1-700"
@@ -490,6 +583,7 @@ export function ArmListingsPage({ settings, onSettingsChange: _osc, userRole, on
         <KpiCard
           label={"کارشناسان فعال"}
           value={loading ? undefined : faNumber(activeRealtors)}
+          sub={loading ? undefined : "کارشناس دارای آگهی ثبت‌شده در دامنهٔ جاری — تفکیک دپارتمانی در چیپ‌ها"}
           icon={Users}
           iconWrapperClassName="bg-sec-m1-50"
           iconColorClassName="text-sec-m1-700"
@@ -539,16 +633,23 @@ export function ArmListingsPage({ settings, onSettingsChange: _osc, userRole, on
                   PN-046/گام اول-۱ — ده‌حالتهٔ ARM مختص تبریز است؛ برای ملکتون پنهان می‌شود */}
               {(
               <FilterGroup
-                label="وضعیت آگهی (چندانتخابی — ده‌حالته)"
-                hint={stateFilterActive ? `${faNumber(selectedStates.length)} حالت انتخاب شده — ${faNumber(rows.length)} آگهی مطابق` : undefined}
+                label="وضعیت آگهی (چندانتخابی — ده‌حالته + سه طبقهٔ فرصت فروش)"
+                hint={
+                  stateFilterActive || tierFilterActive
+                    ? `${faNumber(selectedStates.length + selectedTiers.length)} وضعیت انتخاب شده — ${faNumber(rows.length)} آگهی مطابق`
+                    : undefined
+                }
                 action={
-                  stateFilterActive ? (
+                  stateFilterActive || tierFilterActive ? (
                     <Button
                       type="button"
                       variant="ghost"
                       size="sm"
                       className="h-6 gap-1 px-2 text-[10px] text-muted-foreground"
-                      onClick={() => setSelectedStates([])}
+                      onClick={() => {
+                        setSelectedStates([]);
+                        setSelectedTiers([]);
+                      }}
                       aria-label="پاک کردن فیلتر وضعیت"
                     >
                       <RotateCcw className="w-3 h-3" aria-hidden /> پاک کردن وضعیت
@@ -566,6 +667,23 @@ export function ArmListingsPage({ settings, onSettingsChange: _osc, userRole, on
                       title={s.hint}
                       softClass={listingStateBadgeClass(s.key)}
                       solidClass={listingStateBadgeClass(s.key)}
+                    />
+                  ))}
+                </div>
+                {/* DIR-M1-TIER-001 (ثانیاً · دستور مالک) — سه وضعیت افزوده‌شده به بخش فیلتر وضعیت آگهی:
+                    فروش فوری زیر قیمت (طلایی 🥇) · فرصت خرید مزیت رقابتی (نقره‌ای 🥈) · فروش عادی (برنزی 🥉).
+                    معیار صادقانه (قانون ۱۶): فاصلهٔ قیمت هر متر از میانهٔ گروه همتا — ر.ک. lib/listing-tier.ts */}
+                <div className="flex flex-wrap items-center gap-1.5 pt-2 mt-2 border-t border-dashed" id="arm-listing-tier-filter">
+                  <span className="text-[10px] text-muted-foreground font-medium">دسته‌بندی فرصت فروش:</span>
+                  {LISTING_TIERS.map((t) => (
+                    <FilterChip
+                      key={t.key}
+                      label={t.label}
+                      active={selectedTiers.includes(t.key)}
+                      onToggle={() => toggleTier(t.key)}
+                      title={`${t.hint}${data?.tier ? ` — ${faNumber(data.tier.counts[t.key])} آگهی در دامنهٔ جاری` : ""}`}
+                      softClass={tierChipSoftClass(t.key)}
+                      solidClass={tierChipSolidClass(t.key)}
                     />
                   ))}
                 </div>
@@ -660,7 +778,7 @@ export function ArmListingsPage({ settings, onSettingsChange: _osc, userRole, on
                   خالی = فهرست ادغامی هر چهار دپارتمان (ملک تبریز + کلانشهر + رویال‌ملک + آذرملک) */}
               <FilterGroup
                 label="دپارتمان (چندانتخابی — خالی = هر چهار دپارتمان)"
-                hint={selectedDepartments.length > 0 ? `${faNumber(selectedDepartments.length)} دپارتمان انتخاب شده` : "فهرست ادغامی هر چهار دپارتمان (ملک تبریز · کلانشهر · رویال ملک · آذرملک)"}
+                hint={selectedDepartments.length > 0 ? `${faNumber(selectedDepartments.length)} دپارتمان انتخاب شده` : "فهرست ادغامی هر چهار دپارتمان (MTB · KSH · RLM · AZM)"}
                 action={
                   selectedDepartments.length > 0 ? (
                     <Button
@@ -837,6 +955,7 @@ export function ArmListingsPage({ settings, onSettingsChange: _osc, userRole, on
                       setFilters(EMPTY_FILTERS);
                       setApplied(EMPTY_FILTERS);
                       setSelectedStates([]);
+                      setSelectedTiers([]);
                       setSelectedTrades([]);
                       setSelectedBranches([]);
                       setSelectedPropertyTypes([]);
@@ -875,12 +994,13 @@ export function ArmListingsPage({ settings, onSettingsChange: _osc, userRole, on
               hasFilters={Boolean(
                 applied.code || applied.realtorName || applied.branch || applied.ownerName || applied.address ||
                 applied.priceFrom || applied.priceTo || applied.activityFrom || applied.activityTo ||
-                areaLineActive || selectedStates.length > 0 || selectedTrades.length > 0 || selectedDepartments.length > 0
+                areaLineActive || selectedStates.length > 0 || selectedTiers.length > 0 || selectedTrades.length > 0 || selectedDepartments.length > 0
               )}
               onClearFilters={() => {
                 setFilters(EMPTY_FILTERS);
                 setApplied(EMPTY_FILTERS);
                 setSelectedStates([]);
+                setSelectedTiers([]);
                 setSelectedTrades([]);
                 setSelectedBranches([]);
                 setSelectedPropertyTypes([]);
@@ -1005,7 +1125,7 @@ export function ArmListingsPage({ settings, onSettingsChange: _osc, userRole, on
                             <Badge
                               variant="outline"
                               className={`gap-1 text-[10px] ${TENANT_CHIP_CLASS[tenantFaToKey(r.department) ?? "tabriz"]}`}
-                              title={`دپارتمان ${r.department}`}
+                              title={`دپارتمان ${tenantFullLabel(tenantFaToKey(r.department) ?? "tabriz")}`}
                             >
                               <Globe className="w-3 h-3" aria-hidden /> {r.department}
                             </Badge>
@@ -1013,12 +1133,25 @@ export function ArmListingsPage({ settings, onSettingsChange: _osc, userRole, on
                             <span className="text-muted-foreground text-[10px]">—</span>
                           )}
                         </TableCell>
-                        {/* ۳ — کارشناس */}
+                        {/* ۳ — کارشناس (DIR-M1-EXPERT-MOBILE-001 اولاً: نام + موبایل زیر نام —
+                            عین الگوی ستون مالک؛ منبع: دیتابیس ملکا/ExpertRecord) */}
                         <TableCell>
-                          <span className="inline-flex items-center gap-1.5 font-bold">
-                            <Landmark className="w-3.5 h-3.5 text-sec-m1-700 shrink-0" aria-hidden />
-                            {r.realtorName ?? "ثبت نشده در سامانه"}
-                          </span>
+                          <div className="flex flex-col items-center gap-0.5">
+                            <span className="inline-flex items-center gap-1.5 font-bold">
+                              <Landmark className="w-3.5 h-3.5 text-sec-m1-700 shrink-0" aria-hidden />
+                              {r.realtorName ?? "ثبت نشده در سامانه"}
+                            </span>
+                            {r.realtorName && r.realtorMobile ? (
+                              <a
+                                href={`tel:${r.realtorMobile}`}
+                                dir="ltr"
+                                className="font-mono text-[11px] text-sec-m1-700 hover:underline w-fit tabular-nums"
+                                title={`تماس با کارشناس: ${faDigits(r.realtorMobile)} — از دیتابیس ملکا`}
+                              >
+                                {faDigits(r.realtorMobile)}
+                              </a>
+                            ) : null}
+                          </div>
                         </TableCell>
                         {/* ۴ — تبریز: شعبهٔ کارشناس (PM) · ملکتون M7: شعبهٔ ملکتون (سه شعبهٔ فعال در سطح شهر تبریز — PN-047) */}
                         {(
@@ -1032,12 +1165,13 @@ export function ArmListingsPage({ settings, onSettingsChange: _osc, userRole, on
                           )}
                         </TableCell>
                         )}
-                        {/* ۵ — نوع ملک (P6546/گام یک — propertyTypeName از جزئیات + apu) */}
-                        {/* PN-011 ثانیاً — رنگ از رجیستری (قانون ۱۲): هر مقدار نوع ملک رنگ یکتای خود را دارد */}
+                        {/* ۵ — نوع ملک (P6546/گام یک — propertyTypeName از جزئیات + apu)
+                            DIR-M1-PROPTYPE-001 (ثالثاً) — نمایش برچسب تجمیعی واحد (هم‌خانوادهٔ چیپ فیلتر —
+                            موارد تکراری خام مانند «زمین » و «زمین» یکسان نمایش می‌گیرند) */}
                         <TableCell className="whitespace-nowrap">
                           {r.propertyTypeName ? (
-                            <Badge variant="secondary" className={`gap-1 text-[10px] border-0 ${valueSoftClass(r.propertyTypeName)}`}>
-                              <Building2 className="w-2.5 h-2.5" aria-hidden /> {r.propertyTypeName}
+                            <Badge variant="secondary" className={`gap-1 text-[10px] border-0 ${valueSoftClass(canonicalPropertyType(r.propertyTypeName) ?? r.propertyTypeName)}`}>
+                              <Building2 className="w-2.5 h-2.5" aria-hidden /> {canonicalPropertyType(r.propertyTypeName) ?? r.propertyTypeName}
                             </Badge>
                           ) : (
                             <span className="text-muted-foreground text-[10px]">—</span>
@@ -1246,6 +1380,7 @@ export function ArmListingsPage({ settings, onSettingsChange: _osc, userRole, on
             <p className="p-3 text-xs text-muted-foreground text-center border-t">
               {faNumber(rows.length)} آگهی در یک صفحه — لیست تک‌صفحه‌ای و بی‌نهایت (بدون صفحه‌بندی)
               {stateFilterActive && ` · فیلتر وضعیت: ${selectedStates.map((k) => LISTING_STATE_BY_KEY.get(k)!.label).join(" + ")}`}
+              {tierFilterActive && ` · طبقهٔ فرصت فروش: ${selectedTiers.map((k) => LISTING_TIERS.find((t) => t.key === k)!.shortLabel).join(" + ")}`}
               {selectedTrades.length > 0 && ` · دسته‌بندی: ${selectedTrades.join(" + ")}`}
               {enrichment.pending > 0 && ` · ${faNumber(enrichment.pending)} آگهی در نوبت تکمیل اطلاعات مالک و آدرس`}
             </p>

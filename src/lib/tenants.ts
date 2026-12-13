@@ -66,13 +66,32 @@ export const TILE_KIND_FA: Record<TenantTileKind, string> = {
   experts: "کارشناسان",
 };
 
-/** برچسب کسب‌وکار هر tenant — ستون «دپارتمان» فهرست‌های چهارگانه (PN-087) */
+/** برچسب کسب‌وکار هر tenant — ستون «دپارتمان» فهرست‌های چهارگانه (PN-087)
+ * DIR-SYNERGY-MASTER (اولاً — ۱۴۰۵/۰۹/۳۱): برچسب نمایشی هر دپارتمان از این پس
+ * «حروف اختصاری» است — منبع یگانهٔ بینش کاشی‌ها · ستون فهرست‌های چهارگانه و فیلترها.
+ * DIR-MASTER-TOUCH (اولاً — ۱۴۰۵/۱۰/۰۱): اختصار ملک تبریز TBM → MTB (عین دستور مالک).
+ *   · ملک تبریز → MTB   · کلانشهر → KSH   · رویال ملک → RLM   · آذر ملک → AZM
+ * نام کامل فارسی در TENANT_FA_FULL (تنظیمات/وضعیت سینک/تولتیپ) ماندگار است. */
 export const TENANT_FA: Record<TenantKey, string> = {
+  tabriz: "MTB",
+  kalanshahr: "KSH",
+  royalmelk: "RLM",
+  azarmelk: "AZM",
+};
+
+/** نام کامل فارسی هر دپارتمان — بافت‌های غیر-بینش (تنظیمات · وضعیت سینک · تولتیپ · گزارش)
+ * DIR-SYNERGY-MASTER (اولاً): جایی که برچسب کوتاه دیده می‌شود نام کامل راهنمای همان است. */
+export const TENANT_FA_FULL: Record<TenantKey, string> = {
   tabriz: "ملک تبریز",
   kalanshahr: "کلانشهر",
   royalmelk: "رویال ملک",
-  azarmelk: "آذرملک",
+  azarmelk: "آذر ملک",
 };
+
+/** گزینش برچسب کامل یک دپارتمان برای تولتیپ/عنوان: «KSH — کلانشهر» */
+export function tenantFullLabel(key: TenantKey): string {
+  return `${TENANT_FA[key]} — ${TENANT_FA_FULL[key]}`;
+}
 
 /** رنگ چیپ ستون «دپارتمان» — تمایز چشمی هر دپارتمان در فهرست‌ها (PN-087) */
 export const TENANT_CHIP_CLASS: Record<TenantKey, string> = {
@@ -122,7 +141,7 @@ export function departmentDbValues(keys: readonly TenantKey[]): string[] {
   return keys.map((k) => TENANT_DB_VALUES[k]);
 }
 
-/** مقدار DB (tenantId رکورد) → برچسب فارسی دپارتمان برای ستون فهرست */
+/** مقدار DB (tenantId رکورد) → برچسب اختصاری دپارتمان برای ستون فهرست (DIR-SYNERGY-MASTER اولاً) */
 export function tenantDbValueToFa(dbValue: string | null | undefined): string | null {
   if (!dbValue) return null;
   for (const k of TENANT_KEYS) if (TENANT_DB_VALUES[k] === dbValue) return TENANT_FA[k];
@@ -136,9 +155,13 @@ export function tenantDbValueToKey(dbValue: string | null | undefined): TenantKe
   return null;
 }
 
-/** برچسب فارسی → کلید tenant (برای رنگ چیپ ستون «دپارتمان» در UI) */
+/** برچسب دپارتمان (اختصار یا نام کامل) → کلید tenant — برای رنگ/ایدمت چیپ ستون «دپارتمان» در UI
+ *  DIR-SYNERGY-MASTER (اولاً): هر دو گونهٔ برچسب پذیرفته می‌شود (اختصار MTB/KSH/RLM/AZM + نام کامل).
+ *  DIR-MASTER-TOUCH (اولاً): اختصار تبریز MTB شد — برچسب قدیمی TBM (دورهٔ DIR-SYNERGY-MASTER)
+ *  برای مهاجرتِ فیلترهای ذخیره‌شدهٔ پیشین نیز پذیرفته می‌شود. */
 export function tenantFaToKey(fa: string | null | undefined): TenantKey | null {
   if (!fa) return null;
-  for (const k of TENANT_KEYS) if (TENANT_FA[k] === fa) return k;
+  for (const k of TENANT_KEYS) if (TENANT_FA[k] === fa || TENANT_FA_FULL[k] === fa) return k;
+  if (fa === "TBM") return "tabriz"; // مهاجرت اختصار قدیمی تبریز (TBM → MTB)
   return null;
 }

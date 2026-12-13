@@ -3,14 +3,14 @@
 /**
  * AuthFlow — جزیرهٔ جریان ورود (PN-013 فاز ۴: Server Shell + Client Islands)
  * ---------------------------------------------------------------------------
- * AuthScreen + OtpScreen در یک جزیرهٔ مشترک (هر دو از یک دامنهٔ ورودند و
- * پشت سر هم لازم می‌شوند) — با بارگذاری پویا فقط برای کاربرِ وارد‌نشده.
- * کاربر دارای نشست معتبر هرگز این چانک را نمی‌گیرد.
+ * DIR-MASTER-TOUCH (ثالثاً · ۱۴۰۵/۱۰/۰۱): تنها کلید ورود به ملکا، کد مدیر مالک
+ * است — AuthScreen فقط فرم مالک را نشان می‌دهد؛ صفحهٔ OTP حذف شد (مسیر
+ * کارشناس/مهمان به حکم مالک بسته شد). با بارگذاری پویا فقط برای کاربرِ
+ * وارد‌نشده؛ کاربر دارای نشست معتبر هرگز این چانک را نمی‌گیرد.
  */
 
 import { AuthScreen } from "@/components/app/AuthScreen";
-import { OtpScreen } from "@/components/app/OtpScreen";
 
-export default function AuthFlow({ stage }: { stage: "auth" | "otp" }) {
-  return stage === "otp" ? <OtpScreen /> : <AuthScreen />;
+export default function AuthFlow() {
+  return <AuthScreen />;
 }

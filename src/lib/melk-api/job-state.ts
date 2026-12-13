@@ -64,6 +64,9 @@ export const JOB_IDS = {
   deptKalanshahr: "dept-kalanshahr",
   deptRoyalmelk: "dept-royalmelk",
   deptAzarmelk: "dept-azarmelk",
+  // DIR-OWNER-ORDER-001 (گام اول · حذف فراکامل دیوار احراز هویت — قانون ۲۱ + ۱۶):
+  // شناسه‌های کار Worker استخراج مالک (dept-extract-*) و Worker کشف درخواست‌ها
+  // (dept-req-*) حذف شدند؛ ردیف‌های تاریخی مربوطه از DB نیز پاک‌سازی شدند.
 } as const;
 
 export class JobStateService {

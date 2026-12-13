@@ -89,12 +89,10 @@ afterAll(async () => {
 describe("PN-017 · جابه‌جایی دو بخش تنظیمات (دستور مالک)", () => {
   const settings = readFileSync("src/core/tiles/tiles/settings/SettingsPage.tsx", "utf8");
 
-  test("PN-043-F1 — UI «مدیریت کاربران ملک تبریز» از تنظیمات حذف شد؛ جایگاه ۹ محفوظ (دادهٔ مقدس)", () => {
+  test("PN-043-F1 — UI «مدیریت کاربران ملک تبریز» از تنظیمات حذف شد؛ دادهٔ مقدس", () => {
     // PN-043/فاز ۱ (شورا-ن۰۸۷): حذف نما نه حذف داده — رندر از SettingsPage برداشته شد
     expect(settings).not.toContain("<MelkTabrizUsersSection />");
     expect(settings).toContain("PN-043-F1"); // شاهد حذفِ مستند در سورس
-    expect(settings).toContain("<PersonnelAccessSection />"); // جایگاه ۹ (دسترسی کارشناسان) محفوظ
-    // کامپوننت نگه‌داری شده — گارد audit-stealth-users فایل را می‌خواند؛ داده در DB محفوظ (قانون ۶)
     expect(existsSync("src/core/tiles/tiles/settings/MelkTabrizUsersSection.tsx")).toBe(true);
   });
 
@@ -106,10 +104,12 @@ describe("PN-017 · جابه‌جایی دو بخش تنظیمات (دستور �
     expect(src).toContain("همگام‌سازی"); // تب سوم
   });
 
-  test("عنوان بخش دوم: «مدیریت دسترسی کارشناسان ملکا» + ارجاع به بخش شاهکار", () => {
-    const src = readFileSync("src/core/tiles/tiles/settings/PersonnelAccessSection.tsx", "utf8");
-    expect(src).toContain("مدیریت دسترسی کارشناسان ملکا");
-    expect(src).toContain("مدیریت کاربران ملک تبریز"); // ارجاع متنی به بخش شاهکار
+  test("DIR-SETTINGS-INSIGHTS-001 (اولاً) — «مدیریت دسترسی کارشناسان ملکا» حذف فراکامل شد", () => {
+    // دستور مالک ۲۰۲۶-۱۲-۱۳: بخش + فایل کامپوننت به طور کلی حذف — روت API / دادهٔ DB محفوظ
+    expect(settings).not.toContain("<PersonnelAccessSection />");
+    expect(existsSync("src/core/tiles/tiles/settings/PersonnelAccessSection.tsx")).toBe(false);
+    // روت پشتیبان حذف نشده (حذف نما — قانون دادهٔ مقدس)
+    expect(existsSync("src/app/api/admin/personnel-access/route.ts")).toBe(true);
   });
 
   test("کامپوننت قدیمی UsersManagementSection جذب شاهکار شده (فایل حذف)", () => {

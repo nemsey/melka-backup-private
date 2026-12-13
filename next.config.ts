@@ -82,6 +82,13 @@ const nextConfig: NextConfig = {
   output: "standalone",
   generateBuildId: () => buildId,
   /* =============================================================================
+   * DIR-SYNERGY-MASTER (فاز اول/۳ — Headless Integration): Playwright فقط
+   * سروری است و باینری مرورگرش از ~/.cache/ms-playwright می‌آید — هرگز
+   * داخل باندل standalone پخته نمی‌شود (ورود مرورگری آذرملک؛ import تنبل
+   * در headless-azarmelk.ts با fallback صادقانهٔ headless_unavailable).
+   * ========================================================================== */
+  serverExternalPackages: ["playwright", "playwright-core"],
+  /* =============================================================================
    * PN-006 BLOCK 2.2.4 — خاموشی صریح source map های مرورگر در production
    * (پیش‌فرض Next هم false است؛ اینجا صریح شد تا در بازبینی‌های آینده
    *  پیک Build و حجم بستهٔ استقرار قابل اتکا باشد.)

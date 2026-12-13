@@ -13,6 +13,7 @@ import type {
   ArmRequestBulkRow,
   ArmRequestCatalogFilter,
   ArmRequestCatalogRow,
+  DepartmentRequestCatalogStat,
   EnrichmentCounts,
   PendingEnrichmentRow,
   RequestEventArmSyncInput,
@@ -125,7 +126,10 @@ interface ArmRequestCatalogRecord {
 export function toArmRequestData(r: ArmRequestBulkRow): Record<string, unknown> {
   return {
     id: r.id,
-    source: "arm",
+    // DIR-M2-REQ-EXTRACT-001 — منبع سینک: دپارتمان جهات یا میراثی 'arm'
+    source: r.source ?? "arm",
+    // DIR-M2-REQ-EXTRACT-001 — ستون tenantId دپارتمان (فهرست ادغامی M2 از SYNC_SOURCES می‌خواند)
+    ...(r.tenantId ? { tenantId: r.tenantId } : {}),
     customerName: r.customerName ?? null,
     customerMobile: r.customerMobile ?? null,
     status: r.status ?? "ready",
@@ -646,6 +650,66 @@ export class PrismaRequestRepository implements RequestRepository {
   /** P6.5-11 (بند ب) — شمارش کل رکوردهای کاتالوگ ARM (source='arm') */
   async countArmSource(): Promise<number> {
     return this.client.requestRecord.count({ where: { source: "arm" } });
+  }
+
+  /** DIR-M2-DEPT-STATS-001 (اولاً/ثالثاً-ب · دستور مالک «تغییرات کاشی‌ها/گام دوم») —
+   *  آمار کاتالوگ درخواست‌ها به تفکیک دپارتمان برای پنج KPI کارت M2:
+   *  کل · اطلاعات متقاضی (نام+موبایل) · مناطق تکمیل‌شده · امروز · کارشناسان ثبت‌کننده.
+   *  دامنه = منابع سینک چهار دپارتمان (arm + کلیدهای سه دپارتمان جهات — عین buildArmCatalogWhere).
+   *  «امروز» با مرز نیمه‌شب تقویمی تهران (پارامتر dayStart — عین DIR-TODAY-DROP-001).
+   *  مناطق تکمیل‌شده = areaNamesJson تهی‌نشد؛ در SQLite با فیلتر JS سبک شمرده می‌شود
+   *  (نمایش میدانی: JSON آرایه‌ای — groupBy SQL روی آن معنا ندارد). */
+  async departmentRequestCatalogStats(dayStart: Date): Promise<DepartmentRequestCatalogStat[]> {
+    const SYNC_SOURCES = ["arm", "kalanshahr", "royalmelk", "azarmelk"];
+    const base = { source: { in: SYNC_SOURCES } } satisfies Prisma.RequestRecordWhereInput;
+    const [totalRows, customerRows, todayRows, actorRows, areasRows] = await Promise.all([
+      this.client.requestRecord.groupBy({ by: ["tenantId"], where: base, _count: { _all: true } }),
+      // اطلاعات متقاضی کامل (نام + موبایل)
+      this.client.requestRecord.groupBy({
+        by: ["tenantId"],
+        where: { ...base, customerName: { not: null }, customerMobile: { not: null } },
+        _count: { _all: true },
+      }),
+      // درخواست امروز (مرز نیمه‌شب تهران)
+      this.client.requestRecord.groupBy({
+        by: ["tenantId"],
+        where: { ...base, createdAt: { gte: dayStart } },
+        _count: { _all: true },
+      }),
+      // کارشناسان ثبت‌کننده — گروه (tenantId × actorName) بعد شمارش متمایز در JS
+      this.client.requestRecord.groupBy({ by: ["tenantId", "actorName"], where: { ...base, actorName: { not: null } } }),
+      // مناطق تکمیل‌شده — انتخاب سبک فقط ستون‌های لازم (شمارش JS روی JSON)
+      this.client.requestRecord.findMany({
+        where: base,
+        select: { tenantId: true, areaNamesJson: true },
+      }),
+    ]);
+    const map = (rows: Array<{ tenantId: string | null; _count: { _all: number } }>) =>
+      new Map(rows.map((r) => [r.tenantId ?? "", r._count._all]));
+    const total = map(totalRows);
+    const customer = map(customerRows);
+    const today = map(todayRows);
+    const actorsByTenant = new Map<string, number>();
+    for (const r of actorRows) {
+      if (r.tenantId === null || !r.actorName) continue;
+      actorsByTenant.set(r.tenantId, (actorsByTenant.get(r.tenantId) ?? 0) + 1);
+    }
+    const areasByTenant = new Map<string, number>();
+    for (const r of areasRows) {
+      if (r.tenantId === null) continue;
+      if (typeof r.areaNamesJson === "string" && r.areaNamesJson.trim().startsWith("[")) {
+        areasByTenant.set(r.tenantId, (areasByTenant.get(r.tenantId) ?? 0) + 1);
+      }
+    }
+    const tenants = [...new Set([...total.keys(), ...customer.keys(), ...today.keys()])].filter((t) => t !== "");
+    return tenants.map((t) => ({
+      tenantId: t,
+      total: total.get(t) ?? 0,
+      customerComplete: customer.get(t) ?? 0,
+      areasComplete: areasByTenant.get(t) ?? 0,
+      todayCount: today.get(t) ?? 0,
+      activeActors: actorsByTenant.get(t) ?? 0,
+    }));
   }
 
   /** P6530/گام ۲ (بند ۳) — توزیع وضعیت‌های خام درخواست‌های ARM (status × count) برای بینش شش‌حالته

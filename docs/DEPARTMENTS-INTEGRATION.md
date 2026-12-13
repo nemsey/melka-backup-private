@@ -100,3 +100,43 @@ src/core/runtime/jobs.ts               ← چرخهٔ Worker (پیش‌فرض ۶
 - **ثانیاً:** آدرس آذرملک — کشف زنده: categoryTree آذرملک پنج‌سطحی است [دسته، دستهٔ اصلی، نوع ملک، منطقه، **محله**] و المان پنجم پیش‌تر دور ریخته می‌شد. مپر اکنون `lineName=t[4]` + آدرس «approximateAddress || منطقه، محله» را می‌گیرد؛ وصلهٔ عمق (estate/get) از allParents منطقه/محله/آدرس پر می‌کند. بک‌فیل زنده ۱۴۰۵/۰۹/۲۲: **۲٬۲۱۴/۲٬۲۱۴ آدرس (۱۰۰٪)** (پیش از این ۱۱ رکورد). شواهد: `scripts/dir-m1-dept/backfill-azarmelk-address.ts` + `download/DIR-M1-DEPT-001/`.
 - **ثالثاً:** از کاشی M1 حذف شدند: بینش توزیع وضعیت ده‌حالته + جدول ۱۰ کارشناسان پرآگهی + جدول ۱۰ قطب‌های عرضه + جدول پوشش اطلاعات فهرست (و دامنه‌های TOP_EXPERTS/REGION/COVERAGE از ایجنت) — فیلتر وضعیت/اکسل/دادهٔ status ماندگارند.
 - **گام اول همان دستور:** کاشی «تطبیق» + بخش «هشدار فرصت» تنظیمات حذف فراکامل شد (حذف نما — موتور/وزن‌ها/ردّها مقدس) — جزئیات: `AGENTS.md` §۸-ت. گارد: `tests/dir-m1-dept-001.test.ts`.
+
+---
+
+## ۱۰. PN-084 (حکم شورا ۱۴۰۵/۰۹/۲۳ — DIR-OWNER-EXTRACTION-SUPREME) — خزانهٔ اعتبارنامه + Worker استخراج اطلاعات مالک
+
+> **گام اول همان دستور:** کارت «کشف زندهٔ موبایل مالک (DIR-OWNER-MOBILE-001)» از تنظیمات حذف فراکامل شد (موتور + روت‌ها + تست + اسناد `download/DIR-OWNER-MOBILE-001/`)؛ لایهٔ مشترک رجیستری در `owner-registry.ts` ماندگار شد. بخش ۸-ث `AGENTS.md` شرح کامل دارد.
+
+- **دستور ۱ (خزانهٔ اعتبارنامه):** فرم تنظیمات ← جدول `DepartmentCredential` با راز رمزنگاری‌شده AES-256-GCM (دامنه‌جداشده `dept-cred-enc` از MELK_TOKEN_KEY) · روت‌های `/api/crm/departments/credentials` (GET ماسک‌شده · POST ذخیره · DELETE — فقط OWNER) · پشتیبان env `MELK_DEPT_{KSH,RML,AZM}_{PHONE,PASSWORD,CODE,TOKEN}`. کلانشهر/رویال‌ملک: موبایل + رمز/OTP · آذرملک: توکن authorization از پنل app.jahatcrm.ir.
+- **دستور ۲ (موتور استخراج):** `owner-extractor.ts` — ورود خودکار (v2 JWT / v1 توکن خام) ← پیمایش رجیستری مالکین ۵۰/صفحه با تأخیر انسانی ۱–۳ث (قانون ۱۳) ← نگاشت و ذخیره rawOwnerName/ownerMobile با وصلهٔ غیرتهی (قانون ۴) + fieldChanges با kind=`owner_sync_from_department` و confidence=1.0. ۴۰۱/۴۰۳ → مارک auth_failed روی خزانه + هشدار پنل — نه توقف (قانون ۱۸). بی‌اعتبارنامه = صادقانه `auth_required` — صفر جعل (قانون ۱۶).
+- **دستور ۳ (KPI + فیلتر):** کارت ششم M1 «اطلاعات مالک (دپارتمان‌های سه‌گانه)» — `ownerExtractionStats` مخزن (رکوردهای دارای موبایل مالک + مالکان متمایز groupBy tenantId×ownerMobile + آخرین Worker dept-extract-*) + فیلتر چندانتخابی «دپارتمان» (از PN-087).
+- **دستور ۴ (Worker مستقل):** `scripts/run-department-extraction.ts` + روت `/api/crm/departments/owner-extraction` (POST = spawn bun detached/unref — قانون ۹). شواهد: `download/PN-084-OWNER-EXTRACTION-SUPREME/` (extraction-run.json · owners-extracted.md) + شاهد صداقت auth_required در `download/CONSTITUTION-2.2/`. **گارد:** `tests/dir-owner-extract-supreme-001.test.ts`.
+
+---
+
+## ۱۱. DIR-M2-REQ-EXTRACT-001 (دستور مالک ۱۴۰۵/۰۹/۲۶ «تغییرات کاشی‌ها/گام دوم-رابعاً» — شاهکار) — موتور کشف زندهٔ درخواست‌های دپارتمان‌ها
+
+> ستون متقاضی (نام + شماره تماس درخواست‌دهنده) در کاشی M2 — عین دستور مالک.
+
+- **کشف زندهٔ اندپوینت (شواهد ۲۰۲۶-۱۲-۱۰ — قانون ۱۶):** آذرملک (v1): `GET /api/v1/admin/estate/getRequestList?page&limit` — مسیر موجود: بدون هدر authorization پاسخ ۴۰۰ «headers must have required property 'authorization'» (خطای اعتبارسنجی روت ثبت‌شده — نه ۴۰۴) و با توکن نامعتبر ۴۰۱ «توکن نامعتبر است». کلانشهر/رویال‌ملک (v2): اندپوینت عمومی درخواست یافت نشد (۲۰+ مسیر کاندید همگی ۴۰۴ «Cannot GET» NestJS — رجیستری درخواست پشت پنل/احراز است)؛ موتور پس از ورود JWT فهرست کاندید را زنده پروب می‌کند و نخستین پاسخ‌گو را برمی‌گیرد؛ یافت نشد = `endpoint_not_found` صادقانه.
+- **معماری (عین الگوی PN-084 owner-extractor):** `src/lib/integrations/jahat/request-extractor.ts` — ورود خودکار (خزانهٔ AES-256 → env) · پیمایش ۵۰/صفحه با تأخیر انسانی ۱–۳ث (قانون ۱۳) · تجزیهٔ دفاعی ستون متقاضی (requester/user/customer/client + نمای تخت + categoryTree مناطق/نوع ملک/قیمت) · نگاشت `ArmRequestBulkRow` (source = کلید دپارتمان · tenantId · requestCode پیشونددار KSH-/RML-/AZM- · armUpdatedAt = دروازهٔ قانون ۱۹) · `upsertArmBulk` با merge non-null (قانون ۴).
+- **Worker مستقل (قانون ۹):** `scripts/run-department-request-extraction.ts` + روت `/api/crm/departments/request-extraction` (GET وضعیت/پوشش · POST spawn detached) + آینهٔ v1 (PN-012). SyncJobState: `dept-req-*` با jobKind `request-extraction`.
+- **وضعیت زنده:** بی‌اعتبارنامه (خزانه/env تهی) = صادقانه `auth_required` — شاهد: `download/DIR-M2-REQ-EXTRACT-001/request-extraction-run.json`. با ذخیرهٔ اعتبارنامه در تنظیمات → دپارتمان‌ها، درخواست‌ها با ستون متقاضی در فهرست ادغامی M2 می‌نشینند (فیلتر دپارتمان + KPI تفکیکی از پیش آماده‌اند).
+- **گارد رگرسیون:** `tests/dir-m1-m2-master-001.test.ts` (۲۸ تست — شامل تجزیهٔ دفاعی/نگاشت/قوانین آهنین).
+
+---
+
+## ۱۲. DIR-SYNERGY-MASTER (حکم شورا ۱۴۰۵/۰۹/۳۱ — «دروازهٔ یکپارچه‌سازی هوشمند») — اولاً + سه فاز
+
+**اولاً — حروف اختصاری دپارتمان‌ها:** برچسب نمایشی هر دپارتمان از این پس اختصار است (منبع یگانه `tenants.ts`): ملک تبریز → **TBM** · کلانشهر → **KSH** · رویال ملک → **RLM** · آذر ملک → **AZM** — در «همهٔ بینش‌های کاشی‌ها» (KPI خرده‌آمارها + زیرنویس کارت‌های کل + نوار دپارتمان‌های بخش فوق پیشرفته + نوار فشردهٔ نشانگرها)، «ستون دپارتمان فهرست‌های چهارگانه» (چیپ ردیف‌ها — تولتیپ: `KSH — کلانشهر`) و «فیلتر دپارتمان» هر چهار فهرست (چیپ‌ها + راهنما). نام کامل در `TENANT_FA_FULL` برای تنظیمات/وضعیت سینک ماندگار است؛ `tenantFaToKey` هر دو گونه را می‌پذیرد.
+
+**فاز اول — ارتقای موتور اتصال (`src/lib/integrations/jahat/owner-discovery.ts`):**
+- **چرخه حیات سشن + Refresh Token:** پاسخ ۴۰۱/۴۰۰/۴۰۳ = قطع کار نیست → نشست ریست → ورود خودکار از خزانه → توکن تازه → «یک» تلاش مجدد همان مسیر (`authedGet`). خزانه = متغیرهای محیطی امن سرور `MELK_DEPT_{KSH,RML,AZM}_{PHONE,PASSWORD,TOKEN}` (عین نمونهٔ .env.example) — هیچ رازی در UI/گیت نیست.
+- **استانداردهای HTTP عین Swagger:** v2 ورود `POST /api/v1/user/login` (phoneNumber/password → JWT) → هدر `Authorization: Bearer …` + `X-Site-Token` برای account/*؛ v1 آذرملک → `authorization` خام؛ کوکی نشست همراه.
+- **Headless Integration آذرملک (`headless-azarmelk.ts`):** محیط ایزوله Playwright/Chromium — ورود «کاربر مجاز» با اعتبارنامهٔ خزانه → استخراج توکن از localStorage نشست زنده + کوکی‌ها. import تنبل؛ غیبت بسته/باینری = `headless_unavailable` صادقانه (قانون ۱۶). `serverExternalPackages` باندل را از Playwright پاک نگه می‌دارد.
+
+**فاز دوم — تجربهٔ بدون اصطکاک:** کارت تنظیمات به «وضعیت همگام‌سازی دپارتمان‌ها» بازنویسی شد — صرفاً وضعیت (در حال اتصال… / دریافت N آگهی / همگام‌سازی موفق + وضعیت موتور یکپارچه‌سازی زیر هر دپارتمان)، صفر فرم رمز/توکن، پایش ۳۰ث. سینک خاموش: چرخهٔ Worker `departmentsCycle` پس از سینک عمومی، `runJahatDiscoveryAll` را خودمختار اجرا می‌کند (شکست/بی‌اعتبارنامه چرخه را نمی‌شکند — قانون ۱۸).
+
+**فاز سوم — داده و UI:** کارت KPI «اطلاعات مالک» از کاشی M1 حذف شد (پنج→چهار کارت؛ دادهٔ ownerComplete ماندگار در API/نوار تکمیل خودکار). موبایل کارشناس زیر نام در M2 از قبل پابرجاست (DIR-EXPERT-PHONE-001). ثبت داده: اطلاعات مالک با وصلهٔ غیرتهی روی PropertyRecord (قانون ۴) و متقاضی با upsert درخواست — هر دو با برچسب دپارتمان (`tenantId` + `source` + پیشوند کد + `rawSourceVersion="jahat-owner-discovery"`).
+
+**گاردها:** `tests/dir-synergy-master-001.test.ts` (۲۱ تست) — از جمله اجرای کاملِ کشف با fetch سرکش: ۴۰۱ → ورود مجدد → تلاش دیگر → ثبت مالک KSH-1805 و متقاضی KSH-901 با برچسب کلانشهر؛ صداقت auth_required بی‌اعتبارنامه.

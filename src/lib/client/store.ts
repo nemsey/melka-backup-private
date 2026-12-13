@@ -13,7 +13,7 @@ import { persist, createJSONStorage } from "zustand/middleware";
 import { secureSave, secureLoad, secureClear } from "@/lib/auth/secure-storage";
 import { bindAuth, api } from "./api";
 
-export type AppStage = "boot" | "auth" | "otp" | "home" | "tile";
+export type AppStage = "boot" | "auth" | "home" | "tile"; // DIR-MASTER-TOUCH (ثالثاً): مرحلهٔ «otp» حذف شد — تنها کلید ورود، کد مدیر مالک است
 
 export interface AuthUser {
   personnelCode: string;
@@ -26,7 +26,6 @@ interface AppState {
   stage: AppStage;
   user: AuthUser | null;
   token: string | null;
-  pendingPersonnelCode: string | null;
   activeTileId: string | null;
   /** کاشی ظرفی که کاشی فعلی از آن باز شده است (بازگشت هوشمند: فرزند ← ظرف ← خانه) */
   tileReturnTo: string | null;
@@ -40,7 +39,6 @@ interface AppState {
   tileParamsFor: string | null;
 
   setStage: (s: AppStage) => void;
-  setPendingPersonnelCode: (code: string | null) => void;
   openTile: (tileId: string, returnTo?: string | null, params?: Record<string, unknown> | null) => void;
   /** خواندن یک‌بارهٔ بار کاشی — فقط نخستین فراخوان مقصد آن را می‌بیند */
   consumeTileParams: (tileId: string) => Record<string, unknown> | null;
@@ -69,7 +67,6 @@ export const useAppStore = create<AppState>()(
         stage: "boot",
         user: null,
         token: null,
-        pendingPersonnelCode: null,
         activeTileId: null,
         tileReturnTo: null,
         tileSettings: {},
@@ -78,7 +75,6 @@ export const useAppStore = create<AppState>()(
         tileParamsFor: null,
 
         setStage: (s) => set({ stage: s }),
-        setPendingPersonnelCode: (code) => set({ pendingPersonnelCode: code }),
         // PN-011 خامسا — گشودن کاشی با بار اختیاری (پیوند عمیق بین‌کاشی)
         openTile: (tileId, returnTo = null, params = null) =>
           set({ activeTileId: tileId, stage: "tile", tileReturnTo: returnTo, tileParams: params, tileParamsFor: params ? tileId : null }),
@@ -115,7 +111,7 @@ export const useAppStore = create<AppState>()(
             expiresAt: user.expiresAt,
             savedAt: new Date().toISOString(),
           });
-          set({ token, user, stage: "home", pendingPersonnelCode: null, activeTileId: null, tileReturnTo: null, tileParams: null, tileParamsFor: null });
+          set({ token, user, stage: "home", activeTileId: null, tileReturnTo: null, tileParams: null, tileParamsFor: null });
         },
 
         logout: async () => {
@@ -128,7 +124,7 @@ export const useAppStore = create<AppState>()(
             }
           }
           await secureClear();
-          set({ token: null, user: null, stage: "auth", activeTileId: null, tileReturnTo: null, pendingPersonnelCode: null, tileAccess: null, tileParams: null, tileParamsFor: null });
+          set({ token: null, user: null, stage: "auth", activeTileId: null, tileReturnTo: null, tileAccess: null, tileParams: null, tileParamsFor: null });
         },
 
         boot: async () => {

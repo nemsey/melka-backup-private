@@ -1,0 +1,28 @@
+{
+  "base": "http://localhost:3000",
+  "ranAt": "2026-12-12T22:26:09Z",
+  "checks": {
+    "login": true,
+    "settings_opened": true,
+    "settings_account_general_gone": true,
+    "settings_personnel_access_gone": true,
+    "settings_owner_card": true,
+    "settings_departments_kept": true,
+    "m1_opened": true,
+    "m1_label_new": true,
+    "m1_label_old_gone": true,
+    "m1_progressbars": 5,
+    "m1_chips": 5,
+    "m1_cards": 5,
+    "m1_hover_class": 5,
+    "m1_sub_total": true,
+    "m1_sub_today": true,
+    "m2_opened": true,
+    "m2_label_new": true,
+    "m2_label_old_gone": true,
+    "m2_progressbars": 5,
+    "m2_cards": 5,
+    "m2_sub_total": true,
+    "m2_sub_today": true
+  }
+}

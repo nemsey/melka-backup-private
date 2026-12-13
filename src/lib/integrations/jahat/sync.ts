@@ -27,7 +27,7 @@ import { JobStateService } from "@/lib/melk-api/job-state";
 import { getPropertyRecordRepository } from "@/core/repositories";
 import { mergeNonNullUpdate } from "@/core/repositories/prisma/base";
 import { db as defaultDb } from "@/lib/db";
-import { TENANT_DB_VALUES } from "@/lib/tenants";
+import { TENANT_DB_VALUES, TENANT_FA, TENANT_FA_FULL } from "@/lib/tenants";
 import type { TenantKey } from "@/lib/tenants";
 import { getJahatDepartment, JAHAT_DEPARTMENT_KEYS, type JahatDepartment } from "./departments";
 import { fetchAdvisorsV2, fetchEstateDetailV1, fetchEstateListV1, fetchEstateSearchPageV2 } from "./client";
@@ -474,6 +474,8 @@ export async function syncAllJahatDepartments(
 export interface DepartmentStatusView {
   key: string;
   fa: string;
+  /** DIR-SYNERGY-MASTER (اولاً) — اختصار نمایشی دپارتمان در بینش کاشی‌ها (KSH/RLM/AZM) */
+  short: string;
   apiBase: string;
   website: string;
   dialect: string;
@@ -481,22 +483,57 @@ export interface DepartmentStatusView {
   status: string | null;
   updatedAt: string | null;
   detail: Record<string, unknown> | null;
-  rows: { listings: number; experts: number };
+  rows: { listings: number; experts: number; requests: number };
   extractable: { listings: boolean; experts: boolean; requests: boolean; transactions: boolean };
 }
 
-/** شمار رکورد + آخرین وضعیت سینک هر دپارتمان (بخش تنظیمات · گام ششم) */
+/** شمار رکورد + آخرین وضعیت سینک هر دپارتمان (بخش تنظیمات · گام ششم)
+ *  DIR-SUPER-DEPT-001 (رابعاً/خامساً) — درخواست‌های ثبت‌شدهٔ هر دپارتمان در کاتالوگ
+ *  (RequestRecord با tenantId دپارتمان) نیز شمرده می‌شوند — شمارش صادقانهٔ رکورد واقعی. */
 export async function readJahatDepartmentsStatus(dbParam: PrismaClient | null): Promise<DepartmentStatusView[]> {
   const db = dbParam ?? defaultDb as unknown as PrismaClient;
   const jobs = new JobStateService(db);
-  const [propCounts, expertCounts] = await Promise.all([
+  const [propCounts, expertCounts, requestCounts] = await Promise.all([
     db.propertyRecord.groupBy({ by: ["tenantId"], where: { tenantId: { in: JAHAT_DEPARTMENT_KEYS.map((k) => TENANT_DB_VALUES[k as TenantKey]) } }, _count: { _all: true } }),
     db.expertProfile.groupBy({ by: ["tenantId"], where: { tenantId: { in: JAHAT_DEPARTMENT_KEYS.map((k) => TENANT_DB_VALUES[k as TenantKey]) } }, _count: { _all: true } }),
+    db.requestRecord.groupBy({ by: ["tenantId"], where: { tenantId: { in: JAHAT_DEPARTMENT_KEYS.map((k) => TENANT_DB_VALUES[k as TenantKey]) } }, _count: { _all: true } }),
   ]);
   const propByTenant = new Map(propCounts.map((g) => [g.tenantId ?? "", g._count._all]));
   const expertByTenant = new Map(expertCounts.map((g) => [g.tenantId ?? "", g._count._all]));
+  const requestByTenant = new Map(requestCounts.map((g) => [g.tenantId ?? "", g._count._all]));
+
+  // DIR-ECOSYSTEM-FINAL-ORCHESTRATOR (دستور اول) — گرهٔ ملک تبریز هم ردیف
+  // وضعیت اکوسیستم است: شمار رکورد واقعی (M1 آگهی · M2 درخواست · پرسنل PM) +
+  // وضعیت سینک خودکار پس‌زمینه (SyncState خودِ سامانه ARM) — عین ردیف جهات‌ها.
+  // DIR-ETERNAL-RESILIENCE-PROTOCOL (اولاً — ریشه‌یابی اختلاف آمار کارشناسان):
+  //   شمار «کارشناس» گرهٔ ملک تبریز پیش از این از جدول موازی ExpertRecord (آینهٔ کهنهٔ ARM ·
+  //   ۳۲۲ ردیف) خوانده می‌شد در حالی که ردیف سه دپارتمان جهات و کاشی M4 از ExpertProfile
+  //   می‌خوانند — دو منبع، دو عدد، یک برچسب = اختلاف ۳۲۲/۲۳۵. منبع یگانهٔ «پرسنل ثبت‌شده»
+  //   از امروز ExpertProfile است (MTB=tenantId ملک تبریز) — جمع چهار ردیف = کل کاشی M4.
+  const tabrizCounts = await Promise.all([
+    db.propertyRecord.count({ where: { tenantId: TENANT_DB_VALUES.tabriz } }).catch(() => 0),
+    db.expertProfile.count({ where: { tenantId: TENANT_DB_VALUES.tabriz } }).catch(() => 0),
+    db.requestRecord.count({ where: { tenantId: TENANT_DB_VALUES.tabriz } }).catch(() => 0),
+    db.syncState.findUnique({ where: { id: "singleton" } }).catch(() => null),
+  ]);
+  const [tabrizListings, tabrizExperts, tabrizRequests, tabrizSyncState] = tabrizCounts as [number, number, number, { lastSyncedAt: Date | null; lastSuccessAt: Date | null; lastError: string | null } | null];
 
   const views: DepartmentStatusView[] = [];
+  // گرهٔ ملک تبریز — اول (ترتیب tenant رجیستری MTB · KSH · RLM · AZM)
+  views.push({
+    key: "tabriz",
+    fa: TENANT_FA_FULL.tabriz,
+    short: TENANT_FA.tabriz,
+    apiBase: "https://arus-api.melketabriz.ir/api/apm/",
+    website: "https://arm.melketabriz.ir",
+    dialect: "arm-pm",
+    jobId: "dept-sync-tabriz",
+    status: tabrizSyncState ? (tabrizSyncState.lastError ? "failed" : tabrizSyncState.lastSuccessAt ? "done" : "idle") : null,
+    updatedAt: tabrizSyncState?.lastSyncedAt ? tabrizSyncState.lastSyncedAt.toISOString() : null,
+    detail: null,
+    rows: { listings: tabrizListings, experts: tabrizExperts, requests: tabrizRequests },
+    extractable: { listings: true, experts: true, requests: true, transactions: true },
+  });
   for (const key of JAHAT_DEPARTMENT_KEYS) {
     const dept = getJahatDepartment(key);
     if (!dept) continue;
@@ -505,6 +542,7 @@ export async function readJahatDepartmentsStatus(dbParam: PrismaClient | null): 
     views.push({
       key: dept.key,
       fa: dept.fa,
+      short: TENANT_FA[dept.key],
       apiBase: dept.apiBase,
       website: dept.website,
       dialect: dept.dialect,
@@ -515,8 +553,9 @@ export async function readJahatDepartmentsStatus(dbParam: PrismaClient | null): 
       rows: {
         listings: propByTenant.get(TENANT_DB_VALUES[dept.key]) ?? 0,
         experts: expertByTenant.get(TENANT_DB_VALUES[dept.key]) ?? 0,
+        requests: requestByTenant.get(TENANT_DB_VALUES[dept.key]) ?? 0,
       },
-      extractable: { listings: true, experts: true, requests: false, transactions: false },
+      extractable: { listings: true, experts: true, requests: true, transactions: false },
     });
   }
   return views;

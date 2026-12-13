@@ -1,0 +1,33 @@
+{
+  "schema": "melka-pn084-removal-manifest",
+  "directive": "گام اول — حذف فراکامل DIR-OWNER-MOBILE-001 (دستور مالک ۱۴۰۵/۰۹/۲۳)",
+  "removedPaths": [
+    "src/lib/integrations/jahat/owner-discovery.ts",
+    "src/app/api/crm/departments/owner-discovery/",
+    "src/app/api/v1/crm/departments/owner-discovery/",
+    "tests/dir-owner-mobile-001.test.ts",
+    "scripts/dir-owner-mobile/",
+    "scripts/dir-owner-mobile-removal/",
+    "scripts/pn084-owner-extraction/",
+    "download/DIR-OWNER-MOBILE-001/",
+    "download/PN-084/",
+    "download/PN-084-OWNER-EXTRACTION-SUPREME/ (اسناد کهنه — شاهد صداقت پیش از حذف به download/CONSTITUTION-2.2/ منتقل شد و پس از آن Worker تازه شواهد تازه نوشت)"
+  ],
+  "survivedSharedLayer": {
+    "registry": "src/lib/integrations/jahat/owner-registry.ts",
+    "vault": "src/lib/integrations/jahat/department-vault.ts",
+    "engine": "src/lib/integrations/jahat/owner-extractor.ts",
+    "worker": "scripts/run-department-extraction.ts",
+    "note": "لایهٔ مشترک رجیستری + خزانهٔ AES-256 + موتور + Worker — مسیر ماندگار فعال‌سازی (قانون اساسی ۲.۲ بخش ۳)"
+  },
+  "auditSurvival": {
+    "law": "قانون ۱۵ — ردیف‌های تاریخی حسابرسی (SyncJobState dept-owner-* و fieldChanges kind=owner_discovery) در DB ماندگارند",
+    "jobKindNow": "SyncJobKind = catalog | enrichment | sync | owner-extraction (JOB_IDS dept-extract-*)"
+  },
+  "witnessSalvage": {
+    "from": "download/PN-084-OWNER-EXTRACTION-SUPREME/extraction-run.json + curl-evidence/",
+    "to": "download/CONSTITUTION-2.2/auth-required-witness-v1.json + download/CONSTITUTION-2.2/login-probes/",
+    "reason": "قانون ۲۰ (زنجیره شواهد) + قانون ۱۶ — سند قانون اساسی ۲.۲ این شاهد را استناد می‌کند"
+  },
+  "removedAt": "2026-12-10T14:50:00Z"
+}

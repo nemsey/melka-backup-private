@@ -2,14 +2,15 @@
  * تست‌های PHASE 1 — P1-01a: کامپوننت مشترک KpiCard
  * ------------------------------------------------------
  * پوشش:
- *   ۱. قرارداد رندر: مارک‌آپ عین الگوی قبلی ۸ صفحه (تطبیق رشته خروجی SSR)
- *   ۲. ادعاهای ساختاری: تعریف یگانه + استفاده هر ۸ صفحه + صفر بلوک قدیمی
+ *   ۱. قرارداد رندر (به‌روز DIR-SETTINGS-INSIGHTS-001 رابعاً — ارتقای فراژرف زیبایی)
+ *   ۲. ادعاهای ساختاری: تعریف یگانه + استفاده صفحات + صفر بلوک قدیمی
+ *   ۳. چهره‌های تازه: نوار پیشرفت ٪دار (استخراج خودکار از مقدار) + چیپ کپسولی
  */
 
 import { describe, expect, test } from "bun:test";
 import { createElement as h } from "react";
 import { renderToString } from "react-dom/server";
-import { Users, Scale } from "lucide-react";
+import { Users, Scale, Phone } from "lucide-react";
 import { KpiCard } from "@/components/app/shared";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -20,8 +21,8 @@ const CRM_PAGES = [
   "experts/ExpertsPage.tsx",
 ];
 
-describe("P1-01a / KpiCard — قرارداد رندر (عین مارک‌آپ قبلی)", () => {
-  test("سبک div (معاملات/کارشناسان): ترتیب کلاس ظرف آیکون عین قبل", () => {
+describe("P1-01a / KpiCard — قرارداد رندر (به‌روز DIR-SETTINGS-INSIGHTS-001 رابعاً)", () => {
+  test("سبک div (معاملات/کارشناسان): نشان آیکون بزرگ‌تر rounded-2xl + حلقه + هاور نرم کارت", () => {
     const html = renderToString(
       h(KpiCard, {
         label: "کل کاربران",
@@ -32,13 +33,17 @@ describe("P1-01a / KpiCard — قرارداد رندر (عین مارک‌آپ �
         iconColorClassName: "text-primary",
       })
     );
-    expect(html).toContain('class="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center shrink-0"');
+    expect(html).toContain(
+      'class="w-11 h-11 rounded-2xl bg-primary/10 flex items-center justify-center shrink-0 transition-transform duration-300 group-hover/kpi:scale-105 ring-1 ring-inset ring-black/[0.04] dark:ring-white/[0.08]"'
+    );
     expect(html).toContain('class="lucide lucide-users w-5 h-5 text-primary"');
     expect(html).toContain('class="text-xl font-extrabold tabular-nums"');
+    expect(html).toContain("group/kpi");
+    expect(html).toContain("hover:shadow-md");
     expect(html).not.toContain("animate-pulse"); // مقدار تعریف‌شده → بدون اسکلتون
   });
 
-  test("سبک span (پنج صفحه دیگر): tone کامل روی ظرف، آیکون بی‌رنگ", () => {
+  test("سبک span (پنج صفحه دیگر): tone کامل روی ظرف + آیکون بی‌رنگ + کارت حاشیه‌دار", () => {
     const html = renderToString(
       h(KpiCard, {
         label: "شاخص تعادل بازار",
@@ -48,9 +53,50 @@ describe("P1-01a / KpiCard — قرارداد رندر (عین مارک‌آپ �
         cardClassName: "border-border/60",
       })
     );
-    expect(html).toContain('shadow-sm border-border/60"');
-    expect(html).toContain('class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 bg-primary/10 text-primary"');
+    expect(html).toContain(
+      'class="w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 bg-primary/10 text-primary transition-transform duration-300 group-hover/kpi:scale-105 ring-1 ring-inset ring-black/[0.04] dark:ring-white/[0.08]"'
+    );
     expect(html).toContain('class="lucide lucide-scale w-5 h-5"');
+    expect(html).toContain("border-border/60");
+  });
+
+  test("DIR-SETTINGS-INSIGHTS-001 (رابعاً) — مقدار ٪دار → نوار پیشرفت شیب‌دار با ARIA و استخراج خودکار درصد", () => {
+    const html = renderToString(
+      h(KpiCard, {
+        label: "اطلاعات مالک",
+        value: "۸۸٪",
+        icon: Phone,
+        iconWrapperClassName: "bg-emerald-50 text-emerald-700",
+      })
+    );
+    expect(html).toContain('role="progressbar"');
+    expect(html).toContain('aria-valuenow="88"');
+    expect(html).toContain('aria-valuemin="0"');
+    expect(html).toContain('aria-valuemax="100"');
+    expect(html).toContain("data-kpi-progress");
+    expect(html).toContain("bg-gradient-to-l from-primary via-primary/80 to-primary/40");
+    // مقدار غیر درصدی → بدون نوار پیشرفت
+    const plain = renderToString(
+      h(KpiCard, { label: "کل آگهی ها", value: "۳٬۰۴۴", icon: Users, iconWrapperClassName: "bg-primary/10 text-primary" })
+    );
+    expect(plain).not.toContain('role="progressbar"');
+  });
+
+  test("DIR-SETTINGS-INSIGHTS-001 (رابعاً) — چیپ تفکیکی دپارتمان: کپسول گرد + نقطهٔ رنگی + tooltip کامل", () => {
+    const html = renderToString(
+      h(KpiCard, {
+        label: "کل آگهی ها",
+        value: "۳۰۴۴",
+        icon: Users,
+        iconWrapperClassName: "bg-primary/10 text-primary",
+        breakdown: [
+          { label: "کلانشهر", value: "۶۱۷", chipClass: "bg-blue-50 text-blue-700 border-blue-200", title: "شمار آگهی‌های کلانشهر" },
+        ],
+      })
+    );
+    expect(html).toContain("rounded-full");
+    expect(html).toContain('title="شمار آگهی‌های کلانشهر"');
+    expect(html).toContain('h-1.5 w-1.5 rounded-full bg-current opacity-70');
   });
 
   test("مقدار undefined → اسکلتون تپنده (سبک بارگذاری)", () => {
@@ -86,12 +132,12 @@ describe("P1-01a / KpiCard — قرارداد رندر (عین مارک‌آپ �
     const withValue = renderToString(
       h(KpiCard, { label: "شاخص کل بازار", value: "۵۰٬۰۰۰٬۰۰۰", icon: Users, iconWrapperClassName: "bg-primary/10 text-primary", sub: "(هر متر)" })
     );
-    expect(withValue).toContain('class="text-[10px] text-muted-foreground"');
+    expect(withValue).toContain('class="text-[11px] leading-4 text-muted-foreground"');
     expect(withValue).toContain("(هر متر)");
     const withoutValue = renderToString(
       h(KpiCard, { label: "شاخص کل بازار", value: undefined, icon: Users, iconWrapperClassName: "bg-primary/10 text-primary", sub: "(هر متر)" })
     );
-    expect(withoutValue).not.toContain('class="text-[10px] text-muted-foreground"');
+    expect(withoutValue).not.toContain('class="text-[11px] leading-4 text-muted-foreground"');
   });
 
   test("labelClassName جایگزین (سبک کارشناسان با truncate)", () => {

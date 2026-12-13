@@ -1,0 +1,159 @@
+{
+  "ranAt": "2026-12-13T07:05:41.797Z",
+  "directive": "DIR-ECOSYSTEM-FINAL-ORCHESTRATOR (دستور دوم: حلقهٔ رجیستری دینامیک + دستور سوم: واکشی سشن و شکار دادهٔ ملک تبریز)",
+  "database": "production custom.db (تک‌اتصال singleton — عین Worker)",
+  "registry": {
+    "seeded": true,
+    "activeDepartments": [
+      {
+        "code": "MTB",
+        "name": "ملک تبریز",
+        "baseUrl": "https://arm.melketabriz.ir",
+        "isActive": true,
+        "syncInterval": 360
+      },
+      {
+        "code": "KSH",
+        "name": "کلانشهر",
+        "baseUrl": "https://kalanshahr.com",
+        "isActive": true,
+        "syncInterval": 360
+      },
+      {
+        "code": "RLM",
+        "name": "رویال ملک",
+        "baseUrl": "https://royalmelk.com",
+        "isActive": true,
+        "syncInterval": 360
+      },
+      {
+        "code": "AZM",
+        "name": "آذر ملک",
+        "baseUrl": "https://azarmelk.com",
+        "isActive": true,
+        "syncInterval": 360
+      }
+    ]
+  },
+  "before": {
+    "tabrizListings": 29572,
+    "tabrizOwnersNamed": 29069,
+    "tabrizOwnerMobiles": 29165,
+    "tabrizRequests": 26580,
+    "tabrizRequestMobiles": 26451,
+    "expertRecords": 322,
+    "departmentSessions": []
+  },
+  "cycle": {
+    "durationMs": 168267,
+    "stages": [
+      {
+        "state": "ok",
+        "detail": "کشف موفق ملک تبریز (سشن مادر: تزریق Context + REST با توکن مالک · 151 پرسنل PM)",
+        "endpoint": "arm-rest",
+        "ownerPatched": 0,
+        "ownerCandidates": 0,
+        "requestWritten": 0,
+        "requestCandidates": 0,
+        "durationMs": 168198,
+        "ran": true,
+        "department": "tabriz",
+        "fa": "ملک تبریز"
+      },
+      {
+        "state": "auth_required",
+        "detail": "اعتبارنامهٔ دپارتمان در خزانه (env) ثبت نشده و سشن مادر نیز در خزانه سشن نیست — کلید ورود به سامانه‌های دپارتمانی، اعتبارنامهٔ همان سامانه است (موبایل/رمز یا توکن پنل: MELK_DEPT_*)؛ نخستین ورود موفق، سشن مادر را خودکار در خزانه ذخیره می‌کند و از آن پس چرخهٔ پس‌زمینه فقط سشن را «تزریق» می‌کند",
+        "endpoint": null,
+        "ownerPatched": 0,
+        "ownerCandidates": 0,
+        "requestWritten": 0,
+        "requestCandidates": 0,
+        "durationMs": 8,
+        "ran": true,
+        "department": "kalanshahr",
+        "fa": "کلانشهر"
+      },
+      {
+        "state": "auth_required",
+        "detail": "اعتبارنامهٔ دپارتمان در خزانه (env) ثبت نشده و سشن مادر نیز در خزانه سشن نیست — کلید ورود به سامانه‌های دپارتمانی، اعتبارنامهٔ همان سامانه است (موبایل/رمز یا توکن پنل: MELK_DEPT_*)؛ نخستین ورود موفق، سشن مادر را خودکار در خزانه ذخیره می‌کند و از آن پس چرخهٔ پس‌زمینه فقط سشن را «تزریق» می‌کند",
+        "endpoint": null,
+        "ownerPatched": 0,
+        "ownerCandidates": 0,
+        "requestWritten": 0,
+        "requestCandidates": 0,
+        "durationMs": 8,
+        "ran": true,
+        "department": "royalmelk",
+        "fa": "رویال ملک"
+      },
+      {
+        "state": "auth_required",
+        "detail": "اعتبارنامهٔ دپارتمان در خزانه (env) ثبت نشده و سشن مادر نیز در خزانه سشن نیست — کلید ورود به سامانه‌های دپارتمانی، اعتبارنامهٔ همان سامانه است (موبایل/رمز یا توکن پنل: MELK_DEPT_*)؛ نخستین ورود موفق، سشن مادر را خودکار در خزانه ذخیره می‌کند و از آن پس چرخهٔ پس‌زمینه فقط سشن را «تزریق» می‌کند",
+        "endpoint": null,
+        "ownerPatched": 0,
+        "ownerCandidates": 0,
+        "requestWritten": 0,
+        "requestCandidates": 0,
+        "durationMs": 5,
+        "ran": true,
+        "department": "azarmelk",
+        "fa": "آذرملک"
+      }
+    ]
+  },
+  "motherSessionVault": {
+    "present": true,
+    "via": "owner-bootstrap",
+    "obtainedAt": "2026-12-13T07:05:42.043Z",
+    "expiresAt": "2026-12-15T04:08:05.000Z",
+    "payloadEncPreview": "IYUpENDZtcIW…"
+  },
+  "after": {
+    "tabrizListings": 29572,
+    "tabrizOwnersNamed": 29069,
+    "tabrizOwnerMobiles": 29165,
+    "tabrizRequests": 26580,
+    "tabrizRequestMobiles": 26451,
+    "expertRecords": 322
+  },
+  "delta": {
+    "ownersNamed": 0,
+    "ownerMobiles": 0,
+    "requestMobiles": 0,
+    "expertRecords": 0
+  },
+  "discoveryStatusViews": [
+    {
+      "key": "tabriz",
+      "state": "ok",
+      "hasMotherSession": true,
+      "motherSessionVia": "owner-bootstrap",
+      "ownerComplete": 29069,
+      "customerComplete": 26464
+    },
+    {
+      "key": "kalanshahr",
+      "state": "auth_required",
+      "hasMotherSession": false,
+      "motherSessionVia": null,
+      "ownerComplete": 0,
+      "customerComplete": 0
+    },
+    {
+      "key": "royalmelk",
+      "state": "auth_required",
+      "hasMotherSession": false,
+      "motherSessionVia": null,
+      "ownerComplete": 0,
+      "customerComplete": 0
+    },
+    {
+      "key": "azarmelk",
+      "state": "auth_required",
+      "hasMotherSession": false,
+      "motherSessionVia": null,
+      "ownerComplete": 0,
+      "customerComplete": 0
+    }
+  ]
+}
