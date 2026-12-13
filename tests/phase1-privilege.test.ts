@@ -196,18 +196,20 @@ describe("BLOCK 6 — قانون هویت دوگانهٔ مالک", () => {
   // PN-010: timeout ارتقا یافت (۵→۳۰ ثانیه) — این روت با OTP درست-شکل به ARM زنده
   // تماس می‌گیرد؛ تأخیر شبکهٔ واقعی (شبکهٔ مالک/VPN) گاهی از ۵ ثانیهٔ پیش‌فرض
   // bun:test فراتر می‌رفت (flake دوسبزشکن). ادعای تست دست‌نخورده: هرگز 200 بدون احراز.
-  test("۶-ج: روت personnel-login — گارد ورودی سخت‌گیر (فرمت نامعتبر بدون فراخوانی شبکه → 400)", async () => {
+  test("۶-ج: روت personnel-login — بسته به حکم مالک (DIR-MASTER-TOUCH/ثالثاً): 403 OWNER_ONLY در همهٔ ورودی‌ها", async () => {
     const route = await import("@/app/api/auth/personnel-login/route");
-    // OTP سه‌رقمی → 400 پیش از هر فراخوانی شبکه‌ای (قواعد سخت‌گیر ورودی)
+    // OTP سه‌رقمی → 403 (مسیر پرسنلی برای همیشه بسته — نه 400 قدیمی)
     const res = await route.POST(await NR("/api/auth/personnel-login", { method: "POST", body: JSON.stringify({ personnelCode: "410099950", otp: "123" }) }));
-    expect(res.status).toBe(400);
-    // کد پرسنلی کوتاه → 400
+    expect(res.status).toBe(403);
+    // کد پرسنلی کوتاه → 403
     const res2 = await route.POST(await NR("/api/auth/personnel-login", { method: "POST", body: JSON.stringify({ personnelCode: "12", otp: "1234" }) }));
-    expect(res2.status).toBe(400);
-    // OTP درست-شکل ولی شبکهٔ ARM در محیط تست قطع است → هرگز 200 بدون احراز واقعی
+    expect(res2.status).toBe(403);
+    // OTP درست-شکل → باز 403 — هیچ ورودی پرسنلی هرگز 200 نمی‌شود (تنها کلید = کد مدیر)
     const res3 = await route.POST(await NR("/api/auth/personnel-login", { method: "POST", body: JSON.stringify({ personnelCode: "410099950", otp: "9999" }) }));
-    expect(res3.status).not.toBe(200);
-  }, 30_000);
+    expect(res3.status).toBe(403);
+    const body3 = (await res3.json()) as { ok: boolean; message: string };
+    expect(body3.message).toContain("کد مدیر مالک");
+  });
 });
 
 /* ═══════ BLOCK 7 — مدیریت دسترسی کدپرسنلی‌ها ═══════ */

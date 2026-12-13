@@ -313,7 +313,7 @@ export function ExpertsPage({ settings, onSettingsChange: _osc, userRole: _role,
               خالی = فهرست ادغامی هر چهار دپارتمان (ملک تبریز + کلانشهر + رویال‌ملک + آذرملک) */}
           <FilterGroup
             label="دپارتمان (چندانتخابی — خالی = هر چهار دپارتمان)"
-            hint={selectedDepartments.length > 0 ? `${faNumber(selectedDepartments.length)} دپارتمان انتخاب شده` : "فهرست ادغامی هر چهار دپارتمان (TBM · KSH · RLM · AZM)"}
+            hint={selectedDepartments.length > 0 ? `${faNumber(selectedDepartments.length)} دپارتمان انتخاب شده` : "فهرست ادغامی هر چهار دپارتمان (MTB · KSH · RLM · AZM)"}
             action={
               selectedDepartments.length > 0 ? (
                 <Button

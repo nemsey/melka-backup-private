@@ -665,7 +665,7 @@ export function TransactionsTab({ sortBy, showCharts, updateSection, syncDoneSig
               {filters.departments.length > 0 ? (
                 <p className="text-[10px] text-muted-foreground">{faNumber(filters.departments.length)} دپارتمان فعال — اعمال خودکار</p>
               ) : (
-                <p className="text-[10px] text-muted-foreground">فهرست ادغامی هر چهار دپارتمان (TBM · KSH · RLM · AZM)</p>
+                <p className="text-[10px] text-muted-foreground">فهرست ادغامی هر چهار دپارتمان (MTB · KSH · RLM · AZM)</p>
               )}
             </div>
             {/* BLOCK D — نوع قرارداد: دقیقاً ۵ گزینهٔ چندانتخابی (۴ نوع + بدون قرارداد) — PN-009: چیپ یکدست مشترک */}

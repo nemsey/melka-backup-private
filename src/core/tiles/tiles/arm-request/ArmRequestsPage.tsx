@@ -536,7 +536,7 @@ export function ArmRequestsPage({ settings, onSettingsChange: _osc, userRole, on
         <KpiCard
           label={"کل درخواست ها"}
           value={loading ? undefined : faNumber(data?.total ?? 0)}
-          sub={loading ? undefined : "همهٔ دپارتمان‌ها — TBM · KSH · RLM · AZM"}
+          sub={loading ? undefined : "همهٔ دپارتمان‌ها — MTB · KSH · RLM · AZM"}
           icon={ClipboardList}
           iconWrapperClassName="bg-sec-m2-50"
           iconColorClassName="text-sec-m2-700"
@@ -621,7 +621,7 @@ export function ArmRequestsPage({ settings, onSettingsChange: _osc, userRole, on
                   خالی = فهرست ادغامی هر چهار دپارتمان (ملک تبریز + کلانشهر + رویال‌ملک + آذرملک) */}
               <FilterGroup
                 label="دپارتمان (چندانتخابی — خالی = هر چهار دپارتمان)"
-                hint={selectedDepartments.length > 0 ? `${faNumber(selectedDepartments.length)} دپارتمان انتخاب شده` : "فهرست ادغامی هر چهار دپارتمان (TBM · KSH · RLM · AZM)"}
+                hint={selectedDepartments.length > 0 ? `${faNumber(selectedDepartments.length)} دپارتمان انتخاب شده` : "فهرست ادغامی هر چهار دپارتمان (MTB · KSH · RLM · AZM)"}
                 action={
                   selectedDepartments.length > 0 ? (
                     <Button

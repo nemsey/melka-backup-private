@@ -68,11 +68,12 @@ export const TILE_KIND_FA: Record<TenantTileKind, string> = {
 
 /** برچسب کسب‌وکار هر tenant — ستون «دپارتمان» فهرست‌های چهارگانه (PN-087)
  * DIR-SYNERGY-MASTER (اولاً — ۱۴۰۵/۰۹/۳۱): برچسب نمایشی هر دپارتمان از این پس
- * «حروف اختصاری» است — منبع یگانهٔ بینش کاشی‌ها · ستون فهرست‌های چهارگانه و فیلترها:
- *   · ملک تبریز → TBM   · کلانشهر → KSH   · رویال ملک → RLM   · آذر ملک → AZM
+ * «حروف اختصاری» است — منبع یگانهٔ بینش کاشی‌ها · ستون فهرست‌های چهارگانه و فیلترها.
+ * DIR-MASTER-TOUCH (اولاً — ۱۴۰۵/۱۰/۰۱): اختصار ملک تبریز TBM → MTB (عین دستور مالک).
+ *   · ملک تبریز → MTB   · کلانشهر → KSH   · رویال ملک → RLM   · آذر ملک → AZM
  * نام کامل فارسی در TENANT_FA_FULL (تنظیمات/وضعیت سینک/تولتیپ) ماندگار است. */
 export const TENANT_FA: Record<TenantKey, string> = {
-  tabriz: "TBM",
+  tabriz: "MTB",
   kalanshahr: "KSH",
   royalmelk: "RLM",
   azarmelk: "AZM",
@@ -155,9 +156,12 @@ export function tenantDbValueToKey(dbValue: string | null | undefined): TenantKe
 }
 
 /** برچسب دپارتمان (اختصار یا نام کامل) → کلید tenant — برای رنگ/ایدمت چیپ ستون «دپارتمان» در UI
- *  DIR-SYNERGY-MASTER (اولاً): هر دو گونهٔ برچسب پذیرفته می‌شود (اختصار TBM/KSH/RLM/AZM + نام کامل). */
+ *  DIR-SYNERGY-MASTER (اولاً): هر دو گونهٔ برچسب پذیرفته می‌شود (اختصار MTB/KSH/RLM/AZM + نام کامل).
+ *  DIR-MASTER-TOUCH (اولاً): اختصار تبریز MTB شد — برچسب قدیمی TBM (دورهٔ DIR-SYNERGY-MASTER)
+ *  برای مهاجرتِ فیلترهای ذخیره‌شدهٔ پیشین نیز پذیرفته می‌شود. */
 export function tenantFaToKey(fa: string | null | undefined): TenantKey | null {
   if (!fa) return null;
   for (const k of TENANT_KEYS) if (TENANT_FA[k] === fa || TENANT_FA_FULL[k] === fa) return k;
+  if (fa === "TBM") return "tabriz"; // مهاجرت اختصار قدیمی تبریز (TBM → MTB)
   return null;
 }

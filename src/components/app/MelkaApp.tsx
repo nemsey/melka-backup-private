@@ -102,11 +102,12 @@ export function MelkaApp() {
   }, [boot]);
 
   // پیش‌واکشی داشبورد در بیکاریِ صفحهٔ ورود — الگوی استاندارد جزیره‌ای:
-  // کاربر در حال تایپ کد/OTP است؛ چانک سنگین داشبورد (framer-motion + رجیستری
+  // کاربر در حال تایپ کد مدیر است؛ چانک سنگین داشبورد (framer-motion + رجیستری
   // کاشی) در همان لحظه در پس‌زمینه می‌آید تا پس از ورود، داشبورد بی‌درنگ باز شود.
   // (تنها هزینه: یک دانلود بی‌استفاده برای بازدیدکننده‌ای که ورود را رها کند.)
+  // DIR-MASTER-TOUCH (ثالثاً): مرحلهٔ «otp» حذف شد — تنها کلید ورود، کد مدیر مالک است.
   useEffect(() => {
-    if (stage === "auth" || stage === "otp") {
+    if (stage === "auth") {
       void import("./islands/DashboardShell");
     }
   }, [stage]);
@@ -132,15 +133,15 @@ export function MelkaApp() {
     );
   }
 
-  // مراحل ورود — جزیرهٔ AuthFlow (بدون رجیستری کاشی و framer-motion)
-  if (stage === "auth" || stage === "otp") {
+  // مرحلهٔ ورود — جزیرهٔ AuthFlow (بدون رجیستری کاشی و framer-motion)
+  if (stage === "auth") {
     return (
       <div className="min-h-screen bg-background">
         <UpdateController />
         <div className="fixed top-3 start-3 z-50">
           <OpenInNewTabButton />
         </div>
-        <AuthFlow stage={stage} />
+        <AuthFlow />
       </div>
     );
   }

@@ -150,13 +150,15 @@ describe("PN-029 · C) (ن۰۵۵) قانون مالک: صفر محدودیت ا�
     expect(schema).not.toContain("model OtpRateLimit");
   });
 
-  test("C-2) (ن۰۵۵) مسیر ورود مستقیم — صفر قفل: request-otp بدون checkRate/otp-lock", () => {
+  test("C-2) (ن۰۵۵→DIR-MASTER-TOUCH/ثالثاً) مسیر request-otp بسته شد — صفر قفل + صفر فراخوانی سامانه", () => {
     const route = readFileSync("src/app/api/auth/request-otp/route.ts", "utf-8");
     expect(route).not.toContain("checkRate");
     expect(route).not.toContain("otp-lock");
     expect(route).not.toContain("OTP_LOCKED");
-    // فراخوانی واقعی سامانه پابرجاست
-    expect(route).toContain("provider.requestOtp");
+    // DIR-MASTER-TOUCH (ثالثاً): تنها کلید ورود کد مدیر مالک است — مسیر پرسنلی
+    // برای همیشه بسته شد (403 OWNER_ONLY)؛ فراخوانی requestOtp در درخت نیست
+    expect(route).toContain("ownerOnlyDenied");
+    expect(route).not.toContain("provider.requestOtp");
   });
 
   test("C-3) (ن۰۵۵) ناوردای جدول — OtpRateLimit در DB زنده وجود ندارد", async () => {

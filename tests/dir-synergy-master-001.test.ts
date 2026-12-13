@@ -2,7 +2,7 @@
  * DIR-SYNERGY-MASTER — حکم شورا ۱۴۰۵/۰۹/۳۱ «دروازهٔ یکپارچه‌سازی هوشمند»
  * ---------------------------------------------------------------------------
  * گاردهای رگرسیون سه فاز حکم:
- *   اولاً — حروف اختصاری دپارتمان‌ها (TBM/KSH/RLM/AZM) در بینش کاشی‌ها ·
+ *   اولاً — حروف اختصاری دپارتمان‌ها (MTB/KSH/RLM/AZM) در بینش کاشی‌ها ·
  *           فهرست‌های چهارگانه · فیلترها
  *   فاز ۱  — موتور اتصال: خزانهٔ env · چرخه حیات سشن (۴۰۱/۴۰۰ → ورود مجدد →
  *           تلاش دوباره) · کاندیدهای اندپوینت · Headless ایزوله
@@ -24,44 +24,44 @@ const M2_PAGE = read(`${TILES}/arm-request/ArmRequestsPage.tsx`);
 const M3_PAGE = read(`${TILES}/transactions-contracts/TransactionsTab.tsx`);
 const M4_PAGE = read(`${TILES}/experts/ExpertsPage.tsx`);
 const ENGINE = read("src/lib/integrations/jahat/owner-discovery.ts");
-const HEADLESS = read("src/lib/integrations/jahat/headless-azarmelk.ts");
+const HEADLESS = read("src/lib/integrations/jahat/headless-jahat.ts");
 const JOBS_SRC = read("src/core/runtime/jobs.ts");
 const SETTINGS_DEPT = read(`${TILES}/settings/DepartmentsSection.tsx`);
 const STATUS_ROUTE = read("src/app/api/crm/departments/sync/route.ts");
 
 /* ═══════════════════════ اولاً — حروف اختصاری دپارتمان‌ها ═══════════════════════ */
 
-describe("DIR-SYNERGY-MASTER · اولاً — حروف اختصاری (TBM/KSH/RLM/AZM)", () => {
+describe("DIR-SYNERGY-MASTER · اولاً — حروف اختصاری (MTB/KSH/RLM/AZM)", () => {
   test("۱-۱) رجیستری — TENANT_FA اختصاری + TENANT_FA_FULL نام کامل + tenantFaToKey دوجهته", async () => {
     const mod = await import("@/lib/tenants");
-    expect(mod.TENANT_FA.tabriz).toBe("TBM");
+    expect(mod.TENANT_FA.tabriz).toBe("MTB");
     expect(mod.TENANT_FA.kalanshahr).toBe("KSH");
     expect(mod.TENANT_FA.royalmelk).toBe("RLM");
     expect(mod.TENANT_FA.azarmelk).toBe("AZM");
     expect(mod.TENANT_FA_FULL.kalanshahr).toBe("کلانشهر");
     expect(mod.tenantFaToKey("KSH")).toBe("kalanshahr");
     expect(mod.tenantFaToKey("کلانشهر")).toBe("kalanshahr");
-    expect(mod.tenantDbValueToFa("melk-tabriz")).toBe("TBM");
+    expect(mod.tenantDbValueToFa("melk-tabriz")).toBe("MTB");
     expect(mod.tenantFullLabel("kalanshahr")).toBe("KSH — کلانشهر");
   });
 
-  test("۱-۲) بینش کاشی‌ها (M1/M2) — زیرنویس KPI: TBM · KSH · RLM · AZM", () => {
+  test("۱-۲) بینش کاشی‌ها (M1/M2) — زیرنویس KPI: MTB · KSH · RLM · AZM", () => {
     for (const page of [M1_PAGE, M2_PAGE]) {
-      expect(page).toContain("همهٔ دپارتمان‌ها — TBM · KSH · RLM · AZM");
+      expect(page).toContain("همهٔ دپارتمان‌ها — MTB · KSH · RLM · AZM");
       expect(page).not.toContain("— ملک تبریز · کلانشهر · رویال ملک · آذرملک");
     }
   });
 
   test("۱-۳) فیلترهای فهرست‌های چهارگانه — راهنمای فیلتر دپارتمان اختصاری", () => {
     for (const page of [M1_PAGE, M2_PAGE, M3_PAGE, M4_PAGE]) {
-      expect(page).toContain("(TBM · KSH · RLM · AZM)");
+      expect(page).toContain("(MTB · KSH · RLM · AZM)");
       expect(page).not.toContain("(ملک تبریز · کلانشهر · رویال ملک · آذرملک)");
     }
   });
 
   test("۱-۴) سربرگ قاب کاشی‌ها (FourListsTileChrome) + نوار نشانگرها (compact)", () => {
     const chrome = read("src/components/tiles/FourListsTileChrome.tsx");
-    expect(chrome).toContain("(TBM · KSH · RLM · AZM — ستون «دپارتمان»)");
+    expect(chrome).toContain("(MTB · KSH · RLM · AZM — ستون «دپارتمان»)");
     const conn = read("src/components/app/ConnectionIndicators.tsx");
     expect(conn).toContain('kalanshahrApi: "KSH"');
     expect(conn).toContain('royalmelkApi: "RLM"');
@@ -170,10 +170,11 @@ describe("DIR-SYNERGY-MASTER · فاز ۱ — خزانهٔ اعتبارنامه 
     expect(ENGINE).toContain("err.status === 401 || err.status === 400");
   });
 
-  test("۲-۶) Headless ایزوله — playwright با import تنبل + حالات صادقانه", () => {
+  test("۲-۶) Headless ایزوله — playwright با import تنبل + حالات صادقانه (DIR-MASTER-TOUCH: موتور عمومی headless-jahat)", () => {
     expect(HEADLESS).toContain('await import("playwright")');
     expect(HEADLESS).toContain('"headless_unavailable"');
     expect(HEADLESS).toContain('"auth_failed"');
+    expect(HEADLESS).toContain('"response"'); // Network Interception (DIR-MASTER-TOUCH)
   });
 
   test("۲-۶-ب) Headless رفتاری — با chromium سرکش خطا → auth_failed صادقانه (قانون ۱۶)", async () => {
@@ -332,11 +333,13 @@ describe("DIR-SYNERGY-MASTER · فاز ۲ — Frictionless UI + سینک خام�
 
 /* ═══════════════════════ فاز ۳ — UI کاشی M1 + ستون کارشناس M2 ═══════════════════════ */
 
-describe("DIR-SYNERGY-MASTER · فاز ۳ — حذف کارت KPI «اطلاعات مالک» + موبایل کارشناس M2", () => {
-  test("۵-۱) M1 — کارت «اطلاعات مالک» حذف شد (گرید چهارتایی)", () => {
-    expect(M1_PAGE).not.toContain('label={"اطلاعات مالک"}');
-    expect(M1_PAGE).not.toContain("deptOwnerInfoBreakdown");
-    expect(M1_PAGE).toContain('xl:grid-cols-4');
+describe("DIR-SYNERGY-MASTER · فاز ۳ + DIR-MASTER-TOUCH/ثانیاً — احیای کارت KPI «اطلاعات مالک» + موبایل کارشناس M2", () => {
+  test("۵-۱) M1 — کارت «اطلاعات مالک» احیا شد (DIR-MASTER-TOUCH/ثانیاً — گرید پنج‌تایی)", () => {
+    expect(M1_PAGE).toContain('label={"اطلاعات مالک"}');
+    expect(M1_PAGE).toContain("deptOwnerInfoBreakdown");
+    expect(M1_PAGE).toContain("ownerInfoPct");
+    expect(M1_PAGE).toContain("icon={Phone}");
+    expect(M1_PAGE).toContain('xl:grid-cols-5');
   });
 
   test("۵-۲) M2 — موبایل کارشناس دقیقاً زیر نام او (DIR-EXPERT-PHONE-001 پابرجا)", () => {

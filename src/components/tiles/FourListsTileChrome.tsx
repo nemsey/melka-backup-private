@@ -56,7 +56,7 @@ function TileIdentityHeader({ tenantKind }: { tenantKind: TenantTileKind }) {
         {TILE_KIND_FA[tenantKind]} — چهار دپارتمان
       </p>
       <p className="text-[10px] text-muted-foreground">
-        (TBM · KSH · RLM · AZM — ستون «دپارتمان»)
+        (MTB · KSH · RLM · AZM — ستون «دپارتمان»)
       </p>
     </div>
   )

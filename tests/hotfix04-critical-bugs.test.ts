@@ -131,86 +131,34 @@ describe("HOTFIX-04/B2 — (ن۰۵۵/ن۰۵۷) قانون مالک: صفر مح�
     throw new Error("job did not settle in 6s");
   };
 
-  test("request-otp: (ن۰۵۷) الگوی Async — ۵ تلاش سریع → ۵ پاسخ فوری ۲۰۰+jobId (<۱ث) · کارها در پس‌زمینه به provider شبیه‌سازی‌شده می‌رسند (صفر 429 محلی)", async () => {
+  test("request-otp: (DIR-MASTER-TOUCH/ثالثاً) مسیر بسته — تنها کلید ورود، کد مدیر مالک است (403 OWNER_ONLY)", async () => {
     const { NextRequest } = await import("next/server");
-    const { getMelkProvider } = await import("@/lib/melk-api/provider");
     const route = await import("@/app/api/auth/request-otp/route");
-    const code = TEST_PERSONNEL[0];
-    await db.otpAttempt.deleteMany({ where: { personnelCode: code } });
-
-    // شبیه‌سازی موفقیت ارسال پیامک (بدون شبکه واقعی)
-    const provider = getMelkProvider();
-    const original = provider.requestOtp;
-    provider.requestOtp = async () => ({ ok: true, expiresInSeconds: 120, message: "شبیه‌سازی تست" });
-
-    const statuses: number[] = [];
-    const jobIds: string[] = [];
-    try {
-      for (let i = 0; i < 5; i++) {
-        const req = new NextRequest("http://localhost/api/auth/request-otp", {
-          method: "POST",
-          body: JSON.stringify({ personnelCode: code }),
-        });
-        const res = await route.POST(req);
-        statuses.push(res.status);
-        const body = (await res.json()) as { ok: boolean; jobId?: string };
-        jobIds.push(body.jobId ?? "");
-      }
-      // PN-035 (شورا-ن۰۵۷ · فاز ۳): پاسخ فوری — سنجهٔ ۶: < ۱ ثانیه · پایان 502 دروازه
-      expect(statuses).toEqual([200, 200, 200, 200, 200]);
-      expect(jobIds.every((j) => j.length >= 8)).toBe(true);
-      // کارهای پس‌زمینه با provider شبیه‌سازی‌شده تمام می‌شوند (درین قبل از بازگردانی)
-      for (const j of jobIds) await drainJob(j);
-    } finally {
-      provider.requestOtp = original;
-    }
-
-    // رد حسابرسی هر ۵ تلاش پس از اتمام کارها ثبت شده (شاهد — نه سپر)
-    const attempts = await db.otpAttempt.count({ where: { personnelCode: code, kind: "REQUEST_OTP" } });
-    expect(attempts).toBe(5);
+    const req = new NextRequest("http://localhost/api/auth/request-otp", {
+      method: "POST",
+      body: JSON.stringify({ personnelCode: "410099950" }),
+    });
+    const res = await route.POST(req);
+    expect(res.status).toBe(403);
+    const body = (await res.json()) as { ok: boolean; message: string };
+    expect(body.ok).toBe(false);
+    expect(body.message).toContain("تنها کلید ورود");
+    expect(body.message).toContain("کد مدیر مالک");
+    // هیچ کار رلهٔ پیامک و هیچ رد حسابرسی ثبت نمی‌شود — مسیر در سرور بسته است
   });
 
-  test("verify-otp: (ن۰۵۷) الگوی Async — ۷ شکست متوالی → ۷ پاسخ فوری ۲۰۰+jobId · کارها در پس‌زمینه با خطای ۴۰۱ provider می‌رسند (صفر 429 محلی)", async () => {
+  test("verify-otp: (DIR-MASTER-TOUCH/ثالثاً) مسیر بسته — پاسخ 403 بدون هیچ کار رله/رد حسابرسی", async () => {
     const { NextRequest } = await import("next/server");
-    const { getMelkProvider } = await import("@/lib/melk-api/provider");
-    const { MelkApiError } = await import("@/lib/melk-api/types");
     const route = await import("@/app/api/auth/verify-otp/route");
-    const code = TEST_PERSONNEL[1];
-    await db.otpAttempt.deleteMany({ where: { personnelCode: code } });
-
-    // شبیه‌سازی کد اشتباه (خطای معتبر، نه شبکه)
-    const provider = getMelkProvider();
-    const original = provider.verifyOtp;
-    provider.verifyOtp = async () => {
-      throw new MelkApiError("OTP_INVALID", "کد پیامکی نادرست است.", 401, false);
-    };
-
-    const statuses: number[] = [];
-    const jobIds: string[] = [];
-    try {
-      for (let i = 0; i < 7; i++) {
-        const req = new NextRequest("http://localhost/api/auth/verify-otp", {
-          method: "POST",
-          body: JSON.stringify({ personnelCode: code, otp: "1234" }),
-        });
-        const res = await route.POST(req);
-        statuses.push(res.status);
-        const body = (await res.json()) as { ok: boolean; jobId?: string };
-        jobIds.push(body.jobId ?? "");
-      }
-      // PN-035 (فاز ۳): پاسخ فوری ۲۰۰+jobId — «کد اشتباه» دیگر گرهٔ HTTP را ۴۰۱ نمی‌کند؛
-      // خطا در کار ثبت می‌شود و اپ آن را با polling می‌خواند (پایان 502 دروازه)
-      expect(statuses).toEqual([200, 200, 200, 200, 200, 200, 200]);
-      expect(jobIds.every((j) => j.length >= 8)).toBe(true);
-      // کارها با provider شبیه‌سازی‌شده (پرتاب ۴۰۱) تمام می‌شوند — هر ۷ شکسته
-      for (const j of jobIds) await drainJob(j);
-    } finally {
-      provider.verifyOtp = original;
-    }
-
-    // رد حسابرسی هر ۷ شکست پس از اتمام کارها ثبت شده (شاهد — نه سپر)
-    const fails = await db.otpAttempt.count({ where: { personnelCode: code, kind: "VERIFY_OTP", success: false } });
-    expect(fails).toBe(7);
+    const req = new NextRequest("http://localhost/api/auth/verify-otp", {
+      method: "POST",
+      body: JSON.stringify({ personnelCode: "410099950", otp: "1234" }),
+    });
+    const res = await route.POST(req);
+    expect(res.status).toBe(403);
+    const body = (await res.json()) as { ok: boolean; message: string };
+    expect(body.ok).toBe(false);
+    expect(body.message).toContain("تنها کلید ورود");
   });
 });
 

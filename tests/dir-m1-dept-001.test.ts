@@ -89,18 +89,17 @@ describe("DIR-M1-DEPT-001 · گام دوم-اولا — آمار تفکیکی د
     expect(route).toContain("departmentStats,");
   });
 
-  test("۲-۳) صفحه M1: چهار KPI کارت هرکدام breakdown دپارتمانی دارند (DIR-SYNERGY-MASTER فاز سوم/۱)", () => {
+  test("۲-۳) صفحه M1: پنج KPI کارت هرکدام breakdown دپارتمانی دارند (DIR-MASTER-TOUCH/ثانیاً — احیای کارت «اطلاعات مالک»)", () => {
     const page = read(`${TILES}/arm-listing/ArmListingsPage.tsx`);
     expect(page).toContain("deptTotalBreakdown");
+    expect(page).toContain("deptOwnerInfoBreakdown");
     expect(page).toContain("deptAddressBreakdown");
     expect(page).toContain("deptTodayBreakdown");
     expect(page).toContain("deptRealtorsBreakdown");
     expect(page).toContain('label={"کل آگهی ها"}'); // DIR-SETTINGS-INSIGHTS-001 (ثانیاً) — برچسب تازهٔ دستور مالک
+    expect(page).toContain('label={"اطلاعات مالک"}'); // DIR-MASTER-TOUCH (ثانیاً) — کارت احیاشده
     expect(page).toContain('label={"آدرس تکمیل‌شده"}');
-    // DIR-SYNERGY-MASTER (فاز سوم/۱) — کارت KPI «اطلاعات مالک دپارتمان‌ها» حذف شد
-    expect(page).not.toContain('label={"اطلاعات مالک"}');
-    expect(page).not.toContain("deptOwnerInfoBreakdown");
-    expect(page).toContain('xl:grid-cols-4'); // گرید چهارتایی پس از حذف کارت پنجم
+    expect(page).toContain('xl:grid-cols-5'); // گرید پنج‌تایی پس از احیای کارت پنجم
     // شاخص مالک+آدرس صادقانهٔ میدانی (قانون ۱۶): rawOwnerName+ownerMobile+address
     expect(page).toContain("s.ownerAddressComplete");
     // KpiCard: prop جدید breakdown

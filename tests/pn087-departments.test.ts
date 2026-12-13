@@ -52,7 +52,7 @@ describe("PN-087 · رجیستری چهار دپارتمان (tenants.ts)", () =
     expect(TENANTS).toContain('royalmelk: "رویال ملک"');
     expect(TENANTS).toContain('azarmelk: "آذر ملک"');
     // DIR-SYNERGY-MASTER (اولاً) — حروف اختصاری بینش/فهرست/فیلتر
-    expect(TENANTS).toContain('tabriz: "TBM"');
+    expect(TENANTS).toContain('tabriz: "MTB"');
     expect(TENANTS).toContain('kalanshahr: "KSH"');
     expect(TENANTS).toContain('royalmelk: "RLM"');
     expect(TENANTS).toContain('azarmelk: "AZM"');
@@ -63,13 +63,13 @@ describe("PN-087 · رجیستری چهار دپارتمان (tenants.ts)", () =
     expect(mod.parseDepartmentParams(["tabriz", "kalanshahr", "invalid"])).toEqual(["tabriz", "kalanshahr"]);
     expect(mod.departmentDbValues(["tabriz", "azarmelk"])).toEqual(["melk-tabriz", "azarmelk"]);
     // DIR-SYNERGY-MASTER (اولاً) — ستون «دپارتمان» فهرست‌های چهارگانه = اختصار
-    expect(mod.tenantDbValueToFa("melk-tabriz")).toBe("TBM");
+    expect(mod.tenantDbValueToFa("melk-tabriz")).toBe("MTB");
     expect(mod.tenantDbValueToFa("azarmelk")).toBe("AZM");
     expect(mod.tenantDbValueToFa(null)).toBeNull();
     // هر دو گونهٔ برچسب (اختصار + نام کامل) → کلید tenant
     expect(mod.tenantFaToKey("کلانشهر")).toBe("kalanshahr");
     expect(mod.tenantFaToKey("KSH")).toBe("kalanshahr");
-    expect(mod.tenantFaToKey("TBM")).toBe("tabriz");
+    expect(mod.tenantFaToKey("MTB")).toBe("tabriz");
     expect(mod.tenantFaToKey("RLM")).toBe("royalmelk");
     expect(mod.tenantFaToKey("AZM")).toBe("azarmelk");
     // tenantDbValue قدیمی (PN-059) عین ماند — سازگاری مسیرهای اکسل/ایمپورت
