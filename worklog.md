@@ -6136,5 +6136,5 @@ published_build_id: 9f96b9e-20261110-0605 (بیلد رسمی از HEAD همین 
 
 **انتشار:** کامیت 9cc4384 → بیلد production 9cc4384-20261213-0703 → دیپلوی Blue/Green صفر‌قطعی (شاهد پیوسته ۴۶/۴۶ = 200 · drift.match=True) → گارد تازگی PASS. مستندات: AGENTS.md §۸-د.
 
-**preview_build_id:** `f7081a2-20261213-0753` (live==HEAD · گارد تازگی PASS · پوش origin/main ✓ — شواهد زنده روی بیلد خواهر 9cc4384-0703/4ec6039-0751 اجرا شد)
+**preview_build_id:** `2bb6b33-20261213-0756` (live==HEAD=آینه · گارد تازگی PASS · شواهد زنده روی بیلدهای خواهر 9cc4384-0703/4ec6039-0751/f7081a2-0753 اجرا شد)
  (DIR-ECOSYSTEM-FINAL-ORCHESTRATOR — انتشار و شواهد زنده: چرخهٔ ارکستراتور روی DB تولید (MTB state=ok · سشن مادر tabriz در خزانه · ۱۵۱ پرسنل PM) + شاهد مرورگر preview ۳۲/۳۲ سبز (بدون فرم ARM/PM · کارت ۴ گره · M1/M2 چیپ MTB + موبایل کارشناس) + POST زندهٔ tabriz sync + AGENTS §۸-د + worklog)
