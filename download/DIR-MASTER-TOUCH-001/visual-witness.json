@@ -1,0 +1,40 @@
+{
+  "base": "http://localhost:3000",
+  "ranAt": "2026-12-13T00:39:59Z",
+  "checks": {
+    "auth_master_form": true,
+    "auth_direct_master": true,
+    "auth_no_personnel_form": true,
+    "auth_no_otp_stage": true,
+    "login_master": true,
+    "m1_opened": true,
+    "m1_cards_5": true,
+    "m1_owner_card_revived": true,
+    "m1_cards_kept": true,
+    "m1_sub_mtb": true,
+    "m1_sub_tbm_gone": true,
+    "m1_filter_hints": true,
+    "m1_filter_chips": [
+      "MTB",
+      "KSH",
+      "RLM",
+      "AZM"
+    ],
+    "m1_dept_column_cells": [
+      "MTB",
+      "MTB",
+      "MTB",
+      "MTB",
+      "MTB",
+      "MTB"
+    ],
+    "m1_dept_column_abbrev": true,
+    "m2_opened": true,
+    "m2_sub_mtb": true,
+    "m2_expert_tel_links": 29,
+    "settings_opened": true,
+    "settings_dept_card": true,
+    "settings_dept_shorts": true,
+    "settings_no_password_form": true
+  }
+}

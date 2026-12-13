@@ -1,5 +1,5 @@
 {
-  "ranAt": "2026-12-13T00:24:14.612Z",
+  "ranAt": "2026-12-13T00:38:31.445Z",
   "tileId": "arm-listing",
   "predictions": 1030,
   "positiveOutcomes": 515,
@@ -10,7 +10,7 @@
     "windowDays": 3650,
     "sampleSize": 1030,
     "verdict": "ABOVE_BASELINE",
-    "computedAt": "2026-12-13T00:24:14.612Z",
+    "computedAt": "2026-12-13T00:38:31.445Z",
     "unresolvablePairs": 0,
     "target": "probability",
     "brierScore": 0.2371,

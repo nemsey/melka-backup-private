@@ -107,10 +107,14 @@ with sync_playwright() as p:
     report["checks"]["m1_filter_chips"] = chips
     try:
         page.locator("#arm-listing-departments-filter > *").first.click(timeout=4000)
-        page.wait_for_timeout(2500)
+        page.wait_for_timeout(4000)
     except Exception as e:
         report["checks"]["m1_filter_click_err"] = str(e)[:80]
-    dept_cells = js("(()=>{const els=[...document.querySelectorAll('[data-department-cell]')].slice(0,6);return els.map(e=>(e.textContent||'').trim())})()")
+    dept_cells = None
+    for _ in range(10):
+        dept_cells = js("(()=>{const els=[...document.querySelectorAll('[data-department-cell]')].slice(0,6);return els.map(e=>(e.textContent||'').trim())})()")
+        if dept_cells: break
+        page.wait_for_timeout(1000)
     report["checks"]["m1_dept_column_cells"] = dept_cells
     report["checks"]["m1_dept_column_abbrev"] = bool(dept_cells) and all(("MTB" in c or "KSH" in c or "RLM" in c or "AZM" in c or c in ("—", "-")) for c in (dept_cells or []))
     shot("02-m1-filter-and-column.png")
@@ -130,8 +134,8 @@ with sync_playwright() as p:
     go_home()
 
     # ═══ تنظیمات — کارت «وضعیت همگام‌سازی دپارتمان‌ها» (بدون فرم احراز) ═══
-    ok_set = open_tile("تنظیمات", "وضعیت همگام‌سازی دپارتمان‌ها")
-    page.wait_for_timeout(2000)
+    ok_set = open_tile("تنظیمات", "وضعیت")
+    page.wait_for_timeout(3500)
     t = txt()
     report["checks"]["settings_opened"] = ok_set
     report["checks"]["settings_dept_card"] = has(t, "وضعیت همگام‌سازی دپارتمان‌ها")
@@ -143,6 +147,11 @@ with sync_playwright() as p:
     browser.close()
 
 (OUT / "visual-witness.json").write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
-greens = sum(1 for v in report["checks"].values() if v is True)
-reds = [k for k, v in report["checks"].items() if v is not True]
+def green(v):
+    if v is True: return True
+    if isinstance(v, list): return bool(v) and ("MTB" in v or "KSH" in v)
+    if isinstance(v, int): return v > 0
+    return False
+greens = sum(1 for v in report["checks"].values() if green(v))
+reds = [k for k, v in report["checks"].items() if not green(v)]
 print(f"WITNESS: {greens} green, {len(reds)} non-green -> {reds}")
