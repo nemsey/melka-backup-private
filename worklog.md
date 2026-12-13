@@ -6118,3 +6118,23 @@ published_build_id: 9f96b9e-20261110-0605 (بیلد رسمی از HEAD همین 
 **انتشار:** بیلد production da6663d-20261213-0500 با `deploy-zero-dt.sh` (۹۵ث · صفر قطعی · Blue/Green · drift match) — live=HEAD. پاک‌سازی آزمایشی MASTER_LOGIN جدول OtpAttempt برای شاهد بصری (عین رویهٔ مستند جلسهٔ DIR-SETTINGS-INSIGHTS).
 
 **preview_build_id:** `da6663d-20261213-0500`
+## 2026-12-۱۳ (صبح دیر) — DIR-ECOSYSTEM-FINAL-ORCHESTRATOR · حکم شورا «فاز نهایی: ارکستراتور دینامیک و یکپارچگی کامل» — ملک تبریز گرهٔ سشن مادر + رجیستری دینامیک + تست‌های واقعی روی preview
+
+**دستور اول — یکپارچه‌سازی ملک تبریز با معماری سشن مادر:** `tabriz-node.ts` (گرهٔ MTB): واکشی سشن مادر از زنجیرهٔ توکن ARM مالک (resolveBestArmToken نشست‌ها/خزانهٔ ArmConnection + زنجیرهٔ تمدید refreshToken با شفاءٔ خزانه master) + توکن PM صندوقچه → MotherSessionMaterial → خزانهٔ `DepartmentSession@tabriz` (سشن منقضی هرگز نمی‌نشیند — صداقت). `headless-jahat.ts` عمومی شد به `HeadlessTarget` — `MTB_HEADLESS_TARGET` (arm.melketabriz.ir + الگوهای /api/apm/properties/owner · /api/apm/requests/(list|applicant) + نشانهٔ __originUrl روی ردیف‌های شکارشده چون شناسهٔ رکورد در URL است) — همان مکانیزم Context Injection جهات‌ها (بند ۲ حکم). تنظیمات: **حذف فیزیکی ArmConnectionSection.tsx + PmConnectionSection.tsx** (فرم‌های کد پرسنلی + پیامک) + دکمه‌های «همگام‌سازی داده‌ها»/«ریست اتصال» از پیکرهٔ اتصال ملک تبریز (روت‌های API + زنجیرهٔ توکن مقدس — سوخت سشن مادر)؛ رلهٔ Termux = زیرساخت مسیریابی، ماندگار.
+
+**دستور دوم — رجیستری دینامیک:** مدل `DepartmentRegistry` (id/name/code/baseUrl/isActive/syncInterval — هر دو اسکیما + مهاجرت مستند + db push دو پایگاه با بکاپ گرم) + `orchestrator.ts`: `ensureRegistrySeeded` (بذر idempotent MTB/KSH/RLM/AZM) + `readActiveDepartments` = `findMany({ where: { isActive: true } })` عین فرمان حکم + `resolveDepartmentNode` (**Auto-Registration**: کد جدید → گرهٔ خودکار خانوادهٔ جهات از baseUrl رکورد — api/api./codePrefix/اعتبارنامه MELK_DEPT_<CODE>) + `isDepartmentDue` (دروازهٔ syncInterval) + `runDepartmentsDiscoveryCycle`. Worker `departmentsCycle` رجیستری‌محور شد (runJahatDiscoveryAll هاردکد حذف). روت POST sync: tabriz + all=چرخهٔ رجیستری.
+
+**دستور سوم — شکار دادهٔ ملک تبریز:** چرخهٔ گره زیر قفل discovery:dept:tabriz + وضعیت dept-disc-tabriz: واکشی سشن → تزریق Context (arm.melketabriz.ir از این سرور پشت فایروال مستقیم باز نمی‌شود → مسیر REST ادامه — قانون ۱۸) → شکار REST با توکن مالک (`enrichArmListings`/`enrichArmRequests` — ردیف‌های در انتظار M1/M2) + `syncExpertRegistry` (پرسنل PM — منبع موبایل کارشناس زیر نام در M2). نمای وضعیت: ردیف MTB اول در کارت دپارتمان‌ها (۲۹٬۵۷۲ آگهی · ۲۶٬۵۸۰ درخواست · خزانه سشن مادر · شمار مالک/متقاضی).
+
+**تست‌ها:** گارد تازه `dir-ecosystem-final-001` (۱۵ تست) + ۷ گارد به‌روز (pn022=۷۲ مدل · pn023a=۷۲ · ecosystem ۴-۵ · touch ۵-۱ · synergy ۴-۲ · pn030/phase65/pn033/pn029/p6530 فرم‌های ARM/PM حذف). کل = **۳٬۷۰۳ pass / ۳ شکست محیطی مستند** (custlog بازماندهٔ جلسات قبل + pn035 شبکه‌ای) ×۲ پیاپی. tsc صفر خطا.
+
+**تست‌های واقعی روی preview (نکتهٔ بسیار مهم حکم):**
+- **چرخهٔ زندهٔ ارکستراتور روی DB تولید** (`scripts/dir-ecosystem-final-001/run-cycle.ts`): رجیستری ۴ گره از findMany · **MTB state=ok «کشف موفق ملک تبریز (سشن مادر: تزریق Context + REST با توکن مالک · ۱۵۱ پرسنل PM)»** · خزانهٔ سشن مادر tabriz فعال (exp توکن واقعی ARM تا ۲۰۲۶-۱۲-۱۵) · سه جهات auth_required صادقانه (بدون اعتبارنامه env).
+- **شاهد مرورگر preview (۳۲/۳۲ سبز · صفر قرمز)**: ورود مالک با کد مدیر · تنظیمات بدون هیچ فرم ARM/PM/سینک‌دستی (تست اتصال ماندگار) · کارت دپارتمان‌ها ۴ ردیف — MTB با ۲۹٬۵۷۲ آگهی + «خزانه سشن مادر: فعال» + «کشف و ثبت موفق» + شمار مالک/متقاضی · M1 چیپ MTB + ۳۵ لینک tel کارشناس · M2 چیپ MTB + ۳۰ لینک tel + سلول دو-خطی نام+موبایل.
+- **POST زندهٔ `/api/crm/departments/sync {department:"tabriz"}` با توکن مالک**: state=ok، ran=true، ۱۵۱ پرسنل PM. نکتهٔ مهندسی: دروازهٔ Z.ai روی POSTهای >۱۰۰ث 502 — علت معماری پس‌زمینه حکم.
+- اسکرین‌شات‌ها و JSONها: `download/DIR-ECOSYSTEM-FINAL-ORCHESTRATOR-001/` (orchestrator-cycle · visual-witness · sync-api-tabriz-run · ۴ عکس).
+
+**انتشار:** کامیت 9cc4384 → بیلد production 9cc4384-20261213-0703 → دیپلوی Blue/Green صفر‌قطعی (شاهد پیوسته ۴۶/۴۶ = 200 · drift.match=True) → گارد تازگی PASS. مستندات: AGENTS.md §۸-د.
+
+**preview_build_id:** `9cc4384-20261213-0703` (+ دیپلوی نهایی پس از کامیت مستندات)
+ (DIR-ECOSYSTEM-FINAL-ORCHESTRATOR — انتشار و شواهد زنده: چرخهٔ ارکستراتور روی DB تولید (MTB state=ok · سشن مادر tabriz در خزانه · ۱۵۱ پرسنل PM) + شاهد مرورگر preview ۳۲/۳۲ سبز (بدون فرم ARM/PM · کارت ۴ گره · M1/M2 چیپ MTB + موبایل کارشناس) + POST زندهٔ tabriz sync + AGENTS §۸-د + worklog)
