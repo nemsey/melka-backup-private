@@ -371,7 +371,7 @@ describe("DIR-MASTER-ECOSYSTEM-ORCHESTRATOR · ثانیاً/۵ — اجرای ک
   });
 
   test("۶-۱) اجرای کامل با مرورگر واقعی + پنل محلی: خزانه → تزریق سشن → شکار شبکه → ثبت", async () => {
-    // پنل دپارتمان محلی (same-origin) — اندپوینت‌های داده فقط با «کوکی سشن مادر»
+    // (پنل دپارتمان محلی same-origin — اندپوینت‌های داده فقط با «کوکی سشن مادر»
     // پاسخ می‌دهند؛ صفحات پنل XHRهای داخلی را شلیک می‌کنند تا Network
     // Interception موتور شکار کند. این آزمون عین حکم است: مرورگر با سشن
     // تزریق‌شده «دقیقاً مانند زمانی که مالک خودش لاگین کرده» وارد می‌شود.
@@ -402,7 +402,14 @@ fetch('/api/v1/account/request/list').then(r=>r.json()).then(d=>{document.body.d
     // رجیستری دپارتمان را موقتاً به پنل محلی اشاره می‌دهیم (بازیابی در afterAll)
     const { JAHAT_DEPARTMENTS, getJahatDepartment } = await import("@/lib/integrations/jahat/departments");
     const original = { ...JAHAT_DEPARTMENTS.kalanshahr };
-    (JAHAT_DEPARTMENTS as unknown as Record<string, unknown>).kalanshahr = { ...original, apiBase: base, website: base };
+    (JAHAT_DEPARTMENTS as unknown as Record<string, unknown>).kalanshahr = {
+      ...original,
+      apiBase: base,
+      website: base,
+      // DIR-DEPT-OWNER-DEEP-001 — هدف مرورگری از panelWebsite ناوبری می‌کند؛
+      // در تست هم باید به پنل محلی اشاره کند (وگرنه پنل واقعی از راه دور باز می‌شود).
+      panelWebsite: base,
+    };
     registryRestore = () => {
       (JAHAT_DEPARTMENTS as unknown as Record<string, unknown>).kalanshahr = original;
       server.stop(true);
@@ -451,7 +458,7 @@ fetch('/api/v1/account/request/list').then(r=>r.json()).then(d=>{document.body.d
       registryRestore = null;
     }
     expect(getJahatDepartment("kalanshahr")!.apiBase).toContain("kalanshahr.com");
-  });
+  }, 20_000); // DIR-DEPT-OWNER-DEEP-001 — سه صفحهٔ پنل + بوت Chromium؛ بودجهٔ واقعی مرورگر
 
   test("۶-۲) خط لولهٔ ثبت از دادهٔ شکارشده — عین موتور دروازه (M1 وصله + M2 upsert)", async () => {
     // عین همان نگاشت‌هایی که runJahatOwnerDiscovery برای ردیف‌های شکارشده اجرا می‌کند

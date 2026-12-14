@@ -122,14 +122,30 @@ const OWNER_URL_PATTERNS: RegExp[] = [
   /\/api\/v1\/user\/owner\/getList/,
   /\/api\/v1\/account\/estate\/(list|registry)/,
   /\/api\/v1\/account\/owner\/list/,
+  // DIR-DEPT-OWNER-DEEP-001 (کشف زندهٔ ۱۴۰۵/۰۹/۲۴ — تحلیل باندل JS پنل‌ها):
+  // v1 (app.jahatcrm/آذرملک): رجیستری مالک + پیوند مالک←آگهی + فهرست مشتری/مالک — تایید زندهٔ ۴۰۰/۴۰۱
+  /\/api\/v1\/admin\/owner\/getList/,
+  /\/api\/v1\/admin\/owner\/getEstateList/,
+  /\/api\/v1\/crm\/customer\/getCustomerAndOwnerList/,
 ];
 const REQUEST_URL_PATTERNS: RegExp[] = [
   /\/api\/v1\/account\/request\/(list|getList)/,
   /\/api\/v1\/admin\/estate\/getRequestList/,
+  // DIR-DEPT-OWNER-DEEP-001 (کشف زندهٔ پنل‌های v2 — panel.kalanshahr/royalmelk):
+  // فهرست درخواست‌های مشتری + خلاصهٔ متقاضی — مسیر رسمی پنل مدیریت
+  /\/api\/v1\/clientEstateRequest\/(getList|admin\/getList|get|customerSummary|pending)/,
+  /\/api\/v1\/public\/account\/requests/,
+  /\/api\/v1\/crm\/customer\/getEstateRequestList/,
+  /\/api\/v1\/admin\/estate\/getOwnRequestList/,
+  /\/api\/v1\/client\/dashboard\/estate\/getRequestList/,
 ];
 
-/** صفحات پنل دپارتمان که پس از ورود/تزریق بازدید می‌شوند (شکار شبکه) */
-const PANEL_PATHS = ["/user-panel/requests", "/user-panel"] as const;
+/** صفحات پنل دپارتمان که پس از ورود/تزریق بازدید می‌شوند (شکار شبکه)
+ *  DIR-DEPT-OWNER-DEEP-001 — پنل‌های واقعی (کشف زنده): panel.<domain> برای v2 و
+ *  app.jahatcrm.ir برای آذرملک — صفحات داده: داشبورد/درخواست‌ها/فایل‌ها (همگی ۳۰۷ → auth = موجود) */
+const PANEL_PATHS = ["/dashboard", "/requests", "/files"] as const;
+/** مسیرهای میراثی پنلِ عمومی سایت (وقتی دپارتمان panelWebsite ندارد) */
+const LEGACY_SITE_PANEL_PATHS = ["/user-panel/requests", "/user-panel"] as const;
 
 /**
  * هدف مرورگری گرهٔ ملک تبریز — DIR-ECOSYSTEM-FINAL-ORCHESTRATOR (دستور اول):
@@ -149,13 +165,16 @@ export const MTB_HEADLESS_TARGET: HeadlessTarget = {
   tagRowsWithUrl: true,
 };
 
-/** تبدیل دپارتمان جهات به هدف مرورگی عمومی (همان الگوهای شکار ثابت‌های جهات) */
+/** تبدیل دپارتمان جهات به هدف مرورگی عمومی (همان الگوهای شکار ثابت‌های جهات)
+ *  DIR-DEPT-OWNER-DEEP-001 — هدف ناوبری = پنل واقعی مدیریتی (panelWebsite — کشف زنده)؛
+ *  دپارتمان بدون پنل مشخص = سایت عمومی (مسیرهای میراثی user-panel). */
 export function jahatHeadlessTarget(dept: JahatDepartment): HeadlessTarget {
+  const hasPanel = typeof dept.panelWebsite === "string" && dept.panelWebsite !== "";
   return {
     key: dept.key,
     fa: dept.fa,
-    website: dept.website,
-    panelPaths: PANEL_PATHS,
+    website: hasPanel ? (dept.panelWebsite as string) : dept.website,
+    panelPaths: hasPanel ? PANEL_PATHS : LEGACY_SITE_PANEL_PATHS,
     ownerPatterns: OWNER_URL_PATTERNS,
     requestPatterns: REQUEST_URL_PATTERNS,
     tokenStorageKeys: TOKEN_STORAGE_KEYS,

@@ -40,6 +40,10 @@ export interface JahatDepartment {
   apiBase: string;
   /** وب‌سایت دپارتمان (برای publicUrl آگهی‌ها) */
   website: string;
+  /** پنل مدیریتی/مشاوران دپارتمان — DIR-DEPT-OWNER-DEEP-001 (کشف زندهٔ ۱۴۰۵/۰۹/۲۴):
+   *  کلانشهر/رویال‌ملک پنل جدا روی panel.<domain> · آذرملک روی پلتفرم مادر app.jahatcrm.ir.
+   *  موتور مرورگری سشن مادر را همین‌جا تزریق و صفحات داده‌اش را شکار می‌کند. */
+  panelWebsite?: string;
   /** لهجهٔ API */
   dialect: JahatDialect;
   /** پیشوند کد دپارتمانی — ستون‌های unique سراسری (propertyCode/requestCode/
@@ -56,6 +60,7 @@ export const JAHAT_DEPARTMENTS: Readonly<Record<JahatDepartment["key"], JahatDep
     fa: "کلانشهر",
     apiBase: "https://api.kalanshahr.com",
     website: "https://kalanshahr.com",
+    panelWebsite: "https://panel.kalanshahr.com", // DIR-DEPT-OWNER-DEEP-001 — پنل مشاوران/مدیریت
     dialect: "v2-public",
     codePrefix: "KSH-",
     bucket: "kalanshahr-bucket",
@@ -65,6 +70,7 @@ export const JAHAT_DEPARTMENTS: Readonly<Record<JahatDepartment["key"], JahatDep
     fa: "رویال ملک",
     apiBase: "https://api.royalmelk.com",
     website: "https://royalmelk.com",
+    panelWebsite: "https://panel.royalmelk.com", // DIR-DEPT-OWNER-DEEP-001 — پنل مشاوران/مدیریت
     dialect: "v2-public",
     codePrefix: "RML-",
     bucket: "royalmelk-bucket",
@@ -74,6 +80,7 @@ export const JAHAT_DEPARTMENTS: Readonly<Record<JahatDepartment["key"], JahatDep
     fa: "آذرملک",
     apiBase: "https://api.azarmelk.com",
     website: "https://azarmelk.com",
+    panelWebsite: "https://app.jahatcrm.ir", // DIR-DEPT-OWNER-DEEP-001 — پنل مادر پلتفرم جهات
     dialect: "v1-client",
     codePrefix: "AZM-",
     bucket: "azarmelk",

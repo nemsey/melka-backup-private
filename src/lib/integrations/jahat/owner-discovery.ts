@@ -122,10 +122,15 @@ const SESSION_TTL_MS = 50 * 60 * 1000;
 /** حافظهٔ درون-فرایندی نشست‌ها (per process) */
 const sessionCache = new Map<string, JahatSession>();
 
-/** نقشهٔ اندپوینت‌های ورود (عین Swagger کشف‌شده) */
+/** نقشهٔ اندپوینت‌های ورود (عین Swagger کشف‌شده)
+ *  DIR-DEPT-OWNER-DEEP-001 — v1 آذرملک هم مسیر REST دارد (کشف باندل JS سایت:
+ *  client/iam/auth/login با {phoneNumber, password}) — شکل بدنه با پروب زندهٔ
+ *  ۴۰۰ «body must have required property 'phoneNumber'» تایید شد. */
 const LOGIN_ROUTES = {
   /** v2 (کلانشهر/رویال‌ملک) — POST با JSON { phoneNumber, password } */
   v2: "/api/v1/user/login",
+  /** v1 (آذرملک) — POST با JSON { phoneNumber, password } */
+  v1: "/api/v1/client/iam/auth/login",
 } as const;
 
 /** پاک‌سازی نشست منقضی/ردشده */
@@ -242,6 +247,42 @@ async function loginJahatDepartment(
       // ورود REST رد شد → مسیر مرورگری ایزوله ادامه می‌دهد (Worker متوقف نمی‌شود)
     } catch {
       // خطای شبکهٔ REST → همان مسیر مرورگری را می‌آزماییم
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  // ── د-ب) DIR-DEPT-OWNER-DEEP-001 — ورود REST لهجهٔ v1 (آذرملک · کشف زندهٔ باندل):
+  //        POST /api/v1/client/iam/auth/login {phoneNumber, password} → توکن خام ──
+  if (dept.dialect === "v1-client") {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 20_000);
+    try {
+      const res = await fetch(`${dept.apiBase}${LOGIN_ROUTES.v1}`, {
+        method: "POST",
+        signal: controller.signal,
+        cache: "no-store",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({ phoneNumber: cred.phone, password: cred.password }),
+      });
+      if (res.ok) {
+        const env = (await res.json()) as { data?: { accessToken?: string | null; token?: string | null } & Record<string, unknown>; accessToken?: string | null; token?: string | null };
+        const token = env?.data?.accessToken ?? env?.data?.token ?? env?.accessToken ?? env?.token ?? null;
+        if (token) {
+          const session: JahatSession = {
+            accessToken: String(token),
+            authKind: "raw-authorization",
+            cookie: res.headers.get("set-cookie"),
+            obtainedAt: Date.now(),
+            expiresAt: Date.now() + SESSION_TTL_MS,
+            via: "login",
+          };
+          return { ok: true, session };
+        }
+      }
+      // ورود REST v1 رد شد (مثلاً OTP-محور) → مسیر مرورگری ایزوله ادامه می‌دهد
+    } catch {
+      // خطای شبکهٔ REST v1 → مسیر مرورگری
     } finally {
       clearTimeout(timer);
     }
@@ -389,7 +430,10 @@ async function authedGet(
 /* ═══════════════════════════ ۴) کشف اندپوینت (probe صادقانه) ═══════════════════════════ */
 
 /** کاندیدهای رجیستری مالک (v2 · account/*) — پس از ورود زنده پروب می‌شوند
- *  DIR-MASTER-TOUCH: مسیر رسمی حکم /api/v1/user/owner/getList نیز کاندید است */
+ *  DIR-MASTER-TOUCH: مسیر رسمی حکم /api/v1/user/owner/getList نیز کاندید است
+ *  DIR-DEPT-OWNER-DEEP-001 (کشف زندهٔ ۱۴۰۵/۰۹/۲۴): user/owner/getList روی هر دو
+ *  سامانهٔ v2 (api.kalanshahr/royalmelk) موجود و تایید شد (پاسخ ۴۰۱ = مسیر زنده — پنل
+ *  panel.<domain> همین مسیر را صدا می‌زند؛ باندل JS پنل شاهد) */
 const OWNER_ENDPOINT_CANDIDATES_V2 = [
   "/api/v1/user/owner/getList",
   "/api/v1/account/estate/list",
@@ -399,15 +443,38 @@ const OWNER_ENDPOINT_CANDIDATES_V2 = [
   "/api/v1/account/estates",
 ] as const;
 
-/** کاندیدهای فهرست درخواست — v1 آذرملک مسیر شاهد-دار؛ v2 پس از ورود پروب زنده */
+/** کاندیدهای رجیستری مالک لهجهٔ v1 (آذرملک) — DIR-DEPT-OWNER-DEEP-001:
+ *  کشف زندهٔ باندل JS پنل مادر (app.jahatcrm.ir) — رجیستری مالکِ سامانهٔ v1
+ *  (api.azarmelk.com) روی این مسیرهاست (پروب زنده: ۴۰۰ بدون authorization = مسیر موجود).
+ *  · admin/owner/getList — رجیستری مالکین
+ *  · admin/owner/getEstateList — پیوند مالک ← آگهی‌هایش (کلید نگاشت به M1)
+ *  · crm/customer/getCustomerAndOwnerList — فهرست مشتری/مالک CRM */
+const OWNER_ENDPOINT_CANDIDATES_V1 = [
+  "/api/v1/admin/owner/getList",
+  "/api/v1/crm/customer/getCustomerAndOwnerList",
+  "/api/v1/admin/owner/getEstateList",
+] as const;
+
+/** کاندیدهای فهرست درخواست — v1 آذرملک مسیر شاهد-دار؛ v2 پس از ورود پروب زنده
+ *  DIR-DEPT-OWNER-DEEP-001 (کشف زندهٔ پنل‌های v2): فهرست درخواست‌های مشتری پنل
+ *  مدیریت = clientEstateRequest/getList (+ admin/getList) — مسیر رسمی پنل
+ *  panel.kalanshahr/royalmelk (باندل JS شاهد؛ public/account/requests هم موجود است) */
 const REQUEST_ENDPOINT_CANDIDATES_V2 = [
+  "/api/v1/clientEstateRequest/getList",
+  "/api/v1/clientEstateRequest/admin/getList",
+  "/api/v1/public/account/requests",
   "/api/v1/account/request/list",
   "/api/v1/account/requests",
   "/api/v1/account/request/getList",
   "/api/v1/public/request/list",
 ] as const;
 
-const REQUEST_ENDPOINT_V1 = "/api/v1/admin/estate/getRequestList" as const;
+/** کاندیدهای فهرست درخواست لهجهٔ v1 (آذرملک) — DIR-DEPT-OWNER-DEEP-001 */
+const REQUEST_ENDPOINT_CANDIDATES_V1 = [
+  "/api/v1/admin/estate/getRequestList",
+  "/api/v1/crm/customer/getEstateRequestList",
+  "/api/v1/client/dashboard/estate/getRequestList",
+] as const;
 
 /** پروب زندهٔ یک مسیر: نخستین پاسخ‌گو (۲۰۰/۲۰۱) برگردانده می‌شود؛ ۴۰۴ = رد */
 async function probeFirstResponding(
@@ -487,20 +554,69 @@ export interface DiscoveredOwnerInfo {
   ownerMobile: string | null;
 }
 
-/** تجزیهٔ دفاعی رجیستری مالک (v2 account/*) → جفت‌های کد/نام/موبایل */
+/** آیا مقدار شبیهٔ «کد آگهی» است؟ (کدهای آگهی عددی‌اند — id/UUID منبع هرگز جا نمی‌زنیم) */
+function looksLikeEstateCode(v: unknown): boolean {
+  const s = String(v ?? "").trim();
+  return s !== "" && /^\d{1,10}$/.test(s);
+}
+
+/** کلیدهای آرایهٔ آگهی‌های تودرتوی رکورد مالک (رجیستری مالک v1/v2 — کشف زنده) */
+const OWNER_ESTATE_ARRAY_KEYS = ["estates", "clientEstates", "ownerEstates", "estateCodes"] as const;
+
+/**
+ * تجزیهٔ دفاعی رجیستری مالک → جفت‌های کد/نام/موبایل — DIR-DEPT-OWNER-DEEP-001:
+ * سه شکل ردیف پشتیبانی می‌شود (هر دو لهجه — دادهٔ عین منبع، صفر جعل):
+ *   ۱. آگهی‌محور — {estateCode, owner|ownerName|…, phoneNumber|…} (پیوند مستقیم)
+ *   ۲. مالک‌محور با آگهی‌های تودرتو — {fullName, phoneNumber, estates:[{estateCode}|کد]}
+ *      (رجیستری مالک پنل v2: user/owner/getList · v1: admin/owner/getList)
+ *   ۳. شکل getEstateList (v1) — {estateCode, owner:{fullName, phoneNumber}}
+ * قانون ایمنی: کلید «id» منبع هرگز به‌عنوان کد آگهی جا نمی‌زنیم (id رکورد مالک
+ * روی کد آگهیِ هم‌عددی تصادف می‌کند = وصلهٔ غلط؛ قانون دادهٔ مقدس).
+ */
 export function parseOwnerRegistryRows(rows: Record<string, unknown>[]): DiscoveredOwnerInfo[] {
   const out: DiscoveredOwnerInfo[] = [];
+  // کلیدهای شیء-دار (owner/customer/requester/client/user) هر دو شاخهٔ نام و موبایل
+  // را از دل خود شیء برمی‌دارند (firstName+lastName / phoneNumber) — دفاعی.
+  const NAME_KEYS = ["ownerName", "customerName", "requesterName", "clientName", "owner", "customer", "requester", "client", "user"];
+  const MOBILE_KEYS = ["ownerMobile", "customerMobile", "ownerPhone", "phoneNumber", "mobile", "phone", "owner", "customer", "requester", "client", "user"];
+  /** DIR-DEPT-OWNER-DEEP-001 — هویت مالکِ رکورد مالک‌محور (رجیستری پنل):
+   *  نام مستقیم ردیف (fullName/name) یا پیوند نام/نام‌خانوادگی — به دفاعی pickFullName اضافه می‌شود. */
+  const rowOwnerName = (row: Record<string, unknown>): string | null => {
+    const nested = pickFullName(row, NAME_KEYS);
+    if (nested) return nested;
+    const direct = [row.fullName, row.name].find((v) => typeof v === "string" && v.trim() !== "");
+    if (typeof direct === "string") return direct.trim();
+    const joined = [row.firstName ?? "", row.lastName ?? ""].map((v) => (typeof v === "string" ? v.trim() : "")).join(" ").trim();
+    return joined !== "" ? joined : null;
+  };
   for (const row of rows) {
-    const code = row.estateCode ?? row.code ?? row.id ?? null;
-    if (code === null || code === undefined) continue;
-    // کلیدهای شیء-دار (owner/customer/requester/client/user) هر دو شاخهٔ نام و موبایل
-    // را از دل خود شیء برمی‌دارند (firstName+lastName / phoneNumber) — دفاعی.
-    const NAME_KEYS = ["ownerName", "customerName", "requesterName", "clientName", "owner", "customer", "requester", "client", "user"];
-    const MOBILE_KEYS = ["ownerMobile", "customerMobile", "ownerPhone", "phoneNumber", "mobile", "phone", "owner", "customer", "requester", "client", "user"];
-    const ownerName = pickFullName(row, NAME_KEYS);
+    const ownerName = rowOwnerName(row);
     const ownerMobile = pickMobile(row, MOBILE_KEYS);
     if (!ownerName && !ownerMobile) continue;
-    out.push({ estateCode: String(code), ownerName, ownerMobile });
+    // ── ۱) پیوند مستقیم: کد آگهی صریح (estateCode هر شکلی · code فقط عددی‌شکل) ──
+    const direct =
+      row.estateCode !== undefined && row.estateCode !== null && String(row.estateCode).trim() !== ""
+        ? String(row.estateCode)
+        : looksLikeEstateCode(row.code)
+          ? String(row.code)
+          : null;
+    if (direct !== null) {
+      out.push({ estateCode: direct, ownerName, ownerMobile });
+      continue;
+    }
+    // ── ۲) مالک‌محور: آگهی‌های تودرتو — گسترش به ازای هر کد آگهی ──
+    for (const arrKey of OWNER_ESTATE_ARRAY_KEYS) {
+      const arr = row[arrKey];
+      if (!Array.isArray(arr)) continue;
+      for (const e of arr) {
+        const ec =
+          e !== null && typeof e === "object"
+            ? (e as Record<string, unknown>).estateCode ?? (e as Record<string, unknown>).code ?? null
+            : e;
+        if (ec === null || ec === undefined || String(ec).trim() === "") continue;
+        out.push({ estateCode: String(ec), ownerName, ownerMobile });
+      }
+    }
   }
   return out;
 }
@@ -634,15 +750,39 @@ export async function runJahatDiscoveryForDept(
     // DIR-MASTER-ECOSYSTEM-ORCHESTRATOR: ردیف‌های شکارشده از «تزریق سشن مادر»
     // (Network Interception پنل) حتی اگر REST بدون توکن رد شود، همان خط لولهٔ
     // ثبت مالک را تغذیه می‌کنند — سشن مرورگرِ تزریق‌شده، خودش احراز است.
+    // DIR-DEPT-OWNER-DEEP-001: کاندیدها بر اساس لهجه — v2: user/owner/getList
+    // (تایید زنده) · v1 آذرملک: admin/owner/getList + پیوند getEstateList + CRM.
+    // پیمایش صفحه‌ای کامل (تا سقف ۲۰ صفحه × ۵۰ = ۱۰۰۰ ردیف در هر چرخه).
     const captured = headlessCaptureCache.get(dept.key) ?? { ownerRows: [], requestRows: [] };
     let ownerAuthErr: DiscoveryApiError | null = null;
     let probedOwnerRows: Record<string, unknown>[] = [];
     let probePath: string | null = null;
+    const ownerCandidates = dept.dialect === "v1-client" ? OWNER_ENDPOINT_CANDIDATES_V1 : OWNER_ENDPOINT_CANDIDATES_V2;
     try {
-      const probe = await probeFirstResponding(dept, OWNER_ENDPOINT_CANDIDATES_V2, { query: { page: 1, limit: 50 }, kind: "account" });
+      const probe = await probeFirstResponding(dept, ownerCandidates, { query: { page: 1, limit: 50 }, kind: "account" });
       if (probe) {
         probePath = probe.path;
         probedOwnerRows = envelopeRows<Record<string, unknown>>(probe.data).rows;
+        // پیمایش صفحات بعدی همان مسیر پاسخ‌گو (تا سقف محافظ ۲۰ صفحه) —
+        // توقف هوشمند: ردیف تکراری (API بدون صفحه‌بندی همان داده را برمی‌گرداند) = پایان
+        const seenRows = new Set(probedOwnerRows.map((r) => JSON.stringify(r)));
+        for (let page = 2; page <= 20; page++) {
+          try {
+            const more = await authedGet(dept, probe.path, { query: { page, limit: 50 }, kind: "account" });
+            const moreRows = envelopeRows<Record<string, unknown>>(more).rows;
+            if (moreRows.length === 0) break;
+            const fresh = moreRows.filter((r) => {
+              const sig = JSON.stringify(r);
+              if (seenRows.has(sig)) return false;
+              seenRows.add(sig);
+              return true;
+            });
+            if (fresh.length === 0) break; // همهٔ ردیف‌ها تکراری — پیمایش تمام
+            probedOwnerRows.push(...fresh);
+          } catch {
+            break; // صفحه بعدی رد شد — پیمایش تمام
+          }
+        }
       }
     } catch (err) {
       if (err instanceof DiscoveryApiError && (err.state === "auth_required" || err.state === "auth_failed")) {
@@ -686,12 +826,47 @@ export async function runJahatDiscoveryForDept(
     try {
       let payload: unknown = null;
       let endpoint: string | null = null;
-      if (dept.dialect === "v1-client") {
-        payload = await authedGet(dept, REQUEST_ENDPOINT_V1, { query: { page: 1, limit: 50 } });
-        endpoint = REQUEST_ENDPOINT_V1;
-      } else {
-        const probe = await probeFirstResponding(dept, REQUEST_ENDPOINT_CANDIDATES_V2, { query: { page: 1, limit: 50 }, kind: "account" });
-        if (probe) { payload = probe.data; endpoint = probe.path; }
+      // DIR-DEPT-OWNER-DEEP-001 — کاندیدها بر اساس لهجه:
+      // v1 آذرملک: admin/estate/getRequestList (شاهد‌دار) + crm/customer/getEstateRequestList
+      // v2 کلانشهر/رویال‌ملک: clientEstateRequest/getList (مسیر رسمی پنل مدیریت — کشف زنده)
+      const requestCandidates =
+        dept.dialect === "v1-client" ? REQUEST_ENDPOINT_CANDIDATES_V1 : REQUEST_ENDPOINT_CANDIDATES_V2;
+      const probe = await probeFirstResponding(
+        dept,
+        requestCandidates,
+        dept.dialect === "v1-client" ? { query: { page: 1, limit: 50 } } : { query: { page: 1, limit: 50 }, kind: "account" },
+      );
+      if (probe) { payload = probe.data; endpoint = probe.path; }
+      // پیمایش صفحات بعدی همان مسیر پاسخ‌گو (تا سقف محافظ ۲۰ صفحه × ۵۰ = ۱۰۰۰ ردیف)
+      // توقف هوشمند: ردیف تکراری (API بدون صفحه‌بندی همان داده را برمی‌گرداند) = پایان
+      if (payload !== null && endpoint) {
+        const firstRows = envelopeRows<Record<string, unknown>>(payload).rows;
+        const allRows = [...firstRows];
+        const seenRows = new Set(firstRows.map((r) => JSON.stringify(r)));
+        for (let page = 2; page <= 20; page++) {
+          try {
+            const more = await authedGet(
+              dept,
+              endpoint,
+              dept.dialect === "v1-client" ? { query: { page, limit: 50 } } : { query: { page, limit: 50 }, kind: "account" },
+            );
+            const moreRows = envelopeRows<Record<string, unknown>>(more).rows;
+            if (moreRows.length === 0) break;
+            const fresh = moreRows.filter((r) => {
+              const sig = JSON.stringify(r);
+              if (seenRows.has(sig)) return false;
+              seenRows.add(sig);
+              return true;
+            });
+            if (fresh.length === 0) break; // همهٔ ردیف‌ها تکراری — پیمایش تمام
+            allRows.push(...fresh);
+          } catch {
+            break; // صفحهٔ بعدی رد شد — پیمایش تمام
+          }
+        }
+        if (allRows.length > firstRows.length) {
+          payload = { data: allRows }; // پوشهٔ سازگار با envelopeRows
+        }
       }
       const probedRows = payload !== null ? envelopeRows<Record<string, unknown>>(payload).rows : [];
       const rows = [...probedRows, ...captured.requestRows];
