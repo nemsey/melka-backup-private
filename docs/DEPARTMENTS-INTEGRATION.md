@@ -140,3 +140,33 @@ src/core/runtime/jobs.ts               ← چرخهٔ Worker (پیش‌فرض ۶
 **فاز سوم — داده و UI:** کارت KPI «اطلاعات مالک» از کاشی M1 حذف شد (پنج→چهار کارت؛ دادهٔ ownerComplete ماندگار در API/نوار تکمیل خودکار). موبایل کارشناس زیر نام در M2 از قبل پابرجاست (DIR-EXPERT-PHONE-001). ثبت داده: اطلاعات مالک با وصلهٔ غیرتهی روی PropertyRecord (قانون ۴) و متقاضی با upsert درخواست — هر دو با برچسب دپارتمان (`tenantId` + `source` + پیشوند کد + `rawSourceVersion="jahat-owner-discovery"`).
 
 **گاردها:** `tests/dir-synergy-master-001.test.ts` (۲۱ تست) — از جمله اجرای کاملِ کشف با fetch سرکش: ۴۰۱ → ورود مجدد → تلاش دیگر → ثبت مالک KSH-1805 و متقاضی KSH-901 با برچسب کلانشهر؛ صداقت auth_required بی‌اعتبارنامه.
+
+---
+
+## ۱۳. DIR-DEPT-OWNER-DEEP-001 (حکم شورا ۱۴۰۵/۰۹/۲۴) — کشف فراکامل نقشهٔ API سه سامانه + ارتقای موتور
+
+> دستور: «سامانه‌های KSH/RLM/AZM را فراکامل و فراژرف تجزیه و تحلیل کن تا ستون مالک M1 و اطلاعات درخواست M2 آنها را استخراج کنی — از تمام توان آشکار و پنهان».
+
+### ۱۳-۱) کشف زندهٔ ساختار سامانه‌ها (شواهد پروب — `scripts/dir-dept-owner-deep-001/`)
+
+- **پنل‌های مدیریتی واقعی** (کشف نو): کلانشهر `panel.kalanshahr.com` · رویال‌ملک `panel.royalmelk.com` · آذرملک `app.jahatcrm.ir` (پلتفرم مادر جهات). همهٔ صفحات داده (dashboard/requests/files/files/owners/...) موجودند (۳۰۷ → auth). رجیستری دپارتمان اکنون `panelWebsite` دارد و موتور مرورگری همان‌جا تزریق/شکار می‌کند.
+- **فرم ورود هر سه پنل** (کشف نو): موبایل ← «ادامه» ← **رمز عبور** («لطفا رمز عبور حساب کاربری خود را وارد کنید») — OTP فقط برای فراموشی رمز. یعنی ورود REST با `{phoneNumber, password}` عملاً ممکن است (بدون نیاز به OTP زنده).
+- **نقشهٔ اندپوینت رجیستری مالک** (شاهد زندهٔ ۴۰۱/۴۰۰ = مسیر موجود):
+  - v2 (KSH/RLM): `GET /api/v1/user/owner/getList` (روی api.kalanshahr/royalmelk — صدر کاندیدها؛ پیش‌تر هم بود)
+  - v1 (AZM): `GET /api/v1/admin/owner/getList` + `GET /api/v1/admin/owner/getEstateList` (پیوند مالک←آگهی) + `GET /api/v1/crm/customer/getCustomerAndOwnerList` (کشف نو از باندل JS app.jahatcrm.ir)
+- **نقشهٔ اندپوینت درخواست‌ها** (M2):
+  - v2 (KSH/RLM): `GET /api/v1/clientEstateRequest/getList` + `admin/getList` + `get` + `customerSummary` (کشف نو — مسیر رسمی پنل) + `public/account/requests` (کشف نو — ۴۰۱ «اول وارد حساب شوید»)
+  - v1 (AZM): `GET /api/v1/admin/estate/getRequestList` (شاهد‌دار) + `crm/customer/getEstateRequestList` + `client/dashboard/estate/getRequestList`
+- **ورود REST لهجهٔ v1** (کشف نو): `POST /api/v1/client/iam/auth/login` `{phoneNumber, password}` (شکل بدنه با پروب زندهٔ ۴۰۰ تایید شد) — اکنون مسیر ب در `loginJahatDepartment` برای آذرملک هم هست.
+- **صداقت کامل (قانون ۱۶):** APIهای عمومی هر سه سامانه فاقد نام/موبایل مالک‌اند — شواهد: `estate/search` + `estate/{uuid}` v2 (۱۶ customField = فقط ویژگی‌های ملک: پارکینگ/بالکن/…) · `estate/getList` + `estate/get` v1 (فیلد properties = وضعیت معماری؛ تنها تماس موجود = موبایل «مشاور»). هرگز موبایل کارشناس به‌جای مالک جا نمی‌زنیم (قانون دادهٔ مقدس).
+
+### ۱۳-۲) ارتقاهای موتور (کامیت DIR-DEPT-OWNER-DEEP-001)
+
+1. `departments.ts` — فیلد `panelWebsite` سه دپارتمان؛
+2. `headless-jahat.ts` — الگوهای شکار مالک: `admin/owner/getList` + `admin/owner/getEstateList` + `crm/customer/getCustomerAndOwnerList`؛ الگوهای درخواست: `clientEstateRequest/(getList|admin/getList|get|customerSummary|pending)` + `public/account/requests` + `crm/customer/getEstateRequestList` + `admin/estate/getOwnRequestList` + `client/dashboard/estate/getRequestList`؛ هدف ناوبری = پنل واقعی (`/dashboard` · `/requests` · `/files`)؛
+3. `owner-discovery.ts` — کاندیدهای کشف بر اساس لهجه (v1/v2 جدا)؛ پیمایش صفحه‌ای تا ۲۰ صفحه با «توقف هوشمند ردیف تکراری»؛ تجزیه‌گر رجیستری مالک سه‌شکلی (آگهی‌محور · مالک‌محور با `estates[]` تودرتو — رجیستری پنل · شکل `getEstateList`) + **قانون ایمنی: کلید `id` منبع هرگز کد آگهی نمی‌شود** (id مالک روی کد آگهیِ هم‌عددی تصادف می‌کرد = وصلهٔ غلط)؛
+4. گارد رگرسیون: `tests/dir-dept-owner-deep-001.test.ts` (۱۶ تست) + رگرسیون کامل dir-synergy-master (۲۰) + dir-master-ecosystem (۲۰ — شامل اجرای واقعی مرورگر + پنل محلی با هدف پنل جدید) — همگی سبز.
+
+### ۱۳-۳) وضعیت زنده پس از ارتقا (شاهد: `run-live-cycle.ts`)
+
+سه دپارتمان صادقانه `auth_required` — بی‌اعتبارنامه، صفر جعل (قانون ۱۶). تنها کلید مفقود: اعتبارنامهٔ پنل مالک (موبایل+رمز یا توکن) در خزانهٔ env امن سرور — `MELK_DEPT_{KSH,RLM,AZM}_{PHONE,PASSWORD,TOKEN}`. به محض ثبت، همان چرخهٔ پس‌زمینهٔ موجود: ورود REST → سشن مادر خزانه → تزریق Context → شکار شبکه + REST پیمایش کامل → پرشدن ستون مالک M1 و فهرست درخواست M2 — بدون هیچ تغییر UI (فراکامل Frictionless).
