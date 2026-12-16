@@ -98,10 +98,14 @@ describe("DIR-DEPT-OWNER-DEEP-001 · ثالثاً — کاندیدهای کشف 
     expect(m?.[1].indexOf('"/api/v1/user/owner/getList"')).toBeGreaterThanOrEqual(0);
   });
 
-  test("۳-۲) کاندیدهای مالک v1 آذرملک — admin/owner/getList + پیوند آگهی‌ها + CRM", () => {
+  test("۳-۲) کاندیدهای مالک v1 آذرملک — پیوند آگهی‌ها (زنده) + رجیستری کاربر + CRM", () => {
     expect(DISCOVERY).toContain("OWNER_ENDPOINT_CANDIDATES_V1");
+    // DIR-USER-SCOPE-EXTRACTION فاز ۵ (شاهد زندهٔ جاروب ۱۴۲ اندپوینت): پیوند
+    // مالک→آگهی بدون userId = همهٔ آگهی‌ها با estateCode + owners[] (۲۰۰ زنده)؛
+    // رجیستری سطح کاربر ۲۰۰ زنده؛ admin/owner/getList قدیمی ۴۰۳ (کاندید بعدی).
+    expect(DISCOVERY).toContain('"/api/v1/admin/owner/getEstateListById"');
+    expect(DISCOVERY).toContain('"/api/v1/client/dashboard/owner/getList"');
     expect(DISCOVERY).toContain('"/api/v1/admin/owner/getList"');
-    expect(DISCOVERY).toContain('"/api/v1/admin/owner/getEstateList"');
     expect(DISCOVERY).toContain('"/api/v1/crm/customer/getCustomerAndOwnerList"');
   });
 

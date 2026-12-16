@@ -286,6 +286,30 @@ async function refreshVaultTokens(
 }
 
 /**
+ * نوع هدر احراز بر اساس خودِ توکن — DIR-USER-SCOPE-EXTRACTION فاز ۵ (شاهد زنده):
+ * IAM تازهٔ آذرملک توکنِ سه‌بخشیِ JWT می‌دهد که فقط با «Authorization: Bearer» پذیرفته
+ * می‌شود (raw همان ۴۰۱ «Invalid token» می‌دهد — ریشهٔ مرگ کشف آذرملک تا امروز)؛
+ * لهجهٔ v1 خام قدیمی همچنان raw-authorization. ملاک = شکل توکن، نه لهجهٔ دپارتمان.
+ */
+function vaultAuthKind(dept: JahatDepartment, token: string | null | undefined): JahatSession["authKind"] {
+  if (typeof token === "string" && token !== "" && token.split(".").length === 3) return "bearer";
+  return dept.dialect === "v2-public" ? "bearer" : "raw-authorization";
+}
+
+/** توکن پیش‌احراز؟ (JWT بدون ادعای هویت — فقط phoneNumber) — شاهد زندهٔ فاز ۱/۲:
+ * ورود OTP کلانشهر/رویال‌ملک توکنِ بدون userId/accessPerms می‌دهد؛ سامانه چنین توکنی را
+ * در مسیرهای امنیتی ۴۰۱ می‌کند (نقشی است نه انقضا — اتصال مجدد همان توکن را می‌دهد). */
+function isIdentityLessJwt(token: string | null | undefined): boolean {
+  if (typeof token !== "string" || token.split(".").length !== 3) return false;
+  try {
+    const claims = JSON.parse(Buffer.from(token.split(".")[1], "base64").toString("utf8")) as Record<string, unknown>;
+    return claims.userId === undefined && claims.sub === undefined && claims.id === undefined;
+  } catch {
+    return false;
+  }
+}
+
+/**
  * مسیر صفر — توکن خزانه → نشست مستقیم REST (بدون مرورگر):
  *   · توکن معتبر → نشست فوری؛
  *   · توکن منقضی + refreshToken زنده → چرخش → توکن تازه (خزانه هم تازه می‌شود)؛
@@ -317,7 +341,8 @@ async function vaultDirectSession(
   // DIR-TOKEN-EXTRACT-001 — خاستگاه پلتفرم: سشن سازمانی روی پلتفرم مادر (app.jahatcrm.ir)
   const platformBase = platformOriginBase(dept, stored);
   // سشن پلتفرمی = لهجهٔ v2 پلتفرم (Authorization: Bearer)؛ سهم دپارتمان = لهجهٔ خودش
-  const authKind: JahatSession["authKind"] = platformBase || dept.dialect === "v2-public" ? "bearer" : "raw-authorization";
+  // DIR-USER-SCOPE-EXTRACTION فاز ۵: JWT سه‌بخشی = Bearer — لهجه نه، خودِ توکن ملاک است
+  const authKind: JahatSession["authKind"] = platformBase || vaultAuthKind(dept, stored.token) === "bearer" ? "bearer" : "raw-authorization";
   if (stored.token && accessAlive) {
     return {
       session: {
@@ -402,11 +427,7 @@ async function loginJahatDepartment(
           : null;
       const session: JahatSession = {
         accessToken: token,
-        authKind: token
-          ? dept.dialect === "v2-public"
-            ? "bearer"
-            : "raw-authorization"
-          : "cookie",
+        authKind: token ? vaultAuthKind(dept, token) : "cookie",
         cookie: cookieHeader,
         obtainedAt: Date.now(),
         expiresAt: Date.now() + SESSION_TTL_MS,
@@ -679,6 +700,17 @@ async function authedGet(
           }
           const cred = readDeptCredentials(dept.key);
           if (!cred.phone || !cred.password) {
+            // DIR-USER-SCOPE-EXTRACTION — تفکیک صادقانهٔ توکن پیش‌احراز (قانون ۱۶):
+            // توکن OTP کلانشهر/رویال‌ملک فقط phoneNumber دارد (بدون userId) — سامانه چنین
+            // توکنی را ۴۰۱ می‌کند؛ این نقشی است نه انقضا: اتصال مجدد همان توکن را می‌دهد.
+            const sess = sessionCache.get(dept.key);
+            if (sess && isIdentityLessJwt(sess.accessToken)) {
+              throw new DiscoveryApiError(
+                0,
+                "role_limited",
+                `سطح حساب ${dept.fa} (کاربر عادی — توکن بدون نقش مشاور) برای رجیستری مالک/درخواست کافی نیست؛ اتصال مجدد همان توکن را می‌دهد — برای استخراج کامل، حساب مشاور همان سامانه لازم است`,
+              );
+            }
             throw new DiscoveryApiError(
               0,
               "auth_required",
@@ -709,16 +741,18 @@ const OWNER_ENDPOINT_CANDIDATES_V2 = [
   "/api/v1/account/estates",
 ] as const;
 
-/** کاندیدهای رجیستری مالک لهجهٔ v1 (آذرملک) — DIR-DEPT-OWNER-DEEP-001:
- *  کشف زندهٔ باندل JS پنل مادر (app.jahatcrm.ir) — رجیستری مالکِ سامانهٔ v1
- *  (api.azarmelk.com) روی این مسیرهاست (پروب زنده: ۴۰۰ بدون authorization = مسیر موجود).
- *  · admin/owner/getList — رجیستری مالکین
- *  · admin/owner/getEstateList — پیوند مالک ← آگهی‌هایش (کلید نگاشت به M1)
- *  · crm/customer/getCustomerAndOwnerList — فهرست مشتری/مالک CRM */
+/** کاندیدهای رجیستری مالک لهجهٔ v1 (آذرملک) — DIR-DEPT-OWNER-DEEP-001
+ * + DIR-USER-SCOPE-EXTRACTION فاز ۵ (کشف زندهٔ ۱۴۰۵/۰۹/۲۶ جاروب ۱۴۲ اندپوینت):
+ *   · admin/owner/getEstateListById بدون userId = همهٔ آگهی‌ها با estateCode +
+ *     owners[{firstName,lastName,phoneNumber}] — کامل‌ترین پیوند مالک→آگهی (۷٬۰۷۳ ردیف زنده)؛
+ *   · client/dashboard/owner/getList = رجیستری مالک سطح کاربر (۵٬۰۷۵ ردیف — بدون پیوند آگهی)؛
+ *   · admin/owner/getList = ۴۰۳ برای نقش USER → با تفکیک role_limited، کاندید بعدی می‌آید.
+ * شاهد: توکن نقش USER آذرملک هر دوی این‌ها را با Authorization: Bearer می‌پذیرد. */
 const OWNER_ENDPOINT_CANDIDATES_V1 = [
+  "/api/v1/admin/owner/getEstateListById",
+  "/api/v1/client/dashboard/owner/getList",
   "/api/v1/admin/owner/getList",
   "/api/v1/crm/customer/getCustomerAndOwnerList",
-  "/api/v1/admin/owner/getEstateList",
 ] as const;
 
 /** کاندیدهای فهرست درخواست — v1 آذرملک مسیر شاهد-دار؛ v2 پس از ورود پروب زنده
@@ -735,11 +769,15 @@ const REQUEST_ENDPOINT_CANDIDATES_V2 = [
   "/api/v1/public/request/list",
 ] as const;
 
-/** کاندیدهای فهرست درخواست لهجهٔ v1 (آذرملک) — DIR-DEPT-OWNER-DEEP-001 */
+/** کاندیدهای فهرست درخواست لهجهٔ v1 (آذرملک) — DIR-DEPT-OWNER-DEEP-001
+ * + DIR-USER-SCOPE-EXTRACTION فاز ۵: admin/estate/getClientRequestList با توکن USER
+ * زنده است (۲۲۷ درخواست با user:{firstName,lastName,phoneNumber} داخل هر ردیف)؛
+ * getRequestList قدیمی ۴۰۳ می‌دهد (نقش مشاور) — کاندیدهای زنده نخست می‌آیند. */
 const REQUEST_ENDPOINT_CANDIDATES_V1 = [
+  "/api/v1/admin/estate/getClientRequestList",
+  "/api/v1/client/dashboard/estate/getRequestList",
   "/api/v1/admin/estate/getRequestList",
   "/api/v1/crm/customer/getEstateRequestList",
-  "/api/v1/client/dashboard/estate/getRequestList",
 ] as const;
 
 /** پروب زندهٔ یک مسیر: نخستین پاسخ‌گو (۲۰۰/۲۰۱) برگردانده می‌شود؛ ۴۰۴ = رد
@@ -866,8 +904,21 @@ export function parseOwnerRegistryRows(rows: Record<string, unknown>[]): Discove
     return joined !== "" ? joined : null;
   };
   for (const row of rows) {
-    const ownerName = rowOwnerName(row);
-    const ownerMobile = pickMobile(row, MOBILE_KEYS);
+    let ownerName = rowOwnerName(row);
+    let ownerMobile = pickMobile(row, MOBILE_KEYS);
+    // DIR-USER-SCOPE-EXTRACTION فاز ۵: آگهی‌محور با آرایهٔ مالکین — آذرملک
+    // (admin/owner/getEstateListById): ردیف = {estateCode, owners:[{firstName,
+    // lastName, phoneNumber}]} — اولین مالک آرایه، مالک اصلی آگهی است.
+    for (const arrKey of ["owners", "customers"] as const) {
+      const arr = row[arrKey];
+      if (!Array.isArray(arr) || arr.length === 0 || !arr[0] || typeof arr[0] !== "object") continue;
+      const o = arr[0] as Record<string, unknown>;
+      const joined = [o.firstName ?? o.name ?? o.fullName ?? "", o.lastName ?? ""].map((v) => (typeof v === "string" ? v.trim() : "")).join(" ").trim();
+      if (joined !== "") ownerName = joined;
+      const mob = normalizeIranMobile(o.phoneNumber ?? o.mobile ?? o.phone);
+      if (mob) ownerMobile = mob;
+      break;
+    }
     if (!ownerName && !ownerMobile) continue;
     // ── ۱) پیوند مستقیم: کد آگهی صریح (estateCode هر شکلی · code فقط عددی‌شکل) ──
     const direct =
@@ -901,8 +952,18 @@ export function parseOwnerRegistryRows(rows: Record<string, unknown>[]): Discove
 export function mapDiscoveredRequestRow(dept: JahatDepartment, row: Record<string, unknown>): ArmRequestBulkRowLite | null {
   const code = row.requestCode ?? row.code ?? row.id ?? row.number ?? null;
   if (code === null || code === undefined) return null;
-  const customerName = pickFullName(row, ["customerName", "requesterName", "clientName", "userName", "fullName", "name"]);
-  const customerMobile = pickMobile(row, ["customerMobile", "customerPhone", "requesterPhone", "phoneNumber", "mobile", "phone"]);
+  // DIR-USER-SCOPE-EXTRACTION فاز ۵: آذرملک — درخواست مشتری با user:{} داخل ردیف
+  // (admin/estate/getClientRequestList زنده: {title, min/max, user:{firstName,
+  // lastName, phoneNumber}}) — کلیدهای متقاضی فقط برای لهجهٔ v1 «user/customer»
+  // شیء-دار را می‌پذیرند (v2 همان قرارداد قبلی — سوگیری عامل/مشتری ممکن نشود).
+  const customerNameKeys = dept.dialect === "v1-client"
+    ? ["customerName", "requesterName", "clientName", "userName", "customer", "user", "fullName", "name"]
+    : ["customerName", "requesterName", "clientName", "userName", "fullName", "name"];
+  const customerMobileKeys = dept.dialect === "v1-client"
+    ? ["customerMobile", "customerPhone", "requesterPhone", "customer", "user", "phoneNumber", "mobile", "phone"]
+    : ["customerMobile", "customerPhone", "requesterPhone", "phoneNumber", "mobile", "phone"];
+  const customerName = pickFullName(row, customerNameKeys);
+  const customerMobile = pickMobile(row, customerMobileKeys);
   if (!customerName && !customerMobile) return null;
   const actorObj = (row.adviser ?? row.realtor ?? row.relatedRealtor ?? row.user ?? row.agent) as Record<string, unknown> | null;
   const actorName = pickFullName(row, ["actorName", "adviserName", "realtorName"]) ?? (actorObj ? pickFullName(actorObj, ["firstName", "name"]) : null);
@@ -1042,10 +1103,14 @@ export async function runJahatDiscoveryForDept(
       if (probe) {
         probePath = probe.path;
         probedOwnerRows = envelopeRows<Record<string, unknown>>(probe.data).rows;
-        // پیمایش صفحات بعدی همان مسیر پاسخ‌گو (تا سقف محافظ ۲۰ صفحه) —
+        // پیمایش صفحات بعدی همان مسیر پاسخ‌گو — DIR-USER-SCOPE-EXTRACTION فاز ۵:
+        // سقف ۲۰ صفحه (۱٬۰۰۰ ردیف) برای رجیستری مالکِ آذرملک (۷٬۰۷۳ آگهی با owners)
+        // ناکافی بود → سقف مرحلهٔ مالک ۱۵۰ صفحه (۷٬۵۰۰ ردیف ≈ ~۳ دقیقه در چرخهٔ ۶ساعته)؛
+        // درخواست‌ها همان ۲۰ صفحه می‌مانند (کل منبع ۲۲۷ ردیف است).
         // توقف هوشمند: ردیف تکراری (API بدون صفحه‌بندی همان داده را برمی‌گرداند) = پایان
+        const ownerPageCap = dept.dialect === "v1-client" && !platformDialect ? 150 : 20;
         const seenRows = new Set(probedOwnerRows.map((r) => JSON.stringify(r)));
-        for (let page = 2; page <= 20; page++) {
+        for (let page = 2; page <= ownerPageCap; page++) {
           try {
             const more = await authedGet(dept, probe.path, { query: { page, limit: 50 }, kind: "account" });
             const moreRows = envelopeRows<Record<string, unknown>>(more).rows;
