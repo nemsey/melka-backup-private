@@ -30,26 +30,29 @@ import { updateListStatus } from "./kernel";
 import { withListLock, upsertFourListState, type FourListId, type UpdateSource } from "@/lib/melk-api/four-lists";
 // DIR-ARM-CHAIN-V2 — صداقت اقدام‌پذیر: خطای 401 خام سامانه («اعتبار نشست … منقضی»)
 // بدون راهنما رها نمی‌شود؛ اگر زنجیرهٔ تمدید هم مرده باشد، راه‌حل دقیق گفته می‌شود.
-import { ARM_RELOGIN_MESSAGE } from "@/lib/auth/arm-token-exp";
+
+/** پیام اقدام‌پذیر بومیِ فهرست‌ها (نه عین پیام ثبت آگهی — بافت درست) */
+const ARM_LIST_RELOGIN_HINT = "یک‌بار با «کد پرسنلی + پیامک» اتصال تازه برقرار شود؛ داده‌های موجود از آینهٔ محلی بدون وقفه سرو می‌شود و پس از اتصال، چرخهٔ خودکار از همین چرخهٔ بعد زنده می‌شود.";
 
 /** ترجمهٔ خطای فهرست به پیام صادقانه + اقدام‌پذیر (DIR-ARM-CHAIN-V2)
  *  401 خام → اگر زنجیرهٔ تمدید ARM مرده است، پیام ورود مالک + اطمینان آینهٔ محلی */
 async function honestListError(db: PrismaClient, err: unknown): Promise<string> {
   const raw = String((err as Error | undefined)?.message ?? err).slice(0, 150);
   const code = (err as { code?: string } | undefined)?.code;
-  if (code === "UNAUTHORIZED" || code === "OTP_INVALID" || raw.includes("منقضی")) {
-    try {
-      const { readArmChainState } = await import("@/lib/integrations/jahat/tabriz-node");
-      const chain = await readArmChainState(db);
-      if (chain.status === "auth_required") {
-        return `${ARM_RELOGIN_MESSAGE} داده‌های موجود از آینهٔ محلی بدون وقفه سرو می‌شود؛ پس از ورود، چرخهٔ خودکار از همین چرخهٔ بعد زنده می‌شود.`;
-      }
-    } catch {
-      /* خواندن وضعیت زنجیره نشد — همان پیام خام صادق است */
+  const isAuth = code === "UNAUTHORIZED" || code === "OTP_INVALID" || raw.includes("منقضی") || raw.includes("احراز");
+  if (!isAuth) return raw;
+  // پیام قبلی از قبل راهنما دارد؟ (مثلاً شفای مسیر دستی) — تکرار نکنیم
+  if (raw.includes("کد پرسنلی")) return raw;
+  try {
+    const { readArmChainState } = await import("@/lib/integrations/jahat/tabriz-node");
+    const chain = await readArmChainState(db);
+    if (chain.status === "auth_required") {
+      return `زنجیرهٔ نشست آرم منقضی و تمدید خودکار توسط مبدأ رد شده است — ${ARM_LIST_RELOGIN_HINT}`;
     }
-    return `${raw} — ${ARM_RELOGIN_MESSAGE}`;
+  } catch {
+    /* خواندن وضعیت زنجیره نشد — همان راهنمای عمومی صادق است */
   }
-  return raw;
+  return `${raw} — ${ARM_LIST_RELOGIN_HINT}`;
 }
 
 export interface LcppCycleResult {
@@ -252,9 +255,9 @@ async function runLcppCycleInner(db: PrismaClient): Promise<LcppCycleResult | nu
       const { readArmChainState } = await import("@/lib/integrations/jahat/tabriz-node");
       const chain = await readArmChainState(db);
       if (chain.status === "auth_required") {
-        noTokenReason = `${ARM_RELOGIN_MESSAGE} زنجیرهٔ تمدید خودکار توسط سامانه مبدأ رد شده است؛ دادهٔ موجود از آینهٔ محلی سرو می‌شود.`;
+        noTokenReason = `زنجیرهٔ نشست آرم منقضی و تمدید خودکار توسط مبدأ رد شده است — ${ARM_LIST_RELOGIN_HINT}`;
       } else if (chain.accessTokenExpMs !== null && chain.accessTokenExpMs <= Date.now()) {
-        noTokenReason = `توکن دسترسی ARM منقضی شده و زنجیرهٔ تمدید پاسخ نداد — ${ARM_RELOGIN_MESSAGE}`;
+        noTokenReason = `توکن دسترسی ARM منقضی شده و زنجیرهٔ تمدید پاسخ نداد — ${ARM_LIST_RELOGIN_HINT}`;
       }
     } catch {
       /* وضعیت زنجیره ناخوانا — همان پیام عمومی صادق */
