@@ -38,21 +38,26 @@ log_event() {
 
 ensure_remote() {
   # DIR-HYPER-RESILIENCE-002 — گارد اعتبارنامهٔ صادقانه (ترمیم unbound variable):
-  # credentials.env خالی/فاقد MIRROR_URL_AUTHED = خاموشی صریح این چرخه با
+  # credentials.env خالی/فاقد MIRROR_URL_AUTHED = fallback به remote origin
+  # (همان توکن embed شده)؛ نبود هیچ‌کدام = خاموشی صریح این چرخه با
   # رویداد ساخت‌یافته — نه کرش bash. تداوم آینه از hot-mirror (محلی+OSS)
   # برقرار است؛ پوش GitHub با بازگشت توکن خودکار از سر گرفته می‌شود.
   if [[ ! -s "$CRED_FILE" ]]; then
-    log_event cred-missing "\"detail\":\"credentials.env خالی است — توکن آینهٔ GitHub در دسترس نیست؛ این چرخهٔ پوش skip شد (hot-mirror محلی+OSS همچنان زنده)\""
-    return 75  # EX_TEMPFAIL صادقانه — Worker در چرخهٔ بعدی دوباره می‌کوشد
+    log_event cred-missing "\"detail\":\"credentials.env خالی است — تلاش با remote origin (توکن embed)\""
   fi
   # shellcheck disable=SC1090
-  source "$CRED_FILE" || return 1
-  if [[ -z "${MIRROR_URL_AUTHED:-}" ]]; then
-    log_event cred-missing "\"detail\":\"MIRROR_URL_AUTHED در credentials.env تعریف نشده — این چرخهٔ پوش skip شد (hot-mirror محلی+OSS همچنان زنده)\""
-    return 75
+  [[ -s "$CRED_FILE" ]] && source "$CRED_FILE" || true
+  local AUTHED_URL="${MIRROR_URL_AUTHED:-}"
+  if [[ -z "$AUTHED_URL" ]]; then
+    # fallback — origin همان مخزن است و توکن دارد (قانون تثبیت و لینک)
+    AUTHED_URL="$(git remote get-url origin 2>/dev/null || true)"
+  fi
+  if [[ -z "$AUTHED_URL" ]]; then
+    log_event cred-missing "\"detail\":\"نه MIRROR_URL_AUTHED و نه remote origin در دسترس نیست — این چرخهٔ پوش skip شد (hot-mirror محلی+OSS همچنان زنده)\""
+    return 75  # EX_TEMPFAIL صادقانه — Worker در چرخهٔ بعدی دوباره می‌کوشد
   fi
   git remote remove mirror >/dev/null 2>&1
-  git remote add mirror "$MIRROR_URL_AUTHED"
+  git remote add mirror "$AUTHED_URL"
 }
 
 do_push() {
