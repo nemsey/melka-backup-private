@@ -6230,3 +6230,5 @@ published_build_id: 9f96b9e-20261110-0605 (بیلد رسمی از HEAD همین 
 **شواهد:** `download/DIR-USER-SCOPE-EXTRACTION/` — بخش «پایان‌بندی» در FINAL-REPORT + complete-witness.json + ۴ اسکرین‌شات complete-0* + phase1-token-status (اجرای امروز؛ run1 = نسخهٔ صبح) — SHA256SUMS بازتولید (۳۸ شاهد).
 
 **Published build:** `4cb13ad-20261216-1449` (live == HEAD · سرور تولید پیوسته روشن · ورود مالک با کد env — نکته: کد 80221186 کد قدیمی است؛ کد فعال همان است که در .env.local ثبت و با هش AppMeta همخوان است).
+
+**گارد تازگی انتشار (شاهد دوگانه API+HTML روی preview عمومی):** PASS — `published_build_id: 4cb13ad-20261216-1449` (لینک در حال سروی کدِ کامیت 4cb13ad با تمام ترمیم‌های حکم؛ کامیت پایانی 1908541 فقط شواهد/worklog است — بدون تغییر سورس). زنجیرهٔ AuditLog قانون ۲۰: USER_SCOPE_SWEEP=۹۹۳ · USER_SCOPE_PANEL_HUNT=۴۴ · USER_SCOPE_PROBE=۸ (شامل پروب‌های تازهٔ امشب: AZM→200 · KSH/RLM→401 صادقانه).
