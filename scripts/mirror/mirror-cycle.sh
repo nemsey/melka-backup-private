@@ -37,8 +37,20 @@ log_event() {
 }
 
 ensure_remote() {
+  # DIR-HYPER-RESILIENCE-002 — گارد اعتبارنامهٔ صادقانه (ترمیم unbound variable):
+  # credentials.env خالی/فاقد MIRROR_URL_AUTHED = خاموشی صریح این چرخه با
+  # رویداد ساخت‌یافته — نه کرش bash. تداوم آینه از hot-mirror (محلی+OSS)
+  # برقرار است؛ پوش GitHub با بازگشت توکن خودکار از سر گرفته می‌شود.
+  if [[ ! -s "$CRED_FILE" ]]; then
+    log_event cred-missing "\"detail\":\"credentials.env خالی است — توکن آینهٔ GitHub در دسترس نیست؛ این چرخهٔ پوش skip شد (hot-mirror محلی+OSS همچنان زنده)\""
+    return 75  # EX_TEMPFAIL صادقانه — Worker در چرخهٔ بعدی دوباره می‌کوشد
+  fi
   # shellcheck disable=SC1090
   source "$CRED_FILE" || return 1
+  if [[ -z "${MIRROR_URL_AUTHED:-}" ]]; then
+    log_event cred-missing "\"detail\":\"MIRROR_URL_AUTHED در credentials.env تعریف نشده — این چرخهٔ پوش skip شد (hot-mirror محلی+OSS همچنان زنده)\""
+    return 75
+  fi
   git remote remove mirror >/dev/null 2>&1
   git remote add mirror "$MIRROR_URL_AUTHED"
 }
@@ -105,9 +117,18 @@ build_snapshot() {
 
 do_verify() {
   # وارسی هش: HEAD محلی در برابر ریموت — main و survival/code هر دو
+  # DIR-HYPER-RESILIENCE-002 — گارد اعتبارنامه (همان ensure_remote): بدون توکن، وارسی صادقانه skip می‌شود
   local local_head remote_head local_snap remote_snap
+  if [[ ! -s "$CRED_FILE" ]]; then
+    log_event verify-skip '"detail":"credentials.env خالی — وارسی ریموت در این چرخه skip شد"'
+    return 0
+  fi
   # shellcheck disable=SC1090
   source "$CRED_FILE" || return 1
+  if [[ -z "${MIRROR_URL_AUTHED:-}" ]]; then
+    log_event verify-skip '"detail":"MIRROR_URL_AUTHED تعریف نشده — وارسی ریموت در این چرخه skip شد"'
+    return 0
+  fi
   local_head="$(git rev-parse refs/heads/main 2>/dev/null || echo unknown)"
   remote_head="$(timeout 60 git ls-remote "$MIRROR_URL_AUTHED" refs/heads/main 2>/dev/null | awk '{print $1}')"
   if [[ -n "${remote_head:-}" && "$local_head" == "$remote_head" ]]; then

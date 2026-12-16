@@ -33,6 +33,12 @@ import { getJahatDepartment, JAHAT_DEPARTMENT_KEYS, type JahatDepartment } from 
 import { fetchAdvisorsV2, fetchEstateDetailV1, fetchEstateListV1, fetchEstateSearchPageV2 } from "./client";
 import { adviserAvatarUrl, mapEstateV1DetailPatch, mapEstateV1ToProperty, mapEstateV2ToProperty, toNum } from "./mappers";
 import type { JahatEstateV1, JahatEstateV2, JahatAdvisorRow } from "./client";
+// DIR-HYPER-RESILIENCE-002 — چهار موتور تاب‌آوری زنجیرهٔ سینک:
+// فيوز (Bulkhead) · دفتر کل هش‌خورده · آب‌نشان دلتا · نامهٔ مرده
+import { runWithBulkhead } from "./circuit-breaker";
+import { appendLedgerEntry } from "./sync-ledger";
+import { advanceWatermark, markMissingFromKeys } from "./watermark";
+import { enqueueDLQ } from "./dlq";
 
 /** شمار ردیف عمق هر چرخه (آذرملک · estate/get) — پیش‌فرض ۳۵۰؛ -1 = نامحدود (بار نخست) */
 export function deptDeepRowsCap(): number {
@@ -79,6 +85,12 @@ export interface DepartmentSyncStage {
   error: string | null;
   ran: boolean;
   reason?: string;
+  /** DIR-HYPER-RESILIENCE-002 — وضعیت فيوز دپارتمان پس از این مرحله (شاهد خاموش) */
+  circuit?: "CLOSED" | "OPEN" | "HALF_OPEN";
+  /** آیا این مرحله به‌خاطر فيوز باز skip شد؟ (بدون خطا — جداسازی سالم) */
+  circuitSkipped?: boolean;
+  /** آیا شکست این دپارتمان در صف نامه‌های مرده رفت تا reconciler بازپخش کند؟ */
+  dlqEnqueued?: boolean;
 }
 
 /** شناسهٔ SyncJobState هر دپارتمان — منبع یگانه (jobId) */
@@ -131,6 +143,8 @@ async function syncListings(
 ): Promise<{
   stats: DeptListingsStats;
   estatesV2: JahatEstateV2[];
+  /** DIR-HYPER-RESILIENCE-002 — شناسه‌های طبیعی مبدأ برای Soft-mark */
+  sourceIds: string[];
 }> {
   const repo = getPropertyRecordRepository();
   const fetched =
@@ -169,6 +183,8 @@ async function syncListings(
     },
     // آگهی‌های خام v2 — هویت کارشناسان (advisers) از همین‌جا بدون واکشی مجدد
     estatesV2: dept.dialect === "v2-public" ? (fetched.items as JahatEstateV2[]) : [],
+    // DIR-HYPER-RESILIENCE-002 — کلیدهای مبدأ (id رکوردها) برای علامت نرم غیبت‌ها
+    sourceIds: fetched.items.map((e) => String(e.id)),
   };
 }
 
@@ -403,7 +419,7 @@ export async function syncJahatDepartment(
     const sourceRunId = `dept-${dept.key}-${Date.now()}`;
 
     // ── الف) آگهی‌ها (M1) ──
-    const { stats: listings, estatesV2 } = await syncListings(dept, sourceRunId);
+    const { stats: listings, estatesV2, sourceIds: fetchedIds } = await syncListings(dept, sourceRunId);
     await jobs.upsert({
       jobId: deptJobId(dept.key), jobKind: "sync", status: "running",
       lastCompletedPage: 1, totalPages: 3,
@@ -440,6 +456,42 @@ export async function syncJahatDepartment(
       },
     }).catch(() => undefined);
 
+    // ── د) DIR-HYPER-RESILIENCE-002 — تثبیت زنجیرهٔ تاب‌آوری پس از سینک موفق ──
+    // دفتر کل هش‌خورده (M1 + M4) + پیشرفت آب‌نشان + علامت نرم رکوردهای حذف‌شده در مبدأ
+    try {
+      const writtenRows = listings.created + listings.updated;
+      await appendLedgerEntry(db, {
+        department: dept.key,
+        entityType: "M1",
+        batchId: sourceRunId,
+        rowsUpserted: writtenRows,
+        rowsSkipped: listings.duplicates + listings.staleRejected,
+        watermarkFrom: null,
+        watermarkTo: new Date().toISOString(),
+      });
+      if (experts) {
+        await appendLedgerEntry(db, {
+          department: dept.key,
+          entityType: "M4",
+          batchId: sourceRunId,
+          rowsUpserted: experts.created + experts.updated,
+          rowsSkipped: experts.duplicates,
+          watermarkTo: new Date().toISOString(),
+        });
+        await advanceWatermark(db, dept.key, "M4", { sourceTotalAtLastSync: experts.advisorsAtSource });
+      }
+      await advanceWatermark(db, dept.key, "M1", { sourceTotalAtLastSync: listings.sourceTotal });
+      // Soft-mark: کلیدهای آینه در برابر فهرست مبدأ — صفر حذف فیزیکی (قانون دادهٔ مقدس)
+      const mirrorCodes = await db.propertyRecord.findMany({
+        where: { tenantId: TENANT_DB_VALUES[dept.key] },
+        select: { propertyCode: true },
+      }).then((rs) => rs.map((r) => r.propertyCode));
+      const sourceIds = (fetchedIds as string[]);
+      if (sourceIds.length > 0) {
+        await markMissingFromKeys(db, dept.key, "M1", mirrorCodes, sourceIds);
+      }
+    } catch { /* تثبیت بهترین-تلاش — سینک موفق هرگز نمی‌شکند (قانون ۱۸) */ }
+
     return { listings, experts, deep } as { listings: DeptListingsStats; experts: DeptExpertsStats; deep: DeptDeepStats | null };
   }, { metadata: { department: dept.key, source } });
 
@@ -457,14 +509,68 @@ export async function syncJahatDepartment(
   };
 }
 
-/** سینک هر سه دپارتمان — ترتیبی (کلانشهر → رویال‌ملک → آذرملک)؛ شکست یکی بقیه را نمی‌شکند */
+/**
+ * سینک هر سه دپارتمان — DIR-HYPER-RESILIENCE-002 (ارتقای ۱ · Bulkhead):
+ * هر دپارتمان در زنجیرهٔ ایزولهٔ خودش با try/catch مستقل + فيوز + تایم‌اوت اختصاصی؛
+ * «شکست یا حذف یک دپارتمان (MTB) هرگز حلقهٔ مرکزی Worker را متوقف نمی‌کند» —
+ * شکست هر گره صادقانه در همان stage ثبت و در SyncDLQ صف می‌شود تا sync-reconciler
+ * بازپخش کند؛ بقیهٔ دپارتمان‌ها همان چرخه، سالم سینک می‌شوند (صفر Cascade Failure).
+ */
 export async function syncAllJahatDepartments(
   db: PrismaClient | null,
   opts: { source?: "auto" | "manual" | "forced"; deepRows?: number } = {},
 ): Promise<DepartmentSyncStage[]> {
+  const database = (db ?? defaultDb) as unknown as PrismaClient;
   const out: DepartmentSyncStage[] = [];
   for (const key of JAHAT_DEPARTMENT_KEYS) {
-    out.push(await syncJahatDepartment(db, key, opts));
+    // فيوز دپارتمان — اگر باز باشد skip صادقانه (بدون خطا، بدون کند شدن چرخه)
+    const bulk = await runWithBulkhead(
+      database,
+      key,
+      () => syncJahatDepartment(database, key, opts),
+      { timeoutMs: 20 * 60_000 }, // تایم‌اوت اختصاصی هر دپارتمان (AZM عمق‌دار طولانی‌تر)
+    );
+    if (bulk.skipped) {
+      // فيوز باز — skip خاموش؛ دادهٔ تاریخی از آینه سرو می‌شود (تداوم بی‌وقفه)
+      const dept = getJahatDepartment(key);
+      out.push({
+        department: key,
+        departmentFa: dept?.fa ?? key,
+        dialect: dept?.dialect ?? "-",
+        listings: null, experts: null, deep: null,
+        durationMs: bulk.durationMs,
+        error: null, ran: false,
+        reason: bulk.error ?? "circuit-open",
+        circuit: bulk.circuit,
+        circuitSkipped: true,
+      });
+      continue;
+    }
+    if (bulk.ok && bulk.data) {
+      out.push({ ...bulk.data, circuit: bulk.circuit });
+      continue;
+    }
+    // شکست ایزوله — stage خطادار + صف نامهٔ مرده؛ حلقه ادامه دارد
+    await enqueueDLQ(database, {
+      department: key,
+      entityType: "M1",
+      operation: "dept-sync",
+      reason: bulk.error ?? "unknown",
+      batchKey: `dept-${key}`,
+    });
+    const dept = getJahatDepartment(key);
+    out.push({
+      department: key,
+      departmentFa: dept?.fa ?? key,
+      dialect: dept?.dialect ?? "-",
+      listings: null, experts: null, deep: null,
+      durationMs: bulk.durationMs,
+      error: bulk.error,
+      ran: false,
+      reason: "isolated-failure",
+      circuit: bulk.circuit,
+      dlqEnqueued: true,
+    });
   }
   return out;
 }

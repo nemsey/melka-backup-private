@@ -37,6 +37,9 @@ import { getJahatDepartment, type JahatDepartment } from "./departments";
 import { discoveryJobId, runJahatDiscoveryForDept, runJahatOwnerDiscovery, type DiscoveryStageStats } from "./owner-discovery";
 import { runTabrizDiscovery, TABRIZ_NODE_KEY } from "./tabriz-node";
 import { jahatHeadlessTarget, MTB_HEADLESS_TARGET, type HeadlessTarget } from "./headless-jahat";
+// DIR-HYPER-RESILIENCE-002 — فيوز + نامهٔ مرده (جداسازی خطای هر گره)
+import { runWithBulkhead } from "./circuit-breaker";
+import { enqueueDLQ } from "./dlq";
 
 /** ردیف رجیستری دپارتمان — عین مدل DepartmentRegistry (بدون id/تاریخ) */
 export interface DepartmentRegistryRow {
@@ -45,6 +48,13 @@ export interface DepartmentRegistryRow {
   baseUrl: string;
   isActive: boolean;
   syncInterval: number;
+  /** DIR-HYPER-RESILIENCE-002 (ارتقای ۶) — کانکتور قابل‌تعویض */
+  connectorType?: string | null;
+  healthCheckEndpoint?: string | null;
+  /** mirror_first | live_first | hybrid */
+  fallbackPolicy?: string | null;
+  /** P0 | P1 | P2 — ترتیب اجرای حلقه */
+  priorityLane?: string | null;
 }
 
 /** یک گرهٔ اکوسیستم در ارکستراتور — قابل اجرا (jahat | ملک تبریز | خودکار) */
@@ -91,9 +101,12 @@ export async function ensureRegistrySeeded(dbParam: PrismaClient | null): Promis
   }
 }
 
-/** خواندن دپارتمان‌های فعال رجیستری — عین فرمان حکم (findMany isActive:true) */
+/** خواندن دپارتمان‌های فعال رجیستری — عین فرمان حکم (findMany isActive:true)
+ *  DIR-HYPER-RESILIENCE-002 (ارتقای ۶): لاین اولویت ترتیب اجرا را تعیین می‌کند
+ *  (P0 حیاتی → P1 عادی → P2 پس‌زمینه)؛ فیلدهای کانکتور هم منتقل می‌شوند. */
 export async function readActiveDepartments(dbParam: PrismaClient | null): Promise<DepartmentRegistryRow[]> {
   const db = (dbParam ?? defaultDb) as unknown as PrismaClient;
+  const LANE_ORDER: Record<string, number> = { P0: 0, P1: 1, P2: 2 };
   try {
     const rows = await db.departmentRegistry.findMany({ where: { isActive: true } });
     return rows
@@ -104,7 +117,12 @@ export async function readActiveDepartments(dbParam: PrismaClient | null): Promi
         baseUrl: r.baseUrl,
         isActive: r.isActive,
         syncInterval: Number.isFinite(r.syncInterval) && r.syncInterval >= 5 ? r.syncInterval : 360,
-      }));
+        connectorType: r.connectorType ?? "auto",
+        healthCheckEndpoint: r.healthCheckEndpoint ?? null,
+        fallbackPolicy: r.fallbackPolicy ?? "hybrid",
+        priorityLane: r.priorityLane ?? "P1",
+      }))
+      .sort((a, b) => (LANE_ORDER[a.priorityLane ?? "P1"] ?? 1) - (LANE_ORDER[b.priorityLane ?? "P1"] ?? 1));
   } catch {
     // fall-back صادقانه: رجیستری در دسترس نیست → گره‌های شناخته‌شدهٔ ثابت
     return REGISTRY_SEED.filter((r) => r.isActive);
@@ -209,6 +227,19 @@ export async function runDepartmentsDiscoveryCycle(
   const activeDepartments = await readActiveDepartments(db);
   const out: DepartmentCycleStage[] = [];
   for (const row of activeDepartments) {
+    // DIR-HYPER-RESILIENCE-002 (ارتقای ۶) — قانون حذف/تعلیق دپارتمان:
+    // connectorType=archive_only → گره از چرخهٔ زنده خارج؛ دادهٔ تاریخی برای همیشه
+    // از آینه و آرشیو سرو می‌شود (تداوم بی‌وقفه — صفر UI، صفر حذف داده).
+    if (row.connectorType === "archive_only") {
+      out.push({
+        department: row.code.toLowerCase(), fa: row.name, ran: false, skipped: "not_due" as const,
+        state: "no_data",
+        detail: "archive_only — دپارتمان از چرخهٔ زنده خارج است؛ دادهٔ تاریکی از آینهٔ محلی سرو می‌شود (DIR-HYPER-RESILIENCE-002 ارتقای ۶)",
+        endpoint: null,
+        ownerPatched: 0, ownerCandidates: 0, requestWritten: 0, requestCandidates: 0, durationMs: 0,
+      });
+      continue;
+    }
     const node = resolveDepartmentNode(row);
     if (!node) {
       out.push({
@@ -226,15 +257,49 @@ export async function runDepartmentsDiscoveryCycle(
       });
       continue;
     }
-    // چرخهٔ کشف و تزریق سشن گره — همان یک مکانیزم برای همهٔ گره‌ها
-    const stage = opts.runnerOverride
-      ? await opts.runnerOverride(node)
-      : node.kind === "tabriz"
+    // DIR-HYPER-RESILIENCE-002 (ارتقای ۱) — زنجیرهٔ ایزولهٔ هر گره:
+    // فيوز + تایم‌اوت اختصاصی + try/catch مستقل — شکست/حذف یک گره هرگز
+    // حلقهٔ مرکزی را متوقف نمی‌کند؛ شکست صادقانه در SyncDLQ صف می‌شود.
+    const runNode = async (): Promise<DiscoveryStageStats & { ran: boolean }> =>
+      node.kind === "tabriz"
         ? await runTabrizDiscovery(db, { source })
         : node.dept && node.kind === "auto"
           ? await runJahatDiscoveryForDept(db, node.dept, { source })
           : await runJahatOwnerDiscovery(db, node.key, { source });
-    out.push({ ...stage, department: node.key, fa: node.fa });
+    if (opts.runnerOverride) {
+      const stage = await opts.runnerOverride(node);
+      out.push({ ...stage, department: node.key, fa: node.fa });
+      continue;
+    }
+    const bulk = await runWithBulkhead(db, node.key, runNode, { timeoutMs: 10 * 60_000 });
+    if (bulk.skipped) {
+      // فيوز باز — skip خاموش؛ آینه سرو می‌کند (صفر Cascade Failure)
+      out.push({
+        department: node.key, fa: node.fa, ran: false, skipped: "not_due", state: "no_data",
+        detail: `CIRCUIT_OPEN — ${bulk.error ?? "فيوز باز"}؛ گره از چرخهٔ زنده خارج تا بازگشایی خودکار`, endpoint: null,
+        ownerPatched: 0, ownerCandidates: 0, requestWritten: 0, requestCandidates: 0,
+        durationMs: bulk.durationMs,
+      });
+      continue;
+    }
+    if (bulk.ok && bulk.data) {
+      out.push({ ...bulk.data, department: node.key, fa: node.fa });
+      continue;
+    }
+    // شکست ایزوله — شاهد صادقانه + صف نامهٔ مرده؛ حلقه ادامه دارد
+    await enqueueDLQ(db, {
+      department: node.key,
+      entityType: "session",
+      operation: "discovery",
+      reason: bulk.error ?? "unknown",
+      batchKey: `disc-${node.key}`,
+    });
+    out.push({
+      department: node.key, fa: node.fa, ran: false, state: "no_data",
+      detail: `شکست ایزوله (زنجیرهٔ مستقل) — ${bulk.error ?? "ناشناخته"}؛ در SyncDLQ صف شد تا sync-reconciler بازپخش کند`, endpoint: null,
+      ownerPatched: 0, ownerCandidates: 0, requestWritten: 0, requestCandidates: 0,
+      durationMs: bulk.durationMs,
+    });
   }
   return out;
 }

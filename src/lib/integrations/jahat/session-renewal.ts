@@ -31,6 +31,9 @@ import { ensureRegistrySeeded, readActiveDepartments, resolveDepartmentNode } fr
 import { refreshArmTokenFromVault, bootstrapTabrizMotherSession, TABRIZ_NODE_KEY } from "./tabriz-node";
 import { readMotherSession, storeMotherSession, clearMotherSession } from "./session-vault";
 import { jahatHeadlessWithMotherSession } from "./headless-jahat";
+// DIR-HYPER-RESILIENCE-002 — فيوز + نامهٔ مرده (ایزوله‌سازی تمدید هر گره)
+import { runWithBulkhead } from "./circuit-breaker";
+import { enqueueDLQ } from "./dlq";
 
 /** شناسهٔ SyncJobState چرخهٔ تمدید (حقیقت وضعیت — بدون UI) */
 export const SESSION_RENEWAL_JOB_ID = "session-renewal";
@@ -170,11 +173,38 @@ export async function runSessionRenewalCycle(dbParam: PrismaClient | null): Prom
     }
     // تمدید هر گره با همان مکانیزم یگانهٔ معماری: MTB = Refresh Endpoint مبدأ؛
     // جهات‌ها = تزریق سشن مادر و چرخش خزانه (صفر تایپ رمز — عین حکم).
-    const stage =
+    // DIR-HYPER-RESILIENCE-002 (ارتقای ۱): هر تمدید در زنجیرهٔ ایزولهٔ خودش —
+    // شکست/قطعی یک گره (مثل 401/403/502 تبریز) هرگز چرخهٔ تمدید سایر گره‌ها
+    // را متوقف نمی‌کند؛ شکست صادقانه در SyncDLQ صف می‌شود تا reconciler بازپخش کند.
+    const renewNode = async (): Promise<SessionRenewalStage> =>
       node.kind === "tabriz"
         ? await renewTabrizNode(db)
         : await renewJahatNode(db, node.key, node.fa, node.headlessTarget);
-    stages.push(stage);
+    const bulk = await runWithBulkhead(db, node.key, renewNode, { timeoutMs: 5 * 60_000 });
+    if (bulk.skipped) {
+      stages.push({
+        department: node.key, fa: node.fa, state: "skipped",
+        detail: `CIRCUIT_OPEN — تمدید این گره تا بازگشایی خودکار فيوز به تعویق افتاد (${bulk.error ?? ""})؛ سشن موجود خزانه دست‌نخورده ماند (قانون ۱۸)`,
+        durationMs: bulk.durationMs,
+      });
+      continue;
+    }
+    if (bulk.ok && bulk.data) {
+      stages.push(bulk.data);
+      continue;
+    }
+    await enqueueDLQ(db, {
+      department: node.key,
+      entityType: "session",
+      operation: "renewal",
+      reason: bulk.error ?? "unknown",
+      batchKey: `renew-${node.key}`,
+    });
+    stages.push({
+      department: node.key, fa: node.fa, state: "failed",
+      detail: `شکست ایزولهٔ تمدید — ${bulk.error ?? "ناشناخته"}؛ در SyncDLQ صف شد تا sync-reconciler بازپخش کند (بقیهٔ گره‌ها دست‌نخورده)`,
+      durationMs: bulk.durationMs,
+    });
   }
 
   const out: SessionRenewalResult = {
