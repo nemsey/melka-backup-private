@@ -3,7 +3,7 @@
   "generatedAt": "2026-12-11T09:13:30.837Z",
   "policy": "v1 = مسیر نسخه‌دار (re-export سبک) · مسیر قدیمی = alias زنده · صفر تغییر رفتار",
   "note": "بازتولید پس از حذف فراکامل DIR-OWNER-MOBILE-001 (owner-discovery) و افزودن PN-084 (credentials · owner-extraction)",
-  "totalRoutes": 127,
+  "totalRoutes": 128,
   "created": 1,
   "routes": [
     {
@@ -481,6 +481,10 @@
     {
       "aliasOf": "/api/runtime/health",
       "v1": "/api/v1/runtime/health"
+    },
+    {
+      "aliasOf": "/api/settings/system-tokens",
+      "v1": "/api/v1/settings/system-tokens"
     },
     {
       "aliasOf": "/api/smart-matching/advice",

@@ -13,11 +13,16 @@
  *   · MTB (گرهٔ ملک تبریز): درخواست تمدید به سرویس تمدید مبدأ (refreshToken
  *     زنجیرهٔ «اتصال ماندگار» خزانه) → توکن تازه → شفاءٔ خزانهٔ master →
  *     باز-بوت‌استرپ سشن مادر در خزانهٔ DepartmentSession (سشن همیشه تازه).
- *   · KSH/RLM/AZM و دپارتمان‌های آینده: تزریق سشن مادر خزانه به مرورگر
- *     (Context Injection) → چرخش کوکی/توکن → سشن تازه به خزانه برمی‌گردد —
- *     همین گشت‌وگذارِ بدون-داده، تمدیدِ زندهٔ سشن است.
+ *   · KSH/RLM/AZM و دپارتمان‌های آینده — DIR-TOKEN-EXTRACT-001 (کشف زندهٔ
+ *     ۱۴۰۵/۰۹/۲۵ از باندل پنل‌ها): نخست زنجیرهٔ تمدید رسمی REST
+ *     (POST {خاستگاه}{auth.refresh} با بدنهٔ {refresh_token} → زوج تازه —
+ *     شاهد زنده: ۲۰۱ «توکن جدید با موفقیت ایجاد شد»)؛ اگر سشن refreshToken
+ *     نداشت، تزریق سشن مادر به مرورگر + چرخش کوکی/توکن (مسیر پیشین).
  *   · بدون سشن/اعتبارنامه = honest-renewal: ردیف «auth_required» صادقانه —
  *     هیچ سشن جعلی ساخته نمی‌شود (قانون ۱۶) و چرخهٔ بعدی دوباره می‌آید.
+ *   · DIR-TOKEN-EXTRACT-001 — قانون عدم‌پاک‌سازی مخرب: حدس هیوریستی مرورگر
+ *     هرگز خزانه را پاک نمی‌کند (شاهد زنده: دو سشن معتبر با یک قضاوت اشتباه
+ *     پاک شدند و از فریم‌های DB بازیابی شدند). پاک‌سازی فقط با ردِّ صریح REST.
  *
  * صداقت و خاموشی (عین حکم): بی‌صدا در پس‌زمینه — صفر تغییر رابط کاربری؛
  * شکست هر گره بقیه را نمی‌شکند (قانون ۱۸)؛ نتیجهٔ هر گره در SyncJobState
@@ -29,7 +34,8 @@ import { db as defaultDb } from "@/lib/db";
 import { JobStateService } from "@/lib/melk-api/job-state";
 import { ensureRegistrySeeded, readActiveDepartments, resolveDepartmentNode } from "./orchestrator";
 import { refreshArmTokenFromVault, bootstrapTabrizMotherSession, TABRIZ_NODE_KEY } from "./tabriz-node";
-import { readMotherSession, storeMotherSession, clearMotherSession } from "./session-vault";
+// DIR-TOKEN-EXTRACT-001 — clearMotherSession حذف شد: قانون عدم‌پاک‌سازی مخرب (حدس مرورگر هرگز خزانه را پاک نمی‌کند)
+import { readMotherSession, storeMotherSession } from "./session-vault";
 import { jahatHeadlessWithMotherSession } from "./headless-jahat";
 // DIR-HYPER-RESILIENCE-002 — فيوز + نامهٔ مرده (ایزوله‌سازی تمدید هر گره)
 import { runWithBulkhead } from "./circuit-breaker";
@@ -92,7 +98,10 @@ async function renewTabrizNode(db: PrismaClient): Promise<SessionRenewalStage> {
   };
 }
 
-/** تمدید گرهٔ جهات/خودکار — تزریق سشن مادر → گشت‌وگذار → چرخش سشن به خزانه */
+/** تمدید گرهٔ جهات/خودکار — DIR-TOKEN-EXTRACT-001:
+ *  ۱) نخست زنجیرهٔ تمدید رسمی REST (refreshToken → زوج تازه → خزانه) — سریع/قابل‌اتکا؛
+ *  ۲) بدون refreshToken → تزریق سشن مادر به مرورگر + چرخش به خزانه؛
+ *  ۳) هیچ‌گاه با حدس مرورگر خزانه پاک نمی‌شود (قانون عدم‌پاک‌سازی مخرب). */
 async function renewJahatNode(db: PrismaClient, key: string, fa: string, target: Parameters<typeof jahatHeadlessWithMotherSession>[0]): Promise<SessionRenewalStage> {
   const t0 = Date.now();
   const stored = await readMotherSession(db, key).catch(() => null);
@@ -101,10 +110,23 @@ async function renewJahatNode(db: PrismaClient, key: string, fa: string, target:
       department: key,
       fa,
       state: "auth_required",
-      detail: "سشن مادر هنوز در خزانه ثبت نشده — نخستین ورود موفق (اعتبارنامهٔ امن env) آن را خودکار ذخیره می‌کند و چرخه‌های بعدیِ همین تمدید، سشن را زنده نگه می‌دارند",
+      detail: "سشن مادر هنوز در خزانه ثبت نشده — از بخش «توکن سامانه‌ها» با «موبایل + کد پیامکی» متصل شوید (هر سه توکن شامل زنجیرهٔ تمدید ذخیره می‌شود)",
       durationMs: Date.now() - t0,
     };
   }
+  // ── ۱) زنجیرهٔ تمدید رسمی REST — نخستین و سریع‌ترین مسیر (شاهد زنده: ۲۰۱) ──
+  const { refreshVaultSessionTokens } = await import("./owner-discovery");
+  const refreshedRest = await refreshVaultSessionTokens(db, key).catch(() => null);
+  if (refreshedRest) {
+    return {
+      department: key,
+      fa,
+      state: "renewed",
+      detail: `زنجیرهٔ تمدید رسمی REST چرخش کرد (${fa}: refreshToken خزانه → توکن تازه؛ افق ${new Date(refreshedRest.expiresAt).toISOString().slice(0, 10)}) — سشن همیشه تازه`,
+      durationMs: Date.now() - t0,
+    };
+  }
+  // ── ۲) مسیر مرورگری (سشن‌های بدون refreshToken) — غیرمخرب ──
   try {
     // تزریق سشن خزانه به Context مرورگر — صفر تایپ رمز (عین معماری مادر)
     const browse = await jahatHeadlessWithMotherSession(target, stored);
@@ -119,22 +141,14 @@ async function renewJahatNode(db: PrismaClient, key: string, fa: string, target:
         durationMs: Date.now() - t0,
       };
     }
-    if (browse.state === "session_expired") {
-      // صداقت (قانون ۱۶): سشن ردشده — پاک‌سازی؛ بوت‌استرپ چرخهٔ بعد دوباره می‌آید
-      await clearMotherSession(db, key).catch(() => undefined);
-      return {
-        department: key,
-        fa,
-        state: "auth_required",
-        detail: "سشن مادر توسط مبدأ رد شد — خزانه پاک شد و در انتظار نخستین ورود موقف (اعتبارنامهٔ env) است",
-        durationMs: Date.now() - t0,
-      };
-    }
+    // DIR-TOKEN-EXTRACT-001 — قانون عدم‌پاک‌سازی مخرب: حدس مرورگر («ردشدگی»)
+    // خزانه را پاک نمی‌کند؛ سشن موجود دست‌نخورده می‌ماند و ردِّ صریح REST/انقضای
+    // واقعی در چرخهٔ کشف، حقیقت را ثبت می‌کند (وضعیت در UI «توکن سامانه‌ها»).
     return {
       department: key,
       fa,
       state: "skipped",
-      detail: `مرورگر ایزوله در دسترس نبود (${browse.state}) — سشن موجود خزانه دست‌نخورده ماند؛ چرخهٔ بعدی دوباره تلاش می‌کند (قانون ۱۸)`,
+      detail: `سشن مادر توسط مرورگر تمدید نشد (${browse.state}) — سشن خزانه دست‌نخورده ماند (عدم‌پاک‌سازی مخرب DIR-TOKEN-EXTRACT-001)؛ چرخهٔ بعدی دوباره تلاش می‌کند (قانون ۱۸)`,
       durationMs: Date.now() - t0,
     };
   } catch (err) {

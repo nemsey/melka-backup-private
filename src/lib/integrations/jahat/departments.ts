@@ -51,6 +51,19 @@ export interface JahatDepartment {
   codePrefix: string;
   /** سرور آبجکت S3 (آروان) — برای تشخیص لینک‌های رسانه */
   bucket: string;
+  /**
+   * مسیرهای ورود/تمدید OTP پنل دپارتمان — DIR-TOKEN-EXTRACT-001
+   * (کشف زندهٔ ۱۴۰۵/۰۹/۲۵ از باندل JS پنل‌ها؛ هر دو لهجه بدنهٔ
+   * {phoneNumber, sendOTP:true} برای ارسال و {refresh_token} برای تمدید دارند).
+   */
+  auth?: {
+    /** ارسال کد پیامکی (v2: sms/sendOTP · v1: client/iam/auth/sendOTP) */
+    sendOtp: string;
+    /** ورود با کد پیامکی (v2: user/login · v1: client/iam/auth/login) */
+    login: string;
+    /** چرخش توکن با refresh_token (طول عمر ~۳۰ روز — زنجیرهٔ خودتمدیدشونده) */
+    refresh: string;
+  };
 }
 
 /** رجیستری یگانهٔ سه دپارتمان جهات (منبع حقیقت — هیچ رشته‌ای در UI هاردکد نیست) */
@@ -64,6 +77,12 @@ export const JAHAT_DEPARTMENTS: Readonly<Record<JahatDepartment["key"], JahatDep
     dialect: "v2-public",
     codePrefix: "KSH-",
     bucket: "kalanshahr-bucket",
+    // DIR-TOKEN-EXTRACT-001 — مسیرهای احراز پنل کلانشهر (کشف زنده از باندل panel.kalanshahr.com)
+    auth: {
+      sendOtp: "/api/v1/sms/sendOTP",
+      login: "/api/v1/user/login",
+      refresh: "/api/v1/user/requestNewAccessTokenWithRefreshToken",
+    },
   },
   royalmelk: {
     key: "royalmelk",
@@ -74,16 +93,32 @@ export const JAHAT_DEPARTMENTS: Readonly<Record<JahatDepartment["key"], JahatDep
     dialect: "v2-public",
     codePrefix: "RML-",
     bucket: "royalmelk-bucket",
+    // DIR-TOKEN-EXTRACT-001 — مسیرهای احراز پنل رویال‌ملک (هم‌کدبیس کلانشهر)
+    auth: {
+      sendOtp: "/api/v1/sms/sendOTP",
+      login: "/api/v1/user/login",
+      refresh: "/api/v1/user/requestNewAccessTokenWithRefreshToken",
+    },
   },
   azarmelk: {
     key: "azarmelk",
     fa: "آذرملک",
     apiBase: "https://api.azarmelk.com",
     website: "https://azarmelk.com",
-    panelWebsite: "https://app.jahatcrm.ir", // DIR-DEPT-OWNER-DEEP-001 — پنل مادر پلتفرم جهات
+    // DIR-TOKEN-EXTRACT-001 (کشف زندهٔ ۱۴۰۵/۰۹/۲۵): پنل مدیریتِ دادهٔ آذرملک خودِ سایت
+    // azarmelk.com است (فرم /auth/login + اندپوینت‌های admin/* روی apiBase). پلتفرم مادر
+    // app.jahatcrm.ir جای حساب‌های «سازمان» است — سشن آن اگر وارد خزانه شود، موتور کشف
+    // آن را به‌عنوان خاستگاه پلتفرم می‌شناسد و همان‌جا پروب/تمدید می‌کند (apiBaseOverride).
+    panelWebsite: "https://azarmelk.com",
     dialect: "v1-client",
     codePrefix: "AZM-",
     bucket: "azarmelk",
+    // DIR-TOKEN-EXTRACT-001 — مسیرهای احراز IAM سامانهٔ آذرملک (کشف زنده از باندل azarmelk.com)
+    auth: {
+      sendOtp: "/api/v1/client/iam/auth/sendOTP",
+      login: "/api/v1/client/iam/auth/login",
+      refresh: "/api/v1/client/iam/requestNewAccessTokenWithRefreshToken",
+    },
   },
 };
 

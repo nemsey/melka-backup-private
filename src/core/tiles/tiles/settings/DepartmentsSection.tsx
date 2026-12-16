@@ -71,6 +71,7 @@ const DISCOVERY_STATE_FA: Record<string, string> = {
   endpoint_not_found: "اندپوینت منبع یافت نشد",
   no_data: "منبع دادهٔ جدید نداشت",
   headless_unavailable: "مرورگر ایزوله در دسترس نیست",
+  subscription_required: "نیاز به تمدید اشتراک سامانه",
   idle: "هنوز اجرا نشده",
 };
 

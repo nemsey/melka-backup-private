@@ -62,7 +62,6 @@ import type { HeadlessCapture } from "./headless-jahat";
 import {
   readMotherSession,
   storeMotherSession,
-  clearMotherSession,
   readMotherSessionStatus,
   type MotherSessionStatusView,
 } from "./session-vault";
@@ -114,6 +113,12 @@ export interface JahatSession {
   expiresAt: number;
   /** منبع نشست: REST · مرورگر headless · توکن env · تزریق سشن مادر خزانه */
   via: "login" | "headless" | "env-token" | "vault-session";
+  /**
+   * DIR-TOKEN-EXTRACT-001 — خاستگاه پلتفرم: وقتی سشن خزانه از «پلتفرم مادر»
+   * (مثل app.jahatcrm.ir) آمده نه سایت خود دپارتمان، همهٔ فراخوانی‌های REST
+   * باید روی همان خاستگاه بروند (اندپوینت‌های همان پلتفرم معتبرند).
+   */
+  apiBaseOverride?: string | null;
 }
 
 /** TTL پیش‌فرض نشست (ms) — محافظتی؛ ۴۰۱/۴۰۳ قبل از آن هم ورود مجدد می‌آورد */
@@ -139,6 +144,205 @@ export function clearJahatSession(key: string): void {
   headlessCaptureCache.delete(key);
 }
 
+/* ═══════ DIR-TOKEN-EXTRACT-001 — زنجیرهٔ توکن خزانه (Vault Token Chain) ═══════
+ * کشف زندهٔ ۱۴۰۵/۰۹/۲۵ (تحلیل باندل JS پنل‌ها + پروب زندهٔ REST):
+ *   · توکن‌های خزانه (سشن مادر) مستقیماً روی REST کار می‌کنند — بدون مرورگر؛
+ *   · هر دو لهجه (v2 کلانشهر/رویال‌ملک · v1 آذرملک) زنجیرهٔ تمدید یکسان دارند:
+ *     POST {apiBase}{auth.refresh} با بدنهٔ {refresh_token} → {accessToken, refreshToken}
+ *     (شواهد: باندل panel.kalanshahr.com + azarmelk.com — هر دو این مسیر را صدا می‌زنند؛
+ *      پروب زندهٔ امروز: HTTP 201 «توکن جدید با موفقیت ایجاد شد» روی app.jahatcrm.ir)؛
+ *   · عمر access توکن کوتاه (~۱۵ دقیقه) اما refreshToken ~۳۰ روز است — زنجیرهٔ
+ *     خودتمدیدشونده تا افق refreshToken، سشن را زنده نگه می‌دارد؛
+ *   · مرورگرِ سشن‌تزریق فقط برای سشن‌های کوکی‌محورِ بدون توکن می‌ماند و دیگر
+ *     هرگز با حدس هیوریستی خزانه را پاک نمی‌کند (پاک‌سازی فقط با ردِّ صریح REST). */
+
+/** انقضای JWT (epoch ms) — بدون اعتبارسنجی امضا؛ فقط برای تصمیم عمر/تمدید */
+function jwtExpMs(token: string): number | null {
+  const parts = token.split(".");
+  if (parts.length !== 3) return null;
+  try {
+    const claims = JSON.parse(Buffer.from(parts[1], "base64").toString("utf8")) as { exp?: unknown };
+    return typeof claims.exp === "number" ? claims.exp * 1000 : null;
+  } catch {
+    return null;
+  }
+}
+
+/** refreshToken خزانه — localStorage/کوکی (نام رسمی عین باندل پنل‌ها) */
+function vaultRefreshToken(material: { localStorage: Record<string, string>; cookies: { name: string; value: string }[] }): string | null {
+  const ls = material.localStorage?.refreshToken;
+  if (typeof ls === "string" && ls.trim() !== "") return ls.trim();
+  const ck = material.cookies?.find((c) => c.name === "refreshToken")?.value;
+  if (typeof ck === "string" && ck.trim() !== "") return ck.trim();
+  return null;
+}
+
+/**
+ * خاستگاه پلتفرم سشن (Platform Origin) — DIR-TOKEN-EXTRACT-001:
+ * سشن خزانه اگر کوکی‌هایش روی دامنهٔ پلتفرم مادر (مثل app.jahatcrm.ir) باشد،
+ * نشستِ سازمان روی پلتفرم است نه سایت خود دپارتمان؛ آنگاه:
+ *   · تمدید توکن باید روی همان پلتفرم باشد (مسیر v2 پلتفرم — شاهد زنده: ۲۰۱)
+ *   · همهٔ پروب‌ها باید روی همان خاستگاه بروند (اندپوینت‌های آن پلتفرم)
+ */
+function platformOriginBase(
+  dept: JahatDepartment,
+  stored: { cookies: { name: string; domain: string }[] },
+): string | null {
+  const deptHosts = new Set(
+    [dept.apiBase, dept.website, dept.panelWebsite]
+      .filter((u): u is string => typeof u === "string")
+      .map((u) => {
+        try {
+          return new URL(u).hostname;
+        } catch {
+          return "";
+        }
+      })
+      .filter(Boolean),
+  );
+  const host =
+    stored.cookies.find((c) => c.name === "accessToken")?.domain ??
+    stored.cookies.find((c) => c.name === "refreshToken")?.domain ??
+    stored.cookies[0]?.domain ??
+    null;
+  if (!host || deptHosts.has(host)) return null;
+  return `https://${host}`;
+}
+
+/**
+ * چرخش توکن خزانه با refreshToken (Refresh Chain — DIR-TOKEN-EXTRACT-001):
+ * ۱) مسیر رسمی دپارتمان روی apiBase خودش؛
+ * ۲) اگر سشن خاستگاه پلتفرمی دارد، مسیر v2 همان پلتفرم
+ *    (شاهد زنده: POST app.jahatcrm.ir/api/v1/user/requestNewAccessTokenWithRefreshToken
+ *     با بدنهٔ {refresh_token} → ۲۰۱ «توکن جدید با موفقیت ایجاد شد»).
+ * شکست = null صادقانه (بدون جعل)؛ Worker متوقف نمی‌شود (قانون ۱۸).
+ *
+ * نسخهٔ «همه‌چیز-در-یک» با بازگشت به خزانه — مصرف‌کنندهٔ رسمی:
+ * چرخهٔ کشف (vaultDirectSession) و چرخهٔ تمدید (session-renewal).
+ */
+export async function refreshVaultSessionTokens(
+  dbParam: PrismaClient | null,
+  deptKey: string,
+): Promise<{ accessToken: string; refreshToken: string; expiresAt: number } | null> {
+  const db = (dbParam ?? defaultDb) as unknown as PrismaClient;
+  const dept = getJahatDepartment(deptKey);
+  if (!dept) return null;
+  const stored = await readMotherSession(db, deptKey).catch(() => null);
+  if (!stored) return null;
+  const rotated = await vaultDirectSession(db, dept);
+  if (!rotated) return null; // نه توکن معتبر، نه زنجیرهٔ تمدید — صداقت
+  // زنجیرهٔ تمدید چرخید → refreshToken تازه از خزانهٔ به‌روزشده خوانده می‌شود
+  if (rotated.rotated) {
+    const fresh = await readMotherSession(db, deptKey).catch(() => null);
+    const rt = fresh ? vaultRefreshToken(fresh) : null;
+    return { accessToken: rotated.session.accessToken, refreshToken: rt ?? "", expiresAt: rotated.session.expiresAt };
+  }
+  // توکن موجود همچنان معتبر است (چرخش لازم نبود) — همان زوج خزانه صادقانه
+  return { accessToken: rotated.session.accessToken, refreshToken: vaultRefreshToken(stored) ?? "", expiresAt: rotated.session.expiresAt };
+}
+
+async function refreshVaultTokens(
+  dept: JahatDepartment,
+  material: { cookies: import("./session-vault").MotherSessionCookie[]; localStorage: Record<string, string>; token: string | null; via: "owner-bootstrap" | "headless-login" | "rest-login" },
+): Promise<{ accessToken: string; refreshToken: string; horizonMs: number } | null> {
+  const refreshToken = vaultRefreshToken(material);
+  if (!refreshToken || !dept.auth) return null;
+  const platformBase = platformOriginBase(dept, material);
+  const targets = platformBase && platformBase !== dept.apiBase
+    ? [
+        { base: dept.apiBase, route: dept.auth.refresh },
+        { base: platformBase, route: "/api/v1/user/requestNewAccessTokenWithRefreshToken" },
+      ]
+    : [{ base: dept.apiBase, route: dept.auth.refresh }];
+  for (const t of targets) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 15_000);
+    try {
+      const res = await fetch(`${t.base}${t.route}`, {
+        method: "POST",
+        signal: controller.signal,
+        cache: "no-store",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({ refresh_token: refreshToken }),
+      });
+      if (!res.ok) continue; // این خاستگاه نپذیرفت — خاستگاه بعدی
+      const env = (await res.json()) as { data?: { accessToken?: string; refreshToken?: string }; accessToken?: string; refreshToken?: string };
+      const accessToken = env?.data?.accessToken ?? env?.accessToken ?? null;
+      const nextRefresh = env?.data?.refreshToken ?? env?.refreshToken ?? null;
+      if (!accessToken || !nextRefresh) continue;
+      return {
+        accessToken: String(accessToken),
+        refreshToken: String(nextRefresh),
+        horizonMs: jwtExpMs(String(nextRefresh)) ?? Date.now() + SESSION_TTL_MS,
+      };
+    } catch {
+      // این خاستگاه در دسترس نبود — خاستگاه بعدی
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+  return null;
+}
+
+/**
+ * مسیر صفر — توکن خزانه → نشست مستقیم REST (بدون مرورگر):
+ *   · توکن معتبر → نشست فوری؛
+ *   · توکن منقضی + refreshToken زنده → چرخش → توکن تازه (خزانه هم تازه می‌شود)؛
+ *   · هیچ‌کدام → null (مسیرهای بعدی: تزریق مرورگر / env / REST).
+ */
+async function vaultDirectSession(
+  db: PrismaClient,
+  dept: JahatDepartment,
+): Promise<{ session: JahatSession; rotated: boolean } | null> {
+  const stored = await readMotherSession(db, dept.key);
+  if (!stored || stored.expiresAt <= Date.now()) return null;
+  // DIR-TOKEN-EXTRACT-001 — خاستگاه پلتفرم: سشن سازمانی روی پلتفرم مادر (app.jahatcrm.ir)
+  const platformBase = platformOriginBase(dept, stored);
+  // سشن پلتفرمی = لهجهٔ v2 پلتفرم (Authorization: Bearer)؛ سهم دپارتمان = لهجهٔ خودش
+  const authKind: JahatSession["authKind"] = platformBase || dept.dialect === "v2-public" ? "bearer" : "raw-authorization";
+  const accessExp = stored.token ? jwtExpMs(stored.token) : null;
+  if (stored.token && accessExp !== null && accessExp > Date.now() + 30_000) {
+    return {
+      session: {
+        accessToken: stored.token,
+        authKind,
+        cookie: stored.cookies.length > 0 ? stored.cookies.map((c) => `${c.name}=${c.value}`).join("; ") : null,
+        obtainedAt: Date.now(),
+        expiresAt: Math.min(accessExp, stored.expiresAt),
+        via: "vault-session",
+        apiBaseOverride: platformBase,
+      },
+      rotated: false,
+    };
+  }
+  // access منقضی/نزدیک انقضا → چرخش با refreshToken (زنجیرهٔ خودتمدیدشونده)
+  const refreshed = await refreshVaultTokens(dept, stored);
+  if (!refreshed) return null;
+  const cookieHost = platformBase ? new URL(platformBase).hostname : new URL(dept.panelWebsite ?? dept.website).hostname;
+  const material = {
+    cookies: [
+      { name: "accessToken", value: refreshed.accessToken, domain: cookieHost, path: "/", expires: -1, httpOnly: false, secure: true, sameSite: "Lax" as const },
+      { name: "refreshToken", value: refreshed.refreshToken, domain: cookieHost, path: "/", expires: -1, httpOnly: false, secure: true, sameSite: "Lax" as const },
+    ],
+    localStorage: { ...(stored.localStorage ?? {}), accessToken: refreshed.accessToken, token: refreshed.accessToken, refreshToken: refreshed.refreshToken },
+    token: refreshed.accessToken,
+    via: "rest-login" as const,
+  };
+  await storeMotherSession(db, dept.key, { ...material, obtainedAt: Date.now(), expiresAt: refreshed.horizonMs }).catch(() => undefined);
+  return {
+    session: {
+      accessToken: refreshed.accessToken,
+      authKind,
+      cookie: material.cookies.map((c) => `${c.name}=${c.value}`).join("; "),
+      obtainedAt: Date.now(),
+      expiresAt: refreshed.horizonMs,
+      via: "vault-session",
+      apiBaseOverride: platformBase,
+    },
+    rotated: true,
+  };
+}
+
 /** دادهٔ شکارشدهٔ موتور مرورگری هر دپارتمان (Network Interception/DOM) —
  *  DIR-MASTER-TOUCH: با نشست headless ذخیره و در همان چرخهٔ کشف ثبت می‌شود */
 const headlessCaptureCache = new Map<string, HeadlessCapture>();
@@ -151,6 +355,14 @@ async function loginJahatDepartment(
   { ok: true; session: JahatSession } | { ok: false; state: "auth_required" | "auth_failed" | "headless_unavailable"; detail: string }
 > {
   const db = (dbParam ?? defaultDb) as unknown as PrismaClient;
+
+  // ── صفر) DIR-TOKEN-EXTRACT-001 — توکن خزانه → نشست مستقیم REST (بدون مرورگر):
+  //     سریع‌ترین مسیر؛ مرورگر فقط برای سشن‌های کوکی‌محورِ بدون توکن می‌آید؛
+  //     خزانه هرگز با حدس مرورگری پاک نمی‌شود (پاک‌سازی فقط با ردِّ صریح REST). ──
+  const direct = await vaultDirectSession(db, dept);
+  if (direct) {
+    return { ok: true, session: direct.session };
+  }
 
   // ── الف) سشن مادر خزانه (Mother Session Injection — DIR-MASTER-ECOSYSTEM-ORCHESTRATOR) ──
   //   سشن مرورگر مالک (Cookies + LocalStorage) مستقیماً به Context تزریق می‌شود —
@@ -184,11 +396,11 @@ async function loginJahatDepartment(
       };
       return { ok: true, session };
     }
-    // صداقت (قانون ۱۶): سشن مادر ردشده/منقضی = خزانه پاک + ادامه به مسیرهای بعدی
-    if (browse.state === "session_expired") {
-      await clearMotherSession(db, dept.key);
-    }
-    // headless_unavailable / session_invalid → ادامه به مسیرهای بعدی (Worker متوقف نمی‌شود)
+    // صداقت (قانون ۱۶) — DIR-TOKEN-EXTRACT-001: حدس هیوریستی مرورگر («ردشدگی») دیگر
+    // خزانه را پاک نمی‌کند (شاهد: سشن کلانشهر با JWT معتبرِ تا ۳۰ روز، با یک قضاوت
+    // اشتباه مرورگر پاک شده بود). پاک‌سازی خزانه فقط با ردِّ صریح REST/انقضای واقعی
+    // رخ می‌دهد؛ وضعیت منقضی صادقانه در UI «توکن سامانه‌ها» دیده می‌شود.
+    // headless_unavailable / session_expired / session_invalid → ادامه به مسیرهای بعدی (Worker متوقف نمی‌شود)
   }
 
   const cred = readDeptCredentials(dept.key);
@@ -356,7 +568,7 @@ function authHeaders(session: JahatSession, kind: "api" | "account"): Record<str
 export class DiscoveryApiError extends Error {
   constructor(
     readonly status: number,
-    readonly state: "auth_required" | "auth_failed" | "http" | "network",
+    readonly state: "auth_required" | "auth_failed" | "http" | "network" | "subscription_required",
     message: string,
   ) {
     super(message);
@@ -384,12 +596,29 @@ async function authedGet(
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), opts.timeoutMs ?? 30_000);
     try {
-      const res = await fetch(`${dept.apiBase}${path}${qs}`, {
+      // DIR-TOKEN-EXTRACT-001 — خاستگاه پلتفرم: سشن سازمانی (مثل app.jahatcrm.ir)
+      // روی همان خاستگاه صدا زده می‌شود؛ سهمیه‌ای نه، فقط مسیر درست اندپوینت‌ها.
+      const base = sess.session.apiBaseOverride ?? dept.apiBase;
+      const res = await fetch(`${base}${path}${qs}`, {
         signal: controller.signal,
         cache: "no-store",
         headers: authHeaders(sess.session, opts.kind ?? "api"),
       });
       if (res.ok) return (await res.json()) as unknown;
+      // DIR-TOKEN-EXTRACT-001 — ۴۰۲ = دیوار اشتراک (TENANT_SUSPENDED): احراز درست است،
+      // داده پشت پرداخت قفل شده — صداقت کامل با وضعیت اختصاصی و اقدام‌پذیر
+      if (res.status === 402) {
+        let faMessage = "";
+        try {
+          const j = (await res.clone().json().catch(() => null)) as { message?: string; code?: string } | null;
+          faMessage = j?.message ?? "";
+        } catch { /* بدنهٔ غیرJSON */ }
+        throw new DiscoveryApiError(
+          402,
+          "subscription_required",
+          faMessage || `${dept.fa}: اشتراک سامانه به پایان رسیده است (HTTP 402) — برای استخراج داده، اشتراک سامانهٔ مربوطه باید تمدید شود`,
+        );
+      }
       throw new DiscoveryApiError(res.status, "http", `${dept.key} ${path}: HTTP ${res.status}`);
     } catch (err) {
       if (err instanceof DiscoveryApiError) throw err;
@@ -416,7 +645,7 @@ async function authedGet(
             throw new DiscoveryApiError(
               0,
               "auth_required",
-              `توکن خزانهٔ ${dept.fa} رد شد (HTTP ${retryErr.status}) و اعتبارنامهٔ ورود (موبایل/رمز) در خزانه نیست — توکن تازه یا اعتبارنامهٔ MELK_DEPT_* ثبت کنید`,
+              `توکن خزانهٔ ${dept.fa} رد شد (HTTP ${retryErr.status}) — سشن سامانه منقضی شده یا سطح دسترسی آن برای رجیستری مالک/درخواست‌ها کافی نیست؛ از بخش «توکن سامانه‌ها» در تنظیمات با «موبایل + کد پیامکی» دوباره متصل کنید`,
             );
           }
         }
@@ -487,7 +716,7 @@ async function probeFirstResponding(
       const data = await authedGet(dept, p, { ...opts, timeoutMs: 15_000 });
       if (data !== null && data !== undefined) return { path: p, data };
     } catch (err) {
-      if (err instanceof DiscoveryApiError && (err.state === "auth_required" || err.state === "auth_failed")) throw err;
+      if (err instanceof DiscoveryApiError && (err.state === "auth_required" || err.state === "auth_failed" || err.state === "subscription_required")) throw err;
       // ۴۰۴/۴۰۰ این کاندید = ادامه با کاندید بعدی (کشف زنده)
     }
   }
@@ -662,7 +891,7 @@ interface ArmRequestBulkRowLite {
 /* ═══════════════════════════ ۷) اجرای کشف یک دپارتمان (قفل + وضعیت) ═══════════════════════════ */
 
 export interface DiscoveryStageStats {
-  state: "ok" | "auth_required" | "auth_failed" | "endpoint_not_found" | "no_data" | "headless_unavailable";
+  state: "ok" | "auth_required" | "auth_failed" | "endpoint_not_found" | "no_data" | "headless_unavailable" | "subscription_required";
   detail: string;
   /** مسیر کشف‌شدهٔ پاسخ‌گو (وقتی ok) */
   endpoint: string | null;
@@ -752,12 +981,15 @@ export async function runJahatDiscoveryForDept(
     // ثبت مالک را تغذیه می‌کنند — سشن مرورگرِ تزریق‌شده، خودش احراز است.
     // DIR-DEPT-OWNER-DEEP-001: کاندیدها بر اساس لهجه — v2: user/owner/getList
     // (تایید زنده) · v1 آذرملک: admin/owner/getList + پیوند getEstateList + CRM.
+    // DIR-TOKEN-EXTRACT-001: سشنِ با خاستگاه پلتفرم (apiBaseOverride) لهجهٔ v2
+    // پلتفرم را صحبت می‌کند — کاندیدهای v2 روی همان خاستگاه پروب می‌شوند.
     // پیمایش صفحه‌ای کامل (تا سقف ۲۰ صفحه × ۵۰ = ۱۰۰۰ ردیف در هر چرخه).
     const captured = headlessCaptureCache.get(dept.key) ?? { ownerRows: [], requestRows: [] };
     let ownerAuthErr: DiscoveryApiError | null = null;
     let probedOwnerRows: Record<string, unknown>[] = [];
     let probePath: string | null = null;
-    const ownerCandidates = dept.dialect === "v1-client" ? OWNER_ENDPOINT_CANDIDATES_V1 : OWNER_ENDPOINT_CANDIDATES_V2;
+    const platformDialect = Boolean((sess.session as JahatSession).apiBaseOverride);
+    const ownerCandidates = platformDialect || dept.dialect === "v2-public" ? OWNER_ENDPOINT_CANDIDATES_V2 : OWNER_ENDPOINT_CANDIDATES_V1;
     try {
       const probe = await probeFirstResponding(dept, ownerCandidates, { query: { page: 1, limit: 50 }, kind: "account" });
       if (probe) {
@@ -785,8 +1017,8 @@ export async function runJahatDiscoveryForDept(
         }
       }
     } catch (err) {
-      if (err instanceof DiscoveryApiError && (err.state === "auth_required" || err.state === "auth_failed")) {
-        // REST رد شد — اما دادهٔ شکارشدهٔ سشن تزریق‌شده همچنان معتبر است (ادامه)
+      if (err instanceof DiscoveryApiError && (err.state === "auth_required" || err.state === "auth_failed" || err.state === "subscription_required")) {
+        // REST رد شد — دادهٔ شکارشدهٔ سشن تزریق‌شده همچنان معتبر است (ادامه)
         ownerAuthErr = err;
       }
     }
@@ -829,12 +1061,13 @@ export async function runJahatDiscoveryForDept(
       // DIR-DEPT-OWNER-DEEP-001 — کاندیدها بر اساس لهجه:
       // v1 آذرملک: admin/estate/getRequestList (شاهد‌دار) + crm/customer/getEstateRequestList
       // v2 کلانشهر/رویال‌ملک: clientEstateRequest/getList (مسیر رسمی پنل مدیریت — کشف زنده)
+      // DIR-TOKEN-EXTRACT-001: سشن پلتفرمی → لهجهٔ v2 پلتفرم
       const requestCandidates =
-        dept.dialect === "v1-client" ? REQUEST_ENDPOINT_CANDIDATES_V1 : REQUEST_ENDPOINT_CANDIDATES_V2;
+        platformDialect || dept.dialect === "v2-public" ? REQUEST_ENDPOINT_CANDIDATES_V2 : REQUEST_ENDPOINT_CANDIDATES_V1;
       const probe = await probeFirstResponding(
         dept,
         requestCandidates,
-        dept.dialect === "v1-client" ? { query: { page: 1, limit: 50 } } : { query: { page: 1, limit: 50 }, kind: "account" },
+        platformDialect || dept.dialect === "v2-public" ? { query: { page: 1, limit: 50 }, kind: "account" } : { query: { page: 1, limit: 50 } },
       );
       if (probe) { payload = probe.data; endpoint = probe.path; }
       // پیمایش صفحات بعدی همان مسیر پاسخ‌گو (تا سقف محافظ ۲۰ صفحه × ۵۰ = ۱۰۰۰ ردیف)
@@ -848,7 +1081,7 @@ export async function runJahatDiscoveryForDept(
             const more = await authedGet(
               dept,
               endpoint,
-              dept.dialect === "v1-client" ? { query: { page, limit: 50 } } : { query: { page, limit: 50 }, kind: "account" },
+              platformDialect || dept.dialect === "v2-public" ? { query: { page, limit: 50 }, kind: "account" } : { query: { page, limit: 50 } },
             );
             const moreRows = envelopeRows<Record<string, unknown>>(more).rows;
             if (moreRows.length === 0) break;
@@ -883,7 +1116,7 @@ export async function runJahatDiscoveryForDept(
         stats.detail = "اندپوینت درخواست‌ها یافت نشد";
       }
     } catch (err) {
-      if (err instanceof DiscoveryApiError && (err.state === "auth_required" || err.state === "auth_failed")) {
+      if (err instanceof DiscoveryApiError && (err.state === "auth_required" || err.state === "auth_failed" || err.state === "subscription_required")) {
         // REST رد شد — دادهٔ شکارشدهٔ سشن تزریق‌شده همچنان معتبر است (ادامه)
         requestAuthErr = err;
         if (captured.requestRows.length > 0) {

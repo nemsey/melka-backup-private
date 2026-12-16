@@ -24,11 +24,14 @@ const DEPARTMENTS = read("src/lib/integrations/jahat/departments.ts");
 /* ═══════════════════════ اولاً — رجیستری پنل‌های واقعی ═══════════════════════ */
 
 describe("DIR-DEPT-OWNER-DEEP-001 · اولاً — رجیستری دپارتمان‌ها (پنل مدیریتی)", () => {
-  test("۱-۱) سه دپارتمان panelWebsite دارند (کشف زندهٔ ۱۴۰۵/۰۹/۲۴)", async () => {
+  test("۱-۱) سه دپارتمان panelWebsite دارند (کشف زنده — به‌روز شده DIR-TOKEN-EXTRACT-001)", async () => {
     const mod = await import("@/lib/integrations/jahat/departments");
     expect(mod.JAHAT_DEPARTMENTS.kalanshahr.panelWebsite).toBe("https://panel.kalanshahr.com");
     expect(mod.JAHAT_DEPARTMENTS.royalmelk.panelWebsite).toBe("https://panel.royalmelk.com");
-    expect(mod.JAHAT_DEPARTMENTS.azarmelk.panelWebsite).toBe("https://app.jahatcrm.ir");
+    // DIR-TOKEN-EXTRACT-001 (کشف زندهٔ ۱۴۰۵/۰۹/۲۵): پنل مدیریت دادهٔ آذرملک خودِ سایت
+    // azarmelk.com است (فرم /auth/login + اندپوینت‌های admin/* روی api.azarmelk.com)؛
+    // پلتفرم مادر app.jahatcrm.ir جای حساب‌های سازمان است (خاستگاه پلتفرم — apiBaseOverride)
+    expect(mod.JAHAT_DEPARTMENTS.azarmelk.panelWebsite).toBe("https://azarmelk.com");
     // سایت عمومی دست‌نخورده (publicUrl آگهی‌ها)
     expect(mod.JAHAT_DEPARTMENTS.kalanshahr.website).toBe("https://kalanshahr.com");
     expect(mod.JAHAT_DEPARTMENTS.azarmelk.website).toBe("https://azarmelk.com");
@@ -42,7 +45,8 @@ describe("DIR-DEPT-OWNER-DEEP-001 · اولاً — رجیستری دپارتم�
     expect(ksh.panelPaths).toContain("/dashboard");
     expect(ksh.panelPaths).toContain("/requests");
     const azm = jahatHeadlessTarget(JAHAT_DEPARTMENTS.azarmelk);
-    expect(azm.website).toBe("https://app.jahatcrm.ir");
+    // DIR-TOKEN-EXTRACT-001 — پنل دادهٔ آذرملک خودِ سایت است (پلتفرم مادر نه)
+    expect(azm.website).toBe("https://azarmelk.com");
   });
 });
 
@@ -114,12 +118,13 @@ describe("DIR-DEPT-OWNER-DEEP-001 · ثالثاً — کاندیدهای کشف 
     expect(DISCOVERY).toContain('"/api/v1/crm/customer/getEstateRequestList"');
   });
 
-  test("۳-۵) انتخاب کاندید بر اساس لهجه در هستهٔ کشف", () => {
+  test("۳-۵) انتخاب کاندید بر اساس لهجه در هستهٔ کشف (به‌روز شده DIR-TOKEN-EXTRACT-001)", () => {
+    // سشن پلتفرمی (خاستگاه مادر) = لهجهٔ v2 پلتفرم؛ در غیر این صورت لهجهٔ خود دپارتمان
     expect(DISCOVERY).toContain(
-      'dept.dialect === "v1-client" ? OWNER_ENDPOINT_CANDIDATES_V1 : OWNER_ENDPOINT_CANDIDATES_V2',
+      'platformDialect || dept.dialect === "v2-public" ? OWNER_ENDPOINT_CANDIDATES_V2 : OWNER_ENDPOINT_CANDIDATES_V1',
     );
     expect(DISCOVERY).toContain(
-      'dept.dialect === "v1-client" ? REQUEST_ENDPOINT_CANDIDATES_V1 : REQUEST_ENDPOINT_CANDIDATES_V2',
+      'platformDialect || dept.dialect === "v2-public" ? REQUEST_ENDPOINT_CANDIDATES_V2 : REQUEST_ENDPOINT_CANDIDATES_V1',
     );
   });
 
