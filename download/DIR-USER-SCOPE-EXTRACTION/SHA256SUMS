@@ -1,5 +1,12 @@
-63c98587940acf914ef4c5e279589e67f2cc2351f3afbf5455a2253d45174633  ./FINAL-REPORT.md
-853b9b8a843d00dc5316784860a8e270c141177bbe18548500150e4b86b0b0f2  ./phase1-token-status.json
+c07c9f40bc459e748d03413c24efe90602a6dd9a7d590e9e0d956bb72b8342d0  ./FINAL-REPORT.md
+457e22c975799954e401df29eadc758a0572f9477e4589f7093b85cb2a849734  ./complete-01-settings-tokens-persisted.png
+38bd6b4cf44d872ff684e3321576c2c2af6ca14fd3c29edf36fae62ab5f3f7d6  ./complete-02-settings-departments.png
+8f1f0ebfb81d4a6964100db120703ee1dc4f9632461a2f2583ba888deb9c8f82  ./complete-03-m1-azarmelk-owners.png
+ca4169022f8486158f072f5bf267cf9256f66e1b241c8ca89c8e4ed26f8102f9  ./complete-04-m2-azarmelk-customers.png
+75e19e955ffc5edc87aa41c3cd59d3f63b2a0b4edf1eec8b1534514584b65c38  ./complete-witness.json
+a08dad74dc75bff87f8b463f33e5ba72138c8bed77e5f9a53ef13154dfe5a462  ./live-settings-tokens.png
+5ef6656ac87041537e401ae24b7dd14c56bf1aff67720297f45df0ef7b8b17ca  ./phase1-token-status.json
+853b9b8a843d00dc5316784860a8e270c141177bbe18548500150e4b86b0b0f2  ./phase1-token-status.run1.json
 00b612cc74651347118b19843db458352b080d8f0ae36e3fb184d3e3577a64e7  ./phase2-endpoint-sweep.json
 f720985517327e6a4ec84adf3bee4470d9143f113d1a2a78bb99723e609380ec  ./phase3-panel-hunt.json
 c0169a1008d93c52f9bfa0bcdfa2996f4219c72a8ea15e5ff7b0603a55b5c494  ./phase3-screens/azarmelk_.png

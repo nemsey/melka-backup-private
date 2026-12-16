@@ -1,6 +1,6 @@
 {
   "directive": "DIR-USER-SCOPE-EXTRACTION · فاز ۱ — بازبینی صادقانهٔ توکن‌ها (P0)",
-  "at": "2026-12-16T09:56:15.371Z",
+  "at": "2026-12-16T22:24:50.333Z",
   "law20": "هر پروب زنده در AuditLog (action=USER_SCOPE_PROBE) با timestamp و endpoint ثبت شد",
   "departments": [
     {
@@ -24,7 +24,7 @@
         "bodyHead": "NETWORK The operation was aborted."
       },
       "roleAssessment": "توکن فعال — حساب مالک با دسترسی کامل ARM (کشف کامل M1/M2 از ۲۰۲۶-۱۲-۱۶)",
-      "refreshCycle": "زنجیرهٔ تمدید زنده تا 2026-12-31T08:49:14.000Z — چرخش خودکار در چرخهٔ تمدید"
+      "refreshCycle": "زنجیرهٔ تمدید زنده تا 2026-12-23T21:52:49.000Z — چرخش خودکار در چرخهٔ تمدید"
     },
     {
       "system": "MTB · PM",
@@ -33,30 +33,30 @@
       "tokenFormat": "JWT",
       "claims": {
         "id": "6a2841ba02eb57f832ee46f8",
-        "iat": 1797410170,
-        "exp": 1797582970,
-        "expiresAtIso": "2026-12-18T08:36:10.000Z",
-        "issuedAtIso": "2026-12-16T08:36:10.000Z"
+        "iat": 1796763392,
+        "exp": 1796936192,
+        "expiresAtIso": "2026-12-10T20:56:32.000Z",
+        "issuedAtIso": "2026-12-08T20:56:32.000Z"
       },
-      "horizon": "2026-12-18T08:36:10.000Z",
+      "horizon": "2026-12-10T20:56:32.000Z",
       "hasRefreshToken": false,
       "liveProbe": null,
-      "roleAssessment": "توکن pmToken سشن مادر فعال است",
-      "refreshCycle": "بدون نیاز به تمدید در این لحظه"
+      "roleAssessment": "توکن pmToken منقضی — پرسنل PM با اتصال تازه تازه می‌شود",
+      "refreshCycle": "منقضی — زنجیرهٔ تمدید PM در روت اتصال PM (کدپرسنلی + پیامک) است"
     },
     {
       "system": "KALANSHAHR",
       "fa": "کلانشهر",
-      "source": "خزانهٔ سشن مادر (via=rest-login · obtained 2026-12-16T09:21:43.586Z)",
+      "source": "خزانهٔ سشن مادر (via=rest-login · obtained 2026-12-16T14:57:04.582Z)",
       "tokenFormat": "JWT",
       "claims": {
-        "iat": 1797412903,
-        "exp": 1797712903,
+        "iat": 1797433024,
+        "exp": 1797733024,
         "phoneNumber": "0914****583",
-        "expiresAtIso": "2026-12-19T20:41:43.000Z",
-        "issuedAtIso": "2026-12-16T09:21:43.000Z"
+        "expiresAtIso": "2026-12-20T02:17:04.000Z",
+        "issuedAtIso": "2026-12-16T14:57:04.000Z"
       },
-      "horizon": "2026-12-19T20:41:43.000Z",
+      "horizon": "2026-12-20T02:17:04.000Z",
       "hasRefreshToken": false,
       "liveProbe": {
         "endpoint": "/api/v1/user/owner/getList?page=1&limit=10",
@@ -70,16 +70,16 @@
     {
       "system": "ROYALMELK",
       "fa": "رویال ملک",
-      "source": "خزانهٔ سشن مادر (via=rest-login · obtained 2026-12-16T09:22:03.652Z)",
+      "source": "خزانهٔ سشن مادر (via=rest-login · obtained 2026-12-16T14:57:24.701Z)",
       "tokenFormat": "JWT",
       "claims": {
-        "iat": 1797412923,
-        "exp": 1797712923,
+        "iat": 1797433044,
+        "exp": 1797733044,
         "phoneNumber": "0914****583",
-        "expiresAtIso": "2026-12-19T20:42:03.000Z",
-        "issuedAtIso": "2026-12-16T09:22:03.000Z"
+        "expiresAtIso": "2026-12-20T02:17:24.000Z",
+        "issuedAtIso": "2026-12-16T14:57:24.000Z"
       },
-      "horizon": "2026-12-19T20:42:03.000Z",
+      "horizon": "2026-12-20T02:17:24.000Z",
       "hasRefreshToken": false,
       "liveProbe": {
         "endpoint": "/api/v1/user/owner/getList?page=1&limit=10",
@@ -93,30 +93,30 @@
     {
       "system": "AZARMELK",
       "fa": "آذرملک",
-      "source": "خزانهٔ سشن مادر (via=rest-login · obtained 2026-12-16T09:22:22.527Z)",
+      "source": "خزانهٔ سشن مادر (via=rest-login · obtained 2026-12-16T14:57:53.940Z)",
       "tokenFormat": "JWT",
       "claims": {
         "userId": "87864e93-4398-4c2c-8062-9308311793f8",
-        "iat": 1797412942,
-        "exp": 1797832942,
-        "expiresAtIso": "2026-12-21T06:02:22.000Z",
-        "issuedAtIso": "2026-12-16T09:22:22.000Z"
+        "iat": 1797433073,
+        "exp": 1797853073,
+        "expiresAtIso": "2026-12-21T11:37:53.000Z",
+        "issuedAtIso": "2026-12-16T14:57:53.000Z"
       },
-      "horizon": "2026-12-21T06:02:22.000Z",
+      "horizon": "2026-12-21T11:37:53.000Z",
       "hasRefreshToken": true,
       "liveProbe": {
         "endpoint": "/api/v1/client/estate/getList?page=1&limit=10",
         "status": 200,
         "ok": true,
-        "bodyHead": "{\"message\":\"اطلاعات با موفقیت ارسال شد\",\"data\":[{\"id\":\"7f8cf4f0-8dc1-45c0-84ff-8ae3c5e3f0c2\",\"title\":\"فروش آپارتمان مسکونی 86 متر در ائل گلی  جاده ائل گلی\",\"metrage\":86,\"rahnPrice\":null,\"ejarePrice\":n"
+        "bodyHead": "{\"message\":\"اطلاعات با موفقیت ارسال شد\",\"data\":[{\"id\":\"2d7bf1c4-0875-4a65-8967-5a5e5b9e6d69\",\"title\":\"فروش آپارتمان مسکونی 168 متر در ائل گلی  فردوس\",\"metrage\":168,\"rahnPrice\":null,\"ejarePrice\":null,\""
       },
       "roleAssessment": "توکن بدون ادعای نقش — اندپوینت سطح کاربر پذیرفت (200)",
-      "refreshCycle": "زنجیرهٔ تمدید زنده تا 2026-12-23T08:02:22.000Z (چرخش خودکار در چرخهٔ تمدید)"
+      "refreshCycle": "زنجیرهٔ تمدید زنده تا 2026-12-23T13:37:53.000Z (چرخش خودکار در چرخهٔ تمدید)"
     }
   ],
   "summary": {
     "total": 5,
-    "alive": 5,
+    "alive": 4,
     "withRefreshChain": 2,
     "userScopeAccepted": 1,
     "honestNote": "توکن‌های پنج دپارتمان معتبرند و در خزانه پایدار (گام اول). آذرملک با همین توکنِ نقش کاربر، اندپوینت‌های client را می‌پذیرد (200 زنده)؛ کلانشهر/رویال‌ملک اندپوینت رجیستری مالک سطح مشاور را با 401 می‌رند (نقش USER) — جاروب کامل اندپوینت‌ها در فاز ۲"
