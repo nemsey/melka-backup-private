@@ -102,6 +102,11 @@ export async function POST(request: NextRequest) {
             status: "running", lastCompletedPage: 0, totalPages: 2,
             detail: { source: "manual", stage: want.lists ? "lists" : "enrich", at: new Date().toISOString(), pages: maxPages },
           }).catch(() => undefined);
+          // DIR-ARM-CHAIN-V2 — گارد چسبیدن وضعیت running: اگر زنجیرهٔ ARM وسط کار
+          // بشکند (مثلاً 401 انقضای نشست)، وضعیت نهایی «failed» با علت صادقانه
+          // نوشته می‌شود — پیش از این اجرا می‌مُرد و فهرست تا ابد «در حال
+          // بروزرسانی…» می‌ماند (شاهد زنده: list-m1 stage=enrich از ۰۴:۰۵ امروز).
+          try {
           // ---- لایه ۱ — همگام‌سازی فهرست (ادامه از checkpoint · P6546/گام پنجم-پ-۱) ----
           if (want.lists) {
             const syncFn = entityName === "listings" ? syncArmListingsCatalog : syncArmRequestsCatalog;
@@ -132,6 +137,19 @@ export async function POST(request: NextRequest) {
               ...(res0 ? { lastWritten: res0.fetched, fetched: res0.fetched, totalAtSource: res0.totalAtSource, error: res0.ok ? null : `${res0.errorCode ?? "error"}` } : {}),
             },
           }).catch(() => undefined);
+          } catch (err) {
+            // DIR-ARM-CHAIN-V2 — شکست زنده: هرگز running نمی‌چسبد؛ علت صادقانه می‌نشیند
+            const honest = err instanceof MelkApiError && (err.code === "UNAUTHORIZED" || err.code === "OTP_INVALID")
+              ? `${err.message} — یک‌بار با «کد پرسنلی + پیامک» وارد شوید؛ داده‌های موجود از آینهٔ محلی بی‌وقفه سرو می‌شود.`
+              : String((err as Error)?.message ?? err).slice(0, 200);
+            await upsertFourListState(db, listId, {
+              status: "failed",
+              lastCompletedPage: 2,
+              totalPages: 2,
+              detail: { source: "manual", stage: "done", finishedAt: new Date().toISOString(), error: honest },
+            }).catch(() => undefined);
+            throw err; // پاسخ خطا به UI — عین سلوک قبلی
+          }
         },
         { metadata: { source: "manual", entity: entityName, route: "/api/crm/arm-catalog/sync" } },
       );

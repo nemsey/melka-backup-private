@@ -63,9 +63,11 @@ export async function appendLedgerEntry(
   const db = (dbParam ?? defaultDb) as unknown as PrismaClient;
   try {
     return await db.$transaction(async (tx) => {
+      // DIR-ARM-CHAIN-V2 — مرتب‌سازی قطعی (timestamp + id): دو ردیف در همان
+      // میلی‌ثانیه می‌توانند زنجیره را مبهم کنند؛ id (cuid) تای‌بریک می‌شود.
       const last = await tx.syncLedger.findFirst({
         where: { department: input.department, entityType: input.entityType },
-        orderBy: { timestamp: "desc" },
+        orderBy: [{ timestamp: "desc" }, { id: "desc" }],
       });
       const prevHash = last?.entryHash ?? LEDGER_GENESIS_HASH;
       const entryHash = computeEntryHash({ ...input, prevHash });
@@ -121,7 +123,7 @@ export async function verifySyncLedger(
   for (const g of groups) {
     const rows = await db.syncLedger.findMany({
       where: { department: g.department, entityType: g.entityType },
-      orderBy: { timestamp: "asc" },
+      orderBy: [{ timestamp: "asc" }, { id: "asc" }],
     });
     let expectPrev = LEDGER_GENESIS_HASH;
     let brokenAtBatchId: string | null = null;

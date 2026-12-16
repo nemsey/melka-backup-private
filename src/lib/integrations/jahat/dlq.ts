@@ -43,19 +43,28 @@ export async function enqueueDLQ(
   const db = (dbParam ?? defaultDb) as unknown as PrismaClient;
   try {
     // اگر همان دستهٔ شکست‌خورده هنوز pending است، تازه‌اش نکنیم — فقط علت و زمان بعدی
-    const existing = entry.batchKey
-      ? await db.syncDLQ.findFirst({
-          where: { department: entry.department, entityType: entry.entityType, operation: entry.operation, status: "pending" },
-        })
-      : null;
-    if (existing && entry.batchKey && existing.payloadJson?.includes?.(entry.batchKey)) return;
+    // DIR-ARM-CHAIN-V2 (ترمیم): batchKey همیشه در payloadJson ذخیره می‌شود تا
+    // تطبیق واقعی معنا پیدا کند (پیش از این payloadJson همیشه null بود، شرط
+    // includes هرگز برقرار نمی‌شد و هر چرخهٔ شکست‌خورده یک ردیف تازه می‌ساخت —
+    // بالون‌شدن صف مرده در خرابی‌های ممتد).
+    const existing = await db.syncDLQ.findFirst({
+      where: { department: entry.department, entityType: entry.entityType, operation: entry.operation, status: "pending" },
+    });
+    const payloadJson = entry.payloadJson ?? (entry.batchKey ? JSON.stringify({ batchKey: entry.batchKey }) : null);
+    if (existing && (!entry.batchKey || (existing.payloadJson ?? "").includes(entry.batchKey))) {
+      await db.syncDLQ.update({
+        where: { id: existing.id },
+        data: { reason: String(entry.reason).slice(0, 500), payloadJson },
+      }).catch(() => undefined);
+      return;
+    }
     await db.syncDLQ.create({
       data: {
         department: entry.department,
         entityType: entry.entityType,
         operation: entry.operation,
         reason: String(entry.reason).slice(0, 500),
-        payloadJson: entry.payloadJson ?? null,
+        payloadJson,
         attempts: 0,
         nextAttemptAt: new Date(Date.now() + DLQ_RETRY_BASE_MINUTES * 60_000),
         status: "pending",

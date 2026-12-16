@@ -254,7 +254,7 @@ export async function catalogDaemonTick(db: PrismaClient): Promise<CatalogDaemon
         try {
           const { syncWithRefresh } = await import("./sync");
           const vaultForRefresh = await getVaultArmTokens(db);
-          const { sync, newArmToken } = await syncWithRefresh(
+          const { sync, newArmToken, newArmRefreshToken } = await syncWithRefresh(
             armAccessToken,
             vaultForRefresh?.refreshToken ?? ""
           );
@@ -265,6 +265,8 @@ export async function catalogDaemonTick(db: PrismaClient): Promise<CatalogDaemon
             source: crmSyncSource,
           };
           // توکن تمدیدشده را در خزانه بنویس (زنجیرهٔ ماندگاری هرگز نمی‌شکند)
+          // DIR-ARM-CHAIN-V2 (چرخش-امن): refreshToken چرخیده هم ذخیره می‌شود —
+          // پیش از این فقط tokenEnc نوشته می‌شد و زنجیرهٔ تمدید در مبدأ می‌مُرد.
           if (newArmToken && vaultForRefresh) {
             try {
               const { encryptSecret } = await import("@/lib/auth/crypto");
@@ -274,6 +276,9 @@ export async function catalogDaemonTick(db: PrismaClient): Promise<CatalogDaemon
                   where: { id: latest.id },
                   data: {
                     tokenEnc: encryptSecret(newArmToken),
+                    ...(newArmRefreshToken && newArmRefreshToken !== (vaultForRefresh.refreshToken ?? "")
+                      ? { refreshTokenEnc: encryptSecret(newArmRefreshToken) }
+                      : {}),
                     lastRefreshedAt: new Date(),
                     status: "connected",
                     lastError: null,
@@ -300,14 +305,21 @@ export async function catalogDaemonTick(db: PrismaClient): Promise<CatalogDaemon
             },
           }).catch(() => {});
           // PN-083 — ثبت تازگی یکپارچهٔ M3/M4 (همان حقیقتی که داشبورد/تنظیمات می‌خوانند)
+          // DIR-ARM-CHAIN-V2: کد خام انگلیسی (OTP_INVALID) به پیام فارسی اقدام‌پذیر
+          // ترجمه می‌شود — پیش از این مالک «خطا» بدون دلیل می‌دید.
           const crmAt = new Date().toISOString();
+          const crmErrorText = !sync.ok
+            ? (sync.errorCode === "UNAUTHORIZED" || sync.errorCode === "OTP_INVALID"
+                ? "نشست سامانه آرم/PM منقضی شده است — یک‌بار با «کد پرسنلی + پیامک» وارد شوید؛ داده‌های موجود از آینهٔ محلی سرو می‌شود."
+                : `${sync.errorCode ?? "error"}: ${sync.error ?? ""}`.slice(0, 200))
+            : null;
           await upsertFourListState(db, "m3", {
             status: sync.ok ? "done" : "failed",
-            detail: { source: "auto", stage: "crm", finishedAt: crmAt, transactions: sync.transactions, contracts: sync.contracts, ...(sync.errorCode ? { error: sync.errorCode } : {}) },
+            detail: { source: "auto", stage: "crm", finishedAt: crmAt, transactions: sync.transactions, contracts: sync.contracts, ...(crmErrorText ? { error: crmErrorText } : {}) },
           }).catch(() => undefined);
           await upsertFourListState(db, "m4", {
             status: sync.ok ? "done" : "failed",
-            detail: { source: "auto", stage: "crm", finishedAt: crmAt, experts: sync.experts, ...(sync.errorCode ? { error: sync.errorCode } : {}) },
+            detail: { source: "auto", stage: "crm", finishedAt: crmAt, experts: sync.experts, ...(crmErrorText ? { error: crmErrorText } : {}) },
           }).catch(() => undefined);
           if (!sync.ok) s.status.lastError = `CRM_SYNC_${sync.errorCode ?? "FAILED"}`;
         } catch (e) {
