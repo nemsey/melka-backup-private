@@ -183,8 +183,9 @@ async function syncListings(
     },
     // آگهی‌های خام v2 — هویت کارشناسان (advisers) از همین‌جا بدون واکشی مجدد
     estatesV2: dept.dialect === "v2-public" ? (fetched.items as JahatEstateV2[]) : [],
-    // DIR-HYPER-RESILIENCE-002 — کلیدهای مبدأ (id رکوردها) برای علامت نرم غیبت‌ها
-    sourceIds: fetched.items.map((e) => String(e.id)),
+    // DIR-HYPER-RESILIENCE-002 — کلیدهای مبدأ در همان دامنهٔ کلید آینه (propertyCode
+    // = codePrefix + estateCode) — مقایسهٔ نرم غیبت‌ها فقط با کلیدهای هم‌دامنه درست است
+    sourceIds: stamped.map((r) => String(r.propertyCode)),
   };
 }
 
