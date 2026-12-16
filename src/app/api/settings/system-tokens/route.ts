@@ -77,7 +77,7 @@ export async function POST(request: NextRequest) {
   if (role instanceof MelkApiError) return errorResponse(role);
   const guard = role.ctx;
 
-  let body: { action?: "request-otp" | "verify" | "discover"; system?: string; phone?: string; code?: string };
+  let body: { action?: "request-otp" | "verify" | "discover" | "reset"; system?: string; phone?: string; code?: string };
   try {
     body = (await request.json()) as typeof body;
   } catch {
@@ -134,6 +134,16 @@ export async function POST(request: NextRequest) {
     return Response.json({ ok: true, message: result.message, horizonIso: result.horizonIso });
   }
 
+  // ── ریست اتصال دپارتمان (کلید ریست مالک — گام اول DIR-USER-SCOPE-EXTRACTION) ──
+  // «با تعبیهٔ کلید ریست مالک در صورت تمایل نسبت به ثبت مجدد آن اقدام کند»:
+  // منطق در سرویس (خلوص روت — P2-03)؛ حذف فقط با فرمان صریح مالک.
+  if (body.action === "reset") {
+    const { resetDeptConnection } = await import("@/lib/integrations/jahat/dept-token-connect");
+    const result = await resetDeptConnection(deptKey);
+    await audit("DEPT_TOKEN_RESET", guard.personnelCode, `dept=${deptKey}; ok=${result.ok}`);
+    return Response.json({ ok: result.ok, message: result.message });
+  }
+
   // ── اجرای دستی کشف همین دپارتمان (شفافیت — بدون اتصال مجدد) ──
   if (body.action === "discover") {
     const { runJahatOwnerDiscovery } = await import("@/lib/integrations/jahat/owner-discovery");
@@ -142,5 +152,5 @@ export async function POST(request: NextRequest) {
     return Response.json({ ok: true, stats });
   }
 
-  return errorResponse(new MelkApiError("UNKNOWN", "action نامعتبر: request-otp | verify | discover", 400, false));
+  return errorResponse(new MelkApiError("UNKNOWN", "action نامعتبر: request-otp | verify | discover | reset", 400, false));
 }

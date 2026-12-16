@@ -22,7 +22,7 @@
 import type { PrismaClient } from "@prisma/client";
 import { db as defaultDb } from "@/lib/db";
 import { getJahatDepartment, type JahatDepartment } from "./departments";
-import { storeMotherSession, readMotherSession, readMotherSessionStatus, type MotherSessionMaterial, type MotherSessionStatusView } from "./session-vault";
+import { storeMotherSession, readMotherSession, readMotherSessionStatus, vaultEffectiveHorizonMs, jwtExpMsOf, type MotherSessionMaterial, type MotherSessionStatusView } from "./session-vault";
 import { JobStateService } from "@/lib/melk-api/job-state";
 import { discoveryJobId, type DiscoveryStageStats } from "./owner-discovery";
 import { normalizeIranMobile } from "./owner-discovery";
@@ -60,16 +60,9 @@ function toLatinDigits(s: string): string {
     .replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d)));
 }
 
-/** انقضای JWT (epoch ms) — فقط برای تصمیم افق سشن */
+/** انقضای JWT (epoch ms) — فقط برای تصمیم افق سشن (تک‌منبع حقیقت: session-vault) */
 function jwtExpMs(token: string): number | null {
-  const parts = token.split(".");
-  if (parts.length !== 3) return null;
-  try {
-    const claims = JSON.parse(Buffer.from(parts[1], "base64").toString("utf8")) as { exp?: unknown };
-    return typeof claims.exp === "number" ? claims.exp * 1000 : null;
-  } catch {
-    return null;
-  }
+  return jwtExpMsOf(token);
 }
 
 async function postJson(url: string, body: unknown, timeoutMs = 20_000): Promise<{ status: number; json: DeptLoginResponse | { message?: string; error?: string; details?: string; statusCode?: number } | null; text: string }> {
@@ -164,11 +157,11 @@ export async function verifyDeptOtp(deptKey: string, phoneRaw: string, codeRaw: 
         return { ok: false, code: "UNKNOWN", message: "سامانه پاسخ موفق داد اما توکنی برنگرداند — پشتیبانی سامانه را بگیرید.", horizonIso: null };
       }
       if (!refreshToken) {
-        // بدون refreshToken سشن کوتاه‌مدت می‌شود — اما اتصال صادقانه برقرار است
-        // (نقص سامانه؛ صداقت: هشدار در پیام)
+        // بدون refreshToken سشن خود-تمدید نیست — اما توکنِ دسترسی تا انقضای خودشِ
+        // پایدار است (افق واقعی از ادعای JWT؛ صداقت: افق در پیام)
         const stored = await storeDeptSession(dept, phone, accessToken, null, null);
         return stored.ok
-          ? { ok: true, message: `اتصال ${dept.fa} برقرار شد (بدون refreshToken — سشن کوتاه‌مدت؛ در صورت انقضا دوباره متصل شوید).`, horizonIso: stored.horizonIso }
+          ? { ok: true, message: `اتصال ${dept.fa} برقرار شد (سامانه refreshToken نمی‌دهد؛ توکن تا ${stored.horizonFa} پایدار است).`, horizonIso: stored.horizonIso }
           : { ok: false, code: "UNKNOWN", message: "اتصال برقرار شد اما ذخیره در خزانه ناموفق بود.", horizonIso: null };
       }
       const stored = await storeDeptSession(dept, phone, accessToken, refreshToken, data.token ?? null);
@@ -194,7 +187,14 @@ export async function verifyDeptOtp(deptKey: string, phoneRaw: string, codeRaw: 
   return { ok: false, code: "UNKNOWN", message: `اتصال ناموفق بود (HTTP ${lastBad?.status ?? "?"})${j.message ? ` — ${j.message}` : ""}`, horizonIso: null };
 }
 
-/** ذخیرهٔ سشن کامل دپارتمان در خزانهٔ سشن مادر (هر سه توکن + کوکی‌ها) */
+/**
+ * ذخیرهٔ سشن کامل دپارتمان در خزانهٔ سشن مادر (هر سه توکن + کوکی‌ها).
+ * گام اول DIR-USER-SCOPE-EXTRACTION (پایداری توکن‌ها): افق سشن = ادعای انقضای
+ * واقعی توکن‌ها — بیشینهٔ (انقضای refreshToken، انقضای accessToken). سامانه‌هایی
+ * که refreshToken نمی‌دهند (شاهد زنده: کلانشهر/رویال‌ملک فقط {token, accessToken})
+ * دیگر با قفل ۵۰دقیقه‌ای دفن نمی‌شوند؛ توکنِ سه‌روزه، سه روز پایدار می‌ماند.
+ * توکن غیرJWT (v1 خام) = افق ۲۴ ساعت محافظتی (پیش از این: ۵۰ دقیقه).
+ */
 async function storeDeptSession(
   dept: JahatDepartment,
   phone: string,
@@ -204,7 +204,12 @@ async function storeDeptSession(
 ): Promise<{ ok: boolean; horizonIso: string | null; horizonFa: string }> {
   const db = defaultDb as unknown as PrismaClient;
   const panelHost = new URL(dept.panelWebsite ?? dept.website).hostname;
-  const horizonMs = refreshToken ? (jwtExpMs(refreshToken) ?? Date.now() + 30 * 24 * 60 * 60 * 1000) : Date.now() + 50 * 60 * 1000;
+  const accessExp = jwtExpMs(accessToken);
+  const refreshExp = refreshToken ? jwtExpMs(refreshToken) : null;
+  const liveClaims = [accessExp, refreshExp].filter((v): v is number => v !== null && v > Date.now());
+  const horizonMs = liveClaims.length > 0
+    ? Math.max(...liveClaims)
+    : Date.now() + 24 * 60 * 60 * 1000;
   const material: MotherSessionMaterial = {
     cookies: [
       { name: "accessToken", value: accessToken, domain: panelHost, path: "/", expires: -1, httpOnly: false, secure: true, sameSite: "Lax" },
@@ -240,6 +245,23 @@ export interface DeptTokenStatusView {
   via: string | null;
 }
 
+/**
+ * کلید ریست مالک (گام اول DIR-USER-SCOPE-EXTRACTION): پاک‌سازی سشن مادر خزانهٔ
+ * یک دپارتمان «فقط با فرمان صریح مالک» تا در صورت تمایل با «موبایل + کد پیامکی»
+ * ثبت مجدد کند. حذف به هیچ حدس سیستمی ربط ندارد (قانون عدم‌پاک‌سازی مخرب)؛
+ * کش درون‌فرایندی موتور کشف نیز صادقانه تهی می‌شود.
+ */
+export async function resetDeptConnection(deptKey: string): Promise<{ ok: boolean; message: string }> {
+  const dept = getJahatDepartment(deptKey);
+  if (!dept) return { ok: false, message: "دپارتمان شناخته نشد." };
+  const db = defaultDb as unknown as PrismaClient;
+  const { clearMotherSession } = await import("./session-vault");
+  const { clearJahatSession } = await import("./owner-discovery");
+  await clearMotherSession(db, deptKey);
+  clearJahatSession(deptKey);
+  return { ok: true, message: `اتصال ${dept.fa} ریست شد — برای ثبت مجدد، «دریافت کد پیامکی» را بزنید.` };
+}
+
 /** وضعیت اتصال هر سه دپارتمان جهات — برای GET /api/settings/system-tokens */
 export async function readDeptTokenStatuses(): Promise<DeptTokenStatusView[]> {
   const db = defaultDb as unknown as PrismaClient;
@@ -253,13 +275,17 @@ export async function readDeptTokenStatuses(): Promise<DeptTokenStatusView[]> {
     }
     const hasRefresh = Boolean(s.localStorage?.refreshToken ?? s.cookies?.some((c) => c.name === "refreshToken"));
     const accessAlive = s.token ? ((jwtExpMs(s.token) ?? 0) > Date.now()) : false;
-    const refreshAlive = hasRefresh && s.expiresAt > Date.now();
+    // گام اول (پایداری): افق = واقعیتِ خود توکن‌ها — انقضای refreshToken زنده یا
+    // انقضای accessToken (توکن بدون زنجیرهٔ تمدید هم تا مرگ خودش «متصل» است)
+    const effectiveHorizon = vaultEffectiveHorizonMs(s);
+    const chainAlive = effectiveHorizon > Date.now();
+    const horizonIso = chainAlive ? new Date(Math.max(effectiveHorizon, Date.now())).toISOString() : null;
     out.push({
       key,
       fa: dept.fa,
-      state: accessAlive || refreshAlive ? (accessAlive ? "connected" : "expired") : "expired",
+      state: accessAlive || chainAlive ? (accessAlive ? "connected" : "expired") : "expired",
       hasRefreshToken: hasRefresh,
-      horizonIso: s.expiresAt > Date.now() && refreshAlive ? new Date(s.expiresAt).toISOString() : null,
+      horizonIso,
       obtainedAtIso: new Date(s.obtainedAt).toISOString(),
       via: s.via,
     });

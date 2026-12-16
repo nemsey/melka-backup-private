@@ -109,7 +109,10 @@ describe("DIR-ARM-CHAIN-V2 · ب) تشخیص مرگ زنجیرهٔ تمدید", 
 describe("DIR-ARM-CHAIN-V2 · ج) پیام خطای صادقانه و اقدام‌پذیر در چهار فهرست", () => {
   test("C-1) LCPP — خطای 401 خام به پیام ورود مالک + اطمینان آینه ترجمه می‌شود", () => {
     expect(LISTS_INDEX).toContain("honestListError");
-    expect(LISTS_INDEX).toContain("ARM_RELOGIN_MESSAGE");
+    // پیام راهنمای بازاتصال در LCPP — ARM_LIST_RELOGIN_HINT (تغییرنام ARM_RELOGIN_MESSAGE
+    // در commit 64b882e؛ منبع پیام مشترک: lib/auth/arm-token-exp.ts)
+    expect(LISTS_INDEX).toContain("ARM_LIST_RELOGIN_HINT");
+    expect(read("src/lib/auth/arm-token-exp.ts")).toContain("ARM_RELOGIN_MESSAGE");
     expect(LISTS_INDEX).toMatch(/code === "UNAUTHORIZED" \|\| code === "OTP_INVALID"/);
   });
 

@@ -63,6 +63,7 @@ import {
   readMotherSession,
   storeMotherSession,
   readMotherSessionStatus,
+  vaultEffectiveHorizonMs,
   type MotherSessionStatusView,
 } from "./session-vault";
 
@@ -295,20 +296,36 @@ async function vaultDirectSession(
   dept: JahatDepartment,
 ): Promise<{ session: JahatSession; rotated: boolean } | null> {
   const stored = await readMotherSession(db, dept.key);
-  if (!stored || stored.expiresAt <= Date.now()) return null;
+  if (!stored) return null;
+  // گام اول DIR-USER-SCOPE-EXTRACTION (پایداری توکن‌ها): دروازهٔ حیات = ادعای
+  // انقضای خودِ توکن‌ها (JWT) نه قفل قدیمی ردیف — شاهد زندهٔ ریشه: کلانشهر/
+  // رویال‌ملک refreshToken نمی‌دهند و قفل ۵۰دقیقه‌ای، توکنِ تا ۳ روز زنده را
+  // می‌کشت (کارت مالک به چرخهٔ بی‌پایان «اتصال مجدد» می‌افتاد).
+  const effectiveHorizon = vaultEffectiveHorizonMs(stored);
+  const accessExp = stored.token ? jwtExpMs(stored.token) : null;
+  const accessAlive = accessExp !== null && accessExp > Date.now() + 30_000;
+  if (!accessAlive && effectiveHorizon <= Date.now() + 30_000 && stored.expiresAt <= Date.now()) return null;
+  // خودترمیمی ردیف خزانه (بدون تغییر بار رمزنگاری‌شده): قفل قدیمی ردیف به افق
+  // واقعی توکن تازه می‌شود — سشن‌های ثبت‌شدهٔ پیشین (مثل کلانشهر ۰۹:۲۱ امروز)
+  // بدون اتصال مجددِ مالک شفا می‌یابند (قانون دادهٔ مقدس: صفر حذف، فقط تمدید).
+  if (effectiveHorizon > stored.expiresAt + 60_000) {
+    await db.departmentSession
+      .update({ where: { department: dept.key }, data: { expiresAt: new Date(effectiveHorizon) } })
+      .catch(() => undefined);
+    stored.expiresAt = effectiveHorizon;
+  }
   // DIR-TOKEN-EXTRACT-001 — خاستگاه پلتفرم: سشن سازمانی روی پلتفرم مادر (app.jahatcrm.ir)
   const platformBase = platformOriginBase(dept, stored);
   // سشن پلتفرمی = لهجهٔ v2 پلتفرم (Authorization: Bearer)؛ سهم دپارتمان = لهجهٔ خودش
   const authKind: JahatSession["authKind"] = platformBase || dept.dialect === "v2-public" ? "bearer" : "raw-authorization";
-  const accessExp = stored.token ? jwtExpMs(stored.token) : null;
-  if (stored.token && accessExp !== null && accessExp > Date.now() + 30_000) {
+  if (stored.token && accessAlive) {
     return {
       session: {
         accessToken: stored.token,
         authKind,
         cookie: stored.cookies.length > 0 ? stored.cookies.map((c) => `${c.name}=${c.value}`).join("; ") : null,
         obtainedAt: Date.now(),
-        expiresAt: Math.min(accessExp, stored.expiresAt),
+        expiresAt: accessExp as number,
         via: "vault-session",
         apiBaseOverride: platformBase,
       },
@@ -367,8 +384,9 @@ async function loginJahatDepartment(
   // ── الف) سشن مادر خزانه (Mother Session Injection — DIR-MASTER-ECOSYSTEM-ORCHESTRATOR) ──
   //   سشن مرورگر مالک (Cookies + LocalStorage) مستقیماً به Context تزریق می‌شود —
   //   بدون تایپ رمز؛ داده از Network Interception شکار می‌شود. مسیر نخست و حاکم.
+  //   گام اول (پایداری): دروازهٔ حیات = ادعای توکن‌ها (JWT) نه قفل قدیمی ردیف.
   const stored = await readMotherSession(db, dept.key);
-  if (stored && stored.expiresAt > Date.now()) {
+  if (stored && (stored.expiresAt > Date.now() || vaultEffectiveHorizonMs(stored) > Date.now())) {
     const { jahatHeadlessWithMotherSession } = await import("./headless-jahat");
     const browse = await jahatHeadlessWithMotherSession(dept, stored);
     if (browse.ok) {
@@ -568,7 +586,7 @@ function authHeaders(session: JahatSession, kind: "api" | "account"): Record<str
 export class DiscoveryApiError extends Error {
   constructor(
     readonly status: number,
-    readonly state: "auth_required" | "auth_failed" | "http" | "network" | "subscription_required",
+    readonly state: "auth_required" | "auth_failed" | "http" | "network" | "subscription_required" | "role_limited",
     message: string,
   ) {
     super(message);
@@ -631,8 +649,20 @@ async function authedGet(
   try {
     return await attempt();
   } catch (err) {
-    // ── Refresh Token منطق: ۴۰۱/۴۰۳/۴۰۰ = نشست کهنه/نامعتبر → ورود مجدد → یک تلاش دیگر ──
-    if (err instanceof DiscoveryApiError && (err.status === 401 || err.status === 400 || err.status === 403)) {
+    // ── DIR-USER-SCOPE-EXTRACTION — تفکیک صادقانهٔ ۴۰۳ از ۴۰۱ (قانون ۱۶): ──
+    //   · ۴۰۳ = توکن معتبر است اما نقشِ حساب (کاربر عادی) به این اندپوینت دسترسی
+    //     ندارد → role_limited — اتصال مجدد کمکی نمی‌کند؛ کارت مالک نباید «منقضی»
+    //     جا بزند. راه‌حل نهایی: حساب مشاور/مدیر همان سامانه.
+    //   · ۴۰۱/۴۰۰ = توکن کهنه/ردشده → چرخش نشست (Refresh Token منطق فاز ۱/۱) →
+    //     یک تلاش مجدد.
+    if (err instanceof DiscoveryApiError && err.status === 403) {
+      throw new DiscoveryApiError(
+        403,
+        "role_limited",
+        `سطح دسترسی حساب ${dept.fa} برای این اندپوینت کافی نیست (HTTP 403 — توکن معتبر است؛ برای استخراج کامل، حساب مشاور/مدیر همان سامانه لازم است)`,
+      );
+    }
+    if (err instanceof DiscoveryApiError && (err.status === 401 || err.status === 400)) {
       clearJahatSession(dept.key);
       try {
         return await attempt();
@@ -640,12 +670,19 @@ async function authedGet(
         // صداقت تخصصی (قانون ۱۶): توکن خزانه رد شد و اعتبارنامهٔ ورود (موبایل/رمز)
         // در خزانه نیست → auth_requiredِ دقیق، نه auth_failed مبهم
         if (retryErr instanceof DiscoveryApiError && (retryErr.status === 401 || retryErr.status === 400 || retryErr.status === 403)) {
+          if (retryErr.status === 403) {
+            throw new DiscoveryApiError(
+              403,
+              "role_limited",
+              `سطح دسترسی حساب ${dept.fa} برای این اندپوینت کافی نیست (HTTP 403 — توکن معتبر است؛ برای استخراج کامل، حساب مشاور/مدیر همان سامانه لازم است)`,
+            );
+          }
           const cred = readDeptCredentials(dept.key);
           if (!cred.phone || !cred.password) {
             throw new DiscoveryApiError(
               0,
               "auth_required",
-              `توکن خزانهٔ ${dept.fa} رد شد (HTTP ${retryErr.status}) — سشن سامانه منقضی شده یا سطح دسترسی آن برای رجیستری مالک/درخواست‌ها کافی نیست؛ از بخش «توکن سامانه‌ها» در تنظیمات با «موبایل + کد پیامکی» دوباره متصل کنید`,
+              `توکن خزانهٔ ${dept.fa} رد شد (HTTP ${retryErr.status}) — سشن سامانه منقضی شده است؛ از بخش «توکن سامانه‌ها» در تنظیمات با «موبایل + کد پیامکی» دوباره متصل کنید`,
             );
           }
         }
@@ -705,21 +742,31 @@ const REQUEST_ENDPOINT_CANDIDATES_V1 = [
   "/api/v1/client/dashboard/estate/getRequestList",
 ] as const;
 
-/** پروب زندهٔ یک مسیر: نخستین پاسخ‌گو (۲۰۰/۲۰۱) برگردانده می‌شود؛ ۴۰۴ = رد */
+/** پروب زندهٔ یک مسیر: نخستین پاسخ‌گو (۲۰۰/۲۰۱) برگردانده می‌شود؛ ۴۰۴ = رد
+ * DIR-USER-SCOPE-EXTRACTION — role_limited (۴۰۳) مثل ۴۰۴ کاندید بعدی را می‌آزماید
+ * (کاندیدهای سطح کاربر شاید بپذیرند)؛ اما اگر «همهٔ» کاندیدها با نقش‌محدود
+ * رد شدند، همان خطای صادقانه برمی‌گردد تا وضعیت نهایی دروغِ «اندپوینت یافت
+ * نشد» نگوید (قانون ۱۶). */
 async function probeFirstResponding(
   dept: JahatDepartment,
   paths: readonly string[],
   opts: { query?: Record<string, string | number>; kind?: "api" | "account" } = {},
 ): Promise<{ path: string; data: unknown } | null> {
+  let lastRoleLimited: DiscoveryApiError | null = null;
   for (const p of paths) {
     try {
       const data = await authedGet(dept, p, { ...opts, timeoutMs: 15_000 });
       if (data !== null && data !== undefined) return { path: p, data };
     } catch (err) {
+      if (err instanceof DiscoveryApiError && err.state === "role_limited") {
+        lastRoleLimited = err; // کاندید بعدی — شاید اندپوینت سطح کاربر بپذیرد
+        continue;
+      }
       if (err instanceof DiscoveryApiError && (err.state === "auth_required" || err.state === "auth_failed" || err.state === "subscription_required")) throw err;
       // ۴۰۴/۴۰۰ این کاندید = ادامه با کاندید بعدی (کشف زنده)
     }
   }
+  if (lastRoleLimited) throw lastRoleLimited; // همهٔ کاندیدها نقش‌محدود — صداقت کامل
   return null;
 }
 
@@ -891,7 +938,7 @@ interface ArmRequestBulkRowLite {
 /* ═══════════════════════════ ۷) اجرای کشف یک دپارتمان (قفل + وضعیت) ═══════════════════════════ */
 
 export interface DiscoveryStageStats {
-  state: "ok" | "auth_required" | "auth_failed" | "endpoint_not_found" | "no_data" | "headless_unavailable" | "subscription_required";
+  state: "ok" | "auth_required" | "auth_failed" | "endpoint_not_found" | "no_data" | "headless_unavailable" | "subscription_required" | "role_limited";
   detail: string;
   /** مسیر کشف‌شدهٔ پاسخ‌گو (وقتی ok) */
   endpoint: string | null;
@@ -1017,7 +1064,7 @@ export async function runJahatDiscoveryForDept(
         }
       }
     } catch (err) {
-      if (err instanceof DiscoveryApiError && (err.state === "auth_required" || err.state === "auth_failed" || err.state === "subscription_required")) {
+      if (err instanceof DiscoveryApiError && (err.state === "auth_required" || err.state === "auth_failed" || err.state === "subscription_required" || err.state === "role_limited")) {
         // REST رد شد — دادهٔ شکارشدهٔ سشن تزریق‌شده همچنان معتبر است (ادامه)
         ownerAuthErr = err;
       }
@@ -1116,7 +1163,7 @@ export async function runJahatDiscoveryForDept(
         stats.detail = "اندپوینت درخواست‌ها یافت نشد";
       }
     } catch (err) {
-      if (err instanceof DiscoveryApiError && (err.state === "auth_required" || err.state === "auth_failed" || err.state === "subscription_required")) {
+      if (err instanceof DiscoveryApiError && (err.state === "auth_required" || err.state === "auth_failed" || err.state === "subscription_required" || err.state === "role_limited")) {
         // REST رد شد — دادهٔ شکارشدهٔ سشن تزریق‌شده همچنان معتبر است (ادامه)
         requestAuthErr = err;
         if (captured.requestRows.length > 0) {

@@ -22,7 +22,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { KeyRound, Loader2, RefreshCw, Landmark, Send, ShieldCheck, Wifi, WifiOff, AlertTriangle, Clock3 } from "lucide-react";
+import { KeyRound, Loader2, RefreshCw, RotateCcw, Landmark, Send, ShieldCheck, Wifi, WifiOff, AlertTriangle, Clock3 } from "lucide-react";
 import { api, ApiClientError } from "@/lib/client/api";
 import { pollRelayJob, type AsyncJobResponse } from "@/lib/client/relay-job";
 import { faDateTime } from "@/lib/format";
@@ -63,22 +63,25 @@ const DISCOVERY_STATE_FA: Record<string, string> = {
   no_data: "منبع دادهٔ جدید نداشت",
   headless_unavailable: "مرورگر ایزوله در دسترس نیست",
   subscription_required: "نیاز به تمدید اشتراک سامانه",
+  role_limited: "سطح حساب (کاربر عادی) برای رجیستری مالک/درخواست کافی نیست — حساب مشاور لازم است",
 };
 
 /**
- * وضعیت صادقانهٔ کارت = توکن + آخرین استخراج: اگر آخرین استخراجِ «بعد از»
- * آخرین اتصال با خطای احراز شکست خورده (توکن از سمت سامانه رد شده)، کارت
- * «منقضی» است — حتی اگر ادعای انقضای JWT هنوز نرسیده باشد (صداقت قانون ۱۶).
+ * وضعیت صادقانهٔ کارت = وضعیت خودِ توکن (خزانه) — نه قضاوت استخراج:
+ * گام اول DIR-USER-SCOPE-EXTRACTION: اگر آخرین استخراجِ بعد از اتصال با «ردِ
+ * توکن» (401/400) شکست خورده باشد، توکن مرده است → «منقضی» (اتصال مجدد).
+ * اما «نقش‌محدود» (403) یعنی توکن معتبر است و فقط رجیستری مشاورخواه است —
+ * کارت متصل می‌ماند و دلیل، صادقانه در سطر استخراج می‌آید (قانون ۱۶).
  */
 function effectiveState(status?: JahatStatus): "connected" | "expired" | "disconnected" {
   if (!status) return "disconnected";
   if (status.state === "disconnected") return "disconnected";
   const d = status.discovery;
-  const authRejected = d?.state === "auth_required" || d?.state === "auth_failed";
+  const tokenRejected = d?.state === "auth_required" || d?.state === "auth_failed";
   const discoveryAfterConnect = Boolean(
     d?.updatedAt && status.obtainedAtIso && new Date(d.updatedAt).getTime() >= new Date(status.obtainedAtIso).getTime() - 60_000,
   );
-  if (authRejected && discoveryAfterConnect) return "expired";
+  if (tokenRejected && discoveryAfterConnect) return "expired";
   return status.state;
 }
 
@@ -106,8 +109,32 @@ function JahatSystemCard({
   const [phone, setPhone] = useState("");
   const [code, setCode] = useState("");
   const [otpSent, setOtpSent] = useState(false);
-  const [busy, setBusy] = useState<"" | "otp" | "verify">("");
+  const [busy, setBusy] = useState<"" | "otp" | "verify" | "reset">("");
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+
+  /**
+   * کلید ریست مالک (گام اول DIR-USER-SCOPE-EXTRACTION): «در صورت تمایل نسبت به
+   * ثبت مجدد آن اقدام کند» — سشن خزانه با فرمان صریح مالک پاک می‌شود و کارت
+   * صادقانه به «متصل نیست» برمی‌گردد؛ ثبت مجدد با همان «موبایل + کد پیامکی».
+   */
+  const resetConnection = async () => {
+    if (!window.confirm(`اتصال ${system.fa} ریست شود؟ برای ثبت مجدد، کد پیامکی تازه لازم است.`)) return;
+    setBusy("reset");
+    setMsg(null);
+    try {
+      const res = await api<{ ok: boolean; message?: string }>("/api/settings/system-tokens", {
+        method: "POST",
+        body: { action: "reset", system: system.key },
+      });
+      setMsg({ ok: true, text: res.message ?? "اتصال ریست شد." });
+      setOtpSent(false);
+      onConnected();
+    } catch (err) {
+      setMsg({ ok: false, text: (err as ApiClientError).message });
+    } finally {
+      setBusy("");
+    }
+  };
 
   const requestOtp = async () => {
     setBusy("otp");
@@ -156,14 +183,29 @@ function JahatSystemCard({
           <h3 className="text-sm font-bold">{system.fa}</h3>
           <p className="text-[11px] text-muted-foreground">{system.hint}</p>
         </div>
-        {badgeFor(effectiveState(status))}
+        <div className="flex items-center gap-1.5">
+          {effectiveState(status) !== "disconnected" && (
+            <button
+              type="button"
+              onClick={resetConnection}
+              disabled={busy !== ""}
+              className="text-muted-foreground hover:text-destructive transition-colors disabled:opacity-50"
+              aria-label={`ریست اتصال ${system.fa}`}
+              title="ریست اتصال (ثبت مجدد با کد پیامکی)"
+              data-testid={`system-token-reset-${system.key}`}
+            >
+              {busy === "reset" ? <Loader2 className="w-3 h-3 animate-spin" aria-hidden /> : <RotateCcw className="w-3 h-3" aria-hidden />}
+            </button>
+          )}
+          {badgeFor(effectiveState(status))}
+        </div>
       </div>
 
       {(status?.obtainedAtIso || status?.horizonIso) && (
         <p className="text-[10px] text-muted-foreground">
           {status?.obtainedAtIso && <>آخرین اتصال: {faDateTime(status.obtainedAtIso)}</>}
           {status?.horizonIso && <> · اعتبار زنجیرهٔ تمدید تا: {faDateTime(status.horizonIso)}</>}
-          {status?.hasRefreshToken === false && status?.state !== "disconnected" && " · بدون زنجیرهٔ تمدید (سشن کوتاه‌مدت)"}
+          {status?.hasRefreshToken === false && status?.state !== "disconnected" && " · بدون زنجیرهٔ تمدید خودکار"}
         </p>
       )}
       {discoveryFa && (
