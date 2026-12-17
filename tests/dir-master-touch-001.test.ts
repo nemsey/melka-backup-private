@@ -51,7 +51,7 @@ describe("DIR-MASTER-TOUCH · اولاً — اختصار ملک تبریز TBM 
       expect(page).not.toContain("TBM ·");
     }
     const chrome = read("src/components/tiles/FourListsTileChrome.tsx");
-    expect(chrome).toContain("(MTB · KSH · RLM · AZM — ستون «دپارتمان»)");
+    expect(chrome).toContain("(MTB · KSH · RLM · AZM · MKT — ستون «دپارتمان»)");
     expect(chrome).not.toContain("TBM ·");
   });
 

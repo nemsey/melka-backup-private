@@ -304,7 +304,7 @@ describe("PN-087 · وضعیت اتصال (گام ۶ — سه چراغ جدید)
   });
 
   test("۶-ت) سربرگ کاشی‌های M1-M4: ادغام چهار دپارتمان (بدون کاشی جدا)", () => {
-    expect(CHROME).toContain("چهار دپارتمان");
+    expect(CHROME).toContain("پنج دپارتمان");
     expect(CHROME).toContain("ستون «دپارتمان»");
     const bootstrap = read("src/core/tiles/bootstrap.ts");
     expect(bootstrap).not.toContain("kalanshahr");

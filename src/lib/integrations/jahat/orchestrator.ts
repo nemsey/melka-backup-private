@@ -71,6 +71,10 @@ export interface DepartmentRegistryRow {
   code: string;
   name: string;
   baseUrl: string;
+  /** DIR-MKT-EXPAND-002 · گام سوم — وب‌سایت عمومی دپارتمان (MKT: melketun.com) */
+  publicSite?: string | null;
+  /** DIR-MKT-EXPAND-002 · گام سوم — روش احراز هویت (username_password برای MKT · null = OTP) */
+  authMethod?: string | null;
   isActive: boolean;
   syncInterval: number;
   /** DIR-HYPER-RESILIENCE-002 (ارتقای ۶) — کانکتور قابل‌تعویض */
@@ -102,7 +106,16 @@ const REGISTRY_SEED: ReadonlyArray<DepartmentRegistryRow> = [
   { code: "KSH", name: "کلانشهر", baseUrl: "https://kalanshahr.com", isActive: true, syncInterval: 360 },
   { code: "RLM", name: "رویال ملک", baseUrl: "https://royalmelk.com", isActive: true, syncInterval: 360 },
   { code: "AZM", name: "آذر ملک", baseUrl: "https://azarmelk.com", isActive: true, syncInterval: 360 },
-  { code: "MKT", name: "ملکتون", baseUrl: "https://melketun.app", isActive: true, syncInterval: 360, connectorType: "vtiger-inertia" },
+  {
+    code: "MKT",
+    name: "ملکتون",
+    baseUrl: "https://melketun.app",
+    publicSite: "https://melketun.com",
+    authMethod: "username_password",
+    isActive: true,
+    syncInterval: 360,
+    connectorType: "vtiger-inertia",
+  },
 ];
 
 /**
@@ -116,7 +129,12 @@ export async function ensureRegistrySeeded(dbParam: PrismaClient | null): Promis
     for (const row of REGISTRY_SEED) {
       await db.departmentRegistry.upsert({
         where: { code: row.code },
-        create: { code: row.code, name: row.name, baseUrl: row.baseUrl, isActive: row.isActive, syncInterval: row.syncInterval, ...(row.connectorType ? { connectorType: row.connectorType } : {}) },
+        create: {
+          code: row.code, name: row.name, baseUrl: row.baseUrl, isActive: row.isActive, syncInterval: row.syncInterval,
+          ...(row.connectorType ? { connectorType: row.connectorType } : {}),
+          ...(row.publicSite ? { publicSite: row.publicSite } : {}),
+          ...(row.authMethod ? { authMethod: row.authMethod } : {}),
+        },
         update: {}, // رکورد موجود = ویرایش مالک محترم است
       });
     }

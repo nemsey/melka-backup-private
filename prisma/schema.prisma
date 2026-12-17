@@ -1710,6 +1710,12 @@ model DepartmentRegistry {
   name        String
   /// پایهٔ وب‌سایت دپارتمان (پنل مدیریتی مالک)
   baseUrl     String
+  /// DIR-MKT-EXPAND-001/002 (گام سوم) — وب‌سایت عمومی دپارتمان
+  /// (MKT: melketun.com · متمایز از baseUrl=melketun.app پنل/CRM)
+  publicSite  String?
+  /// DIR-MKT-EXPAND-001/002 (گام سوم) — روش احراز هویت دپارتمان
+  /// (username_password برای MKT/Vtiger · دپارتمان‌های جهات OTP‌اند — null = OTP)
+  authMethod  String?
   /// گرهٔ فعال در چرخهٔ ارکستراتور؟
   isActive    Boolean  @default(true)
   /// فاصلهٔ سینک اختصاصی (دقیقه) — چرخهٔ Worker بر همین دروازه هر دپارتمان را «موقل» می‌داند

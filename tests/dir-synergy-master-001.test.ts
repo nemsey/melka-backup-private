@@ -54,14 +54,14 @@ describe("DIR-SYNERGY-MASTER · اولاً — حروف اختصاری (MTB/KSH/
 
   test("۱-۳) فیلترهای فهرست‌های چهارگانه — راهنمای فیلتر دپارتمان اختصاری", () => {
     for (const page of [M1_PAGE, M2_PAGE, M3_PAGE, M4_PAGE]) {
-      expect(page).toContain("(MTB · KSH · RLM · AZM)");
+      expect(page).toContain("(MTB · KSH · RLM · AZM · MKT)");
       expect(page).not.toContain("(ملک تبریز · کلانشهر · رویال ملک · آذرملک)");
     }
   });
 
   test("۱-۴) سربرگ قاب کاشی‌ها (FourListsTileChrome) + نوار نشانگرها (compact)", () => {
     const chrome = read("src/components/tiles/FourListsTileChrome.tsx");
-    expect(chrome).toContain("(MTB · KSH · RLM · AZM — ستون «دپارتمان»)");
+    expect(chrome).toContain("(MTB · KSH · RLM · AZM · MKT — ستون «دپارتمان»)");
     const conn = read("src/components/app/ConnectionIndicators.tsx");
     expect(conn).toContain('kalanshahrApi: "KSH"');
     expect(conn).toContain('royalmelkApi: "RLM"');
