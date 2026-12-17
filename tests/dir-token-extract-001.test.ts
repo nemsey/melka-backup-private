@@ -189,17 +189,22 @@ describe("DIR-TOKEN-EXTRACT-001 · پنجمیاً — بخش «توکن ساما
     expect(idxTabriz).toBeLessThan(idxDepartments);
   });
 
-  test("۵-۲) پنج کارت: ARM/PM = «کدپرسنلی + کد پیامکی» · KSH/RLM/AZM = «موبایل + کد پیامکی»", () => {
+  test("۵-۲) شش کارت: ARM/PM = «کدپرسنلی + کد پیامکی» · KSH/RLM/AZM = «موبایل + کد پیامکی» · MKT = «یوزر + پسورد»", () => {
     expect(SECTION).toContain("کدپرسنلی + کد پیامکی");
     expect(SECTION).toContain("موبایل + کد پیامکی");
     // ARM/PM از روت‌های موجود خودشان
     expect(SECTION).toContain('"/api/arm/connection"');
     expect(SECTION).toContain('"/api/pm/connection"');
-    // KSH/RLM/AZM از روت تازهٔ system-tokens
+    // KSH/RLM/AZM/MKT از روت تازهٔ system-tokens
     expect(SECTION).toContain('"/api/settings/system-tokens"');
-    expect(SECTION).toContain("کلانشهر (KSH)");
-    expect(SECTION).toContain("رویال ملک (RLM)");
-    expect(SECTION).toContain("آذرملک (AZM)");
+    // DIR-MKT-EXPAND-002 · گام چهارم — عنوان کارت‌ها اختصاری است (نام کامل در hint/تولتیپ)
+    expect(SECTION).toContain('fa: "KSH"');
+    expect(SECTION).toContain('fa: "RLM"');
+    expect(SECTION).toContain('fa: "AZM"');
+    // DIR-MKT-EXPAND-002 · گام سوم — کارت ملکتون (MKT — یوزر + پسورد)
+    expect(SECTION).toContain("MKT");
+    expect(SECTION).toContain("connect-mkt");
+    expect(SECTION).toContain("نام کاربری ملکتون");
   });
 
   test("۵-۳) وضعیت صادقانهٔ هر کارت: متصل | منقضی | متصل نیست + هشدار اشتراک (۴۰۲)", () => {
