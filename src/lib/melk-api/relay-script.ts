@@ -859,8 +859,14 @@ process_item() {
   # ── دفاع دولایه ۱: whitelist میزبان (فقط https و فقط *.melketabriz.ir) ──
   case "$RURL" in
     https://*.melketabriz.ir/*) ;;
+    https://melketun.app/*)
+      sleep 3
+      ;;
+    https://melketun.com/*)
+      sleep 2
+      ;;
     *)
-      log "رد درخواست غیرمجاز (مقصد خارج از ملک تبریز)"
+      log "رد درخواست غیرمجاز (مقصد خارج از قلمرو ملکا)"
       jq -nc --arg id "$RID" --arg err "host not allowed" '{id:\$id,error:\$err}' > "$outf"
       return 0
       ;;
@@ -883,6 +889,11 @@ process_item() {
   AUTH=\$(printf '%s' "$item" | jq -r '.headers.authorization // empty')
   CT=\$(printf '%s' "$item" | jq -r '.headers["content-type"] // empty')
   ACC=\$(printf '%s' "$item" | jq -r '.headers["accept"] // empty')
+  # DIR-MKT-LIVE-EXTRACTION — هدرهای نشست Laravel ملکتون (Cookie/XSRF/Inertia) + UA
+  CK=\$(printf '%s' "$item" | jq -r '.headers.cookie // empty')
+  XSRF=\$(printf '%s' "$item" | jq -r '.headers["x-xsrf-token"] // empty')
+  XIN=\$(printf '%s' "$item" | jq -r '.headers["x-inertia"] // empty')
+  RUA=\$(printf '%s' "$item" | jq -r '.headers["user-agent"] // empty')
 
   if is_interactive "$RURL"; then
     local MAX_TIME="$LIGHT_TIMEOUT"
@@ -902,6 +913,11 @@ process_item() {
   [ -n "$AUTH" ] && ARGS+=(-H "Authorization: $AUTH")
   [ -n "$CT" ] && ARGS+=(-H "Content-Type: $CT")
   [ -n "$ACC" ] && ARGS+=(-H "Accept: $ACC")
+  # DIR-MKT-LIVE-EXTRACTION — عبور نشست ملکتون (فقط وقتی سرور فرستاده باشد)
+  [ -n "$CK" ] && ARGS+=(-H "Cookie: $CK")
+  [ -n "$XSRF" ] && ARGS+=(-H "X-XSRF-TOKEN: $XSRF")
+  [ -n "$XIN" ] && ARGS+=(-H "X-Inertia: $XIN")
+  [ -n "$RUA" ] && ARGS+=(-A "$RUA")
   if [ -n "$RBODY" ] && [ "$RMETHOD" != "GET" ] && [ "$RMETHOD" != "HEAD" ]; then
     ARGS+=(--data-binary "$RBODY")
   fi
@@ -949,7 +965,17 @@ process_item() {
     # PN-036 فاز ۱ — رفع ARG_MAX: بدنهٔ base64 در فایل می‌نشیند و jq آن را
     # با --rawfile می‌خواند؛ دیگر هیچ آرگومان خط‌فرمانی از سقف ~۱۲۸KB عبور نمی‌کند
     base64 -w0 "$TMP" 2>/dev/null > "$B64F" || base64 "$TMP" 2>/dev/null | tr -d '\\n' > "$B64F"
-    jq -nc --arg id "$RID" --argjson code "\${CODE:-0}" --arg ct "$CTYPE" --rawfile b64 "$B64F" '{id:\$id,httpStatus:\$code,contentType:\$ct,bodyB64:\$b64}' > "$outf"
+    # DIR-MKT-LIVE-EXTRACTION — اسیر Set-Cookie (نشست Laravel ملکتون): همهٔ
+    # خطوط set-cookie پاسخ → base64 → فیلد setCookieB64 (سرور در responseSetCookie می‌نشاند)
+    SCF=\$(mktemp)
+    awk 'tolower($1)=="set-cookie:"{sub(/\\r\$/,"");print}' "$HDR" 2>/dev/null | base64 -w0 > "$SCF" 2>/dev/null || true
+    SC_LEN=\$(wc -c < "$SCF" 2>/dev/null || echo 0)
+    if [ "\${SC_LEN:-0}" -gt 8 ]; then
+      jq -nc --arg id "$RID" --argjson code "\${CODE:-0}" --arg ct "$CTYPE" --rawfile b64 "$B64F" --rawfile sc "$SCF" '{id:\$id,httpStatus:\$code,contentType:\$ct,bodyB64:\$b64,setCookieB64:\$sc}' > "$outf"
+    else
+      jq -nc --arg id "$RID" --argjson code "\${CODE:-0}" --arg ct "$CTYPE" --rawfile b64 "$B64F" '{id:\$id,httpStatus:\$code,contentType:\$ct,bodyB64:\$b64}' > "$outf"
+    fi
+    rm -f "$SCF" 2>/dev/null || true
   fi
   rm -f "$TMP" "$HDR" "$B64F"
 }

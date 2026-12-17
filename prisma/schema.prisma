@@ -2350,6 +2350,9 @@ model RelayQueue {
   /// PN-035 (شورا-ن۰۵۷) — اولویت صف: OTP=۵ (تعاملی) · ۰=پیش‌فرض (سینک/سایر).
   /// کارگر گوشی در هر poll دستهٔ batch را با ترتیب priority DESC می‌گیرد.
   priority    Int       @default(0)
+  /// DIR-MKT-LIVE-EXTRACTION (فاز ۳) — خطوط خام Set-Cookie پاسخ (base64، اختیاری):
+  /// فقط برای نشست ملکتون (login-store) — کوکی سشن CRM از گوشی به سرور برمی‌گردد.
+  responseSetCookie String?
 
   @@index([status, priority, enqueuedAt])
   @@index([fingerprint, enqueuedAt])

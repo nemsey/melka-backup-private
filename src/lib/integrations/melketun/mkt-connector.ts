@@ -54,7 +54,8 @@ export const MKT_DISCOVERY_JOB_ID = "dept-disc-melketun";
 const MKT_VAULT_DEPARTMENT_KEY = "melketun";
 
 const REQUEST_TIMEOUT_MS = 25_000;
-const PAGE_DELAY_MS = 350; // ادب در برابر سرور (CRM زیر فشار ۵۰۰ می‌دهد — درس تاریخی)
+// DIR-MKT-LIVE-EXTRACTION — قانون ۱۳ (Stealth Mode): ۳ث بین اندپوینت‌های CRM ملکتون
+const PAGE_DELAY_MS = 3_000;
 const MAX_PAGES = 500; // سقف ایمن (filings≈۱۵۰ صفحه · potentials≈۴۰)
 /** صفحات خراب پایدار CRM (۵۰۰ دائمی) — skip صادقانه (کشف PN-047) */
 const KNOWN_BAD_POTENTIAL_PAGES = new Set<number>([339, 372, 385, 390]);
@@ -163,6 +164,16 @@ export class MktCookieJar {
       if (eq > 0) this.jar.set(pair.slice(0, eq).trim(), pair.slice(eq + 1).trim());
     }
   }
+  /** DIR-MKT-LIVE-EXTRACTION — جذب خطوط خام Set-Cookie از مسیر رلهٔ گوشی */
+  absorbLines(lines: string[]): void {
+    for (const line of lines) {
+      const clean = line.replace(/^set-cookie:\s*/i, "").trim();
+      if (!clean) continue;
+      const [pair] = clean.split(";");
+      const eq = pair.indexOf("=");
+      if (eq > 0) this.jar.set(pair.slice(0, eq).trim(), pair.slice(eq + 1).trim());
+    }
+  }
   header(): string {
     return [...this.jar.entries()].map(([k, v]) => `${k}=${v}`).join("; ");
   }
@@ -177,6 +188,8 @@ export class MktCookieJar {
 function unescapeHtml(s: string): string {
   return s.replace(/&quot;/g, '"').replace(/&#0?39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
 }
+
+import { mktFetch } from "./mkt-relay-transport";
 
 /** HTML صفحهٔ Inertia → props (JSON داخل data-page) */
 export function extractInertiaProps(html: string): Record<string, unknown> | null {
@@ -204,14 +217,15 @@ export async function mktCrmLogin(
 ): Promise<MktCookieJar | null> {
   const jar = new MktCookieJar();
   try {
-    const loginPage = await fetch(`${baseUrl}/login`, { redirect: "follow", signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS), cache: "no-store" });
-    jar.absorb(loginPage);
-    if (!loginPage.ok) {
+    // DIR-MKT-LIVE-EXTRACTION — ترنسپورت دولایه (مستقیم → رلهٔ گوشی مالک)
+    const loginPage = await mktFetch(`${baseUrl}/login`, { redirect: "follow", timeoutMs: REQUEST_TIMEOUT_MS });
+    jar.absorbLines(loginPage.setCookieLines);
+    if (!loginPage.ok || loginPage.status >= 400) {
       errors.push(`GET /login → HTTP ${loginPage.status}`);
       return null;
     }
     const body = new URLSearchParams({ Username: username, Password: password });
-    const loginRes = await fetch(`${baseUrl}/login-store`, {
+    const loginRes = await mktFetch(`${baseUrl}/login-store`, {
       method: "POST",
       headers: {
         "Content-Type": "application/x-www-form-urlencoded",
@@ -219,16 +233,15 @@ export async function mktCrmLogin(
         "X-XSRF-TOKEN": jar.decoded("XSRF-TOKEN"),
         Accept: "application/json, text/html;q=0.9",
       },
-      body, redirect: "manual", signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS), cache: "no-store",
+      body: body.toString(), redirect: "manual", timeoutMs: REQUEST_TIMEOUT_MS,
     });
-    jar.absorb(loginRes);
+    jar.absorbLines(loginRes.setCookieLines);
     if (!(loginRes.status === 302 || loginRes.status === 303)) {
       errors.push(`POST /login-store → HTTP ${loginRes.status} (اعتبارنامهٔ MKT رد شد)`);
       return null;
     }
-    const verify = await fetch(`${baseUrl}/dashboard`, {
-      headers: { Cookie: jar.header() }, redirect: "manual",
-      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS), cache: "no-store",
+    const verify = await mktFetch(`${baseUrl}/dashboard`, {
+      headers: { Cookie: jar.header() }, redirect: "manual", timeoutMs: REQUEST_TIMEOUT_MS,
     });
     if (verify.status !== 200) {
       errors.push(`تأیید ورود: GET /dashboard → HTTP ${verify.status} (نشست کامل نشد)`);
@@ -264,27 +277,26 @@ export async function mktFetchModule(
     if (knownBadPages.has(page)) { badPages.push(page); continue; }
     const url = `${baseUrl}${pagePath(page)}`;
     try {
-      let res: Response | null = null;
+      let status = 0;
+      let html = "";
       for (let attempt = 0; attempt < 3; attempt++) {
-        res = await fetch(url, {
-          headers: { Cookie: jar.header(), Accept: "text/html" }, redirect: "manual",
-          signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS), cache: "no-store",
+        const res = await mktFetch(url, {
+          headers: { Cookie: jar.header(), Accept: "text/html" }, redirect: "manual", timeoutMs: REQUEST_TIMEOUT_MS,
         });
-        if (res.status < 500) break;
-        await res.text().catch(() => "");
+        status = res.status;
+        html = res.text;
+        if (status < 500) break;
         await sleep(1500 * (attempt + 1));
       }
-      if (!res) break;
-      if (res.status !== 200) {
-        const next = await fetch(`${baseUrl}${pagePath(page + 1)}`, {
-          headers: { Cookie: jar.header(), Accept: "text/html" }, redirect: "manual",
-          signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS), cache: "no-store",
+      if (status === 0) break;
+      if (status !== 200) {
+        const next = await mktFetch(`${baseUrl}${pagePath(page + 1)}`, {
+          headers: { Cookie: jar.header(), Accept: "text/html" }, redirect: "manual", timeoutMs: REQUEST_TIMEOUT_MS,
         }).catch(() => null);
         if (next && next.status === 200) { badPages.push(page); continue; }
-        if (page === 1) errors.push(`${pagePath(1)} → HTTP ${res.status}`);
+        if (page === 1) errors.push(`${pagePath(1)} → HTTP ${status}`);
         break;
       }
-      const html = await res.text();
       const props = extractInertiaProps(html);
       if (!props) {
         if (page === 1) errors.push(`${pagePath(1)}: Inertia props یافت نشد`);
