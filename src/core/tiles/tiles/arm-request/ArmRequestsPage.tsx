@@ -1097,7 +1097,7 @@ export function ArmRequestsPage({ settings, onSettingsChange: _osc, userRole, on
                           <span
                             className="inline-flex items-center gap-1.5 font-extrabold tabular-nums"
                             dir="ltr"
-                            title={isUuidRequestCode(r.requestCode) ? `${r.requestCode} — کد کامل درخواست در سامانهٔ منبع (سامانهٔ آذرملک برای درخواست‌ها کد عددی ندارد؛ شناسهٔ یگانهٔ منبع همین است)` : undefined}
+                            title={isUuidRequestCode(r.requestCode) ? `${r.requestCode} — کد کامل درخواست در سامانهٔ منبع (سامانهٔ AZM برای درخواست‌ها کد عددی ندارد؛ شناسهٔ یگانهٔ منبع همین است)` : undefined}
                           >
                             <Hash className="w-3.5 h-3.5 text-sec-m2-700" aria-hidden />
                             {isUuidRequestCode(r.requestCode) ? compactRequestCode(r.requestCode) : faDigits(r.requestCode)}

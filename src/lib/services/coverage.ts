@@ -203,10 +203,10 @@ export async function getCoverageReport(): Promise<CoverageReport> {
     tier,
     tierBasis,
     tiles: {
-      m1: { title: "M1 آگهی ملک تبریز", total: m1Total, columns: toTable(M1_COLUMNS, m1Filled, m1Total) },
-      m2: { title: "M2 درخواست ملک تبریز", total: m2Total, columns: toTable(M2_COLUMNS, m2Filled, m2Total) },
-      m3: { title: "M3 معاملات ملک تبریز", total: m3Total, columns: toTable(M3_COLUMNS, m3Filled, m3Total) },
-      m4: { title: "M4 کارشناسان ملک تبریز", total: m4Total, columns: toTable(M4_COLUMNS, m4Filled, m4Total) },
+      m1: { title: "M1 آگهی MTB", total: m1Total, columns: toTable(M1_COLUMNS, m1Filled, m1Total) },
+      m2: { title: "M2 درخواست MTB", total: m2Total, columns: toTable(M2_COLUMNS, m2Filled, m2Total) },
+      m3: { title: "M3 معاملات MTB", total: m3Total, columns: toTable(M3_COLUMNS, m3Filled, m3Total) },
+      m4: { title: "M4 کارشناسان MTB", total: m4Total, columns: toTable(M4_COLUMNS, m4Filled, m4Total) },
     },
     incompleteRecords: {
       m1: incompleteM1.map((r) => ({ link: `/arm-listings?code=${r.propertyCode}`, code: r.propertyCode, title: r.title, missing: [r.price == null ? "قیمت" : null, r.meterage == null ? "متراژ" : null, r.ownerMobile == null ? "موبایل مالک" : null].filter(Boolean) })),

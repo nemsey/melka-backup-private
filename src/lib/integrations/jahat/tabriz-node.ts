@@ -402,7 +402,7 @@ export async function runTabrizDiscovery(
     if (!material) {
       stats.state = "auth_required";
       stats.detail =
-        "سشن مادر ملک تبریز (توکن ARM) در زنجیرهٔ مالک در دسترس نیست — نشست‌ها/خزانهٔ اتصال ماندگار ARM و زنجیرهٔ تمدیدش هم‌زمان با این چرخه زنده نبودند؛ ورود مجدد پنل ARM زنجیره را تازه می‌کند و همین چرخهٔ پس‌زمینه خودکار سشن را در خزانه سشن مادر ذخیره و تزریق می‌کند";
+        "سشن مادر MTB (توکن ARM) در زنجیرهٔ مالک در دسترس نیست — نشست‌ها/خزانهٔ اتصال ماندگار ARM و زنجیرهٔ تمدیدش هم‌زمان با این چرخه زنده نبودند؛ ورود مجدد پنل ARM زنجیره را تازه می‌کند و همین چرخهٔ پس‌زمینه خودکار سشن را در خزانه سشن مادر ذخیره و تزریق می‌کند";
       stats.durationMs = Date.now() - t0;
       await jobs.upsert({
         jobId: tabrizDiscoveryJobId(), jobKind: "sync", status: "done",
@@ -489,7 +489,7 @@ export async function runTabrizDiscovery(
           ? "no_data"
           : "endpoint_not_found";
     if (stats.state === "ok") {
-      stats.detail = `کشف موفق ملک تبریز (سشن مادر: تزریق Context + REST با توکن مالک${pmExperts > 0 ? ` · ${pmExperts} پرسنل PM` : ""})`;
+      stats.detail = `کشف موفق MTB (سشن مادر: تزریق Context + REST با توکن مالک${pmExperts > 0 ? ` · ${pmExperts} پرسنل PM` : ""})`;
       stats.endpoint = stats.endpoint ?? "arm-rest";
     } else if (!stats.detail) {
       stats.detail = "سشن مادر در خزانه ثبت شد؛ منبع ARM/PM در این چرخه دادهٔ جدید نداشت";

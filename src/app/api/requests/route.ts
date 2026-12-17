@@ -141,7 +141,7 @@ export async function POST(request: NextRequest) {
       arm: arm ? { ok: arm.ok, steps: arm.steps, armRequestId: arm.armRequestId ?? null, error: arm.error ?? null } : null,
       message: arm
         ? arm.ok
-          ? "درخواست ثبت شد و گام‌به‌گام (مثل کاربر عادی) در سامانه آرم ملک تبریز ثبت گردید."
+          ? "درخواست ثبت شد و گام‌به‌گام (مثل کاربر عادی) در سامانه آرم MTB ثبت گردید."
           : `درخواست محلی ثبت شد؛ ثبت در سامانه آرم ناموفق بود: ${arm.error ?? ""}`
         : result.ok
           ? "درخواست با هر ۴ گام کامل ثبت شد — آماده ثبت در سامانه آرم و مدیریت رویدادها."

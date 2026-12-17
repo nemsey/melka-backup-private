@@ -87,7 +87,7 @@ export class TileLiteAgent extends BaseLearningAgent {
 
 export const marketIndexAgent = new TileLiteAgent({
   tileId: "market-index",
-  name: "ایجنت شاخص قیمت ملک تبریز",
+  name: "ایجنت شاخص قیمت MTB",
   insightDomains: ["MARKET"],
   roleHint: "شاخص قیمت هر متر در مناطق تبریز از دل معاملات واقعی محاسبه و دنباله‌روی می‌شود — با هر بازخورد، اولویت نمایش مناطق با سلیقهٔ شما تنظیم می‌شود.",
 });

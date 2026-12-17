@@ -243,7 +243,7 @@ export function RelaySetupSection() {
           <Smartphone className="w-4 h-4 text-primary" aria-hidden /> رلهٔ Termux
         </h4>
         <p className="text-xs text-muted-foreground leading-relaxed">
-          مسیر یگانهٔ اتصال به ملک تبریز — گوشی شما (IP ایرانی) درخواست‌ها را از طریق Termux عبور می‌دهد.
+          مسیر یگانهٔ اتصال به MTB — گوشی شما (IP ایرانی) درخواست‌ها را از طریق Termux عبور می‌دهد.
         </p>
       </header>
 

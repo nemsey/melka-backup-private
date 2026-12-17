@@ -1,0 +1,247 @@
+{
+  "at": "2026-12-17T08:09:31.008Z",
+  "ksh": {
+    "dept": "kalanshahr",
+    "navLinks": [
+      "/dashboard|کلانشهرپنل مدیریت املاک",
+      "/dashboard/me|پروفایل من",
+      "/dashboard|کلانشهر",
+      "/dashboard/me|",
+      "/dashboard|داشبورد"
+    ],
+    "visited": [
+      {
+        "href": "/dashboard/me",
+        "finalUrl": "https://panel.kalanshahr.com/dashboard/me",
+        "title": "داشبورد",
+        "text": "پرش به محتوا\nکلانشهر\nپنل مدیریت املاک\nافزودن\nحساب من\nراهنما",
+        "tableCells": []
+      }
+    ],
+    "captures": [
+      {
+        "url": "api.kalanshahr.com/api/v1/guide/me",
+        "status": 401,
+        "bodyHead": "{\"message\":\"اعتبار دسترسی شما منقضی یا نامعتبر است\",\"error\":\"Unauthorized\",\"statusCode\":401}"
+      },
+      {
+        "url": "api.kalanshahr.com/api/v1/notifications/count?read=false",
+        "status": 401,
+        "bodyHead": "{\"message\":\"اعتبار دسترسی شما منقضی یا نامعتبر است\",\"error\":\"Unauthorized\",\"statusCode\":401}"
+      },
+      {
+        "url": "api.kalanshahr.com/api/v1/collab/inbox",
+        "status": 401,
+        "bodyHead": "{\"message\":\"اعتبار دسترسی شما منقضی یا نامعتبر است\",\"error\":\"Unauthorized\",\"statusCode\":401}"
+      },
+      {
+        "url": "api.kalanshahr.com/api/v1/crm/getAllAgenda?from=2026-09-18T00%3A00%3A00.000%2B03%3A30&to=2026-12-17T23%3A59%3A59.999%2B03%3A30&statuses=OVERDUE&page=1&limit=1000",
+        "status": 401,
+        "bodyHead": "{\"message\":\"اعتبار دسترسی شما منقضی یا نامعتبر است\",\"error\":\"Unauthorized\",\"statusCode\":401}"
+      },
+      {
+        "url": "api.kalanshahr.com/api/v1/user/getUser",
+        "status": 401,
+        "bodyHead": "{\"message\":\"اعتبار دسترسی شما منقضی یا نامعتبر است\",\"error\":\"Unauthorized\",\"statusCode\":401}"
+      },
+      {
+        "url": "api.kalanshahr.com/api/v1/crm/undatedTasks?",
+        "status": 401,
+        "bodyHead": "{\"message\":\"اعتبار دسترسی شما منقضی یا نامعتبر است\",\"error\":\"Unauthorized\",\"statusCode\":401}"
+      },
+      {
+        "url": "api.kalanshahr.com/api/v1/crm/agendaOrder?day=2026-12-17",
+        "status": 401,
+        "bodyHead": "{\"message\":\"اعتبار دسترسی شما منقضی یا نامعتبر است\",\"error\":\"Unauthorized\",\"statusCode\":401}"
+      },
+      {
+        "url": "api.kalanshahr.com/api/v1/crm/getAllAgenda?from=2026-12-12T00%3A00%3A00.000%2B03%3A30&to=2026-12-18T23%3A59%3A59.999%2B03%3A30&page=1&limit=2000",
+        "status": 401,
+        "bodyHead": "{\"message\":\"اعتبار دسترسی شما منقضی یا نامعتبر است\",\"error\":\"Unauthorized\",\"statusCode\":401}"
+      },
+      {
+        "url": "api.kalanshahr.com/api/v1/crm/nextWork?",
+        "status": 401,
+        "bodyHead": "{\"message\":\"اعتبار دسترسی شما منقضی یا نامعتبر است\",\"error\":\"Unauthorized\",\"statusCode\":401}"
+      },
+      {
+        "url": "api.kalanshahr.com/api/v1/notifications?page=1&limit=20",
+        "status": 401,
+        "bodyHead": "{\"message\":\"اعتبار دسترسی شما منقضی یا نامعتبر است\",\"error\":\"Unauthorized\",\"statusCode\":401}"
+      },
+      {
+        "url": "api.kalanshahr.com/api/v1/user/requestNewAccessTokenWithRefreshToken",
+        "status": 201,
+        "bodyHead": "{\"message\":\"توکن جدید با موفقیت ایجاد شد\",\"accessToken\":\"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiIwYzAwNmM1My01MzIxLTRhOWYtOWIxYS1iYTJkOGMxMjQ0NmQiLCJhY2Nlc3NQZXJtcyI6WyJVU0VSIl0sImlhdCI6MTc5NzQ5NDk1MywiZXhwIjoxNzk3NDk1ODUzfQ.V1I-V2UDOr3gGiYjYkW-Hxj_sw-nobaAQnqqGaXM64Q\",\"refreshToken\":\"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiIwYzAwNmM1My01MzIxLTRhOWYtOWIxYS1iYTJkOGMxMjQ0NmQiLCJhY2Nlc3NQZXJtcyI6WyJVU0VSIl0sImlhdCI6MTc5NzQ5NDk1MywiZXhwIjoxODAwMDg2OTUzfQ.z5l-5iDnoOwYJJhOq_5rm1CL3pfv0X84-MvbTAOoUZE\"}"
+      },
+      {
+        "url": "api.kalanshahr.com/api/v1/user/requestNewAccessTokenWithRefreshToken",
+        "status": 201,
+        "bodyHead": "{\"message\":\"توکن جدید با موفقیت ایجاد شد\",\"accessToken\":\"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiIwYzAwNmM1My01MzIxLTRhOWYtOWIxYS1iYTJkOGMxMjQ0NmQiLCJhY2Nlc3NQZXJtcyI6WyJVU0VSIl0sImlhdCI6MTc5NzQ5NDk1MywiZXhwIjoxNzk3NDk1ODUzfQ.V1I-V2UDOr3gGiYjYkW-Hxj_sw-nobaAQnqqGaXM64Q\",\"refreshToken\":\"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiIwYzAwNmM1My01MzIxLTRhOWYtOWIxYS1iYTJkOGMxMjQ0NmQiLCJhY2Nlc3NQZXJtcyI6WyJVU0VSIl0sImlhdCI6MTc5NzQ5NDk1MywiZXhwIjoxODAwMDg2OTUzfQ.z5l-5iDnoOwYJJhOq_5rm1CL3pfv0X84-MvbTAOoUZE\"}"
+      },
+      {
+        "url": "api.kalanshahr.com/api/v1/user/requestNewAccessTokenWithRefreshToken",
+        "status": 201,
+        "bodyHead": "{\"message\":\"توکن جدید با موفقیت ایجاد شد\",\"accessToken\":\"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiIwYzAwNmM1My01MzIxLTRhOWYtOWIxYS1iYTJkOGMxMjQ0NmQiLCJhY2Nlc3NQZXJtcyI6WyJVU0VSIl0sImlhdCI6MTc5NzQ5NDk1MywiZXhwIjoxNzk3NDk1ODUzfQ.V1I-V2UDOr3gGiYjYkW-Hxj_sw-nobaAQnqqGaXM64Q\",\"refreshToken\":\"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiIwYzAwNmM1My01MzIxLTRhOWYtOWIxYS1iYTJkOGMxMjQ0NmQiLCJhY2Nlc3NQZXJtcyI6WyJVU0VSIl0sImlhdCI6MTc5NzQ5NDk1MywiZXhwIjoxODAwMDg2OTUzfQ.z5l-5iDnoOwYJJhOq_5rm1CL3pfv0X84-MvbTAOoUZE\"}"
+      },
+      {
+        "url": "api.kalanshahr.com/api/v1/user/requestNewAccessTokenWithRefreshToken",
+        "status": 201,
+        "bodyHead": "{\"message\":\"توکن جدید با موفقیت ایجاد شد\",\"accessToken\":\"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiIwYzAwNmM1My01MzIxLTRhOWYtOWIxYS1iYTJkOGMxMjQ0NmQiLCJhY2Nlc3NQZXJtcyI6WyJVU0VSIl0sImlhdCI6MTc5NzQ5NDk1MywiZXhwIjoxNzk3NDk1ODUzfQ.V1I-V2UDOr3gGiYjYkW-Hxj_sw-nobaAQnqqGaXM64Q\",\"refreshToken\":\"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiIwYzAwNmM1My01MzIxLTRhOWYtOWIxYS1iYTJkOGMxMjQ0NmQiLCJhY2Nlc3NQZXJtcyI6WyJVU0VSIl0sImlhdCI6MTc5NzQ5NDk1MywiZXhwIjoxODAwMDg2OTUzfQ.z5l-5iDnoOwYJJhOq_5rm1CL3pfv0X84-MvbTAOoUZE\"}"
+      },
+      {
+        "url": "api.kalanshahr.com/api/v1/user/requestNewAccessTokenWithRefreshToken",
+        "status": 201,
+        "bodyHead": "{\"message\":\"توکن جدید با موفقیت ایجاد شد\",\"accessToken\":\"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiIwYzAwNmM1My01MzIxLTRhOWYtOWIxYS1iYTJkOGMxMjQ0NmQiLCJhY2Nlc3NQZXJtcyI6WyJVU0VSIl0sImlhdCI6MTc5NzQ5NDk1NCwiZXhwIjoxNzk3NDk1ODU0fQ.w33BRBPq3_CVdSvtpXyn_a29BwEZTuv6hLKHo672FaI\",\"refreshToken\":\"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiIwYzAwNmM1My01MzIxLTRhOWYtOWIxYS1iYTJkOGMxMjQ0NmQiLCJhY2Nlc3NQZXJtcyI6WyJVU0VSIl0sImlhdCI6MTc5NzQ5NDk1NCwiZXhwIjoxODAwMDg2OTU0fQ.yidMI_uzg0V9Gbr2DwwhqJxEIt192k4mfDQVzAUGaGs\"}"
+      },
+      {
+        "url": "api.kalanshahr.com/api/v1/user/requestNewAccessTokenWithRefreshToken",
+        "status": 201,
+        "bodyHead": "{\"message\":\"توکن جدید با موفقیت ایجاد شد\",\"accessToken\":\"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiIwYzAwNmM1My01MzIxLTRhOWYtOWIxYS1iYTJkOGMxMjQ0NmQiLCJhY2Nlc3NQZXJtcyI6WyJVU0VSIl0sImlhdCI6MTc5NzQ5NDk1NCwiZXhwIjoxNzk3NDk1ODU0fQ.w33BRBPq3_CVdSvtpXyn_a29BwEZTuv6hLKHo672FaI\",\"refreshToken\":\"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiIwYzAwNmM1My01MzIxLTRhOWYtOWIxYS1iYTJkOGMxMjQ0NmQiLCJhY2Nlc3NQZXJtcyI6WyJVU0VSIl0sImlhdCI6MTc5NzQ5NDk1NCwiZXhwIjoxODAwMDg2OTU0fQ.yidMI_uzg0V9Gbr2DwwhqJxEIt192k4mfDQVzAUGaGs\"}"
+      },
+      {
+        "url": "api.kalanshahr.com/api/v1/user/requestNewAccessTokenWithRefreshToken",
+        "status": 201,
+        "bodyHead": "{\"message\":\"توکن جدید با موفقیت ایجاد شد\",\"accessToken\":\"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiIwYzAwNmM1My01MzIxLTRhOWYtOWIxYS1iYTJkOGMxMjQ0NmQiLCJhY2Nlc3NQZXJtcyI6WyJVU0VSIl0sImlhdCI6MTc5NzQ5NDk1NCwiZXhwIjoxNzk3NDk1ODU0fQ.w33BRBPq3_CVdSvtpXyn_a29BwEZTuv6hLKHo672FaI\",\"refreshToken\":\"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiIwYzAwNmM1My01MzIxLTRhOWYtOWIxYS1iYTJkOGMxMjQ0NmQiLCJhY2Nlc3NQZXJtcyI6WyJVU0VSIl0sImlhdCI6MTc5NzQ5NDk1NCwiZXhwIjoxODAwMDg2OTU0fQ.yidMI_uzg0V9Gbr2DwwhqJxEIt192k4mfDQVzAUGaGs\"}"
+      },
+      {
+        "url": "api.kalanshahr.com/api/v1/user/requestNewAccessTokenWithRefreshToken",
+        "status": 201,
+        "bodyHead": "{\"message\":\"توکن جدید با موفقیت ایجاد شد\",\"accessToken\":\"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiIwYzAwNmM1My01MzIxLTRhOWYtOWIxYS1iYTJkOGMxMjQ0NmQiLCJhY2Nlc3NQZXJtcyI6WyJVU0VSIl0sImlhdCI6MTc5NzQ5NDk1NSwiZXhwIjoxNzk3NDk1ODU1fQ.wdm-PctOMVCvhURVyOcJwKiR0t6jz8GQePdIk1zOnnc\",\"refreshToken\":\"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiIwYzAwNmM1My01MzIxLTRhOWYtOWIxYS1iYTJkOGMxMjQ0NmQiLCJhY2Nlc3NQZXJtcyI6WyJVU0VSIl0sImlhdCI6MTc5NzQ5NDk1NSwiZXhwIjoxODAwMDg2OTU1fQ.jA_pFzHhZbLiqn__Ro6deN-GOiocn2yBsU9MIAa2qsk\"}"
+      },
+      {
+        "url": "api.kalanshahr.com/api/v1/user/requestNewAccessTokenWithRefreshToken",
+        "status": 201,
+        "bodyHead": ""
+      },
+      {
+        "url": "api.kalanshahr.com/api/v1/notifications?page=1&limit=20",
+        "status": 401,
+        "bodyHead": "{\"message\":\"اعتبار دسترسی شما منقضی یا نامعتبر است\",\"error\":\"Unauthorized\",\"statusCode\":401}"
+      },
+      {
+        "url": "api.kalanshahr.com/api/v1/user/getUser",
+        "status": 401,
+        "bodyHead": "{\"message\":\"اعتبار دسترسی شما منقضی یا نامعتبر است\",\"error\":\"Unauthorized\",\"statusCode\":401}"
+      },
+      {
+        "url": "api.kalanshahr.com/api/v1/notifications/count?read=false",
+        "status": 401,
+        "bodyHead": "{\"message\":\"اعتبار دسترسی شما منقضی یا نامعتبر است\",\"error\":\"Unauthorized\",\"statusCode\":401}"
+      },
+      {
+        "url": "api.kalanshahr.com/api/v1/collab/inbox",
+        "status": 401,
+        "bodyHead": "{\"message\":\"اعتبار دسترسی شما منقضی یا نامعتبر است\",\"error\":\"Unauthorized\",\"statusCode\":401}"
+      },
+      {
+        "url": "api.kalanshahr.com/api/v1/crm/nextWork?",
+        "status": 401,
+        "bodyHead": "{\"message\":\"اعتبار دسترسی شما منقضی یا نامعتبر است\",\"error\":\"Unauthorized\",\"statusCode\":401}"
+      },
+      {
+        "url": "api.kalanshahr.com/api/v1/guide/me",
+        "status": 401,
+        "bodyHead": "{\"message\":\"اعتبار دسترسی شما منقضی یا نامعتبر است\",\"error\":\"Unauthorized\",\"statusCode\":401}"
+      },
+      {
+        "url": "api.kalanshahr.com/api/v1/user/requestNewAccessTokenWithRefreshToken",
+        "status": 201,
+        "bodyHead": "{\"message\":\"توکن جدید با موفقیت ایجاد شد\",\"accessToken\":\"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiIwYzAwNmM1My01MzIxLTRhOWYtOWIxYS1iYTJkOGMxMjQ0NmQiLCJhY2Nlc3NQZXJtcyI6WyJVU0VSIl0sImlhdCI6MTc5NzQ5NDk1OCwiZXhwIjoxNzk3NDk1ODU4fQ.tNUxkscbb9CU3MvtdnTIh7YiJFwVVH8p6B2KGeEDXIU\",\"refreshToken\":\"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiIwYzAwNmM1My01MzIxLTRhOWYtOWIxYS1iYTJkOGMxMjQ0NmQiLCJhY2Nlc3NQZXJtcyI6WyJVU0VSIl0sImlhdCI6MTc5NzQ5NDk1OCwiZXhwIjoxODAwMDg2OTU4fQ.O8tJbbqnv8cFHUIsu8zMG6rYGKR0vj55aZqWr82vo1o\"}"
+      },
+      {
+        "url": "api.kalanshahr.com/api/v1/user/requestNewAccessTokenWithRefreshToken",
+        "status": 201,
+        "bodyHead": "{\"message\":\"توکن جدید با موفقیت ایجاد شد\",\"accessToken\":\"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiIwYzAwNmM1My01MzIxLTRhOWYtOWIxYS1iYTJkOGMxMjQ0NmQiLCJhY2Nlc3NQZXJtcyI6WyJVU0VSIl0sImlhdCI6MTc5NzQ5NDk1OSwiZXhwIjoxNzk3NDk1ODU5fQ.qIdGFur7tJT_N3RE06d008-UdpnLdV5_fneWxm0YEV4\",\"refreshToken\":\"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiIwYzAwNmM1My01MzIxLTRhOWYtOWIxYS1iYTJkOGMxMjQ0NmQiLCJhY2Nlc3NQZXJtcyI6WyJVU0VSIl0sImlhdCI6MTc5NzQ5NDk1OSwiZXhwIjoxODAwMDg2OTU5fQ.CbDbgslaunLGyjIDdAwu-9dmf28-Bjh12LgL2fEfW2I\"}"
+      },
+      {
+        "url": "api.kalanshahr.com/api/v1/user/requestNewAccessTokenWithRefreshToken",
+        "status": 201,
+        "bodyHead": "{\"message\":\"توکن جدید با موفقیت ایجاد شد\",\"accessToken\":\"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiIwYzAwNmM1My01MzIxLTRhOWYtOWIxYS1iYTJkOGMxMjQ0NmQiLCJhY2Nlc3NQZXJtcyI6WyJVU0VSIl0sImlhdCI6MTc5NzQ5NDk1OSwiZXhwIjoxNzk3NDk1ODU5fQ.qIdGFur7tJT_N3RE06d008-UdpnLdV5_fneWxm0YEV4\",\"refreshToken\":\"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiIwYzAwNmM1My01MzIxLTRhOWYtOWIxYS1iYTJkOGMxMjQ0NmQiLCJhY2Nlc3NQZXJtcyI6WyJVU0VSIl0sImlhdCI6MTc5NzQ5NDk1OSwiZXhwIjoxODAwMDg2OTU5fQ.CbDbgslaunLGyjIDdAwu-9dmf28-Bjh12LgL2fEfW2I\"}"
+      },
+      {
+        "url": "api.kalanshahr.com/api/v1/user/requestNewAccessTokenWithRefreshToken",
+        "status": 201,
+        "bodyHead": "{\"message\":\"توکن جدید با موفقیت ایجاد شد\",\"accessToken\":\"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiIwYzAwNmM1My01MzIxLTRhOWYtOWIxYS1iYTJkOGMxMjQ0NmQiLCJhY2Nlc3NQZXJtcyI6WyJVU0VSIl0sImlhdCI6MTc5NzQ5NDk1OSwiZXhwIjoxNzk3NDk1ODU5fQ.qIdGFur7tJT_N3RE06d008-UdpnLdV5_fneWxm0YEV4\",\"refreshToken\":\"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiIwYzAwNmM1My01MzIxLTRhOWYtOWIxYS1iYTJkOGMxMjQ0NmQiLCJhY2Nlc3NQZXJtcyI6WyJVU0VSIl0sImlhdCI6MTc5NzQ5NDk1OSwiZXhwIjoxODAwMDg2OTU5fQ.CbDbgslaunLGyjIDdAwu-9dmf28-Bjh12LgL2fEfW2I\"}"
+      },
+      {
+        "url": "api.kalanshahr.com/api/v1/user/requestNewAccessTokenWithRefreshToken",
+        "status": 201,
+        "bodyHead": "{\"message\":\"توکن جدید با موفقیت ایجاد شد\",\"accessToken\":\"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiIwYzAwNmM1My01MzIxLTRhOWYtOWIxYS1iYTJkOGMxMjQ0NmQiLCJhY2Nlc3NQZXJtcyI6WyJVU0VSIl0sImlhdCI6MTc5NzQ5NDk1OSwiZXhwIjoxNzk3NDk1ODU5fQ.qIdGFur7tJT_N3RE06d008-UdpnLdV5_fneWxm0YEV4\",\"refreshToken\":\"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiIwYzAwNmM1My01MzIxLTRhOWYtOWIxYS1iYTJkOGMxMjQ0NmQiLCJhY2Nlc3NQZXJtcyI6WyJVU0VSIl0sImlhdCI6MTc5NzQ5NDk1OSwiZXhwIjoxODAwMDg2OTU5fQ.CbDbgslaunLGyjIDdAwu-9dmf28-Bjh12LgL2fEfW2I\"}"
+      }
+    ]
+  },
+  "rlm": {
+    "dept": "royalmelk",
+    "navLinks": [
+      "/dashboard|رویال ملکپنل مدیریت املاک",
+      "/dashboard/me|پروفایل من",
+      "/dashboard|رویال ملک",
+      "/dashboard/me|",
+      "/dashboard|داشبورد"
+    ],
+    "visited": [],
+    "captures": [
+      {
+        "url": "api.royalmelk.com/api/v1/user/getUser",
+        "status": 401,
+        "bodyHead": "{\"message\":\"اعتبار دسترسی شما منقضی یا نامعتبر است\",\"error\":\"Unauthorized\",\"statusCode\":401}"
+      },
+      {
+        "url": "api.royalmelk.com/api/v1/notifications/count?read=false",
+        "status": 401,
+        "bodyHead": "{\"message\":\"اعتبار دسترسی شما منقضی یا نامعتبر است\",\"error\":\"Unauthorized\",\"statusCode\":401}"
+      },
+      {
+        "url": "api.royalmelk.com/api/v1/guide/me",
+        "status": 401,
+        "bodyHead": "{\"message\":\"اعتبار دسترسی شما منقضی یا نامعتبر است\",\"error\":\"Unauthorized\",\"statusCode\":401}"
+      },
+      {
+        "url": "api.royalmelk.com/api/v1/crm/nextWork?",
+        "status": 401,
+        "bodyHead": "{\"message\":\"اعتبار دسترسی شما منقضی یا نامعتبر است\",\"error\":\"Unauthorized\",\"statusCode\":401}"
+      },
+      {
+        "url": "api.royalmelk.com/api/v1/crm/agendaOrder?day=2026-12-17",
+        "status": 401,
+        "bodyHead": "{\"message\":\"اعتبار دسترسی شما منقضی یا نامعتبر است\",\"error\":\"Unauthorized\",\"statusCode\":401}"
+      },
+      {
+        "url": "api.royalmelk.com/api/v1/notifications?page=1&limit=20",
+        "status": 401,
+        "bodyHead": "{\"message\":\"اعتبار دسترسی شما منقضی یا نامعتبر است\",\"error\":\"Unauthorized\",\"statusCode\":401}"
+      },
+      {
+        "url": "api.royalmelk.com/api/v1/crm/undatedTasks?",
+        "status": 401,
+        "bodyHead": "{\"message\":\"اعتبار دسترسی شما منقضی یا نامعتبر است\",\"error\":\"Unauthorized\",\"statusCode\":401}"
+      },
+      {
+        "url": "api.royalmelk.com/api/v1/crm/getAllAgenda?from=2026-12-12T00%3A00%3A00.000%2B03%3A30&to=2026-12-18T23%3A59%3A59.999%2B03%3A30&page=1&limit=2000",
+        "status": 401,
+        "bodyHead": "{\"message\":\"اعتبار دسترسی شما منقضی یا نامعتبر است\",\"error\":\"Unauthorized\",\"statusCode\":401}"
+      },
+      {
+        "url": "api.royalmelk.com/api/v1/crm/getAllAgenda?from=2026-09-18T00%3A00%3A00.000%2B03%3A30&to=2026-12-17T23%3A59%3A59.999%2B03%3A30&statuses=OVERDUE&page=1&limit=1000",
+        "status": 401,
+        "bodyHead": "{\"message\":\"اعتبار دسترسی شما منقضی یا نامعتبر است\",\"error\":\"Unauthorized\",\"statusCode\":401}"
+      },
+      {
+        "url": "api.royalmelk.com/api/v1/collab/inbox",
+        "status": 401,
+        "bodyHead": "{\"message\":\"اعتبار دسترسی شما منقضی یا نامعتبر است\",\"error\":\"Unauthorized\",\"statusCode\":401}"
+      },
+      {
+        "url": "api.royalmelk.com/api/v1/user/requestNewAccessTokenWithRefreshToken",
+        "status": 201,
+        "bodyHead": "{\"message\":\"توکن جدید با موفقیت ایجاد شد\",\"accessToken\":\"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiJkNmQxNDkwNy00MWM2LTQwYzQtOTM3Yi1jZWU5YTI0ZWNlMDAiLCJhY2Nlc3NQZXJtcyI6WyJVU0VSIl0sImlhdCI6MTc5NzQ5NDk2OSwiZXhwIjoxNzk3NDk1ODY5fQ.42nOLeGtRHHfFEbe-W0TrrZ4fqUloAj0azX_5GLMMu0\",\"refreshToken\":\"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiJkNmQxNDkwNy00MWM2LTQwYzQtOTM3Yi1jZWU5YTI0ZWNlMDAiLCJhY2Nlc3NQZXJtcyI6WyJVU0VSIl0sImlhdCI6MTc5NzQ5NDk2OSwiZXhwIjoxODAwMDg2OTY5fQ.Ruhs9WC-th2Q-B6-ztxkuSxH0H7CtdR7KBBcwQII4e8\"}"
+      },
+      {
+        "url": "api.royalmelk.com/api/v1/user/requestNewAccessTokenWithRefreshToken",
+        "status": 201,
+        "bodyHead": "{\"message\":\"توکن جدید با موفقیت ایجاد شد\",\"accessToken\":\"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiJkNmQxNDkwNy00MWM2LTQwYzQtOTM3Yi1jZWU5YTI0ZWNlMDAiLCJhY2Nlc3NQZXJtcyI6WyJVU0VSIl0sImlhdCI6MTc5NzQ5NDk2OSwiZXhwIjoxNzk3NDk1ODY5fQ.42nOLeGtRHHfFEbe-W0TrrZ4fqUloAj0azX_5GLMMu0\",\"refreshToken\":\"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiJkNmQxNDkwNy00MWM2LTQwYzQtOTM3Yi1jZWU5YTI0ZWNlMDAiLCJhY2Nlc3NQZXJtcyI6WyJVU0VSIl0sImlhdCI6MTc5NzQ5NDk2OSwiZXhwIjoxODAwMDg2OTY5fQ.Ruhs9WC-th2Q-B6-ztxkuSxH0H7CtdR7KBBcwQII4e8\"}"
+      }
+    ]
+  }
+}

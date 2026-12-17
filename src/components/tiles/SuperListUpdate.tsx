@@ -233,7 +233,7 @@ export function SuperListUpdate({ listId }: { listId: FourListId }) {
           (attempt) =>
             toast({
               title: `ادامهٔ بروزرسانی از نقطهٔ قطع (تلاش ${faDigits(String(attempt + 1))} از ۳)`,
-              description: "سرور ملک تبریز لحظه‌ای کند بود؛ همان نقطهٔ قبلی ازسرگیری شد — هیچ داده‌ای از ابتدا شروع نمی‌شود.",
+              description: "سرور MTB لحظه‌ای کند بود؛ همان نقطهٔ قبلی ازسرگیری شد — هیچ داده‌ای از ابتدا شروع نمی‌شود.",
             })
         );
         if (res.busy?.[listId === "m1" ? "listings" : "requests"]) {
@@ -246,7 +246,7 @@ export function SuperListUpdate({ listId }: { listId: FourListId }) {
         }
         const list = res.lists?.[0];
         toast({
-          title: listId === "m1" ? "بروزرسانی آگهی‌ها از سامانه‌های ملک تبریز انجام شد" : "بروزرسانی درخواست‌ها از سامانه‌های ملک تبریز انجام شد",
+          title: listId === "m1" ? "بروزرسانی آگهی‌ها از سامانه‌های MTB انجام شد" : "بروزرسانی درخواست‌ها از سامانه‌های MTB انجام شد",
           description: list
             ? `${faNumber(list.fetched)} رکورد از مجموع ${faNumber(list.totalAtSource)} رکورد سامانه ARM در این برش خوانده شد و برش تکمیل جزئیات هم اجرا شد. ادامه از همان صفحه‌ای که تمام شده بود ازسر گرفته می‌شود.`
             : "بروزرسانی اجرا شد.",

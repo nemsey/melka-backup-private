@@ -100,7 +100,7 @@ export function DirectRouteSection() {
     } catch (err) {
       if (!(err instanceof ApiClientError && err.code === "UNAUTHORIZED")) {
         toast({
-          title: "خطا در سنجش فایروال ملک تبریز",
+          title: "خطا در سنجش فایروال MTB",
           description: err instanceof Error ? err.message : String(err),
           variant: "destructive",
         });
@@ -136,9 +136,9 @@ export function DirectRouteSection() {
           <div className="flex items-center gap-2">
             <ShieldCheck className="w-5 h-5 text-primary shrink-0" aria-hidden />
             <div>
-              <p className="text-sm font-bold">فایروال ملک تبریز و مسیر هوشمند مستقیم/رله</p>
+              <p className="text-sm font-bold">فایروال MTB و مسیر هوشمند مستقیم/رله</p>
               <p className="text-xs text-muted-foreground">
-                داوری زندهٔ دسترسی مستقیم سرور به سامانه‌های ملک تبریز — DIR-DIRECT-SMART-001
+                داوری زندهٔ دسترسی مستقیم سرور به سامانه‌های MTB — DIR-DIRECT-SMART-001
               </p>
             </div>
           </div>

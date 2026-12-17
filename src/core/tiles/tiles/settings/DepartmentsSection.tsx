@@ -148,7 +148,7 @@ export function DepartmentsSection() {
                 key={d.key}
                 className="rounded-lg border bg-card/70 px-3 py-2.5 space-y-1.5"
                 data-department-status={d.key}
-                title={`${d.short} (${d.fa} · ${d.dialect})`}
+                title={`${d.short} (${d.dialect})`}
               >
                 <div className="flex items-center justify-between gap-2 flex-wrap">
                   <div className="flex items-center gap-2 min-w-0">
@@ -229,7 +229,7 @@ export function DepartmentsSection() {
       {/* یادداشت صداقت (قانون ۱۶) — بدون ساز‌وکار احراز اضافه برای مالک */}
       <p className="text-[10px] leading-relaxed text-muted-foreground">
         گره‌های اکوسیستم از «رجیستری دینامیک دپارتمان‌ها» (جدول DepartmentRegistry) خوانده می‌شوند — افزودن دپارتمان جدید فقط یک رکورد است و
-        سیستم خودکار خزانهٔ سشن مادر، موتور Playwright و ثبت داده در M1/M2 را برایش فعال می‌کند. MTB (ملک تبریز) با همان معماری سشن مادر سینک می‌شود:
+        سیستم خودکار خزانهٔ سشن مادر، موتور Playwright و ثبت داده در M1/M2 را برایش فعال می‌کند. MTB با همان معماری سشن مادر سینک می‌شود:
         زنجیرهٔ توکن ARM/PM مالک در خزانهٔ سشن AES-256-GCM نگه داشته و به مرورگر Worker «تزریق» می‌شود (Context Injection) و داده‌های مالکین/متقاضیان از
         پاسخ‌های داخلی شبکه شکار و در M1/M2 ثبت می‌گردند — بدون هیچ فرم رمز/کد پرسنلی در ملکا. اعتبارنامهٔ دپارتمان‌های جهات فقط از خزانهٔ امن سرور
         (متغیرهای محیطی) خوانده می‌شود؛ نخستین ورود پس‌زمینه سشن مادر را ذخیره و از آن پس Worker همان سشن را تزریق می‌کند.

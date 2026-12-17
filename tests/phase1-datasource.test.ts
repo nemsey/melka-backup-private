@@ -27,7 +27,7 @@ describe("P1-01c / DataSourceWarning — قرارداد رندر (سبک معا�
     const html = renderToString(h(DataSourceWarning, { source: SOURCE }));
     expect(html).toContain('shadow-sm border-amber-300/60 bg-amber-50/60 dark:bg-amber-950/30"');
     expect(html).toContain('class="p-4 flex items-start gap-3"');
-    expect(html).toContain("استخراج زنده از سامانه ملک تبریز در دسترس نیست");
+    expect(html).toContain("استخراج زنده از سامانه MTB در دسترس نیست");
     expect(html).toContain("در حال حاضر داده‌های کش‌شده از آخرین استخراج موفق نمایش داده می‌شود.");
     expect(html).toContain("توکن منقضی شده است");
   });
@@ -35,7 +35,7 @@ describe("P1-01c / DataSourceWarning — قرارداد رندر (سبک معا�
   test("با cached و بدون liveError: خط ریز آخرین استخراج موفق (تاریخ جلالی)", () => {
     const html = renderToString(h(DataSourceWarning, { source: { ...SOURCE, liveError: null } }));
     expect(html).toContain('class="flex items-center gap-2 text-[11px] text-muted-foreground"');
-    expect(html).toContain("آخرین استخراج موفق از سامانه ملک تبریز:");
+    expect(html).toContain("آخرین استخراج موفق از سامانه MTB:");
     expect(html).not.toContain("در دسترس نیست");
   });
 

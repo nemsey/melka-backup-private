@@ -1,0 +1,101 @@
+{
+  "at": "2026-12-17T08:19:08.605Z",
+  "results": [
+    {
+      "dept": "kalanshahr",
+      "path": "/api/v1/clientEstateRequest/getList?page=1&limit=50",
+      "status": 200,
+      "rows": 0,
+      "rowKeys": null,
+      "body": "{\"message\":\"لیست درخواست‌های ملک با موفقیت ارسال شد\",\"data\":[],\"meta\":{\"page\":1,\"limit\":50,\"total\":0,\"totalPages\":1}}"
+    },
+    {
+      "dept": "kalanshahr",
+      "path": "/api/v1/clientEstateRequest/customerSummary?userId=0c006c53-5321-4a9f-9b1a-ba2d8",
+      "status": 400,
+      "rows": 0,
+      "rowKeys": null,
+      "body": "{\"message\":[\"property page should not exist\",\"property limit should not exist\"],\"error\":\"Bad Request\",\"statusCode\":400}"
+    },
+    {
+      "dept": "kalanshahr",
+      "path": "/api/v1/clientEstateRequest/getList?page=1&limit=50&archiveStatus=ALL",
+      "status": 200,
+      "rows": 0,
+      "rowKeys": null,
+      "body": "{\"message\":\"لیست درخواست‌های ملک با موفقیت ارسال شد\",\"data\":[],\"meta\":{\"page\":1,\"limit\":50,\"total\":0,\"totalPages\":1}}"
+    },
+    {
+      "dept": "kalanshahr",
+      "path": "/api/v1/crm/dealCandidates/requests?estateId=0c006c53-5321-4a9f-9b1a-ba2d8c12446",
+      "status": 404,
+      "rows": 0,
+      "rowKeys": null,
+      "body": "{\"message\":\"فایل پیدا نشد\",\"error\":\"Not Found\",\"statusCode\":404}"
+    },
+    {
+      "dept": "kalanshahr",
+      "path": "/api/v1/clientEstateRequest/pending?page=1&limit=50",
+      "status": 200,
+      "rows": 0,
+      "rowKeys": null,
+      "body": "{\"message\":\"لیست درخواست‌های معلق با موفقیت دریافت شد\",\"data\":[],\"meta\":{\"page\":1,\"limit\":50,\"total\":0,\"totalPages\":1}}"
+    },
+    {
+      "dept": "kalanshahr",
+      "path": "/api/v1/clientEstateRequest/atRisk?page=1&limit=50",
+      "status": 200,
+      "rows": 0,
+      "rowKeys": null,
+      "body": "{\"message\":\"معلق‌سازی خاموش است\",\"data\":[]}"
+    },
+    {
+      "dept": "royalmelk",
+      "path": "/api/v1/clientEstateRequest/getList?page=1&limit=50",
+      "status": 200,
+      "rows": 0,
+      "rowKeys": null,
+      "body": "{\"message\":\"لیست درخواست‌های ملک با موفقیت ارسال شد\",\"data\":[],\"meta\":{\"page\":1,\"limit\":50,\"total\":0,\"totalPages\":1}}"
+    },
+    {
+      "dept": "royalmelk",
+      "path": "/api/v1/clientEstateRequest/customerSummary?userId=d6d14907-41c6-40c4-937b-cee9a",
+      "status": 400,
+      "rows": 0,
+      "rowKeys": null,
+      "body": "{\"message\":[\"property page should not exist\",\"property limit should not exist\"],\"error\":\"Bad Request\",\"statusCode\":400}"
+    },
+    {
+      "dept": "royalmelk",
+      "path": "/api/v1/clientEstateRequest/getList?page=1&limit=50&archiveStatus=ALL",
+      "status": 200,
+      "rows": 0,
+      "rowKeys": null,
+      "body": "{\"message\":\"لیست درخواست‌های ملک با موفقیت ارسال شد\",\"data\":[],\"meta\":{\"page\":1,\"limit\":50,\"total\":0,\"totalPages\":1}}"
+    },
+    {
+      "dept": "royalmelk",
+      "path": "/api/v1/crm/dealCandidates/requests?estateId=d6d14907-41c6-40c4-937b-cee9a24ece0",
+      "status": 404,
+      "rows": 0,
+      "rowKeys": null,
+      "body": "{\"message\":\"فایل پیدا نشد\",\"error\":\"Not Found\",\"statusCode\":404}"
+    },
+    {
+      "dept": "royalmelk",
+      "path": "/api/v1/clientEstateRequest/pending?page=1&limit=50",
+      "status": 200,
+      "rows": 0,
+      "rowKeys": null,
+      "body": "{\"message\":\"لیست درخواست‌های معلق با موفقیت دریافت شد\",\"data\":[{\"estateRequest\":{\"id\":\"aacf404d-74ad-4638-bfb5-66c24a6cbc91\",\"userId\":\"89065d20-47da-4c22-a791-3623f708a26c\",\"creatorId\":\"8ff7a29e-11e2-42c2-8f59-875351ba13"
+    },
+    {
+      "dept": "royalmelk",
+      "path": "/api/v1/clientEstateRequest/atRisk?page=1&limit=50",
+      "status": 200,
+      "rows": 0,
+      "rowKeys": null,
+      "body": "{\"message\":\"درخواست‌های در خطر معلق شدن\",\"data\":[]}"
+    }
+  ]
+}

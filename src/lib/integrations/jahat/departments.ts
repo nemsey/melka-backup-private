@@ -70,7 +70,7 @@ export interface JahatDepartment {
 export const JAHAT_DEPARTMENTS: Readonly<Record<JahatDepartment["key"], JahatDepartment>> = {
   kalanshahr: {
     key: "kalanshahr",
-    fa: "کلانشهر",
+    fa: "KSH",
     apiBase: "https://api.kalanshahr.com",
     website: "https://kalanshahr.com",
     panelWebsite: "https://panel.kalanshahr.com", // DIR-DEPT-OWNER-DEEP-001 — پنل مشاوران/مدیریت
@@ -86,7 +86,7 @@ export const JAHAT_DEPARTMENTS: Readonly<Record<JahatDepartment["key"], JahatDep
   },
   royalmelk: {
     key: "royalmelk",
-    fa: "رویال ملک",
+    fa: "RLM",
     apiBase: "https://api.royalmelk.com",
     website: "https://royalmelk.com",
     panelWebsite: "https://panel.royalmelk.com", // DIR-DEPT-OWNER-DEEP-001 — پنل مشاوران/مدیریت
@@ -102,7 +102,7 @@ export const JAHAT_DEPARTMENTS: Readonly<Record<JahatDepartment["key"], JahatDep
   },
   azarmelk: {
     key: "azarmelk",
-    fa: "آذرملک",
+    fa: "AZM",
     apiBase: "https://api.azarmelk.com",
     website: "https://azarmelk.com",
     // DIR-TOKEN-EXTRACT-001 (کشف زندهٔ ۱۴۰۵/۰۹/۲۵): پنل مدیریتِ دادهٔ آذرملک خودِ سایت

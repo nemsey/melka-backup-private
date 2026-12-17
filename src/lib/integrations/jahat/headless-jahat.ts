@@ -156,7 +156,7 @@ const LEGACY_SITE_PANEL_PATHS = ["/user-panel/requests", "/user-panel"] as const
  */
 export const MTB_HEADLESS_TARGET: HeadlessTarget = {
   key: "tabriz",
-  fa: "ملک تبریز",
+  fa: "MTB",
   website: "https://arm.melketabriz.ir",
   panelPaths: ["/", "/requests"],
   ownerPatterns: [/\/api\/apm\/properties\/owner\//],

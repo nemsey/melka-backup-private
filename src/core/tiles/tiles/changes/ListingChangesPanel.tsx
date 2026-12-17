@@ -319,7 +319,7 @@ export function ListingChangesPanel() {
             </CardHeader>
             <CardContent className="space-y-3">
               <p className="text-xs text-muted-foreground leading-5">
-                آگهی اعلامی مالک کاملاً از سامانه ARM و سامانهٔ عمومی ملک تبریز حذف و همهٔ آینه‌های محلی (کاتالوگ، رویدادها، بازدیدها، کارگزاری‌ها، معاملات، قراردادها، گراف هوشمند) پاکسازی می‌شود — هیچ اثری، حتی در پروفایل کارشناس ثبت‌کننده، باقی نمی‌ماند.
+                آگهی اعلامی مالک کاملاً از سامانه ARM و سامانهٔ عمومی MTB حذف و همهٔ آینه‌های محلی (کاتالوگ، رویدادها، بازدیدها، کارگزاری‌ها، معاملات، قراردادها، گراف هوشمند) پاکسازی می‌شود — هیچ اثری، حتی در پروفایل کارشناس ثبت‌کننده، باقی نمی‌ماند.
               </p>
               <div className="flex gap-2">
                 <Input dir="ltr" placeholder="کدآگهی…" value={delCode} onChange={(e) => setDelCode(e.target.value)} onKeyDown={(e) => e.key === "Enter" && doDeleteLookup()} className={inputCls} />

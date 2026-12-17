@@ -176,7 +176,7 @@ export async function GET(request: NextRequest, ctx: { params: Promise<{ entity:
   const exportRegistrar = exportScope.kind === "OWN" ? exportScope.nameNorm : undefined;
   // PN-059: tenant ملکتون حذف شد — همیشه 'melk-tabriz' (تک-tenant).
   const tenantId = tenantDbValue(sp.get("tenantId"));
-  const tenantLabel = "ملک تبریز";
+  const tenantLabel = "MTB";
   // DIR-TZ-001 — تاریخ «امروز» به وقت تهران (سرور چین/UTC است؛ کاربر تهران)
   const todayKey = tehranDateKey(new Date());
 

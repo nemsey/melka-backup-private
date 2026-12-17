@@ -204,7 +204,7 @@ describe("DIR-TOKEN-EXTRACT-001 · پنجمیاً — بخش «توکن ساما
     // DIR-MKT-EXPAND-002 · گام سوم — کارت ملکتون (MKT — یوزر + پسورد)
     expect(SECTION).toContain("MKT");
     expect(SECTION).toContain("connect-mkt");
-    expect(SECTION).toContain("نام کاربری ملکتون");
+    expect(SECTION).toContain("نام کاربری MKT");
   });
 
   test("۵-۳) وضعیت صادقانهٔ هر کارت: متصل | منقضی | متصل نیست + هشدار اشتراک (۴۰۲)", () => {
@@ -212,7 +212,7 @@ describe("DIR-TOKEN-EXTRACT-001 · پنجمیاً — بخش «توکن ساما
     expect(SECTION).toContain("منقضی — اتصال مجدد");
     expect(SECTION).toContain("متصل نیست");
     expect(SECTION).toContain("subscription_required");
-    expect(SECTION).toContain("اشتراک سامانهٔ آذرملک");
+    expect(SECTION).toContain("اشتراک سامانهٔ AZM");
   });
 
   test("۵-۴) ARM با کد پرسنلی + verify (otp) و PM با (code) — عین قرارداد روت‌ها", () => {

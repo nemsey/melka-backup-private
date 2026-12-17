@@ -268,7 +268,7 @@ describe("DIR-MASTER-ECOSYSTEM-ORCHESTRATOR · ثانیاً/۲ — Mother Sessio
     );
     expect(res.ok).toBe(false);
     expect((res as { state: string }).state).toBe("session_expired");
-    expect((res as { detail: string }).detail).toContain("آذرملک");
+    expect((res as { detail: string }).detail).toContain("AZM"); // گام چهارم DIR-MKT-EXPAND-002: پیام با اختصار
   });
 });
 

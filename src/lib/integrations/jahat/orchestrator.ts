@@ -102,13 +102,13 @@ export interface DepartmentNode {
  * DIR-MKT-EXPAND-002 · گام سوم — ملکتون (MKT): CRM اختصاصی Vtiger (melketun.app)؛
  * connectorType=vtiger-inertia (غیر جهات — موتور mkt-connector). */
 const REGISTRY_SEED: ReadonlyArray<DepartmentRegistryRow> = [
-  { code: "MTB", name: "ملک تبریز", baseUrl: "https://arm.melketabriz.ir", isActive: true, syncInterval: 360 },
-  { code: "KSH", name: "کلانشهر", baseUrl: "https://kalanshahr.com", isActive: true, syncInterval: 360 },
-  { code: "RLM", name: "رویال ملک", baseUrl: "https://royalmelk.com", isActive: true, syncInterval: 360 },
-  { code: "AZM", name: "آذر ملک", baseUrl: "https://azarmelk.com", isActive: true, syncInterval: 360 },
+  { code: "MTB", name: "MTB", baseUrl: "https://arm.melketabriz.ir", isActive: true, syncInterval: 360 },
+  { code: "KSH", name: "KSH", baseUrl: "https://kalanshahr.com", isActive: true, syncInterval: 360 },
+  { code: "RLM", name: "RLM", baseUrl: "https://royalmelk.com", isActive: true, syncInterval: 360 },
+  { code: "AZM", name: "AZM", baseUrl: "https://azarmelk.com", isActive: true, syncInterval: 360 },
   {
     code: "MKT",
-    name: "ملکتون",
+    name: "MKT",
     baseUrl: "https://melketun.app",
     publicSite: "https://melketun.com",
     authMethod: "username_password",
@@ -219,7 +219,7 @@ export function resolveDepartmentNode(row: DepartmentRegistryRow): DepartmentNod
       key: "melketun",
       kind: "melketun",
       fa: row.name.trim() !== "" ? row.name.trim() : TENANT_FA_FULL.melketun,
-      headlessTarget: { key: "melketun", fa: "ملکتون", website: "https://melketun.com", panelPaths: [], ownerPatterns: [], requestPatterns: [] },
+      headlessTarget: { key: "melketun", fa: "MKT", website: "https://melketun.com", panelPaths: [], ownerPatterns: [], requestPatterns: [] },
     };
   }
   const jahatDept = key ? getJahatDepartment(key) : null;

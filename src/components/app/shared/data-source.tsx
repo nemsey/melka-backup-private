@@ -56,7 +56,7 @@ export function DataSourceWarning({
           <CardContent className="p-4 flex items-start gap-3">
             <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" aria-hidden />
             <div className="text-xs leading-relaxed space-y-1">
-              <p className="font-bold">استخراج زنده از سامانه ملک تبریز در دسترس نیست</p>
+              <p className="font-bold">استخراج زنده از سامانه MTB در دسترس نیست</p>
               <p className="text-muted-foreground">
                 {source.cached ? cachedText : emptyText} {source.liveError}
               </p>
@@ -67,7 +67,7 @@ export function DataSourceWarning({
       {source.cached && !source.liveError ? (
         <div className="flex items-center gap-2 text-[11px] text-muted-foreground">
           <Database className="w-3.5 h-3.5" aria-hidden />
-          آخرین استخراج موفق از سامانه ملک تبریز: {source.lastSuccessAt ? faJalaliShort(source.lastSuccessAt) : "—"}
+          آخرین استخراج موفق از سامانه MTB: {source.lastSuccessAt ? faJalaliShort(source.lastSuccessAt) : "—"}
         </div>
       ) : null}
     </>

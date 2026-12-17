@@ -73,7 +73,7 @@ async function renewTabrizNode(db: PrismaClient): Promise<SessionRenewalStage> {
     if (material) {
       return {
         department: TABRIZ_NODE_KEY,
-        fa: "ملک تبریز",
+        fa: "MTB",
         state: "preserved",
         detail: "درخواست تمدید مبدأ پاسخ نداد؛ سشن مادر از زنجیرهٔ زندهٔ نشست‌ها/خزانه باز-بوت‌استرپ و در خزانهٔ سشن مادر تازه شد",
         durationMs: Date.now() - t0,
@@ -81,7 +81,7 @@ async function renewTabrizNode(db: PrismaClient): Promise<SessionRenewalStage> {
     }
     return {
       department: TABRIZ_NODE_KEY,
-      fa: "ملک تبریز",
+      fa: "MTB",
       state: "auth_required",
       detail: "زنجیرهٔ تمدید (refreshToken) و نشست‌های زنده هر دو در دسترس نبودند — سشن مادر تبریز در انتظار ورود زندهٔ مالک (پنل ARM) است",
       durationMs: Date.now() - t0,
@@ -91,7 +91,7 @@ async function renewTabrizNode(db: PrismaClient): Promise<SessionRenewalStage> {
   const material = await bootstrapTabrizMotherSession(db).catch(() => null);
   return {
     department: TABRIZ_NODE_KEY,
-    fa: "ملک تبریز",
+    fa: "MTB",
     state: "renewed",
     detail: `تمدید موفق با سرویس تمدید مبدأ (Refresh Endpoint · refreshToken خزانه)${material ? " و باز-بوت‌استرپ سشن مادر در خزانه" : ""} — سشن ارتباطی همیشه تازه`,
     durationMs: Date.now() - t0,

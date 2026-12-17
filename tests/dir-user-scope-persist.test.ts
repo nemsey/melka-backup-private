@@ -159,7 +159,7 @@ describe("گام اول · ۳) صداقت کارت — نقش‌محدود ≠ �
   });
 
   test("۳-۳) منبع — DiscoveryStageStats حالت role_limited دارد", () => {
-    expect(OWNER_DISCOVERY).toMatch(/state: "ok" \| "auth_required"[^\n]*\| "role_limited";/);
+    expect(OWNER_DISCOVERY).toMatch(/state: "ok" \| "auth_required"[^\n]*\| "role_limited"[^\n]*;/); // +network (DIR-MKT-EXPAND-002)
   });
 
   test("۳-۴) UI — نقش‌محدود کارت را «منقضی» جا نمی‌زند؛ فقط ردِ توکن جا می‌زند", () => {

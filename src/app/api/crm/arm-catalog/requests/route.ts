@@ -302,7 +302,7 @@ export async function GET(request: NextRequest) {
             }
           : null,
         dataSource: {
-          system: "سامانه مدیریت آگهی و درخواست ملک تبریز (ARM)",
+          system: "سامانه مدیریت آگهی و درخواست MTB (ARM)",
           layer1: "فهرست کامل درخواست‌ها — کد، عنوان، کارشناس، وضعیت، تاریخ ثبت",
           layer2: `متقاضی و تماس او + مناطق + قیمت از/تا + دسته‌بندی — ${counts.complete} از ${counts.total} تکمیل شده`,
         },
@@ -311,6 +311,6 @@ export async function GET(request: NextRequest) {
     );
   } catch (err) {
     if (err instanceof MelkApiError) return errorResponse(err);
-    return errorResponse(new MelkApiError("UNKNOWN", "خطا در خواندن کاتالوگ درخواست‌های ملک تبریز.", 500, false));
+    return errorResponse(new MelkApiError("UNKNOWN", "خطا در خواندن کاتالوگ درخواست‌های MTB.", 500, false));
   }
 }

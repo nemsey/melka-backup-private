@@ -80,7 +80,7 @@ function classifyServerFailure(status: number, bodyText: string): MelkApiError {
   if (bodyText.includes("MongooseError") || bodyText.includes("buffering timed out")) {
     return new MelkApiError(
       "DB_DOWN",
-      "پایگاه داده سامانه ملک تبریز در حال حاضر در دسترس نیست (خطای سرور طرف ملک تبریز). لطفاً بعداً تلاش کنید.",
+      "پایگاه داده سامانه MTB در حال حاضر در دسترس نیست (خطای سرور طرف MTB). لطفاً بعداً تلاش کنید.",
       status,
       true
     );
@@ -88,12 +88,12 @@ function classifyServerFailure(status: number, bodyText: string): MelkApiError {
   if (looksLikeHtml(bodyText) || status === 502 || status === 504 || status === 503) {
     return new MelkApiError(
       "DB_DOWN",
-      "سرویس پشتیبان سامانه ملک تبریز موقتاً از دسترس خارج شده است. لطفاً چند دقیقه دیگر تلاش کنید.",
+      "سرویس پشتیبان سامانه MTB موقتاً از دسترس خارج شده است. لطفاً چند دقیقه دیگر تلاش کنید.",
       status,
       true
     );
   }
-  return new MelkApiError("SERVER_ERROR", `خطای سرور سامانه ملک تبریز (${status}).`, status, true);
+  return new MelkApiError("SERVER_ERROR", `خطای سرور سامانه MTB (${status}).`, status, true);
 }
 
 /**

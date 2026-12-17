@@ -53,13 +53,13 @@ const TYPE_LABELS: Record<InfoType, string> = {
 };
 
 const TENANT_LABELS: Record<InfoTenant, string> = {
-  tabriz: "ملک تبریز (ARM/PM — سامانهٔ داخلی)",
+  tabriz: "MTB (ARM/PM — سامانهٔ داخلی)",
   // PN-087 (دپارتمان‌های جهات) — فایل اطلاعات آگهی/کارشناس دپارتمان‌ها
-  kalanshahr: "کلانشهر (پلتفرم جهات — API عمومی)",
-  royalmelk: "رویال ملک (پلتفرم جهات — API عمومی)",
-  azarmelk: "آذرملک (پلتفرم جهات — API عمومی)",
+  kalanshahr: "KSH (پلتفرم جهات — API عمومی)",
+  royalmelk: "RLM (پلتفرم جهات — API عمومی)",
+  azarmelk: "AZM (پلتفرم جهات — API عمومی)",
   // DIR-MKT-EXPAND-002 · گام سوم — پنجمین دپارتمان
-  melketun: "ملکتون (CRM اختصاصی Vtiger — حساب شخصی)",
+  melketun: "MKT (CRM اختصاصی Vtiger — حساب شخصی)",
 };
 
 /** تهی/خالی → «— (تهی)» — هرگز صفر (اصل ۱: صفر = دروغ) */

@@ -24,7 +24,7 @@ export const changesTile = defineTile({
   title: "تغییرات",
   tagline: "تغییر در کد و حذف کد (کدآگهی و کددرخواست) سامانه ARM",
   description:
-    "دو بخش کدآگهی و کددرخواست — تغییر در کد و حذف کد در سامانه ARM ملک تبریز.",
+    "دو بخش کدآگهی و کددرخواست — تغییر در کد و حذف کد در سامانه ARM MTB.",
   icon: FilePen,
   accent: "ai",
   component: lazyPage(() => import("./ChangesPage")),

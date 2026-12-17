@@ -1,0 +1,213 @@
+{
+  "at": "2026-12-17T07:57:43.182Z",
+  "ksh": {
+    "dept": "kalanshahr",
+    "via": "rest-login",
+    "claims": {
+      "userId": "0c006c53-5321-4a9f-9b1a-ba2d8c12446d",
+      "accessPerms": [
+        "USER"
+      ],
+      "iat": 1797493360,
+      "exp": 1797494260
+    },
+    "results": [
+      {
+        "path": "/api/v1/clientEstateRequest/getList?page=1&limit=10",
+        "status": 200,
+        "bodyHead": "{\"message\":\"لیست درخواست‌های ملک با موفقیت ارسال شد\",\"data\":[],\"meta\":{\"page\":1,\"limit\":10,\"total\":0,\"totalPages\":1}}",
+        "rowCount": 0,
+        "firstRowKeys": null
+      },
+      {
+        "path": "/api/v1/clientEstateRequest/getList?page=1&limit=10&archiveStatus=NOTHING",
+        "status": 200,
+        "bodyHead": "{\"message\":\"لیست درخواست‌های ملک با موفقیت ارسال شد\",\"data\":[],\"meta\":{\"page\":1,\"limit\":10,\"total\":0,\"totalPages\":1}}",
+        "rowCount": 0,
+        "firstRowKeys": null
+      },
+      {
+        "path": "/api/v1/clientEstateRequest/admin/getList?page=1&limit=10",
+        "status": 403,
+        "bodyHead": "{\"message\":\"شما دسترسی لازم برای انجام این عملیات را ندارید\",\"error\":\"Forbidden\",\"statusCode\":403}",
+        "rowCount": 0,
+        "firstRowKeys": null
+      },
+      {
+        "path": "/api/v1/clientEstateRequest/pending?page=1&limit=10",
+        "status": 200,
+        "bodyHead": "{\"message\":\"لیست درخواست‌های معلق با موفقیت دریافت شد\",\"data\":[],\"meta\":{\"page\":1,\"limit\":10,\"total\":0,\"totalPages\":1}}",
+        "rowCount": 0,
+        "firstRowKeys": null
+      },
+      {
+        "path": "/api/v1/clientEstateRequest/atRisk?page=1&limit=10",
+        "status": 200,
+        "bodyHead": "{\"message\":\"معلق‌سازی خاموش است\",\"data\":[]}",
+        "rowCount": 0,
+        "firstRowKeys": null
+      },
+      {
+        "path": "/api/v1/clientEstateRequest/customerSummary?page=1&limit=10",
+        "status": 400,
+        "bodyHead": "{\"message\":[\"property page should not exist\",\"property limit should not exist\",\"userId must be a UUID\"],\"error\":\"Bad Request\",\"statusCode\":400}",
+        "rowCount": 0,
+        "firstRowKeys": null
+      },
+      {
+        "path": "/api/v1/public/account/requests?page=1&limit=10",
+        "status": 401,
+        "bodyHead": "{\"message\":\"اول وارد حساب شوید\",\"error\":\"Unauthorized\",\"statusCode\":401}",
+        "rowCount": 0,
+        "firstRowKeys": null
+      },
+      {
+        "path": "/api/v1/account/requests?page=1&limit=10",
+        "status": 404,
+        "bodyHead": "{\"message\":\"Cannot GET /api/v1/account/requests?page=1&limit=10\",\"error\":\"Not Found\",\"statusCode\":404}",
+        "rowCount": 0,
+        "firstRowKeys": null
+      },
+      {
+        "path": "/api/v1/account/request/list?page=1&limit=10",
+        "status": 404,
+        "bodyHead": "{\"message\":\"Cannot GET /api/v1/account/request/list?page=1&limit=10\",\"error\":\"Not Found\",\"statusCode\":404}",
+        "rowCount": 0,
+        "firstRowKeys": null
+      },
+      {
+        "path": "/api/v1/crm/dealCandidates/requests?page=1&limit=10",
+        "status": 400,
+        "bodyHead": "{\"message\":[\"estateId must be a UUID\"],\"error\":\"Bad Request\",\"statusCode\":400}",
+        "rowCount": 0,
+        "firstRowKeys": null
+      },
+      {
+        "path": "/api/v1/user/estateRequests?page=1&limit=10",
+        "status": 404,
+        "bodyHead": "{\"message\":\"Cannot GET /api/v1/user/estateRequests?page=1&limit=10\",\"error\":\"Not Found\",\"statusCode\":404}",
+        "rowCount": 0,
+        "firstRowKeys": null
+      },
+      {
+        "path": "/api/v1/user/dashboard/estateRequests?page=1&limit=10",
+        "status": 404,
+        "bodyHead": "{\"message\":\"Cannot GET /api/v1/user/dashboard/estateRequests?page=1&limit=10\",\"error\":\"Not Found\",\"statusCode\":404}",
+        "rowCount": 0,
+        "firstRowKeys": null
+      },
+      {
+        "path": "/api/v1/user/requests?page=1&limit=10",
+        "status": 404,
+        "bodyHead": "{\"message\":\"Cannot GET /api/v1/user/requests?page=1&limit=10\",\"error\":\"Not Found\",\"statusCode\":404}",
+        "rowCount": 0,
+        "firstRowKeys": null
+      }
+    ]
+  },
+  "rlm": {
+    "dept": "royalmelk",
+    "via": "rest-login",
+    "claims": {
+      "userId": "d6d14907-41c6-40c4-937b-cee9a24ece00",
+      "accessPerms": [
+        "USER"
+      ],
+      "iat": 1797493335,
+      "exp": 1797494235
+    },
+    "results": [
+      {
+        "path": "/api/v1/clientEstateRequest/getList?page=1&limit=10",
+        "status": 401,
+        "bodyHead": "{\"message\":\"اعتبار دسترسی شما منقضی یا نامعتبر است\",\"error\":\"Unauthorized\",\"statusCode\":401}",
+        "rowCount": 0,
+        "firstRowKeys": null
+      },
+      {
+        "path": "/api/v1/clientEstateRequest/getList?page=1&limit=10&archiveStatus=NOTHING",
+        "status": 401,
+        "bodyHead": "{\"message\":\"اعتبار دسترسی شما منقضی یا نامعتبر است\",\"error\":\"Unauthorized\",\"statusCode\":401}",
+        "rowCount": 0,
+        "firstRowKeys": null
+      },
+      {
+        "path": "/api/v1/clientEstateRequest/admin/getList?page=1&limit=10",
+        "status": 401,
+        "bodyHead": "{\"message\":\"اعتبار دسترسی شما منقضی یا نامعتبر است\",\"error\":\"Unauthorized\",\"statusCode\":401}",
+        "rowCount": 0,
+        "firstRowKeys": null
+      },
+      {
+        "path": "/api/v1/clientEstateRequest/pending?page=1&limit=10",
+        "status": 401,
+        "bodyHead": "{\"message\":\"اعتبار دسترسی شما منقضی یا نامعتبر است\",\"error\":\"Unauthorized\",\"statusCode\":401}",
+        "rowCount": 0,
+        "firstRowKeys": null
+      },
+      {
+        "path": "/api/v1/clientEstateRequest/atRisk?page=1&limit=10",
+        "status": 401,
+        "bodyHead": "{\"message\":\"اعتبار دسترسی شما منقضی یا نامعتبر است\",\"error\":\"Unauthorized\",\"statusCode\":401}",
+        "rowCount": 0,
+        "firstRowKeys": null
+      },
+      {
+        "path": "/api/v1/clientEstateRequest/customerSummary?page=1&limit=10",
+        "status": 401,
+        "bodyHead": "{\"message\":\"اعتبار دسترسی شما منقضی یا نامعتبر است\",\"error\":\"Unauthorized\",\"statusCode\":401}",
+        "rowCount": 0,
+        "firstRowKeys": null
+      },
+      {
+        "path": "/api/v1/public/account/requests?page=1&limit=10",
+        "status": 401,
+        "bodyHead": "{\"message\":\"اعتبار دسترسی شما منقضی یا نامعتبر است\",\"error\":\"Unauthorized\",\"statusCode\":401}",
+        "rowCount": 0,
+        "firstRowKeys": null
+      },
+      {
+        "path": "/api/v1/account/requests?page=1&limit=10",
+        "status": 404,
+        "bodyHead": "{\"message\":\"Cannot GET /api/v1/account/requests?page=1&limit=10\",\"error\":\"Not Found\",\"statusCode\":404}",
+        "rowCount": 0,
+        "firstRowKeys": null
+      },
+      {
+        "path": "/api/v1/account/request/list?page=1&limit=10",
+        "status": 404,
+        "bodyHead": "{\"message\":\"Cannot GET /api/v1/account/request/list?page=1&limit=10\",\"error\":\"Not Found\",\"statusCode\":404}",
+        "rowCount": 0,
+        "firstRowKeys": null
+      },
+      {
+        "path": "/api/v1/crm/dealCandidates/requests?page=1&limit=10",
+        "status": 401,
+        "bodyHead": "{\"message\":\"اعتبار دسترسی شما منقضی یا نامعتبر است\",\"error\":\"Unauthorized\",\"statusCode\":401}",
+        "rowCount": 0,
+        "firstRowKeys": null
+      },
+      {
+        "path": "/api/v1/user/estateRequests?page=1&limit=10",
+        "status": 404,
+        "bodyHead": "{\"message\":\"Cannot GET /api/v1/user/estateRequests?page=1&limit=10\",\"error\":\"Not Found\",\"statusCode\":404}",
+        "rowCount": 0,
+        "firstRowKeys": null
+      },
+      {
+        "path": "/api/v1/user/dashboard/estateRequests?page=1&limit=10",
+        "status": 404,
+        "bodyHead": "{\"message\":\"Cannot GET /api/v1/user/dashboard/estateRequests?page=1&limit=10\",\"error\":\"Not Found\",\"statusCode\":404}",
+        "rowCount": 0,
+        "firstRowKeys": null
+      },
+      {
+        "path": "/api/v1/user/requests?page=1&limit=10",
+        "status": 404,
+        "bodyHead": "{\"message\":\"Cannot GET /api/v1/user/requests?page=1&limit=10\",\"error\":\"Not Found\",\"statusCode\":404}",
+        "rowCount": 0,
+        "firstRowKeys": null
+      }
+    ]
+  }
+}

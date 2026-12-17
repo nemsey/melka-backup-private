@@ -416,7 +416,7 @@ function MelketunSystemCard({ status, onConnected }: { status: MktStatus | null;
         method: "POST",
         body: { action: "connect-mkt", username, password, ownerMobile: "09148412583" },
       });
-      setMsg({ ok: true, text: res.message ?? "اتصال ملکتون ثبت شد." });
+      setMsg({ ok: true, text: res.message ?? "اتصال MKT ثبت شد." });
       setPassword(""); // رمز هرگز در UI نمی‌ماند
       onConnected();
     } catch (err) {
@@ -427,7 +427,7 @@ function MelketunSystemCard({ status, onConnected }: { status: MktStatus | null;
   };
 
   const resetConnection = async () => {
-    if (!window.confirm("اتصال ملکتون ریست شود؟ برای ثبت مجدد، نام کاربری و رمز عبور لازم است.")) return;
+    if (!window.confirm("اتصال MKT ریست شود؟ برای ثبت مجدد، نام کاربری و رمز عبور لازم است.")) return;
     setBusy("reset");
     setMsg(null);
     try {
@@ -435,7 +435,7 @@ function MelketunSystemCard({ status, onConnected }: { status: MktStatus | null;
         method: "POST",
         body: { action: "reset-mkt" },
       });
-      setMsg({ ok: true, text: res.message ?? "اتصال ملکتون پاک شد." });
+      setMsg({ ok: true, text: res.message ?? "اتصال MKT پاک شد." });
       onConnected();
     } catch (err) {
       setMsg({ ok: false, text: (err as ApiClientError).message });
@@ -454,7 +454,7 @@ function MelketunSystemCard({ status, onConnected }: { status: MktStatus | null;
       });
       setMsg({
         ok: true,
-        text: res.stats?.detail ?? `سینک ملکتون: ${res.stats?.state ?? "انجام شد"}`,
+        text: res.stats?.detail ?? `سینک MKT: ${res.stats?.state ?? "انجام شد"}`,
       });
       onConnected();
     } catch (err) {
@@ -472,7 +472,7 @@ function MelketunSystemCard({ status, onConnected }: { status: MktStatus | null;
     <div className="rounded-xl border bg-card p-4 space-y-3" data-testid="system-token-melketun">
       <div className="flex items-center justify-between gap-2">
         <div>
-          <h3 className="text-sm font-bold" title="ملکتون — CRM اختصاصی">MKT</h3>
+          <h3 className="text-sm font-bold" title="MKT — CRM اختصاصی">MKT</h3>
           <p className="text-[11px] text-muted-foreground">CRM اختصاصی (melketun.app) — نام کاربری + رمز عبور</p>
         </div>
         <div className="flex items-center gap-1.5">
@@ -482,7 +482,7 @@ function MelketunSystemCard({ status, onConnected }: { status: MktStatus | null;
               onClick={resetConnection}
               disabled={busy !== ""}
               className="text-muted-foreground hover:text-destructive transition-colors disabled:opacity-50"
-              aria-label="ریست اتصال ملکتون"
+              aria-label="ریست اتصال MKT"
               title="ریست اتصال (ثبت مجدد با نام کاربری و رمز عبور)"
               data-testid="system-token-reset-melketun"
             >
@@ -505,21 +505,21 @@ function MelketunSystemCard({ status, onConnected }: { status: MktStatus | null;
 
       <div className="space-y-2">
         <Input
-          placeholder="نام کاربری ملکتون"
+          placeholder="نام کاربری MKT"
           value={username}
           onChange={(e) => setUsername(e.target.value)}
           className="text-xs h-9"
-          aria-label="نام کاربری ملکتون"
+          aria-label="نام کاربری MKT"
           autoComplete="off"
         />
         <div className="flex gap-2">
           <Input
             type="password"
-            placeholder="رمز عبور ملکتون"
+            placeholder="رمز عبور MKT"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             className="text-xs h-9"
-            aria-label="رمز عبور ملکتون"
+            aria-label="رمز عبور MKT"
             autoComplete="new-password"
           />
           <Button type="button" size="sm" className="h-9 shrink-0" disabled={busy !== "" || !username.trim() || !password} onClick={connect}>
@@ -553,9 +553,9 @@ function MelketunSystemCard({ status, onConnected }: { status: MktStatus | null;
 /* ─────────────────────────── بخش اصلی (نخستین بخش تنظیمات) ─────────────────────────── */
 
 const JAHAT_SYSTEMS = [
-  { key: "kalanshahr" as const, fa: "KSH", hint: "موبایل + کد پیامکی — کلانشهر (پلتفرم جهات)" },
-  { key: "royalmelk" as const, fa: "RLM", hint: "موبایل + کد پیامکی — رویال ملک (پلتفرم جهات)" },
-  { key: "azarmelk" as const, fa: "AZM", hint: "موبایل + کد پیامکی — آذرملک (سایت خودش)" },
+  { key: "kalanshahr" as const, fa: "KSH", hint: "موبایل + کد پیامکی — KSH (پلتفرم جهات)" },
+  { key: "royalmelk" as const, fa: "RLM", hint: "موبایل + کد پیامکی — RLM (پلتفرم جهات)" },
+  { key: "azarmelk" as const, fa: "AZM", hint: "موبایل + کد پیامکی — AZM (سایت خودش)" },
 ];
 
 export function SystemTokensSection() {
@@ -628,12 +628,12 @@ export function SystemTokensSection() {
           {/* ملک تبریز: ARM + PM (کدپرسنلی + کدپیامکی) */}
           <div className="grid gap-3 md:grid-cols-2">
             <MelkTabrizSystemCard
-              system={{ key: "arm", fa: "ARM (MTB)", hint: "کدپرسنلی + کد پیامکی — سامانهٔ آگهی ملک تبریز", endpoint: "/api/arm/connection" }}
+              system={{ key: "arm", fa: "ARM (MTB)", hint: "کدپرسنلی + کد پیامکی — سامانهٔ آگهی MTB", endpoint: "/api/arm/connection" }}
               status={{ connected: Boolean(tabriz?.arm.connected) }}
               onConnected={() => void load()}
             />
             <MelkTabrizSystemCard
-              system={{ key: "pm", fa: "PM (MTB)", hint: "کدپرسنلی + کد پیامکی — سامانهٔ پرسنلی ملک تبریز", endpoint: "/api/pm/connection" }}
+              system={{ key: "pm", fa: "PM (MTB)", hint: "کدپرسنلی + کد پیامکی — سامانهٔ پرسنلی MTB", endpoint: "/api/pm/connection" }}
               status={{ connected: tabriz?.pm.status === "connected" && tabriz.pm.hasToken }}
               onConnected={() => void load()}
             />
@@ -654,7 +654,7 @@ export function SystemTokensSection() {
             <div className="rounded-xl border border-amber-600/30 bg-amber-600/5 p-3 flex items-start gap-2" role="alert">
               <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" aria-hidden />
               <p className="text-[11px] leading-5 text-amber-800 dark:text-amber-400">
-                اشتراک سامانهٔ آذرملک (پنل jahatCRM) به پایان رسیده است — اتصال معتبر است اما سامانه داده را پشت دیوار اشتراک (HTTP 402) نگه داشته. برای استخراج مالک/درخواست، اشتراک سامانهٔ مربوطه را تمدید کنید.
+                اشتراک سامانهٔ AZM (پنل jahatCRM) به پایان رسیده است — اتصال معتبر است اما سامانه داده را پشت دیوار اشتراک (HTTP 402) نگه داشته. برای استخراج مالک/درخواست، اشتراک سامانهٔ مربوطه را تمدید کنید.
               </p>
             </div>
           )}
@@ -663,7 +663,7 @@ export function SystemTokensSection() {
           {tabriz?.discovery?.state && (
             <p className="text-[10px] text-muted-foreground flex items-center gap-1">
               <Landmark className="w-3 h-3" aria-hidden />
-              آخرین استخراج ملک تبریز: {DISCOVERY_STATE_FA[tabriz.discovery.state] ?? tabriz.discovery.state}
+              آخرین استخراج MTB: {DISCOVERY_STATE_FA[tabriz.discovery.state] ?? tabriz.discovery.state}
               {tabriz.discovery.updatedAt ? ` — ${faDateTime(tabriz.discovery.updatedAt)}` : ""}
             </p>
           )}

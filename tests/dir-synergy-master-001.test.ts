@@ -42,7 +42,7 @@ describe("DIR-SYNERGY-MASTER · اولاً — حروف اختصاری (MTB/KSH/
     expect(mod.tenantFaToKey("KSH")).toBe("kalanshahr");
     expect(mod.tenantFaToKey("کلانشهر")).toBe("kalanshahr");
     expect(mod.tenantDbValueToFa("melk-tabriz")).toBe("MTB");
-    expect(mod.tenantFullLabel("kalanshahr")).toBe("KSH — کلانشهر");
+    expect(mod.tenantFullLabel("kalanshahr")).toBe("KSH"); // گام چهارم DIR-MKT-EXPAND-002: نام فارسی حذف شد
   });
 
   test("۱-۲) بینش کاشی‌ها (M1/M2) — زیرنویس KPI: MTB · KSH · RLM · AZM", () => {

@@ -85,8 +85,9 @@ export const TENANT_FA: Record<TenantKey, string> = {
   melketun: "MKT",
 };
 
-/** نام کامل فارسی هر دپارتمان — بافت‌های غیر-بینش (تنظیمات · وضعیت سینک · تولتیپ · گزارش)
- * DIR-SYNERGY-MASTER (اولاً): جایی که برچسب کوتاه دیده می‌شود نام کامل راهنمای همان است. */
+/** نام کامل فارسی هر دپارتمان — دادهٔ رجیستری «داخلی» (lookup معکوس فیلترهای
+ * ذخیره‌شدهٔ قدیمی · گویش متن کامل در گزارش) — هرگز مستقیم در UI نمایش داده
+ * نمی‌شود (گام چهارم DIR-MKT-EXPAND-002: نمایش = فقط اختصار از TENANT_FA) */
 export const TENANT_FA_FULL: Record<TenantKey, string> = {
   tabriz: "ملک تبریز",
   kalanshahr: "کلانشهر",
@@ -95,9 +96,10 @@ export const TENANT_FA_FULL: Record<TenantKey, string> = {
   melketun: "ملکتون",
 };
 
-/** گزینش برچسب کامل یک دپارتمان برای تولتیپ/عنوان: «KSH — کلانشهر» */
+/** گزینش برچسب کامل یک دپارتمان — DIR-MASTER-TOUCH (ثالثاً · دستور مالک گام چهارم
+ *  DIR-MKT-EXPAND-002): اختصار یگانه (نام فارسی در هیچ نقطهٔ نمایشی نمی‌آید) */
 export function tenantFullLabel(key: TenantKey): string {
-  return `${TENANT_FA[key]} — ${TENANT_FA_FULL[key]}`;
+  return TENANT_FA[key];
 }
 
 /** رنگ چیپ ستون «دپارتمان» — تمایز چشمی هر دپارتمان در فهرست‌ها (PN-087) */

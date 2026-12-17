@@ -47,7 +47,7 @@ export class TransactionAgent extends BaseLearningAgent {
       key: "tx-volume",
       domain: "VOLUME",
       title: "حجم کل معاملات ثبت‌شده",
-      body: `در بازه‌ی بررسی، ${faNumber(txs.length)} معامله در «گزارش تطابق معاملات» سامانه ملک تبریز ثبت شده است. هر رکورد نشان‌دهنده‌ی تطبیق یک آگهی ملک با یک درخواست خرید و ثبت قرارداد مربوطه است.`,
+      body: `در بازه‌ی بررسی، ${faNumber(txs.length)} معامله در «گزارش تطابق معاملات» سامانه MTB ثبت شده است. هر رکورد نشان‌دهنده‌ی تطبیق یک آگهی ملک با یک درخواست خرید و ثبت قرارداد مربوطه است.`,
       severity: "info",
       metrics: [
         { label: "تعداد کل", value: faNumber(comp.totalCount) },

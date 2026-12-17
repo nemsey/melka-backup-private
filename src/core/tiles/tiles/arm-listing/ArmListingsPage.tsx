@@ -1347,7 +1347,7 @@ export function ArmListingsPage({ settings, onSettingsChange: _osc, userRole, on
                               href={`https://www.melketabriz.com${r.publicUrl.startsWith("/") ? "" : "/"}${r.publicUrl}`}
                               target="_blank"
                               rel="noreferrer"
-                              title="مشاهدهٔ آگهی در سامانهٔ عمومی ملک تبریز"
+                              title="مشاهدهٔ آگهی در سامانهٔ عمومی MTB"
                               className="inline-flex items-center gap-1 text-sec-m1-700 hover:underline text-[10px]"
                             >
                               <ExternalLink className="w-3 h-3" aria-hidden /> مشاهده

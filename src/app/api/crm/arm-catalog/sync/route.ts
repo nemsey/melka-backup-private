@@ -53,7 +53,7 @@ export async function POST(request: NextRequest) {
     return errorResponse(
       new MelkApiError(
         "PRECONDITION_FAILED",
-        "استخراج از سامانه ملک تبریز با توکن نشست شما ممکن نیست. لطفاً از صفحه ورود، مسیر «کد پرسنلی + پیامک» را بگذارید یا در تنظیمات عمومی به ARM متصل شوید.",
+        "استخراج از سامانه MTB با توکن نشست شما ممکن نیست. لطفاً از صفحه ورود، مسیر «کد پرسنلی + پیامک» را بگذارید یا در تنظیمات عمومی به ARM متصل شوید.",
         412,
         false
       )
@@ -182,6 +182,6 @@ export async function POST(request: NextRequest) {
     });
   } catch (err) {
     if (err instanceof MelkApiError) return errorResponse(err);
-    return errorResponse(new MelkApiError("UNKNOWN", "خطا در همگام‌سازی کاتالوگ ملک تبریز.", 500, false));
+    return errorResponse(new MelkApiError("UNKNOWN", "خطا در همگام‌سازی کاتالوگ MTB.", 500, false));
   }
 }

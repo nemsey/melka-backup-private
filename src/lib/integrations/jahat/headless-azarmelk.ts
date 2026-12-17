@@ -23,7 +23,7 @@ export type { HeadlessCapture, HeadlessLoginResult };
  */
 export async function azarmelkHeadlessLogin(phone: string, password: string): Promise<HeadlessLoginResult> {
   const dept = getJahatDepartment("azarmelk");
-  if (!dept) return { ok: false, state: "auth_failed", detail: "رجیستری آذرملک یافت نشد" };
+  if (!dept) return { ok: false, state: "auth_failed", detail: "رجیستری AZM یافت نشد" };
   return jahatHeadlessLogin(dept, phone, password);
 }
 
@@ -34,6 +34,6 @@ export async function azarmelkHeadlessLoginWith(
   password: string,
 ): Promise<HeadlessLoginResult> {
   const dept = getJahatDepartment("azarmelk");
-  if (!dept) return { ok: false, state: "auth_failed", detail: "رجیستری آذرملک یافت نشد" };
+  if (!dept) return { ok: false, state: "auth_failed", detail: "رجیستری AZM یافت نشد" };
   return jahatHeadlessLoginWith(dept, chromium, phone, password);
 }

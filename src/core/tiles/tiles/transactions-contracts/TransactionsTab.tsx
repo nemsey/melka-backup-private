@@ -982,7 +982,7 @@ export function TransactionsTab({ sortBy, showCharts, updateSection, syncDoneSig
                       {/* ۸-ت — وضعیت معامله (رنگی از رجیستری — تکمیل=سبز · فسخ=سرخ · انتظار=کهربایی) */}
                       <TableCell className="whitespace-nowrap">
                         {(() => { const label = txStatusLabel(t.txStatus); return label ? (
-                          <Badge variant="secondary" className={`text-[10px] border-0 ${valueSoftClass(label)}`} title={`وضعیت در سامانه ملک تبریز: ${t.txStatus}`}>
+                          <Badge variant="secondary" className={`text-[10px] border-0 ${valueSoftClass(label)}`} title={`وضعیت در سامانه MTB: ${t.txStatus}`}>
                             {label}
                           </Badge>
                         ) : (
@@ -1049,7 +1049,7 @@ export function TransactionsTab({ sortBy, showCharts, updateSection, syncDoneSig
                           size="sm"
                           className="h-7 gap-1.5 text-[11px] px-2"
                           onClick={() => openContractDoc(t)}
-                          title="مشاهده و دانلود فایل قرارداد (تولیدی از داده‌های سامانه ملک تبریز)"
+                          title="مشاهده و دانلود فایل قرارداد (تولیدی از داده‌های سامانه MTB)"
                         >
                           <FileText className="w-3.5 h-3.5 text-primary" aria-hidden />
                           {t.contractType || t.agency ? "مشاهده و دانلود" : "مشاهده سند"}

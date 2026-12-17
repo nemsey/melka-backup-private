@@ -192,7 +192,7 @@ export function extractInertiaProps(html: string): Record<string, unknown> | nul
 /** خطای شبکهٔ ملکتون — پیام فارسی اقدام‌پذیر (قانون ۱۶) */
 export function mktNetworkErrorMessage(err: unknown): string {
   const raw = err instanceof Error ? err.message : String(err);
-  return `سامانهٔ ملکتون (melketun.app) از این سرور در دسترس نیست — اگر مسیر عبوری (melka-proxy) برای ملکتون فعال شود رفع می‌شود (${raw.slice(0, 70)})`;
+  return `سامانهٔ MKT (melketun.app) از این سرور در دسترس نیست — اگر مسیر عبوری (melka-proxy) برای MKT فعال شود رفع می‌شود (${raw.slice(0, 70)})`;
 }
 
 /** ورود به CRM ملکتون — POST /login-store + تأیید dashboard */
@@ -223,7 +223,7 @@ export async function mktCrmLogin(
     });
     jar.absorb(loginRes);
     if (!(loginRes.status === 302 || loginRes.status === 303)) {
-      errors.push(`POST /login-store → HTTP ${loginRes.status} (اعتبارنامهٔ ملکتون رد شد)`);
+      errors.push(`POST /login-store → HTTP ${loginRes.status} (اعتبارنامهٔ MKT رد شد)`);
       return null;
     }
     const verify = await fetch(`${baseUrl}/dashboard`, {
@@ -401,7 +401,7 @@ export function mktFilingToProperty(
     { label: "آژانس", value: agency ?? "" },
     { label: "کارشناس مسئول", value: String(f.assignedUser ?? "") },
     { label: "منبع", value: f.source ?? "" },
-    { label: "زمان ثبت (ملکتون)", value: f.createdTime ?? "" },
+    { label: "زمان ثبت (MKT)", value: f.createdTime ?? "" },
     { label: "شناسهٔ کامل", value: f.full_id ?? f.id },
   ].filter((d) => d.value !== "");
   return {
@@ -460,7 +460,7 @@ export function mktPotentialToRequest(p: MktPotentialRow, runId: string): ArmReq
     urgent: null,
     status: p.status?.trim() || "فعال",
     actorCode: p.assignedUser ?? "melketun-sync",
-    actorName: p.assignedUser?.trim() || p.agency?.trim() || "هماهنگ‌سازی ملکتون",
+    actorName: p.assignedUser?.trim() || p.agency?.trim() || "هماهنگ‌سازی MKT",
     createdAt: parseMktJalali(p.createdTime),
     extractedAt: new Date(),
     extractionBatchId: runId,
@@ -496,21 +496,21 @@ export async function connectMkt(
       return {
         ok: true, code: "NETWORK",
         message: stored
-          ? "اعتبارنامه در خزانهٔ رمزنگاری‌شده ثبت شد — سامانهٔ ملکتون همین حالا از این سرور در دسترس نیست؛ به‌محض رفع مسیر شبکه، چرخهٔ خودکار متصل و استخراج می‌شود"
+          ? "اعتبارنامه در خزانهٔ رمزنگاری‌شده ثبت شد — سامانهٔ MKT همین حالا از این سرور در دسترس نیست؛ به‌محض رفع مسیر شبکه، چرخهٔ خودکار متصل و استخراج می‌شود"
           : "شبکه در دسترس نیست و ذخیرهٔ خزانه هم ناموفق بود — دوباره تلاش کنید",
       };
     }
     return {
       ok: false,
       code: isAuth ? "AUTH_FAILED" : "UNKNOWN",
-      message: errors[0] ?? "خطای ناشناخته در اتصال ملکتون",
+      message: errors[0] ?? "خطای ناشناخته در اتصال MKT",
     };
   }
   const stored = await storeMktCredentials(dbParam, { username: creds.username.trim(), password: creds.password, ownerMobile: creds.ownerMobile });
   if (!stored) {
     return { ok: true, message: "ورود آزمایشی موفق — اما ذخیرهٔ خزانه ناموفق بود (کلید رمزنگاری سرور).", code: "VAULT_FAILED" };
   }
-  return { ok: true, message: "حساب ملکتون متصل شد (ورود آزمایشی زنده موفق — اعتبارنامه در خزانهٔ رمزنگاری‌شده AES-256-GCM ثبت شد)" };
+  return { ok: true, message: "حساب MKT متصل شد (ورود آزمایشی زنده موفق — اعتبارنامه در خزانهٔ رمزنگاری‌شده AES-256-GCM ثبت شد)" };
 }
 
 /* ═════════════════════════ ۶) سینک کامل MKT (M1+M2+M4) ═════════════════════════ */
@@ -563,7 +563,7 @@ export async function runMktSync(
 
   const creds = await readMktCredentials(db);
   if (!creds) {
-    stats.detail = "اعتبارنامهٔ ملکتون در خزانه ثبت نشده — از بخش «توکن سامانه‌ها» با نام کاربری و رمز عبور متصل کنید";
+    stats.detail = "اعتبارنامهٔ MKT در خزانه ثبت نشده — از بخش «توکن سامانه‌ها» با نام کاربری و رمز عبور متصل کنید";
     stats.ran = true;
     stats.durationMs = Date.now() - t0;
     await jobs.upsert({
@@ -641,8 +641,8 @@ export async function runMktSync(
           personnelCode: id.slice(0, 60),
           fullName,
           mobile,
-          roleTitle: "مشاور املاک ملکتون",
-          businessTitle: "ملکتون",
+          roleTitle: "مشاور املاک MKT",
+          businessTitle: "MKT",
           active: true,
           syncedAt: new Date(),
         };
@@ -673,7 +673,7 @@ export async function runMktSync(
   stats.state = wrote > 0 ? "ok" : stats.listingsCandidates + stats.requestCandidates > 0 ? "no_data" : "network";
   stats.detail =
     wrote > 0
-      ? `سینک موفق ملکتون — M1: ${stats.listingsWritten} آگهی · M2: ${stats.requestWritten} درخواست · M4: ${stats.expertsWritten} کارشناس`
+      ? `سینک موفق MKT — M1: ${stats.listingsWritten} آگهی · M2: ${stats.requestWritten} درخواست · M4: ${stats.expertsWritten} کارشناس`
       : errors[0] ?? "منبع دادهٔ جدید نداشت";
   return finish();
 }
@@ -708,7 +708,7 @@ export async function readMktStatus(dbParam: PrismaClient | null): Promise<MktSt
   const st = (job?.detail as { stats?: { state?: string; detail?: string } } | null)?.stats ?? null;
   return {
     key: "melketun",
-    fa: "ملکتون",
+    fa: "MKT",
     short: "MKT",
     hasCredentials: hasCreds,
     lastSyncState: st?.state ?? job?.status ?? null,

@@ -42,7 +42,7 @@ describe("DIR-MASTER-TOUCH · اولاً — اختصار ملک تبریز TBM 
     expect(mod.tenantDbValueToFa("melk-tabriz")).toBe("MTB");
     expect(mod.tenantFaToKey("MTB")).toBe("tabriz");
     expect(mod.tenantFaToKey("TBM")).toBe("tabriz"); // مهاجرت برچسب قدیمی
-    expect(mod.tenantFullLabel("tabriz")).toBe("MTB — ملک تبریز");
+    expect(mod.tenantFullLabel("tabriz")).toBe("MTB"); // گام چهارم DIR-MKT-EXPAND-002: نام فارسی حذف شد
   });
 
   test("۱-۲) کاشی‌های چهارگانه — هیچ TBM خام نمانده؛ MTB همه‌جا", () => {

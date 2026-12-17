@@ -141,9 +141,10 @@ describe("DIR-MKT-EXPAND-002 · گام چهارم — حروف اختصاری د
     expect(src).not.toMatch(/fa: "کلانشهر \(KSH\)"/);
   });
 
-  test("۴-ج: ردیف‌های «وضعیت همگام‌سازی دپارتمان‌ها» فقط اختصار را نشان می‌دهند (نام کامل در تولتیپ)", () => {
+  test("۴-ج: ردیف‌های «وضعیت همگام‌سازی دپارتمان‌ها» فقط اختصار را نشان می‌دهند (تولتیپ هم بدون نام فارسی — گام چهارم تکمیلی)", () => {
     const src = require("fs").readFileSync("src/core/tiles/tiles/settings/DepartmentsSection.tsx", "utf8");
-    expect(src).toContain('title={`${d.short} (${d.fa} · ${d.dialect})`}');
+    expect(src).toContain('title={`${d.short} (${d.dialect})`}');
+    expect(src).not.toContain('title={`${d.short} (${d.fa}');
     expect(src).not.toContain('<span className="text-[11px] text-muted-foreground truncate">{d.fa}</span>');
   });
 });

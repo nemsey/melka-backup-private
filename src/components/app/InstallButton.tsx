@@ -93,8 +93,8 @@ export function InstallButton() {
         size="sm"
         className="gap-1.5 h-9 border-primary/30 text-primary hover:bg-primary/10"
         onClick={() => void onClick()}
-        aria-label="نصب اپلیکیشن ملک تبریز روی این دستگاه"
-        title="نصب اپلیکیشن ملک تبریز روی این دستگاه"
+        aria-label="نصب اپلیکیشن MTB روی این دستگاه"
+        title="نصب اپلیکیشن MTB روی این دستگاه"
         id="pwa-install-button"
       >
         <Download className="w-4 h-4" aria-hidden />
@@ -118,7 +118,7 @@ export function InstallButton() {
                   <PlusSquare className="w-4 h-4 inline-block mx-1 text-primary" aria-hidden />
                 </li>
                 <li>
-                  با <b className="text-foreground">افزودن</b> تأیید کنید — آیکون ملک تبریز روی صفحهٔ اصلی نصب می‌شود و اپ تمام‌صفحه (مستقل از مرورگر) باز می‌شود.
+                  با <b className="text-foreground">افزودن</b> تأیید کنید — آیکون MTB روی صفحهٔ اصلی نصب می‌شود و اپ تمام‌صفحه (مستقل از مرورگر) باز می‌شود.
                 </li>
               </ol>
             </DialogDescription>

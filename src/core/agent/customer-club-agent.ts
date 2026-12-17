@@ -66,7 +66,7 @@ export class CustomerClubAgent extends BaseLearningAgent {
         key: "club-catalog",
         domain: "CATALOG",
         title: "فهرست‌های مرجع مشتریان (زنده از سامانه ARM)",
-        body: `چارچوب رسمی شناخت مشتری سامانه ملک تبریز: ${faNumber(catalogCounts["user-characters"] ?? 0)} شخصیت، ${faNumber(catalogCounts["user-jobs"] ?? 0)} شغل، ${faNumber(catalogCounts["user-roles"] ?? 0)} نقش و ${faNumber(catalogCounts["user-seriousness"] ?? 0)} سطح جدیت. با ثبت این ویژگی‌ها در پرونده مشتریان، امکان شخصی‌سازی خدمات و بخش‌بندی دقیق مخاطبان فراهم می‌شود.`,
+        body: `چارچوب رسمی شناخت مشتری سامانه MTB: ${faNumber(catalogCounts["user-characters"] ?? 0)} شخصیت، ${faNumber(catalogCounts["user-jobs"] ?? 0)} شغل، ${faNumber(catalogCounts["user-roles"] ?? 0)} نقش و ${faNumber(catalogCounts["user-seriousness"] ?? 0)} سطح جدیت. با ثبت این ویژگی‌ها در پرونده مشتریان، امکان شخصی‌سازی خدمات و بخش‌بندی دقیق مخاطبان فراهم می‌شود.`,
         severity: "info",
         metrics: [
           { label: "شخصیت‌ها", value: faNumber(catalogCounts["user-characters"] ?? 0) },
@@ -111,7 +111,7 @@ export class CustomerClubAgent extends BaseLearningAgent {
     cards.push({
       key: "club-community",
       domain: "COMMUNITY",
-      title: "جامعه مشتریان ملک تبریز",
+      title: "جامعه مشتریان MTB",
       body: `بر پایه معاملات و قراردادهای ثبت‌شده، ${faNumber(total)} شخصیت یکتا شناسایی شده است: ${faNumber(buyers.length)} خریدار، ${faNumber(sellers.length)} فروشنده و ${faNumber(experts.length)} مشاور حرفه‌ای. این جامعه، مخاطب مستقیم برنامه‌های بازاریابی و وفادارسازی است.`,
       severity: "info",
       metrics: [

@@ -132,7 +132,7 @@ export function ListingCard({
           className="gap-1.5 h-9 text-xs bg-gradient-to-l from-teal-600 to-cyan-500 hover:from-teal-700 hover:to-cyan-600 text-white shadow"
           onClick={onTransferCrm}
           disabled={!allDone || crmDone || busy === listing.id}
-          aria-label="انتقال به سامانه CRM ملک تبریز"
+          aria-label="انتقال به سامانه CRM MTB"
         >
           {busy === listing.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden /> : <UploadCloud className="w-3.5 h-3.5" aria-hidden />}
           {crmDone ? "منتقل شد" : "انتقال به CRM"}

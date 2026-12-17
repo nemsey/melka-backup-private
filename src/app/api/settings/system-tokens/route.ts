@@ -95,7 +95,7 @@ export async function POST(request: NextRequest) {
     const mkt = await import("@/lib/integrations/melketun/mkt-connector");
     if (body.action === "connect-mkt") {
       if (!body.username?.trim() || !body.password) {
-        return errorResponse(new MelkApiError("UNKNOWN", "نام کاربری و رمز عبور ملکتون هر دو الزامی است.", 400, false));
+        return errorResponse(new MelkApiError("UNKNOWN", "نام کاربری و رمز عبور MKT هر دو الزامی است.", 400, false));
       }
       const result = await mkt.connectMkt(null, {
         username: body.username.trim(),
@@ -116,7 +116,7 @@ export async function POST(request: NextRequest) {
     if (body.action === "reset-mkt") {
       const ok = await mkt.clearMktCredentials(null);
       await audit("MKT_TOKEN_RESET", guard.personnelCode, `dept=melketun; ok=${ok}`);
-      return Response.json({ ok, message: ok ? "اتصال ملکتون پاک شد — ثبت مجدد با نام کاربری و رمز عبور." : "پاک‌سازی خزانه ناموفق بود." });
+      return Response.json({ ok, message: ok ? "اتصال MKT پاک شد — ثبت مجدد با نام کاربری و رمز عبور." : "پاک‌سازی خزانه ناموفق بود." });
     }
     // sync-mkt — اجرای دستی سینک (شفافیت — بدون اتصال مجدد)
     const stats = await mkt.runMktSync(null, { source: "manual" });
