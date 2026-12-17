@@ -25,7 +25,7 @@ import { Input } from "@/components/ui/input";
 import { KeyRound, Loader2, RefreshCw, RotateCcw, Landmark, Send, ShieldCheck, Wifi, WifiOff, AlertTriangle, Clock3 } from "lucide-react";
 import { api, ApiClientError } from "@/lib/client/api";
 import { pollRelayJob, type AsyncJobResponse } from "@/lib/client/relay-job";
-import { faDateTime } from "@/lib/format";
+import { faDateTime, faNumber } from "@/lib/format";
 
 /* ─────────────────────────── تایپ‌ها ─────────────────────────── */
 
@@ -51,6 +51,8 @@ interface TokensStatusResponse {
   ok: boolean;
   jahat: JahatStatus[];
   tabriz: TabrizStatus;
+  /** DIR-MKT-EXPAND-002 · گام سوم — وضعیت ملکتون (MKT) */
+  melketun: MktStatus | null;
 }
 
 /* ────────────────────── وضعیت‌های فارسی (صداقت) ────────────────────── */
@@ -64,6 +66,7 @@ const DISCOVERY_STATE_FA: Record<string, string> = {
   headless_unavailable: "مرورگر ایزوله در دسترس نیست",
   subscription_required: "نیاز به تمدید اشتراک سامانه",
   role_limited: "سطح حساب (کاربر عادی) برای رجیستری مالک/درخواست کافی نیست — حساب مشاور لازم است",
+  network: "سامانه از این سرور در دسترس نیست (مسیر شبکه)",
 };
 
 /**
@@ -371,6 +374,182 @@ function MelkTabrizSystemCard({
   );
 }
 
+/** وضعیت فارسی سینک ملکتون (صداقت — DIR-MKT-EXPAND-002) */
+const MKT_SYNC_STATE_FA: Record<string, string> = {
+  ok: "سینک موفق",
+  auth_required: "در انتظار ثبت اعتبارنامه",
+  auth_failed: "اعتبارنامهٔ ردشده — ثبت مجدد",
+  network: "سامانه از این سرور در دسترس نیست (مسیر شبکه)",
+  no_data: "منبع دادهٔ جدید نداشت",
+  running: "در حال سینک...",
+  done: "سینک موفق",
+};
+
+/* ─────────────── کارت ملکتون MKT (حساب شخصی — نام کاربری + رمز عبور) ─────────────── */
+
+/** وضعیت ملکتون از GET /api/settings/system-tokens → melketun (DIR-MKT-EXPAND-002 گام سوم) */
+interface MktStatus {
+  key: "melketun";
+  fa: string;
+  short: string;
+  hasCredentials: boolean;
+  lastSyncState: string | null;
+  lastSyncDetail: string | null;
+  lastSyncAt: string | null;
+  rows: { listings: number; experts: number; requests: number };
+  apiBase: string;
+  website: string;
+}
+
+function MelketunSystemCard({ status, onConnected }: { status: MktStatus | null; onConnected: () => void }) {
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
+  const [busy, setBusy] = useState<"" | "connect" | "reset" | "sync">("");
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+
+  /** اتصال ملکتون — راز فقط به خزانهٔ AES-256 سرور می‌رود (هرگز ذخیرهٔ محلی/لاگ ندارد) */
+  const connect = async () => {
+    setBusy("connect");
+    setMsg(null);
+    try {
+      const res = await api<{ ok: boolean; message?: string; code?: string }>("/api/settings/system-tokens", {
+        method: "POST",
+        body: { action: "connect-mkt", username, password, ownerMobile: "09148412583" },
+      });
+      setMsg({ ok: true, text: res.message ?? "اتصال ملکتون ثبت شد." });
+      setPassword(""); // رمز هرگز در UI نمی‌ماند
+      onConnected();
+    } catch (err) {
+      setMsg({ ok: false, text: (err as ApiClientError).message });
+    } finally {
+      setBusy("");
+    }
+  };
+
+  const resetConnection = async () => {
+    if (!window.confirm("اتصال ملکتون ریست شود؟ برای ثبت مجدد، نام کاربری و رمز عبور لازم است.")) return;
+    setBusy("reset");
+    setMsg(null);
+    try {
+      const res = await api<{ ok: boolean; message?: string }>("/api/settings/system-tokens", {
+        method: "POST",
+        body: { action: "reset-mkt" },
+      });
+      setMsg({ ok: true, text: res.message ?? "اتصال ملکتون پاک شد." });
+      onConnected();
+    } catch (err) {
+      setMsg({ ok: false, text: (err as ApiClientError).message });
+    } finally {
+      setBusy("");
+    }
+  };
+
+  const syncNow = async () => {
+    setBusy("sync");
+    setMsg(null);
+    try {
+      const res = await api<{ ok: boolean; stats?: { state?: string; detail?: string } }>("/api/settings/system-tokens", {
+        method: "POST",
+        body: { action: "sync-mkt" },
+      });
+      setMsg({
+        ok: true,
+        text: res.stats?.detail ?? `سینک ملکتون: ${res.stats?.state ?? "انجام شد"}`,
+      });
+      onConnected();
+    } catch (err) {
+      setMsg({ ok: false, text: (err as ApiClientError).message });
+    } finally {
+      setBusy("");
+    }
+  };
+
+  const state: "connected" | "expired" | "disconnected" =
+    !status ? "disconnected" : status.hasCredentials ? (status.lastSyncState === "auth_failed" ? "expired" : "connected") : "disconnected";
+  const syncFa = status?.lastSyncState ? MKT_SYNC_STATE_FA[status.lastSyncState] ?? status.lastSyncState : null;
+
+  return (
+    <div className="rounded-xl border bg-card p-4 space-y-3" data-testid="system-token-melketun">
+      <div className="flex items-center justify-between gap-2">
+        <div>
+          <h3 className="text-sm font-bold">ملکتون (MKT)</h3>
+          <p className="text-[11px] text-muted-foreground">CRM اختصاصی (melketun.app) — نام کاربری + رمز عبور</p>
+        </div>
+        <div className="flex items-center gap-1.5">
+          {state !== "disconnected" && (
+            <button
+              type="button"
+              onClick={resetConnection}
+              disabled={busy !== ""}
+              className="text-muted-foreground hover:text-destructive transition-colors disabled:opacity-50"
+              aria-label="ریست اتصال ملکتون"
+              title="ریست اتصال (ثبت مجدد با نام کاربری و رمز عبور)"
+              data-testid="system-token-reset-melketun"
+            >
+              {busy === "reset" ? <Loader2 className="w-3 h-3 animate-spin" aria-hidden /> : <RotateCcw className="w-3 h-3" aria-hidden />}
+            </button>
+          )}
+          {badgeFor(state)}
+        </div>
+      </div>
+
+      {status?.rows && (
+        <p className="text-[10px] text-muted-foreground tabular-nums">
+          دادهٔ ثبت‌شدهٔ MKT: {faNumber(status.rows.listings)} آگهی · {faNumber(status.rows.requests)} درخواست · {faNumber(status.rows.experts)} کارشناس
+          {syncFa ? <> · آخرین سینک: {syncFa}{status.lastSyncAt ? ` — ${faDateTime(status.lastSyncAt)}` : ""}</> : null}
+        </p>
+      )}
+      {status?.lastSyncDetail && state !== "disconnected" && (
+        <p className="text-[10px] leading-5 text-muted-foreground">جزئیات آخرین سینک: {status.lastSyncDetail}</p>
+      )}
+
+      <div className="space-y-2">
+        <Input
+          placeholder="نام کاربری ملکتون"
+          value={username}
+          onChange={(e) => setUsername(e.target.value)}
+          className="text-xs h-9"
+          aria-label="نام کاربری ملکتون"
+          autoComplete="off"
+        />
+        <div className="flex gap-2">
+          <Input
+            type="password"
+            placeholder="رمز عبور ملکتون"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            className="text-xs h-9"
+            aria-label="رمز عبور ملکتون"
+            autoComplete="new-password"
+          />
+          <Button type="button" size="sm" className="h-9 shrink-0" disabled={busy !== "" || !username.trim() || !password} onClick={connect}>
+            {busy === "connect" ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden /> : <Wifi className="w-4 h-4" aria-hidden />}
+            اتصال
+          </Button>
+        </div>
+        {state !== "disconnected" && (
+          <div className="flex items-center justify-between">
+            <Button type="button" size="sm" variant="secondary" className="h-8 text-[11px]" disabled={busy !== ""} onClick={syncNow}>
+              {busy === "sync" ? <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden /> : <RefreshCw className="w-3.5 h-3.5" aria-hidden />}
+              سینک فوری MKT (M1 + M2 + M4)
+            </Button>
+            <span className="text-[10px] text-muted-foreground">چرخهٔ خودکار: هر ۶ ساعت</span>
+          </div>
+        )}
+      </div>
+
+      {msg && (
+        <p className={`text-[11px] leading-5 ${msg.ok ? "text-emerald-600 dark:text-emerald-400" : "text-destructive"}`} role="status">
+          {msg.text}
+        </p>
+      )}
+      <p className="text-[9.5px] leading-4 text-muted-foreground">
+        رمز عبور فقط در خزانهٔ رمزنگاری‌شدهٔ AES-256-GCM سرور ذخیره می‌شود (vault:department:MKT:credentials) — هرگز در env، کد یا لاگ نمی‌نشیند؛ پس از اتصال، چرخهٔ خودکار هر ۶ ساعت M1 آگهی (+مالک خصوصی) · M2 درخواست (+متقاضی) · M4 کارشناسان را از CRM melketun.app استخراج و در فهرست‌های چهارگانه ثبت می‌کند.
+      </p>
+    </div>
+  );
+}
+
 /* ─────────────────────────── بخش اصلی (نخستین بخش تنظیمات) ─────────────────────────── */
 
 const JAHAT_SYSTEMS = [
@@ -466,6 +645,9 @@ export function SystemTokensSection() {
               <JahatSystemCard key={s.key} system={s} status={jahatBy.get(s.key)} onConnected={() => void load()} />
             ))}
           </div>
+
+          {/* DIR-MKT-EXPAND-002 · گام سوم (نکتهٔ ۳) — ملکتون MKT (نام کاربری + رمز عبور) */}
+          <MelketunSystemCard status={data?.melketun ?? null} onConnected={() => void load()} />
 
           {/* صداقت: هشدار اشتراک (۴۰۲) — اقدام‌پذیر */}
           {azmDiscovery && (

@@ -29,7 +29,7 @@ import { useToast } from "@/hooks/use-toast";
 import { HeartHandshake, RefreshCw, Loader2, Hash, UserRound, Phone, Banknote, ClipboardCheck, Building2, Search, ChevronDown, ChevronUp, Plus } from "lucide-react";
 import { api, ApiClientError } from "@/lib/client/api";
 import { faDigits, isoToJalaliString } from "@/lib/jalali";
-import { faDateTime, faAmountFull, faNumber, faRelative } from "@/lib/format";
+import { faDateTime, faAmountFull, faNumber, faRelative, compactRequestCode, isUuidRequestCode } from "@/lib/format";
 import { valueSoftClass } from "@/lib/value-colors";
 import type { TilePageProps } from "@/core/tiles/tile-contract";
 import { CUST_LOG_ACTIONS, type CustLogAction, type CustLogEntry, type CustLogPropertyInfo, type CustLogRequestInfo, type CustomerLogResponse } from "@/lib/request/customer-log-types";
@@ -344,9 +344,13 @@ export function CustomerMgmtPage(_props: TilePageProps) {
                           }}
                           aria-expanded={isOpen}
                         >
-                          <span className="inline-flex items-center gap-1.5 font-extrabold tabular-nums text-[12px]" dir="ltr">
+                          <span
+                            className="inline-flex items-center gap-1.5 font-extrabold tabular-nums text-[12px]"
+                            dir="ltr"
+                            title={isUuidRequestCode(g.info.requestCode) ? `${g.info.requestCode} — کد کامل درخواست در سامانهٔ منبع` : undefined}
+                          >
                             <Hash className="w-3 h-3 text-sec-m2-700 dark:text-sec-m2-300 shrink-0" aria-hidden />
-                            {faDigits(g.info.requestCode ?? "—")}
+                            {isUuidRequestCode(g.info.requestCode) ? compactRequestCode(g.info.requestCode) : faDigits(g.info.requestCode ?? "—")}
                             {isOpen ? <ChevronUp className="w-3 h-3 text-muted-foreground" aria-hidden /> : <ChevronDown className="w-3 h-3 text-muted-foreground" aria-hidden />}
                           </span>
                           <span className="text-[10.5px] text-muted-foreground max-w-36 truncate">{g.info.customerName ?? "متقاضی ثبت‌نشده"}</span>
@@ -420,7 +424,7 @@ export function CustomerMgmtPage(_props: TilePageProps) {
                             {/* کارت اطلاعات کددرخواست (از فهرست درخواست) */}
                             <div className="rounded-xl border border-sec-m2-200 bg-sec-m2-50/60 dark:bg-transparent dark:border-sec-m2-200/40 p-3 space-y-1.5" data-cust-mgmt-request-card>
                               <p className="text-[11px] font-bold flex items-center gap-1.5 text-sec-m2-700 dark:text-sec-m2-300">
-                                <Hash className="w-3.5 h-3.5" aria-hidden /> کددرخواست {faDigits(g.info.requestCode ?? "—")}
+                                <Hash className="w-3.5 h-3.5" aria-hidden /> کددرخواست {isUuidRequestCode(g.info.requestCode) ? compactRequestCode(g.info.requestCode) : faDigits(g.info.requestCode ?? "—")}
                               </p>
                               <p className="text-xs flex items-center gap-1.5 font-medium">
                                 <UserRound className="w-3.5 h-3.5 text-sec-m2-700 dark:text-sec-m2-300 shrink-0" aria-hidden />

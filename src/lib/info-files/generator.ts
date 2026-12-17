@@ -58,6 +58,8 @@ const TENANT_LABELS: Record<InfoTenant, string> = {
   kalanshahr: "کلانشهر (پلتفرم جهات — API عمومی)",
   royalmelk: "رویال ملک (پلتفرم جهات — API عمومی)",
   azarmelk: "آذرملک (پلتفرم جهات — API عمومی)",
+  // DIR-MKT-EXPAND-002 · گام سوم — پنجمین دپارتمان
+  melketun: "ملکتون (CRM اختصاصی Vtiger — حساب شخصی)",
 };
 
 /** تهی/خالی → «— (تهی)» — هرگز صفر (اصل ۱: صفر = دروغ) */

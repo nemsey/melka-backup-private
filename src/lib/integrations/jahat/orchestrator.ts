@@ -40,6 +40,31 @@ import { jahatHeadlessTarget, MTB_HEADLESS_TARGET, type HeadlessTarget } from ".
 // DIR-HYPER-RESILIENCE-002 — فيوز + نامهٔ مرده (جداسازی خطای هر گره)
 import { runWithBulkhead } from "./circuit-breaker";
 import { enqueueDLQ } from "./dlq";
+// DIR-MKT-EXPAND-002 · گام سوم — موتور مستقل ملکتون (Vtiger CRM — غیر جهات)
+import { runMktSync, type MktSyncStats } from "../melketun/mkt-connector";
+
+/**
+ *(DIR-MKT-EXPAND-002) — آداپتور گرهٔ ملکتون: آمار سینک MKT (M1/M2/M4) →
+ * DiscoveryStageStats حلقهٔ رجیستری (نگاشت صادقانهٔ فیلدها؛
+ * ownerPatched = M1 · requestWritten = M2 · endpoint = مسیر ماژول CRM).
+ */
+async function runMelketunNode(
+  dbParam: PrismaClient | null,
+  source: "auto" | "manual" | "cycle",
+): Promise<DiscoveryStageStats & { ran: boolean }> {
+  const s: MktSyncStats = await runMktSync(dbParam, { source });
+  return {
+    state: s.state,
+    detail: s.detail,
+    endpoint: "https://melketun.app (Vtiger Inertia — Melketunfilingplus · Potentials · specialists)",
+    ownerPatched: s.listingsWritten,
+    ownerCandidates: s.listingsCandidates,
+    requestWritten: s.requestWritten,
+    requestCandidates: s.requestCandidates,
+    durationMs: s.durationMs,
+    ran: s.ran,
+  };
+}
 
 /** ردیف رجیستری دپارتمان — عین مدل DepartmentRegistry (بدون id/تاریخ) */
 export interface DepartmentRegistryRow {
@@ -57,11 +82,11 @@ export interface DepartmentRegistryRow {
   priorityLane?: string | null;
 }
 
-/** یک گرهٔ اکوسیستم در ارکستراتور — قابل اجرا (jahat | ملک تبریز | خودکار) */
+/** یک گرهٔ اکوسیستم در ارکستراتور — قابل اجرا (jahat | ملک تبریز | خودکار | ملکتون) */
 export interface DepartmentNode {
   /** کلید tenant (عین tenants.ts) یا کد رجیستری برای گرهٔ خودکار */
   key: string;
-  kind: "jahat" | "tabriz" | "auto";
+  kind: "jahat" | "tabriz" | "auto" | "melketun";
   fa: string;
   /** هدف مرورگی Playwright — تزریق سشن مادر با همان مکانیزم واحد */
   headlessTarget: HeadlessTarget;
@@ -69,29 +94,30 @@ export interface DepartmentNode {
   dept?: JahatDepartment;
 }
 
-/** بذر کانونی رجیستری — چهار گرهٔ شناخته‌شدهٔ اکوسیستم (idempotent) */
+/** بذر کانونی رجیستری — پنج گرهٔ شناخته‌شدهٔ اکوسیستم (idempotent)
+ * DIR-MKT-EXPAND-002 · گام سوم — ملکتون (MKT): CRM اختصاصی Vtiger (melketun.app)؛
+ * connectorType=vtiger-inertia (غیر جهات — موتور mkt-connector). */
 const REGISTRY_SEED: ReadonlyArray<DepartmentRegistryRow> = [
   { code: "MTB", name: "ملک تبریز", baseUrl: "https://arm.melketabriz.ir", isActive: true, syncInterval: 360 },
   { code: "KSH", name: "کلانشهر", baseUrl: "https://kalanshahr.com", isActive: true, syncInterval: 360 },
   { code: "RLM", name: "رویال ملک", baseUrl: "https://royalmelk.com", isActive: true, syncInterval: 360 },
   { code: "AZM", name: "آذر ملک", baseUrl: "https://azarmelk.com", isActive: true, syncInterval: 360 },
+  { code: "MKT", name: "ملکتون", baseUrl: "https://melketun.app", isActive: true, syncInterval: 360, connectorType: "vtiger-inertia" },
 ];
 
 /**
- * بذر خودکار رجیستری — هر چرخه (سبک: یک count): رکوردهای کانونیِ فاقد ساخته
- * می‌شوند؛ ویرایش‌های مالک (isActive/syncInterval/baseUrl) هرگز بازنویسی نمی‌شوند.
- * دپارتمان جدید مالک = رکورد تازه، نه رکورد بذر — دست‌نخورده.
+ * بذر خودکار رجیستری (سبک): رکوردهای کانونیِ فاقد ساخته می‌شوند (حتی وقتی جدول
+ * رکوردهای دیگر دارد — گرهٔ کانونی جدید مثل MKT در محیط‌های موجود خودکار اضافه
+ * می‌شود)؛ ویرایش‌های مالک (isActive/syncInterval/baseUrl) هرگز بازنویسی نمی‌شوند.
  */
 export async function ensureRegistrySeeded(dbParam: PrismaClient | null): Promise<boolean> {
   const db = (dbParam ?? defaultDb) as unknown as PrismaClient;
   try {
-    const count = await db.departmentRegistry.count();
-    if (count > 0) return true;
     for (const row of REGISTRY_SEED) {
       await db.departmentRegistry.upsert({
         where: { code: row.code },
-        create: { code: row.code, name: row.name, baseUrl: row.baseUrl, isActive: row.isActive, syncInterval: row.syncInterval },
-        update: {},
+        create: { code: row.code, name: row.name, baseUrl: row.baseUrl, isActive: row.isActive, syncInterval: row.syncInterval, ...(row.connectorType ? { connectorType: row.connectorType } : {}) },
+        update: {}, // رکورد موجود = ویرایش مالک محترم است
       });
     }
     return true;
@@ -165,6 +191,17 @@ export function resolveDepartmentNode(row: DepartmentRegistryRow): DepartmentNod
       kind: "tabriz",
       fa: row.name.trim() !== "" ? row.name.trim() : TENANT_FA_FULL.tabriz,
       headlessTarget: MTB_HEADLESS_TARGET,
+    };
+  }
+  // DIR-MKT-EXPAND-002 · گام سوم — گرهٔ ملکتون (MKT): CRM اختصاصی Vtiger —
+  // موتور مستقل (mkt-connector) — نه جهات؛ مرورگر لازم ندارد (REST/Inertia کافی است)
+  // headlessTarget صرفاً سازگاری ساختاری است (مصرف نمی‌شود).
+  if (key === "melketun" || row.code.toUpperCase() === "MKT") {
+    return {
+      key: "melketun",
+      kind: "melketun",
+      fa: row.name.trim() !== "" ? row.name.trim() : TENANT_FA_FULL.melketun,
+      headlessTarget: { key: "melketun", fa: "ملکتون", website: "https://melketun.com", panelPaths: [], ownerPatterns: [], requestPatterns: [] },
     };
   }
   const jahatDept = key ? getJahatDepartment(key) : null;
@@ -263,9 +300,11 @@ export async function runDepartmentsDiscoveryCycle(
     const runNode = async (): Promise<DiscoveryStageStats & { ran: boolean }> =>
       node.kind === "tabriz"
         ? await runTabrizDiscovery(db, { source })
-        : node.dept && node.kind === "auto"
-          ? await runJahatDiscoveryForDept(db, node.dept, { source })
-          : await runJahatOwnerDiscovery(db, node.key, { source });
+        : node.kind === "melketun"
+          ? await runMelketunNode(db, source)
+          : node.dept && node.kind === "auto"
+            ? await runJahatDiscoveryForDept(db, node.dept, { source })
+            : await runJahatOwnerDiscovery(db, node.key, { source });
     if (opts.runnerOverride) {
       const stage = await opts.runnerOverride(node);
       out.push({ ...stage, department: node.key, fa: node.fa });

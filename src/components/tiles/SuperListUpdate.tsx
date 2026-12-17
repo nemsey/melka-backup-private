@@ -584,16 +584,16 @@ export function SuperListUpdate({ listId }: { listId: FourListId }) {
       </div>
 
       {/* DIR-SUPER-DEPT-001 (رابعاً/خامساً · دستور مالک «تغییرات کاشی‌ها») — نوار وضعیت
-          دپارتمان‌های سه‌گانهٔ جهات: با افزایش دپارتمان‌ها به چهار دپارتمان، بخش فوق
-          پیشرفته آمار هر سه دپارتمان (آگهی · کارشناس · درخواست استخراج‌شده) + آخرین
-          سینک را نشان می‌دهد — همان حقیقت تنظیمات (dept-* از SyncJobState). */}
+          دپارتمان‌های اکوسیستم: MTB + دپارتمان‌های جهات (KSH · RLM · AZM) + ملکتون
+          (MKT — DIR-MKT-EXPAND-002 گام سوم)؛ آمار هر دپارتمان (آگهی · کارشناس ·
+          درخواست استخراج‌شده) + آخرین سینک — همان حقیقت تنظیمات (dept-* از SyncJobState). */}
       {(view.departments ?? []).length > 0 && (
         <div className="rounded-lg border bg-card/70 p-2" data-testid="super-update-departments">
           <div className="flex items-center gap-1.5 text-[11px] font-bold mb-1.5">
             <Globe className="w-3.5 h-3.5 text-primary" aria-hidden />
-            دپارتمان‌های سه‌گانه (پلتفرم جهات — KSH · RLM · AZM)
+            دپارتمان‌های پنج‌گانهٔ اکوسیستم (MTB · KSH · RLM · AZM · MKT)
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-1">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-1">
             {(view.departments ?? []).map((d) => {
               const st = d.status ?? "idle";
               const dot = st === "running" ? "bg-blue-500 animate-pulse" : st === "done" ? "bg-emerald-600" : st === "failed" ? "bg-red-600" : "bg-slate-400";

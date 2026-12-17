@@ -1,0 +1,105 @@
+[
+  {
+    "path": "admin/estate/getClientRequest",
+    "status": 200,
+    "rows": 1,
+    "rowKeys": [
+      "id",
+      "title",
+      "description",
+      "minMetrage",
+      "maxMetrage",
+      "minTotalPrice",
+      "maxTotalPrice",
+      "maxRahnPrice",
+      "minRahnPrice",
+      "maxEjarePrice",
+      "minEjarePrice",
+      "maxMetragePrice",
+      "minMetragePrice",
+      "minFloor",
+      "maxFloor",
+      "buildYear",
+      "location",
+      "properties",
+      "dahaneMetrage",
+      "height",
+      "roomCount",
+      "floorCount",
+      "floorUnitCount",
+      "archiveStatus",
+      "archiveReason",
+      "archiveDescription",
+      "isExchangeable",
+      "exchangeDescription",
+      "category",
+      "user",
+      "createdAt",
+      "updatedAt"
+    ],
+    "codeish": [
+      [
+        "id",
+        [
+          "4ff95080-6a6a-4986-b930-4fc677bb6b0e"
+        ]
+      ]
+    ],
+    "sample": "{\"id\":\"4ff95080-6a6a-4986-b930-4fc677bb6b0e\",\"title\":\"خرید آپارتمان مسکونی  در منظریه \",\"description\":\"\",\"minMetrage\":140,\"maxMetrage\":140,\"minTotalPrice\":\"21000000000\",\"maxTotalPrice\":\"22000000000\",\"maxRahnPrice\":\"\",\"minRahnPrice\":\"\",\"maxEjarePrice\":\"\",\"minEjarePrice\":\"\",\"maxMetragePrice\":\"160000000\",\"minMetragePrice\":\"150000000\",\"minFloor\":\"1\",\"maxFloor\":\"5\",\"buildYear\":1396,\"location\":[\"شمالی\"],\"properties\":{},\"dahaneMetrage\":0,\"height\":0,\"roomCount\":3,\"floorCount\":1,\"floorUnitCount\":1,\"archiveStatus\":null,\"archiveReason\":null,\"archiveDescription\":null,\"isExchangeable\":false,\"exchangeDescription\":\"\",\"category\":{\"id\":\"3f8d8c6b-3c68-49e2-9785-172dfd821344\",\"dealType\":\"FOR_SALE\",\"mainCategory\":\"RESIDENTIAL\",\"propertyType\":\"APARTMENT\",\"name\":\"منظریه\",\"description\":\"\",\"parentId\":\"e4b98e85-5e80-4435-937c-c4fa191eb4d9\",\"isRegion\":true,\"allChildren\":[],\"createdAt\":\"2025-10-18T08:12:35.594Z\",\"updatedAt\":\"2025-10-18T08:12:35.594Z\"},\"user\":{\"id\":\"0e24ba38-fd11-42ae-a5ce-557c027b5798\",\"firstName\":\"\",\"lastName\":\"بنی حبیب\",\"phoneNumber\":\"09144064398\"},\"createdAt\":\"2026-12-16T17:13:12.191Z\",\"updatedAt\":\"2026-12-16T17:13:12.191Z\"}"
+  },
+  {
+    "path": "admin/estate/getRequestInfo",
+    "status": 400,
+    "rows": 0,
+    "rowKeys": [],
+    "codeish": [],
+    "sample": null
+  },
+  {
+    "path": "client/dashboard/estate/getRequestList",
+    "status": 200,
+    "rows": 0,
+    "rowKeys": [
+      "message",
+      "meta"
+    ],
+    "codeish": [],
+    "sample": "{\"message\":\"شماره صفحه ارسالی نامعتبر است\",\"meta\":{\"page\":1,\"limit\":10,\"total\":0,\"totalPages\":0}}"
+  },
+  {
+    "path": "admin/estate/getOwnRequestList",
+    "status": 200,
+    "rows": 1,
+    "rowKeys": [
+      "items",
+      "pagination",
+      "statusCount"
+    ],
+    "codeish": [],
+    "sample": "{\"items\":[],\"pagination\":{\"total\":0,\"totalPages\":0,\"pageNumber\":1,\"pageSize\":10},\"statusCount\":{\"pendingCount\":0,\"approvedCount\":0,\"deletedCount\":0,\"rejectedCount\":0}}"
+  },
+  {
+    "path": "crm/customer/getEstateRequestList",
+    "status": 200,
+    "rows": 0,
+    "rowKeys": [
+      "message",
+      "data",
+      "meta"
+    ],
+    "codeish": [],
+    "sample": "{\"message\":\"اطلاعات با موفقیت ارسال شد\",\"data\":[],\"meta\":{\"total\":0,\"page\":1,\"limit\":10,\"totalPages\":0}}"
+  },
+  {
+    "path": "crm/customer/admin/getEstateRequestList",
+    "status": 200,
+    "rows": 0,
+    "rowKeys": [
+      "message",
+      "data",
+      "meta"
+    ],
+    "codeish": [],
+    "sample": "{\"message\":\"اطلاعات با موفقیت ارسال شد\",\"data\":[],\"meta\":{\"total\":0,\"page\":1,\"limit\":10,\"totalPages\":0}}"
+  }
+]

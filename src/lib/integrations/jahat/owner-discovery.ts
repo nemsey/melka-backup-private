@@ -999,7 +999,7 @@ interface ArmRequestBulkRowLite {
 /* ═══════════════════════════ ۷) اجرای کشف یک دپارتمان (قفل + وضعیت) ═══════════════════════════ */
 
 export interface DiscoveryStageStats {
-  state: "ok" | "auth_required" | "auth_failed" | "endpoint_not_found" | "no_data" | "headless_unavailable" | "subscription_required" | "role_limited";
+  state: "ok" | "auth_required" | "auth_failed" | "endpoint_not_found" | "no_data" | "headless_unavailable" | "subscription_required" | "role_limited" | "network"; // DIR-MKT-EXPAND-002: +network (ملکتون — سرور در دسترس نیست)
   detail: string;
   /** مسیر کشف‌شدهٔ پاسخ‌گو (وقتی ok) */
   endpoint: string | null;
@@ -1373,6 +1373,35 @@ export async function readJahatDiscoveryStatus(dbParam: PrismaClient | null): Pr
       motherSessionVia: mother?.via ?? null,
       motherSessionObtainedAt: mother?.obtainedAt ?? null,
     });
+  }
+
+  // DIR-MKT-EXPAND-002 · گام سوم — ردیف کشف ملکتون (MKT):
+  // اعتبارنامه از خزانهٔ MKT (DepartmentSession 'melketun' — یوزر+پسورد AES-256)؛
+  // وضعیت/شمارش عین ردیف سایر دپارتمان‌ها (قانون ۱۶ — صداقت کامل).
+  try {
+    const [mktOwners, mktCustomers, mktCreds, mktJob, mktMother] = await Promise.all([
+      db.propertyRecord.count({ where: { tenantId: TENANT_DB_VALUES.melketun, rawOwnerName: { not: null } } }),
+      db.requestRecord.count({ where: { tenantId: TENANT_DB_VALUES.melketun, customerName: { not: null } } }),
+      import("../melketun/mkt-connector").then((m) => m.hasMktCredentials(db)),
+      jobs.get("dept-disc-melketun").catch(() => null),
+      readMotherSessionStatus(db, ["melketun"]).catch(() => [] as MotherSessionStatusView[]),
+    ]);
+    const mktStats = (mktJob?.detail as { stats?: DiscoveryStageStats } | null)?.stats ?? null;
+    const mktMotherRow = (mktMother as MotherSessionStatusView[])[0];
+    views.push({
+      key: "melketun",
+      state: (mktStats?.state ?? "idle") as DiscoveryStatusView["state"],
+      detail: mktStats?.detail ?? null,
+      hasCredentials: mktCreds,
+      ownerComplete: mktOwners,
+      customerComplete: mktCustomers,
+      updatedAt: mktJob?.updatedAt ?? null,
+      hasMotherSession: Boolean(mktMotherRow?.active),
+      motherSessionVia: mktMotherRow?.via ?? null,
+      motherSessionObtainedAt: mktMotherRow?.obtainedAt ?? null,
+    });
+  } catch {
+    // شمارش ملکتون در دسترس نبود — ردیف نمی‌سازیم (قانون ۱۸)
   }
   return views;
 }

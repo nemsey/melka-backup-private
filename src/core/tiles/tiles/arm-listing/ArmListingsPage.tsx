@@ -97,7 +97,7 @@ import { TENANT_KEYS, TENANT_FA, TENANT_CHIP_CLASS, TENANT_DB_VALUES, tenantFaTo
 interface ListingRow {
   id: string;
   propertyCode: string;
-  /** PN-087 — برچسب فارسی دپارتمان (ستون «دپارتمان» — فهرست ادغامی چهار دپارتمان) */
+  /** PN-087 — برچسب فارسی دپارتمان (ستون «دپارتمان» — فهرست ادغامی پنج دپارتمان) */
   department: string | null;
   title: string | null;
   status: string | null;
@@ -192,7 +192,7 @@ interface ListingsResponse {
   total: number;
   enrichment: Enrichment;
   statusCounts?: StatusCounts;
-  /** DIR-M1-DEPT-001 (اولاً) — آمار چهار KPI به تفکیک دپارتمان (هر چهار دپارتمان) */
+  /** DIR-M1-DEPT-001 (اولاً) — آمار چهار KPI به تفکیک دپارتمان (هر پنج دپارتمان) */
   departmentStats?: DepartmentStatRow[];
   /** DIR-M1-TIER-001 (ثانیاً) — شمارش سه طبقهٔ فرصت فروش + طبقات انتخاب‌شده (راهنمای چیپ‌ها) */
   tier?: { counts: Record<ListingTierKey, number>; selected: ListingTierKey[] };
@@ -253,7 +253,7 @@ export function ArmListingsPage({ settings, onSettingsChange: _osc, userRole, on
   const [selectedBranches, setSelectedBranches] = useState<string[]>([]);
   /** PN-039 (گام ۶) — نوع‌های ملک انتخاب‌شدهٔ فیلتر چندانتخابی (چیپ) */
   const [selectedPropertyTypes, setSelectedPropertyTypes] = useState<string[]>([]);
-  /** PN-087 — دپارتمان‌های انتخاب‌شدهٔ فیلتر چندانتخابی «دپارتمان» (خالی = همهٔ چهار دپارتمان) */
+  /** PN-087 — دپارتمان‌های انتخاب‌شدهٔ فیلتر چندانتخابی «دپارتمان» (خالی = همهٔ پنج دپارتمان) */
   const [selectedDepartments, setSelectedDepartments] = useState<TenantKey[]>([]);
   /** DIR-MULTI-AREA-001 — فیلتر چندمنطقه/چندمحله (عین رجیستری آرم — اعمال خودکار) */
   const [areaLine, setAreaLine] = useState<AreaLineSelection>({ areas: [], lines: [] });
@@ -287,7 +287,7 @@ export function ArmListingsPage({ settings, onSettingsChange: _osc, userRole, on
     // DIR-M1-TIER-001 (ثانیاً) — طبقات فرصت فروش (چندانتخابی — اعمال خودکار)
     if (selectedTiers.length > 0) params.set("tier", selectedTiers.join(","));
     for (const t of selectedTrades) params.append("tradeType", t);
-    // PN-087 — دپارتمان‌های چندانتخابی (چیپ): خالی = فهرست ادغامی هر چهار دپارتمان
+    // PN-087 — دپارتمان‌های چندانتخابی (چیپ): خالی = فهرست ادغامی هر پنج دپارتمان
     for (const d of selectedDepartments) params.append("department", d);
     // PN-011 ثالثاً — شعبه چندانتخابی (چیپ): چند مقدار هم‌زمان
     for (const b of selectedBranches) params.append("branch", b);
@@ -408,7 +408,7 @@ export function ArmListingsPage({ settings, onSettingsChange: _osc, userRole, on
   const rows = data?.rows ?? [];
   const enrichment = data?.enrichment ?? { total: 0, pending: 0, complete: 0 };
   // DIR-M1-DEPT-001 (اولاً) — آمار تفکیکی دپارتمان‌ها (منبع: departmentStats سرور —
-  // semantic صادقانهٔ میدانی از ستون‌های رکورد؛ همیشه هر چهار دپارتمان، مستقل از فیلتر)
+  // semantic صادقانهٔ میدانی از ستون‌های رکورد؛ همیشه هر پنج دپارتمان، مستقل از فیلتر)
   const deptStats = data?.departmentStats ?? [];
   const deptStatBy = (key: TenantKey): DepartmentStatRow | null => {
     const dbv = TENANT_DB_VALUES[key];
@@ -545,7 +545,7 @@ export function ArmListingsPage({ settings, onSettingsChange: _osc, userRole, on
         <KpiCard
           label={"کل آگهی ها"}
           value={loading ? undefined : faNumber(data?.total ?? 0)}
-          sub={loading ? undefined : "همهٔ دپارتمان‌ها — MTB · KSH · RLM · AZM"}
+          sub={loading ? undefined : "همهٔ دپارتمان‌ها — MTB · KSH · RLM · AZM · MKT"}
           icon={Home}
           iconWrapperClassName="bg-sec-m1-50"
           iconColorClassName="text-sec-m1-700"
@@ -775,10 +775,10 @@ export function ArmListingsPage({ settings, onSettingsChange: _osc, userRole, on
               )}
 
               {/* PN-087 — دپارتمان (چندانتخابی چیپی — دستور مالک: «حتماً فیلتر ستون دپارتمان»):
-                  خالی = فهرست ادغامی هر چهار دپارتمان (ملک تبریز + کلانشهر + رویال‌ملک + آذرملک) */}
+                  خالی = فهرست ادغامی هر پنج دپارتمان (MTB + KSH + RLM + AZM + MKT) */}
               <FilterGroup
-                label="دپارتمان (چندانتخابی — خالی = هر چهار دپارتمان)"
-                hint={selectedDepartments.length > 0 ? `${faNumber(selectedDepartments.length)} دپارتمان انتخاب شده` : "فهرست ادغامی هر چهار دپارتمان (MTB · KSH · RLM · AZM)"}
+                label="دپارتمان (چندانتخابی — خالی = هر پنج دپارتمان)"
+                hint={selectedDepartments.length > 0 ? `${faNumber(selectedDepartments.length)} دپارتمان انتخاب شده` : "فهرست ادغامی هر پنج دپارتمان (MTB · KSH · RLM · AZM · MKT)"}
                 action={
                   selectedDepartments.length > 0 ? (
                     <Button

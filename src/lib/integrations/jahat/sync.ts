@@ -665,5 +665,29 @@ export async function readJahatDepartmentsStatus(dbParam: PrismaClient | null): 
       extractable: { listings: true, experts: true, requests: true, transactions: false },
     });
   }
+
+  // DIR-MKT-EXPAND-002 · گام سوم (نکتهٔ ۲ حکم — وضعیت اتصال) — ردیف ملکتون (MKT):
+  // CRM اختصاصی Vtiger (melketun.app) با حساب شخصی یوزر+پسورد؛ شمار رکورد از DB
+  // و وضعیت آخرین سینک از SyncJobState dept-melketun — عین ردیف سایر دپارتمان‌ها.
+  try {
+    const { readMktStatus } = await import("../melketun/mkt-connector");
+    const mkt = await readMktStatus(db);
+    views.push({
+      key: mkt.key,
+      fa: mkt.fa,
+      short: mkt.short,
+      apiBase: mkt.apiBase,
+      website: mkt.website,
+      dialect: "vtiger-inertia (حساب شخصی — یوزر + پسورد)",
+      jobId: "dept-melketun",
+      status: mkt.lastSyncState === "ok" ? "done" : mkt.lastSyncState ? "failed" : null,
+      updatedAt: mkt.lastSyncAt,
+      detail: mkt.lastSyncDetail ? { note: mkt.lastSyncDetail } : null,
+      rows: mkt.rows,
+      extractable: { listings: true, experts: true, requests: true, transactions: false },
+    });
+  } catch {
+    // خواندن وضعیت ملکتون ناموفق — ردیف نمی‌سازیم (صداقت؛ حلقه ادامه دارد)
+  }
   return views;
 }

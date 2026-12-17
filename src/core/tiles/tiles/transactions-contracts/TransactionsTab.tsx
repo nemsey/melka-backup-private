@@ -91,7 +91,7 @@ const SERIES_FA: Record<string, string> = {
 interface TxRow {
   id: string;
   contractDate: string;
-  /** PN-087 — برچسب فارسی دپارتمان (ستون «دپارتمان» — فهرست ادغامی چهار دپارتمان) */
+  /** PN-087 — برچسب فارسی دپارتمان (ستون «دپارتمان» — فهرست ادغامی پنج دپارتمان) */
   department: string | null;
   propertyCode: string;
   propertyCustomer: string | null;
@@ -202,7 +202,7 @@ const EMPTY_FILTERS = {
   // PN-011 ثالثاً — فایل قرارداد چندانتخابی چیپی (همانند دسته‌بندی): [] = همه · ["yes"] = دارد · ["no"] = ندارد
   hasContracts: [] as string[],
   contractTypes: [] as string[],
-  // PN-087 — دپارتمان‌های چندانتخابی (چیپ): خالی = فهرست ادغامی هر چهار دپارتمان
+  // PN-087 — دپارتمان‌های چندانتخابی (چیپ): خالی = فهرست ادغامی هر پنج دپارتمان
   departments: [] as TenantKey[],
 };
 
@@ -254,7 +254,7 @@ export function TransactionsTab({ sortBy, showCharts, updateSection, syncDoneSig
     if (applied.hasContracts.length === 1) params.set("hasContract", applied.hasContracts[0]);
     // BLOCK D — نوع قرارداد چندگانه: ?contractType=…&contractType=… (تهی = همه)
     for (const t of applied.contractTypes) params.append("contractType", t);
-    // PN-087 — دپارتمان‌های چندانتخابی (چیپ): خالی = فهرست ادغامی هر چهار دپارتمان
+    // PN-087 — دپارتمان‌های چندانتخابی (چیپ): خالی = فهرست ادغامی هر پنج دپارتمان
     for (const d of applied.departments) params.append("department", d);
     // P6525 — قانون فهرست: تمام ردیف‌ها بدون محدودیت (سقف گارد ایمنی سرور)
     params.set("limit", "25000");
@@ -328,7 +328,7 @@ export function TransactionsTab({ sortBy, showCharts, updateSection, syncDoneSig
   }, [rows]);
 
   const setF = (k: keyof Filters, v: string) => setFilters((f) => ({ ...f, [k]: v }));
-  /** PN-087 — تغییر انتخاب یک دپارتمان (multi-select): خالی = فهرست ادغامی هر چهار دپارتمان */
+  /** PN-087 — تغییر انتخاب یک دپارتمان (multi-select): خالی = فهرست ادغامی هر پنج دپارتمان */
   const toggleDepartment = (value: TenantKey) =>
     setFilters((f) => ({
       ...f,
@@ -646,9 +646,9 @@ export function TransactionsTab({ sortBy, showCharts, updateSection, syncDoneSig
               </div>
             </div>
             {/* PN-087 — دپارتمان (چندانتخابی چیپی — دستور مالک: «حتماً فیلتر ستون دپارتمان»):
-                خالی = فهرست ادغامی هر چهار دپارتمان (ملک تبریز + کلانشهر + رویال‌ملک + آذرملک) */}
+                خالی = فهرست ادغامی هر پنج دپارتمان (MTB + KSH + RLM + AZM + MKT) */}
             <div className="space-y-1.5 sm:col-span-2 lg:col-span-4">
-              <span id="m3-departments-label" className="text-xs font-bold text-foreground/80">دپارتمان (چندانتخابی — خالی = هر چهار دپارتمان)</span>
+              <span id="m3-departments-label" className="text-xs font-bold text-foreground/80">دپارتمان (چندانتخابی — خالی = هر پنج دپارتمان)</span>
               <div id="m3-departments-filter" role="group" aria-labelledby="m3-departments-label" className="flex flex-wrap gap-1.5">
                 {TENANT_KEYS.map((d) => (
                   <FilterChip
@@ -665,7 +665,7 @@ export function TransactionsTab({ sortBy, showCharts, updateSection, syncDoneSig
               {filters.departments.length > 0 ? (
                 <p className="text-[10px] text-muted-foreground">{faNumber(filters.departments.length)} دپارتمان فعال — اعمال خودکار</p>
               ) : (
-                <p className="text-[10px] text-muted-foreground">فهرست ادغامی هر چهار دپارتمان (MTB · KSH · RLM · AZM)</p>
+                <p className="text-[10px] text-muted-foreground">فهرست ادغامی هر پنج دپارتمان (MTB · KSH · RLM · AZM · MKT)</p>
               )}
             </div>
             {/* BLOCK D — نوع قرارداد: دقیقاً ۵ گزینهٔ چندانتخابی (۴ نوع + بدون قرارداد) — PN-009: چیپ یکدست مشترک */}

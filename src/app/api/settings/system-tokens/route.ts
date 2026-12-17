@@ -1,20 +1,21 @@
 /**
  * /api/settings/system-tokens — بخش «توکن سامانه‌ها» در تنظیمات (DIR-TOKEN-EXTRACT-001)
  * ---------------------------------------------------------------------------
- * نخستین بخش تنظیمات (نکتهٔ ۱ حکم): اتصال حساب شخصی مالک به پنج سامانه —
+ * نخستین بخش تنظیمات (نکتهٔ ۱ حکم): اتصال حساب شخصی مالک به شش سامانه —
  *   · ARM ملک تبریز  ← «کدپرسنلی + کدپیامکی» (روت موجود /api/arm/connection)
  *   · PM ملک تبریز   ← «کدپرسنلی + کدپیامکی» (روت موجود /api/pm/connection)
  *   · کلانشهر (KSH)  ← «موبایل + کدپیامکی» (این روت)
  *   · رویال‌ملک (RLM) ← «موبایل + کدپیامکی» (این روت)
  *   · آذرملک (AZM)   ← «موبایل + کدپیامکی» (این روت)
+ *   · ملکتون (MKT)   ← «نام کاربری + رمز عبور» (این روت — DIR-MKT-EXPAND-002 گام سوم)
  *
- * GET  — وضعیت اتصال هر پنج سامانه (خزانهٔ سشن مادر + وضعیت آخرین کشف)
- * POST — عملیات: request-otp | verify | discover  (فقط KSH/RLM/AZM؛ ARM/PM روت خودشان)
+ * GET  — وضعیت اتصال هر شش سامانه (خزانهٔ سشن مادر + وضعیت آخرین کشف)
+ * POST — عملیات: request-otp | verify | discover | reset  (KSH/RLM/AZM)
+ *        connect-mkt | reset-mkt | sync-mkt                (MKT — یوزر+پسورد)
  *
- * کشف زندهٔ ۱۴۰۵/۰۹/۲۵: هر سه سامانهٔ جهات ورود OTP هم‌شکل دارند
- * (باندل پنل‌ها شاهد) و پاسخ ورود سه توکن می‌دهد: token/accessToken/refreshToken —
- * هر سه در خزانه ذخیره می‌شوند تا زنجیرهٔ تمدید خودکار (auth.refresh) سشن را
- * تا ~۳۰ روز زنده نگه دارد (نقص جریان قبلی: ذخیره‌نشدن refreshToken).
+ * DIR-MKT-EXPAND-002 · گام سوم (نکتهٔ ۳ حکم): کارت ملکتون در همین بخش؛ راز فقط
+ * در خزانهٔ AES-256-GCM (DepartmentSession 'melketun' = vault:department:MKT:credentials)
+ * ذخیره می‌شود — هرگز در env/کد/لاگ.
  */
 
 import { NextRequest } from "next/server";
@@ -38,15 +39,17 @@ function isJahatKey(v: unknown): v is JahatKey {
   return typeof v === "string" && (JAHAT_KEYS as readonly string[]).includes(v);
 }
 
-/** GET — وضعیت اتصال پنج سامانه (بدون هیچ تماس شبکه — فقط خواندن DB) */
+/** GET — وضعیت اتصال شش سامانه (بدون هیچ تماس شبکه — فقط خواندن DB) */
 export async function GET(request: NextRequest) {
   const guard = await requireSessionAsync(request);
   if (guard instanceof MelkApiError) return errorResponse(guard);
 
-  const [jahat, tabrizMother, pmRow, ...discoveries] = await Promise.all([
+  const [jahat, tabrizMother, pmRow, mkt, ...discoveries] = await Promise.all([
     readDeptTokenStatuses().catch(() => [] as DeptTokenStatusView[]),
     readTabrizMotherStatus(),
     getIntegrationRepository().getPmConnection().catch(() => null),
+    // DIR-MKT-EXPAND-002 · گام سوم — وضعیت ملکتون (خزانه + آخرین سینک)
+    import("@/lib/integrations/melketun/mkt-connector").then((m) => m.readMktStatus(null)).catch(() => null),
     readDeptDiscoveryState("tabriz"),
     readDeptDiscoveryState("kalanshahr"),
     readDeptDiscoveryState("royalmelk"),
@@ -57,6 +60,8 @@ export async function GET(request: NextRequest) {
     ok: true,
     /** کلانشهر/رویال‌ملک/آذرملک — خزانهٔ سشن مادر + آخرین کشف (کشف‌ها: [tabriz, ksh, rlm, azm]) */
     jahat: jahat.map((j, i) => ({ ...j, discovery: discoveries[i + 1] })),
+    /** ملکتون (MKT) — حساب شخصی یوزر+پسورد (DIR-MKT-EXPAND-002 · گام سوم · نکتهٔ ۳) */
+    melketun: mkt,
     /** ملک تبریز — سلسلهٔ ARM/PM (توکن نشست جاری + سشن مادر + آخرین کشف) */
     tabriz: {
       arm: { connected: Boolean(guard.armTokens?.accessToken), hasRefresh: Boolean(guard.armTokens?.refreshToken) },
@@ -77,15 +82,51 @@ export async function POST(request: NextRequest) {
   if (role instanceof MelkApiError) return errorResponse(role);
   const guard = role.ctx;
 
-  let body: { action?: "request-otp" | "verify" | "discover" | "reset"; system?: string; phone?: string; code?: string };
+  let body: { action?: "request-otp" | "verify" | "discover" | "reset" | "connect-mkt" | "reset-mkt" | "sync-mkt"; system?: string; phone?: string; code?: string; username?: string; password?: string; ownerMobile?: string };
   try {
     body = (await request.json()) as typeof body;
   } catch {
     return errorResponse(new MelkApiError("UNKNOWN", "بدنه درخواست نامعتبر است.", 400, false));
   }
+
+  // ── DIR-MKT-EXPAND-002 · گام سوم — سامانهٔ ملکتون (MKT): یوزر + پسورد ──
+  // راز فقط در خزانهٔ AES-256-GCM (DepartmentSession 'melketun') — هرگز در env/کد/لاگ.
+  if (body.action === "connect-mkt" || body.action === "reset-mkt" || body.action === "sync-mkt") {
+    const mkt = await import("@/lib/integrations/melketun/mkt-connector");
+    if (body.action === "connect-mkt") {
+      if (!body.username?.trim() || !body.password) {
+        return errorResponse(new MelkApiError("UNKNOWN", "نام کاربری و رمز عبور ملکتون هر دو الزامی است.", 400, false));
+      }
+      const result = await mkt.connectMkt(null, {
+        username: body.username.trim(),
+        password: body.password,
+        ownerMobile: body.ownerMobile ?? undefined,
+      });
+      // راز هرگز در حسابرسی نمی‌نشیند — فقط وضعیت (قانون PII خام)
+      await audit("MKT_TOKEN_CONNECT", guard.personnelCode, `dept=melketun; ok=${result.ok}; code=${result.code ?? ""}`);
+      if (!result.ok) {
+        return Response.json({ ok: false, code: result.code ?? "UNKNOWN", message: result.message }, { status: 422 });
+      }
+      // اتصال/ثبت برقرار شد → سینک همان‌جا در پس‌زمینه (fire-and-forget — قانون ۱۸)
+      if (result.code !== "NETWORK") {
+        void mkt.runMktSync(null, { source: "manual" }).catch(() => undefined);
+      }
+      return Response.json({ ok: true, message: result.message, code: result.code ?? undefined });
+    }
+    if (body.action === "reset-mkt") {
+      const ok = await mkt.clearMktCredentials(null);
+      await audit("MKT_TOKEN_RESET", guard.personnelCode, `dept=melketun; ok=${ok}`);
+      return Response.json({ ok, message: ok ? "اتصال ملکتون پاک شد — ثبت مجدد با نام کاربری و رمز عبور." : "پاک‌سازی خزانه ناموفق بود." });
+    }
+    // sync-mkt — اجرای دستی سینک (شفافیت — بدون اتصال مجدد)
+    const stats = await mkt.runMktSync(null, { source: "manual" });
+    await audit("MKT_TOKEN_SYNC", guard.personnelCode, `dept=melketun; state=${stats.state}`);
+    return Response.json({ ok: true, stats });
+  }
+
   if (!isJahatKey(body.system)) {
     return errorResponse(
-      new MelkApiError("UNKNOWN", "سامانهٔ پشتیبانی‌شده: kalanshahr | royalmelk | azarmelk (ARM/PM از روت خودشان).", 400, false),
+      new MelkApiError("UNKNOWN", "سامانهٔ پشتیبانی‌شده: kalanshahr | royalmelk | azarmelk | melketun (ARM/PM از روت خودشان).", 400, false),
     );
   }
   const deptKey = body.system;

@@ -553,7 +553,7 @@ export function buildWorkerJobs(db: PrismaClient): WorkerJobDef[] {
     const deptsIntervalMinutes = envInt("MELK_DEPARTMENTS_SYNC_INTERVAL_MINUTES", 360, 30);
     jobs.push({
       id: WORKER_JOB_IDS.departmentsCycle,
-      title: "سینک دپارتمان‌های اکوسیستم (رجیستری دینامیک MTB/KSH/RLM/AZM + دپارتمان‌های آینده · DIR-ECOSYSTEM-FINAL-ORCHESTRATOR)",
+      title: "سینک دپارتمان‌های اکوسیستم (رجیستری دینامیک MTB/KSH/RLM/AZM/MKT + دپارتمان‌های آینده · DIR-ECOSYSTEM-FINAL-ORCHESTRATOR + DIR-MKT-EXPAND-002)",
       intervalMs: deptsIntervalMinutes * 60_000,
       firstRunDelayMs: 5 * 60_000,
       run: async (database) => {
