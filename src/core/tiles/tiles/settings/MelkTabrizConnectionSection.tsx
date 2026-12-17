@@ -108,7 +108,7 @@ export function MelkTabrizConnectionSection() {
     <Card id="settings-melk-tabriz" className="border-sec-settings-200">
       <CardHeader>
         <CardTitle className="text-base flex items-center gap-2">
-          <Landmark className="w-5 h-5 text-sec-settings-700" aria-hidden /> اتصال به ملک تبریز
+          <Landmark className="w-5 h-5 text-sec-settings-700" aria-hidden /> اتصال به MTB
         </CardTitle>
         <CardDescription>
           وضعیت زندهٔ سرویس‌های ملک تبریز (ARM · PM · سامانه عمومی) — سینک داده‌ها کاملاً خودکار در پس‌زمینهٔ Worker اکوسیستم

@@ -41,15 +41,15 @@ const LABELS_FA: Record<string, string> = {
   armApi: "اتصال به api سامانه arm",
   pmAccount: "اتصال به حساب شخصی سامانه pm",
   pmApi: "اتصال به api سامانه pm",
-  melkPublicApi: "اتصال به سامانه عمومی ملک تبریز",
+  melkPublicApi: "اتصال به سامانه عمومی MTB",
   gapApi: "اتصال به api سامانه gap",
   divarApi: "اتصال به api دیوار",
   divarAccount: "اتصال به حساب شخصی دیوار",
   instagramAccount: "اتصال به حساب اینستاگرام",
   // PN-087 (دپارتمان‌های جهات) — سه سامانه دپارتمانی جدید
-  kalanshahrApi: "اتصال به api دپارتمان کلانشهر",
-  royalmelkApi: "اتصال به api دپارتمان رویال ملک",
-  azarmelkApi: "اتصال به api دپارتمان آذرملک",
+  kalanshahrApi: "اتصال به api دپارتمان KSH",
+  royalmelkApi: "اتصال به api دپارتمان RLM",
+  azarmelkApi: "اتصال به api دپارتمان AZM",
 };
 
 /** برچسب کوتاه برای حالت فشردهٔ کاشی‌ها — DIR-SYNERGY-MASTER (اولاً): حروف اختصاری */

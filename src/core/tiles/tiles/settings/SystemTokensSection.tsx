@@ -472,7 +472,7 @@ function MelketunSystemCard({ status, onConnected }: { status: MktStatus | null;
     <div className="rounded-xl border bg-card p-4 space-y-3" data-testid="system-token-melketun">
       <div className="flex items-center justify-between gap-2">
         <div>
-          <h3 className="text-sm font-bold">ملکتون (MKT)</h3>
+          <h3 className="text-sm font-bold" title="ملکتون — CRM اختصاصی">MKT</h3>
           <p className="text-[11px] text-muted-foreground">CRM اختصاصی (melketun.app) — نام کاربری + رمز عبور</p>
         </div>
         <div className="flex items-center gap-1.5">
@@ -553,9 +553,9 @@ function MelketunSystemCard({ status, onConnected }: { status: MktStatus | null;
 /* ─────────────────────────── بخش اصلی (نخستین بخش تنظیمات) ─────────────────────────── */
 
 const JAHAT_SYSTEMS = [
-  { key: "kalanshahr" as const, fa: "کلانشهر (KSH)", hint: "موبایل + کد پیامکی" },
-  { key: "royalmelk" as const, fa: "رویال ملک (RLM)", hint: "موبایل + کد پیامکی" },
-  { key: "azarmelk" as const, fa: "آذرملک (AZM)", hint: "موبایل + کد پیامکی" },
+  { key: "kalanshahr" as const, fa: "KSH", hint: "موبایل + کد پیامکی — کلانشهر (پلتفرم جهات)" },
+  { key: "royalmelk" as const, fa: "RLM", hint: "موبایل + کد پیامکی — رویال ملک (پلتفرم جهات)" },
+  { key: "azarmelk" as const, fa: "AZM", hint: "موبایل + کد پیامکی — آذرملک (سایت خودش)" },
 ];
 
 export function SystemTokensSection() {
@@ -628,12 +628,12 @@ export function SystemTokensSection() {
           {/* ملک تبریز: ARM + PM (کدپرسنلی + کدپیامکی) */}
           <div className="grid gap-3 md:grid-cols-2">
             <MelkTabrizSystemCard
-              system={{ key: "arm", fa: "ARM ملک تبریز", hint: "کدپرسنلی + کد پیامکی", endpoint: "/api/arm/connection" }}
+              system={{ key: "arm", fa: "ARM (MTB)", hint: "کدپرسنلی + کد پیامکی — سامانهٔ آگهی ملک تبریز", endpoint: "/api/arm/connection" }}
               status={{ connected: Boolean(tabriz?.arm.connected) }}
               onConnected={() => void load()}
             />
             <MelkTabrizSystemCard
-              system={{ key: "pm", fa: "PM ملک تبریز", hint: "کدپرسنلی + کد پیامکی", endpoint: "/api/pm/connection" }}
+              system={{ key: "pm", fa: "PM (MTB)", hint: "کدپرسنلی + کد پیامکی — سامانهٔ پرسنلی ملک تبریز", endpoint: "/api/pm/connection" }}
               status={{ connected: tabriz?.pm.status === "connected" && tabriz.pm.hasToken }}
               onConnected={() => void load()}
             />
