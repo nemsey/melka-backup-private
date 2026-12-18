@@ -2,111 +2,11 @@
   "case": "PN-001",
   "block": "2.1",
   "witness": "گام پنجم — اطلاعات کامل گزینه‌ها",
-  "generatedAt": "2026-12-16T08:11:33.098Z",
+  "generatedAt": "2026-12-18T23:12:10.501Z",
   "realMatches": [
     {
-      "listingCode": "61223",
+      "listingCode": "3599",
       "top": [
-        {
-          "code": "37100",
-          "score": 0.8,
-          "ownerName": "امین گلنجانیان تبریزی",
-          "mobile": "09121431894",
-          "region": "ولیعصر جنوبی، زعفرانیه، 35 متری سینا",
-          "priceFrom": 60000000000,
-          "priceTo": 110000000000,
-          "freshness": "2026-10-07T12:55:25.739Z"
-        },
-        {
-          "code": "45634",
-          "score": 0.72,
-          "ownerName": "صادقی",
-          "mobile": "09144115708",
-          "region": "ولیعصر جنوبی، زعفرانیه، رجایی شهر",
-          "priceFrom": 50000000000,
-          "priceTo": 80000000000,
-          "freshness": "2026-10-07T06:47:57.717Z"
-        }
-      ]
-    },
-    {
-      "listingCode": "12245",
-      "top": [
-        {
-          "code": "49521",
-          "score": 0.92,
-          "ownerName": "ولیزاده",
-          "mobile": "09144346871",
-          "region": "ایل گلی، ولیعصر جنوبی، گلشهر",
-          "priceFrom": 15000000000,
-          "priceTo": 25000000000,
-          "freshness": "2026-10-06T14:15:18.548Z"
-        },
-        {
-          "code": "49612",
-          "score": 0.92,
-          "ownerName": "سامان رفعت",
-          "mobile": "09149165292",
-          "region": "ولیعصر جنوبی، گلشهر، رجایی شهر",
-          "priceFrom": 16000000000,
-          "priceTo": 25000000000,
-          "freshness": "2026-10-06T14:15:03.110Z"
-        },
-        {
-          "code": "51018",
-          "score": 0.92,
-          "ownerName": "قادری",
-          "mobile": "09143139643",
-          "region": "ولیعصر جنوبی، سهند (ایل گلی)",
-          "priceFrom": 20000000000,
-          "priceTo": 35000000000,
-          "freshness": "2026-10-06T14:14:01.920Z"
-        },
-        {
-          "code": "52218",
-          "score": 0.92,
-          "ownerName": "اسماعیل پور",
-          "mobile": "09144162436",
-          "region": "پرواز، گلشهر، رجایی شهر",
-          "priceFrom": 10000000000,
-          "priceTo": 160000000000,
-          "freshness": "2026-10-06T14:12:16.834Z"
-        },
-        {
-          "code": "52450",
-          "score": 0.92,
-          "ownerName": "رنجبر",
-          "mobile": "09143130896",
-          "region": "ولیعصر جنوبی، زعفرانیه",
-          "priceFrom": 20000000000,
-          "priceTo": 25000000000,
-          "freshness": "2026-10-06T14:12:08.117Z"
-        }
-      ]
-    },
-    {
-      "listingCode": "61467",
-      "top": [
-        {
-          "code": "52218",
-          "score": 0.92,
-          "ownerName": "اسماعیل پور",
-          "mobile": "09144162436",
-          "region": "پرواز، گلشهر، رجایی شهر",
-          "priceFrom": 10000000000,
-          "priceTo": 160000000000,
-          "freshness": "2026-10-06T14:12:16.834Z"
-        },
-        {
-          "code": "19147",
-          "score": 0.51,
-          "ownerName": null,
-          "mobile": null,
-          "region": null,
-          "priceFrom": null,
-          "priceTo": null,
-          "freshness": "2026-12-16T08:06:35.522Z"
-        },
         {
           "code": "19114",
           "score": 0.51,
@@ -115,7 +15,7 @@
           "region": null,
           "priceFrom": null,
           "priceTo": null,
-          "freshness": "2026-12-16T08:06:24.251Z"
+          "freshness": "2026-12-18T22:55:17.936Z"
         },
         {
           "code": "19104",
@@ -125,7 +25,7 @@
           "region": null,
           "priceFrom": null,
           "priceTo": null,
-          "freshness": "2026-12-16T08:06:24.246Z"
+          "freshness": "2026-12-18T22:55:17.932Z"
         },
         {
           "code": "19279",
@@ -135,42 +35,42 @@
           "region": null,
           "priceFrom": null,
           "priceTo": null,
-          "freshness": "2026-12-16T08:01:26.148Z"
-        }
-      ]
-    },
-    {
-      "listingCode": "59905",
-      "top": [
-        {
-          "code": "53139",
-          "score": 0.85,
-          "ownerName": "خوش سلیقه",
-          "mobile": "09331101750",
-          "region": "مرزداران، زعفرانیه",
-          "priceFrom": 20000000000,
-          "priceTo": 23000000000,
-          "freshness": "2026-10-06T14:11:16.910Z"
+          "freshness": "2026-12-18T22:53:20.744Z"
         },
         {
-          "code": "52207",
-          "score": 0.79,
-          "ownerName": "آقای احدی",
-          "mobile": "09360814233",
-          "region": "نصر، مرزداران، الهیه",
-          "priceFrom": 10000000000,
-          "priceTo": 33000000000,
-          "freshness": "2026-10-06T14:12:16.845Z"
-        },
-        {
-          "code": "19147",
+          "code": "19305",
           "score": 0.51,
           "ownerName": null,
           "mobile": null,
           "region": null,
           "priceFrom": null,
           "priceTo": null,
-          "freshness": "2026-12-16T08:06:35.522Z"
+          "freshness": "2026-12-18T22:53:20.741Z"
+        },
+        {
+          "code": "19303",
+          "score": 0.51,
+          "ownerName": null,
+          "mobile": null,
+          "region": null,
+          "priceFrom": null,
+          "priceTo": null,
+          "freshness": "2026-12-18T22:53:01.305Z"
+        }
+      ]
+    },
+    {
+      "listingCode": "3600",
+      "top": [
+        {
+          "code": "19329",
+          "score": 0.68,
+          "ownerName": null,
+          "mobile": null,
+          "region": null,
+          "priceFrom": null,
+          "priceTo": null,
+          "freshness": "2026-12-18T22:52:29.698Z"
         },
         {
           "code": "19114",
@@ -180,7 +80,7 @@
           "region": null,
           "priceFrom": null,
           "priceTo": null,
-          "freshness": "2026-12-16T08:06:24.251Z"
+          "freshness": "2026-12-18T22:55:17.936Z"
         },
         {
           "code": "19104",
@@ -190,43 +90,33 @@
           "region": null,
           "priceFrom": null,
           "priceTo": null,
-          "freshness": "2026-12-16T08:06:24.246Z"
-        }
-      ]
-    },
-    {
-      "listingCode": "59904",
-      "top": [
-        {
-          "code": "53139",
-          "score": 0.86,
-          "ownerName": "خوش سلیقه",
-          "mobile": "09331101750",
-          "region": "مرزداران، زعفرانیه",
-          "priceFrom": 20000000000,
-          "priceTo": 23000000000,
-          "freshness": "2026-10-06T14:11:16.910Z"
+          "freshness": "2026-12-18T22:55:17.932Z"
         },
         {
-          "code": "52207",
-          "score": 0.79,
-          "ownerName": "آقای احدی",
-          "mobile": "09360814233",
-          "region": "نصر، مرزداران، الهیه",
-          "priceFrom": 10000000000,
-          "priceTo": 33000000000,
-          "freshness": "2026-10-06T14:12:16.845Z"
-        },
-        {
-          "code": "19147",
+          "code": "19279",
           "score": 0.51,
           "ownerName": null,
           "mobile": null,
           "region": null,
           "priceFrom": null,
           "priceTo": null,
-          "freshness": "2026-12-16T08:06:35.522Z"
+          "freshness": "2026-12-18T22:53:20.744Z"
         },
+        {
+          "code": "19305",
+          "score": 0.51,
+          "ownerName": null,
+          "mobile": null,
+          "region": null,
+          "priceFrom": null,
+          "priceTo": null,
+          "freshness": "2026-12-18T22:53:20.741Z"
+        }
+      ]
+    },
+    {
+      "listingCode": "3621",
+      "top": [
         {
           "code": "19114",
           "score": 0.51,
@@ -235,7 +125,7 @@
           "region": null,
           "priceFrom": null,
           "priceTo": null,
-          "freshness": "2026-12-16T08:06:24.251Z"
+          "freshness": "2026-12-18T22:55:17.936Z"
         },
         {
           "code": "19104",
@@ -245,7 +135,147 @@
           "region": null,
           "priceFrom": null,
           "priceTo": null,
-          "freshness": "2026-12-16T08:06:24.246Z"
+          "freshness": "2026-12-18T22:55:17.932Z"
+        },
+        {
+          "code": "19279",
+          "score": 0.51,
+          "ownerName": null,
+          "mobile": null,
+          "region": null,
+          "priceFrom": null,
+          "priceTo": null,
+          "freshness": "2026-12-18T22:53:20.744Z"
+        },
+        {
+          "code": "19305",
+          "score": 0.51,
+          "ownerName": null,
+          "mobile": null,
+          "region": null,
+          "priceFrom": null,
+          "priceTo": null,
+          "freshness": "2026-12-18T22:53:20.741Z"
+        },
+        {
+          "code": "19303",
+          "score": 0.51,
+          "ownerName": null,
+          "mobile": null,
+          "region": null,
+          "priceFrom": null,
+          "priceTo": null,
+          "freshness": "2026-12-18T22:53:01.305Z"
+        }
+      ]
+    },
+    {
+      "listingCode": "3623",
+      "top": [
+        {
+          "code": "19114",
+          "score": 0.51,
+          "ownerName": null,
+          "mobile": null,
+          "region": null,
+          "priceFrom": null,
+          "priceTo": null,
+          "freshness": "2026-12-18T22:55:17.936Z"
+        },
+        {
+          "code": "19104",
+          "score": 0.51,
+          "ownerName": null,
+          "mobile": null,
+          "region": null,
+          "priceFrom": null,
+          "priceTo": null,
+          "freshness": "2026-12-18T22:55:17.932Z"
+        },
+        {
+          "code": "19279",
+          "score": 0.51,
+          "ownerName": null,
+          "mobile": null,
+          "region": null,
+          "priceFrom": null,
+          "priceTo": null,
+          "freshness": "2026-12-18T22:53:20.744Z"
+        },
+        {
+          "code": "19305",
+          "score": 0.51,
+          "ownerName": null,
+          "mobile": null,
+          "region": null,
+          "priceFrom": null,
+          "priceTo": null,
+          "freshness": "2026-12-18T22:53:20.741Z"
+        },
+        {
+          "code": "19303",
+          "score": 0.51,
+          "ownerName": null,
+          "mobile": null,
+          "region": null,
+          "priceFrom": null,
+          "priceTo": null,
+          "freshness": "2026-12-18T22:53:01.305Z"
+        }
+      ]
+    },
+    {
+      "listingCode": "3678",
+      "top": [
+        {
+          "code": "19114",
+          "score": 0.51,
+          "ownerName": null,
+          "mobile": null,
+          "region": null,
+          "priceFrom": null,
+          "priceTo": null,
+          "freshness": "2026-12-18T22:55:17.936Z"
+        },
+        {
+          "code": "19104",
+          "score": 0.51,
+          "ownerName": null,
+          "mobile": null,
+          "region": null,
+          "priceFrom": null,
+          "priceTo": null,
+          "freshness": "2026-12-18T22:55:17.932Z"
+        },
+        {
+          "code": "19279",
+          "score": 0.51,
+          "ownerName": null,
+          "mobile": null,
+          "region": null,
+          "priceFrom": null,
+          "priceTo": null,
+          "freshness": "2026-12-18T22:53:20.744Z"
+        },
+        {
+          "code": "19305",
+          "score": 0.51,
+          "ownerName": null,
+          "mobile": null,
+          "region": null,
+          "priceFrom": null,
+          "priceTo": null,
+          "freshness": "2026-12-18T22:53:20.741Z"
+        },
+        {
+          "code": "19303",
+          "score": 0.51,
+          "ownerName": null,
+          "mobile": null,
+          "region": null,
+          "priceFrom": null,
+          "priceTo": null,
+          "freshness": "2026-12-18T22:53:01.305Z"
         }
       ]
     }
