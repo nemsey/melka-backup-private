@@ -385,7 +385,8 @@ describe("DIR-ECOSYSTEM-FINAL · دستور سوم — واکشی سشن + شک�
   test("۳-۵) موبایل کارشناس ملک تبریز زیر نام او در فهرست درخواست (M2) — از رجیستری PM", () => {
     const requestsRoute = read("src/app/api/crm/arm-catalog/requests/route.ts");
     expect(requestsRoute).toContain("buildExpertMobileIndex");
-    expect(requestsRoute).toContain("expertMobileFor(mobileIndex, r.actorName)");
+    // DIR-MKT-EXPERT-RESOLVE-001 — همان شاخص PM، روی نام حل‌شدهٔ کارشناس MKT
+    expect(requestsRoute).toContain("expertMobileFor(mobileIndex, expertName)");
     expect(TABRIZ_NODE).toContain("syncExpertRegistry");
     // تنظیمات وضعیت — ردیف MTB با «دریافت N آگهی» (شمار صادقانه)
     expect(SYNC_STATUS).toContain('key: "tabriz"');

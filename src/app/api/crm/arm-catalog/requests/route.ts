@@ -54,6 +54,9 @@ import { customerLogRowAggregates } from "@/lib/request/customer-log";
 import { listExpertProfiles } from "@/lib/experts/profile-store";
 // DIR-MASTER-ECOSYSTEM-ORCHESTRATOR (اولاً) — شاخص مشترک موبایل کارشناس (تطبیق دقیق + نرمال‌شده)
 import { buildExpertMobileIndex, expertMobileFor } from "@/lib/experts/expert-mobile-index";
+// DIR-MKT-EXPERT-RESOLVE-001 — حل شناسهٔ خام vtiger کارشناس MKT (19xNNN → نام واقعی)
+// در ستون «کارشناس» M2 — پل محلی actorCode→actorName بدون تماس شبکه‌ای.
+import { buildMktSpecialistBridge, resolveMktSpecialistName } from "@/lib/integrations/melketun/mkt-specialist-resolver";
 // DIR-M2-DEPT-STATS-001 (اولاً/ثالثاً-ب) — آمار تفکیکی دپارتمان + مرز نیمه‌شب تهران
 import { tehranDayStartMs } from "@/lib/jalali";
 
@@ -226,12 +229,21 @@ export async function GET(request: NextRequest) {
         ? resolveExpertBranch(expertName, ownerMap, businessByExpert.get(expertName) ?? null, pmBranchMap).branch
         : BRANCH_UNSET;
 
-    const rowsWithBranch = rows.map((r) => ({
-      ...r,
-      branch: branchOf(r.actorName),
-      // DIR-EXPERT-PHONE-001 — شمارهٔ کارشناس زیر نام او (ستون کارشناس — عین الگوی ستون متقاضی)
-      actorMobile: expertMobileFor(mobileIndex, r.actorName),
-    }));
+    // DIR-MKT-EXPERT-RESOLVE-001 — پل حل شناسهٔ vtiger کارشناس MKT (کش ۶۰ث · صفر تماس شبکه)
+    const mktBridge = await buildMktSpecialistBridge().catch(() => null);
+
+    const rowsWithBranch = rows.map((r) => {
+      // DIR-MKT-EXPERT-RESOLVE-001 — نام واقعی کارشناس MKT (شناسهٔ خام هرگز نام نیست؛
+      // حل‌نشده = null → «—» صادقانه. نام‌های واقعی دیگر دپارتمان‌ها دست‌نخورده)
+      const expertName = mktBridge ? resolveMktSpecialistName(mktBridge, r.actorName) : r.actorName;
+      return {
+        ...r,
+        actorName: expertName,
+        // DIR-EXPERT-PHONE-001 — شمارهٔ کارشناس زیر نام او (ستون کارشناس — عین الگوی ستون متقاضی)
+        actorMobile: expertMobileFor(mobileIndex, expertName),
+        branch: branchOf(expertName),
+      };
+    });
     // PN-011 ثالثاً — چندانتخابی: عضویت در مجموعهٔ شعبه‌های انتخاب‌شده (unset = تعیین‌نشده)
     const filtered = branchFilterSet
       ? rowsWithBranch.filter((r) =>

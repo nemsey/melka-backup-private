@@ -37,6 +37,14 @@ import { TENANT_DB_VALUES } from "@/lib/tenants";
 import { jalaliToGregorian } from "@/lib/jalali";
 import { getPropertyRecordRepository, getRequestRepository } from "@/core/repositories";
 import type { PropertyBulkInput, ArmRequestBulkRow } from "@/core/repositories/interfaces/bulk-write.repository";
+// DIR-MKT-EXPERT-RESOLVE-001 — حل شناسهٔ خام vtiger کارشناس (19xNNN → نام واقعی):
+// برگِ خالص (بدون چرخه) — پل محلی M2 (actorCode→actorName) بدون تماس شبکه‌ای
+import {
+  isVtigerUserId,
+  resolveMktSpecialistName,
+  buildMktSpecialistBridge,
+  type MktSpecialistBridge,
+} from "@/lib/integrations/melketun/mkt-specialist-resolver";
 
 /* ═════════════════════════ ۱) ثابت‌های دپارتمان ═════════════════════════ */
 
@@ -389,11 +397,14 @@ export interface MktPotentialRow {
   [key: string]: unknown;
 }
 
-/** M1 — آگهی ملکتون → PropertyBulkInput (عین نگاشت تاریخی + پیشوند MKT) */
+/** M1 — آگهی ملکتون → PropertyBulkInput (عین نگاشت تاریخی + پیشوند MKT)
+ *  DIR-MKT-EXPERT-RESOLVE-001 — پارامتر چهارم: پل حل شناسهٔ کارشناس؛ assignedUser خام
+ *  (مثل 19x166) هرگز در ستون «کارشناس» نمی‌نشیند — نام حل‌شده یا null صادقانه. */
 export function mktFilingToProperty(
   f: MktFilingRow,
   runId: string,
   ownerEnrich?: { owner_name?: string; owner_phone?: string; address?: string } | null,
+  specialistBridge?: MktSpecialistBridge | null,
 ): PropertyBulkInput {
   const saleType = f.saleType?.trim() || null;
   const fileType = f.fileType?.trim() || null;
@@ -424,8 +435,13 @@ export function mktFilingToProperty(
     syncStage: "ALL_DONE",
     title: f.name?.trim() || [saleType, fileType, area && `در ${area}`].filter(Boolean).join(" ") || null,
     status: f.status?.trim() || null,
-    // کارشناسِ واگذارشده (فایلر) — ستون «کارشناس» M1 (الگوی دپارتمان‌های جهات)
-    ownerName: f.assignedUser?.trim() || agency,
+    // DIR-MKT-EXPERT-RESOLVE-001 — کارشناسِ واگذارشده (فایلر): نام حل‌شده از پل محلی؛
+    // شناسهٔ خام (19xNNN) هرگز نام نیست → آژانس خوانا یا null («ثبت نشده در سامانه»).
+    // شناسهٔ خام برای زنجیرهٔ شواهد در detailsJson (کارشناس مسئول) محفوظ می‌ماند.
+    // ستون «کارشناس» M1 (الگوی دپارتمان‌های جهات)
+    ownerName:
+      resolveMktSpecialistName(specialistBridge, f.assignedUser) ??
+      (isVtigerUserId(f.assignedUser) ? (agency || null) : f.assignedUser?.trim() || agency || null),
     // مالک واقعی — فقط منابع خصوصی CRM (درس PN-056: فهرست عمومی = فایلر، نه مالک)
     rawOwnerName: String(f.privateOwnerName ?? ownerEnrich?.owner_name ?? "").trim() || null,
     ownerMobile: String(f.privateOwnerPhone ?? ownerEnrich?.owner_phone ?? "").replace(/\D/g, "") || null,
@@ -451,8 +467,14 @@ export function mktFilingToProperty(
   };
 }
 
-/** M2 — درخواست ملکتون → ArmRequestBulkRow (عین نگاشت تاریخی + پیشوند MKT) */
-export function mktPotentialToRequest(p: MktPotentialRow, runId: string): ArmRequestBulkRow {
+/** M2 — درخواست ملکتون → ArmRequestBulkRow (عین نگاشت تاریخی + پیشوند MKT)
+ *  DIR-MKT-EXPERT-RESOLVE-001 — پارامتر سوم: پل حل شناسهٔ کارشناس (actorName حل‌شده؛
+ *  actorCode خام می‌ماند — بذر پل سینک‌های بعدی). */
+export function mktPotentialToRequest(
+  p: MktPotentialRow,
+  runId: string,
+  specialistBridge?: MktSpecialistBridge | null,
+): ArmRequestBulkRow {
   const areaNames = parseMktAreas(p.areas);
   const priceVal = toFloat(p.price);
   const customerType = p.customerType?.trim() || null;
@@ -471,8 +493,14 @@ export function mktPotentialToRequest(p: MktPotentialRow, runId: string): ArmReq
     priceTo: priceVal,
     urgent: null,
     status: p.status?.trim() || "فعال",
+    // DIR-MKT-EXPERT-RESOLVE-001 — actorCode خام می‌ماند (بذر پل)؛ actorName = نام حل‌شده.
+    // شناسهٔ خام (19xNNN) هرگز نام نیست → آژانس خوانا یا جانشین صادقانه.
     actorCode: p.assignedUser ?? "melketun-sync",
-    actorName: p.assignedUser?.trim() || p.agency?.trim() || "هماهنگ‌سازی MKT",
+    actorName:
+      resolveMktSpecialistName(specialistBridge, p.assignedUser) ??
+      (isVtigerUserId(p.assignedUser)
+        ? p.agency?.trim() || "هماهنگ‌سازی MKT"
+        : p.assignedUser?.trim() || p.agency?.trim() || "هماهنگ‌سازی MKT"),
     createdAt: parseMktJalali(p.createdTime),
     extractedAt: new Date(),
     extractionBatchId: runId,
@@ -600,6 +628,11 @@ export async function runMktSync(
     detail: { source, stage: "sync", at: new Date().toISOString() },
   }).catch(() => undefined);
 
+  // DIR-MKT-EXPERT-RESOLVE-001 — پل حل شناسهٔ کارشناس (actorCode→actorName از M2 محلی):
+  // پیش از نگاشت M1/M2 ساخته می‌شود تا assignedUser خام (19xNNN) هرگز در ستون
+  // «کارشناس» ننشیند — بدون هیچ تماس شبکه‌ای (شواهد: پوشش ۱۰۰٪ نمونهٔ زندهٔ CRM).
+  const specialistBridge = await buildMktSpecialistBridge(db).catch(() => null);
+
   // ── M1 — filings (نمای filingplus + غنی‌سازی خصوصی myFilings) ──
   try {
     const filings = await mktFetchModule(jar, (n) => `/Melketunfilingplus${n > 1 ? `/${n}` : ""}`, "filings", errors);
@@ -611,7 +644,7 @@ export async function runMktSync(
       if (code) ownerByCode.set(code, r as { owner_name?: string; owner_phone?: string; address?: string });
     }
     const mapped = filings.rows
-      .map((raw) => mktFilingToProperty(raw as unknown as MktFilingRow, runId, ownerByCode.get(String((raw as MktFilingRow).code ?? "").trim()) ?? null))
+      .map((raw) => mktFilingToProperty(raw as unknown as MktFilingRow, runId, ownerByCode.get(String((raw as MktFilingRow).code ?? "").trim()) ?? null, specialistBridge))
       .filter((r) => r.propertyCode && r.propertyCode !== "MKT-" && r.propertyCode.trim() !== "");
     if (mapped.length > 0) {
       const written = await getPropertyRecordRepository().upsertBulk(mapped, { sourceRunId: runId });
@@ -628,7 +661,7 @@ export async function runMktSync(
     );
     stats.requestCandidates = potentials.rows.length;
     const mapped = potentials.rows
-      .map((raw) => mktPotentialToRequest(raw as unknown as MktPotentialRow, runId))
+      .map((raw) => mktPotentialToRequest(raw as unknown as MktPotentialRow, runId, specialistBridge))
       .filter((r) => r.requestCode && r.requestCode !== "MKT-" && r.requestCode.trim() !== "");
     if (mapped.length > 0) {
       const written = await getRequestRepository().upsertArmBulk(mapped, { sourceRunId: runId });
@@ -643,14 +676,17 @@ export async function runMktSync(
     const specs = await mktFetchModule(jar, () => "/specialists", "specialists", errors);
     for (const raw of specs.rows) {
       const s = raw as Record<string, unknown>;
-      const id = String(s.id ?? s.vtigerId ?? `mkt-spec-${s.user ?? ""}`);
+      // DIR-MKT-EXPERT-RESOLVE-001 — عین قالب ردیف‌های بازیابی‌شدهٔ PN-059
+      // (melketun-user-N / MELK-N) — ادغام با رجیستری موجود، نه ردیف تکراری.
+      const rawId = String(s.id ?? s.vtigerId ?? s.user ?? "").trim();
+      const id = rawId ? `melketun-user-${rawId}` : `mkt-spec-${s.user ?? ""}`;
       const fullName = String(s.name ?? s.fullName ?? s.user ?? "").trim() || null;
       const mobile = String(s.mobile ?? s.phoneNumber ?? "").replace(/\D/g, "") || null;
       if (!fullName && !mobile) continue;
       try {
         const existing = await db.expertProfile.findUnique({ where: { id } });
         const base = {
-          personnelCode: id.slice(0, 60),
+          personnelCode: `MELK-${rawId}`.slice(0, 60),
           fullName,
           mobile,
           roleTitle: "مشاور املاک MKT",

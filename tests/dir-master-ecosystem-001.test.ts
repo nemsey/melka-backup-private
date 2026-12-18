@@ -61,13 +61,15 @@ describe("DIR-MASTER-ECOSYSTEM-ORCHESTRATOR · اولاً — موبایل کا�
   test("۱-۲) روت فهرست آگهی (M1) — دو رجیستری ExpertRecord + ExpertProfile تغذیه می‌شوند", () => {
     expect(LISTINGS_ROUTE).toContain("buildExpertMobileIndex");
     expect(LISTINGS_ROUTE).toContain("listExpertProfiles({})");
-    expect(LISTINGS_ROUTE).toContain("expertMobileFor(mobileIndex, r.realtorName)");
+    // DIR-MKT-EXPERT-RESOLVE-001 — موبایل روی نام حل‌شدهٔ کارشناس (شناسهٔ خام MKT → نام)
+    expect(LISTINGS_ROUTE).toContain("expertMobileFor(mobileIndex, expertName)");
     expect(LISTINGS_ROUTE).not.toContain("mobileByExpert.get(r.realtorName)");
   });
 
   test("۱-۳) روت فهرست درخواست (M2) — همان شاخص مشترک (منبع یگانهٔ منطق)", () => {
     expect(REQUESTS_ROUTE).toContain("buildExpertMobileIndex");
-    expect(REQUESTS_ROUTE).toContain("expertMobileFor(mobileIndex, r.actorName)");
+    // DIR-MKT-EXPERT-RESOLVE-001 — همان شاخص، روی نام حل‌شدهٔ کارشناس MKT
+    expect(REQUESTS_ROUTE).toContain("expertMobileFor(mobileIndex, expertName)");
     expect(REQUESTS_ROUTE).not.toContain("mobileByExpert.get(r.actorName)");
   });
 

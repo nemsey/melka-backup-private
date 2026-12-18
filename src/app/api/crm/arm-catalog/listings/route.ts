@@ -53,6 +53,10 @@ import {
 // DIR-MASTER-ECOSYSTEM-ORCHESTRATOR (اولاً) — شاخص مشترک موبایل کارشناس از دو رجیستری:
 // ExpertRecord (PM تبریز) + ExpertProfile (M4 — کارشناسان هر چهار دپارتمان KSH/RLM/AZM)
 import { buildExpertMobileIndex, expertMobileFor } from "@/lib/experts/expert-mobile-index";
+// DIR-MKT-EXPERT-RESOLVE-001 — حل شناسهٔ خام vtiger کارشناس MKT (19xNNN → نام واقعی):
+// کانکتور قدیمی نام را حل می‌کرد؛ کانکتور بازنویسی‌شده شناسهٔ خام نوشت → ستون «کارشناس»
+// عدد نشان می‌داد. پل محلی M2 (actorCode→actorName) بدون تماس شبکه‌ای حل می‌کند.
+import { buildMktSpecialistBridge, resolveMktSpecialistName } from "@/lib/integrations/melketun/mkt-specialist-resolver";
 // DIR-MASTER-ECOSYSTEM-ORCHESTRATOR (اولاً) — رجیستری M4 کارشناسان دپارتمان‌ها (منبع موبایل)
 import { listExpertProfiles } from "@/lib/experts/profile-store";
 // DIR-M1-PROPTYPE-001 (ثالثاً) — رجیستری تجمیع انواع ملک (حذف موارد تکراری فیلتر)
@@ -238,15 +242,24 @@ export async function GET(request: NextRequest) {
         ? resolveExpertBranch(expertName, ownerMap, businessByExpert.get(expertName) ?? null, pmBranchMap).branch
         : BRANCH_UNSET;
 
+    // DIR-MKT-EXPERT-RESOLVE-001 — پل حل شناسهٔ vtiger کارشناس MKT (کش ۶۰ث · صفر تماس شبکه)
+    const mktBridge = await buildMktSpecialistBridge().catch(() => null);
+
     // فیلتر شعبه (نکته ۲) — بعد از تفکیک، روی ستون شعبه
     // PN-011 ثالثاً — چندانتخابی: عضویت در مجموعهٔ شعبه‌های انتخاب‌شده (unset = تعیین‌نشده)
     // DIR-MASTER-ECOSYSTEM-ORCHESTRATOR (اولاً) — realtorMobile: زیر نام کارشناس «هر دپارتمان»
     // (MTB + KSH/RLM/AZM از رجیستری M4) — تطبیق دو-سطحی، نبود = null صادقانه
-    const rowsWithBranch = rows.map((r) => ({
-      ...r,
-      branch: branchOf(r.realtorName),
-      realtorMobile: expertMobileFor(mobileIndex, r.realtorName),
-    }));
+    // DIR-MKT-EXPERT-RESOLVE-001 — نام کارشناس MKT از پل حل می‌شود؛ شناسهٔ خام هرگز نام نیست
+    // (حل‌نشده = null → «ثبت نشده در سامانه»؛ نام‌های واقعی دیگر دپارتمان‌ها دست‌نخورده)
+    const rowsWithBranch = rows.map((r) => {
+      const expertName = mktBridge ? resolveMktSpecialistName(mktBridge, r.realtorName) : r.realtorName;
+      return {
+        ...r,
+        realtorName: expertName,
+        branch: branchOf(expertName),
+        realtorMobile: expertMobileFor(mobileIndex, expertName),
+      };
+    });
     const filtered = branchFilterSet
       ? rowsWithBranch.filter((r) =>
           branchFilterSet.has("unset") && r.branch === BRANCH_UNSET

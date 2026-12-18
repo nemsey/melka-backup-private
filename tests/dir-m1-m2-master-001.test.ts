@@ -31,14 +31,18 @@ describe("گام اول-اولاً — موبایل کارشناس زیر نام
   test("۱-۱) روت listings موبایل کارشناس از دو رجیستری (PM + M4 دپارتمان‌ها) به ردیف می‌دهد", () => {
     const route = read("src/app/api/crm/arm-catalog/listings/route.ts");
     expect(route).toContain("buildExpertMobileIndex");
-    expect(route).toContain("expertMobileFor(mobileIndex, r.realtorName)");
+    // DIR-MKT-EXPERT-RESOLVE-001 — نام پیش از تطبیق موبایل حل می‌شود (شناسهٔ خام MKT → نام)
+    expect(route).toContain("expertMobileFor(mobileIndex, expertName)");
+    expect(route).toContain("resolveMktSpecialistName(mktBridge, r.realtorName)");
     expect(route).toContain("listExpertProfiles({})");
     expect(route).not.toContain("mobileByExpert.get(r.realtorName)");
   });
   test("۱-۱-ب) روت requests همان شاخص مشترک را می‌سازد (منبع یگانهٔ منطق)", () => {
     const route = read("src/app/api/crm/arm-catalog/requests/route.ts");
     expect(route).toContain("buildExpertMobileIndex");
-    expect(route).toContain("expertMobileFor(mobileIndex, r.actorName)");
+    // DIR-MKT-EXPERT-RESOLVE-001 — همان شاخص، روی نام حل‌شدهٔ کارشناس MKT
+    expect(route).toContain("expertMobileFor(mobileIndex, expertName)");
+    expect(route).toContain("resolveMktSpecialistName(mktBridge, r.actorName)");
     expect(route).not.toContain("mobileByExpert.get(r.actorName)");
   });
 
@@ -178,11 +182,12 @@ describe("گام اول-رابعاً + گام دوم-خامساً — بخش ف�
     expect(sync).toContain("requests: requestByTenant.get(TENANT_DB_VALUES[dept.key]) ?? 0");
   });
 
-  test("۴-۲) بخش فوق پیشرفته — نوار سه دپارتمان جهات رندر می‌شود", () => {
+  test("۴-۲) بخش فوق پیشرفته — نوار دپارتمان‌های جهات رندر می‌شود", () => {
     const comp = read("src/components/tiles/SuperListUpdate.tsx");
     expect(comp).toContain('data-testid="super-update-departments"');
     // DIR-SYNERGY-MASTER (اولاً) — اختصار دپارتمان‌ها در بینش کاشی‌ها
-    expect(comp).toContain("دپارتمان‌های سه‌گانه (پلتفرم جهات — KSH · RLM · AZM)");
+    // (پس از DIR-MKT-EXPAND-002 گام سوم: نوار، MKT ملکتون را نیز می‌گیرد)
+    expect(comp).toContain("دپارتمان‌های اکوسیستم: MTB + دپارتمان‌های جهات (KSH · RLM · AZM) + ملکتون");
     expect(comp).toContain("{d.short}");
   });
 });
@@ -196,8 +201,9 @@ describe("گام دوم-اولاً/ثالثا‌ب — آمار تفکیکی M2 
     for (const col of ["customerComplete", "areasComplete", "todayCount", "activeActors"]) {
       expect(impl).toContain(col);
     }
-    // دامنه = منابع سینک چهار دپارتمان (نه فقط 'arm')
-    expect(impl).toContain('const SYNC_SOURCES = ["arm", "kalanshahr", "royalmelk", "azarmelk"]');
+    // دامنه = منابع سینک پنج دپارتمان (نه فقط 'arm') — MKT ملکتون پس از
+    // DIR-MKT-EXPAND-002 گام سوم به SYNC_SOURCES افزود
+    expect(impl).toContain('const SYNC_SOURCES = ["arm", "kalanshahr", "royalmelk", "azarmelk", "melketun"]');
   });
 
   test("۵-۲) روت requests — departmentStats در پاسخ (کش ۶۰ثانیه‌ای)", () => {

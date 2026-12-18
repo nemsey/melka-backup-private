@@ -37,19 +37,19 @@ interface IndicatorState {
 }
 
 const LABELS_FA: Record<string, string> = {
-  armAccount: "اتصال به حساب شخصی سامانه arm",
-  armApi: "اتصال به api سامانه arm",
-  pmAccount: "اتصال به حساب شخصی سامانه pm",
-  pmApi: "اتصال به api سامانه pm",
-  melkPublicApi: "اتصال به سامانه عمومی MTB",
-  gapApi: "اتصال به api سامانه gap",
-  divarApi: "اتصال به api دیوار",
+  armAccount: "اتصال به حساب شخصی ARM",
+  armApi: "اتصال به API سامانه ARM",
+  pmAccount: "اتصال به حساب شخصی PM",
+  pmApi: "اتصال به API سامانه PM",
+  melkPublicApi: "اتصال به سامانه عمومی ملک تبریز (MTB)",
+  gapApi: "اتصال به API سامانه GAP",
+  divarApi: "اتصال به API دیوار",
   divarAccount: "اتصال به حساب شخصی دیوار",
   instagramAccount: "اتصال به حساب اینستاگرام",
   // PN-087 (دپارتمان‌های جهات) — سه سامانه دپارتمانی جدید
-  kalanshahrApi: "اتصال به api دپارتمان KSH",
-  royalmelkApi: "اتصال به api دپارتمان RLM",
-  azarmelkApi: "اتصال به api دپارتمان AZM",
+  kalanshahrApi: "اتصال به API دپارتمان KSH",
+  royalmelkApi: "اتصال به API دپارتمان RLM",
+  azarmelkApi: "اتصال به API دپارتمان AZM",
 };
 
 /** برچسب کوتاه برای حالت فشردهٔ کاشی‌ها — DIR-SYNERGY-MASTER (اولاً): حروف اختصاری */
@@ -58,7 +58,7 @@ const LABELS_SHORT_FA: Record<string, string> = {
   armApi: "API ARM",
   pmAccount: "حساب PM",
   pmApi: "API PM",
-  melkPublicApi: "سامانه عمومی ملک",
+  melkPublicApi: "سامانه عمومی MTB",
   gapApi: "API GAP",
   divarApi: "API دیوار",
   divarAccount: "حساب دیوار",
@@ -239,7 +239,11 @@ export function ConnectionIndicators({ variant = "full" }: { variant?: "full" | 
         <div className="flex flex-wrap gap-1.5">
           {(indicators ?? Array.from({ length: TOTAL }, (_, i) => ({ key: `ph-${i}`, label: "", connected: false, detail: "", checkedAt: "" }))).map(
             (ind) => {
-              const label = LABELS_FA[ind.key] ?? ind.label;
+              // DIR-SYNERGY-MASTER (گام تکمیلی · «اختصار در صفحهٔ خانه») — چیپ‌های
+              // صفحهٔ خانه نیز برچسب اختصاری می‌گیرند (عین نوار فشردهٔ کاشی‌ها)؛
+              // توضیح کامل در تولتیپ همان الگوی کارت‌های «توکن سامانه‌ها» است.
+              const label = LABELS_SHORT_FA[ind.key] ?? ind.label;
+              const fullLabel = LABELS_FA[ind.key] ?? ind.label;
               const isPlaceholder = ind.key.startsWith("ph-");
               return (
                 <Tooltip key={ind.key}>
@@ -271,7 +275,7 @@ export function ConnectionIndicators({ variant = "full" }: { variant?: "full" | 
                   </TooltipTrigger>
                   {!isPlaceholder && (
                     <TooltipContent side="bottom" className="max-w-64 text-right" dir="rtl">
-                      <p className="text-[11px] font-bold">{label}</p>
+                      <p className="text-[11px] font-bold">{fullLabel}</p>
                       <p className="text-[10px] leading-4 mt-0.5">{ind.detail}</p>
                       <p className="text-[9px] text-muted-foreground mt-1">آخرین بررسی: {faDateTime(ind.checkedAt)}</p>
                       <p className="text-[9px] text-muted-foreground mt-0.5">برای مدیریت اتصال، کلیک کنید — تنظیمات عمومی</p>
