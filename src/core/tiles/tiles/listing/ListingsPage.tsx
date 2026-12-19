@@ -94,7 +94,7 @@ export function ListingsPage({ settings, onSettingsChange }: TilePageProps) {
               <Megaphone className="w-6 h-6 text-sec-melka-listing-700" aria-hidden /> دفتر فایل‌های آگهی
             </h2>
             <p className="text-sm text-muted-foreground mt-1 leading-relaxed">
-              ثبت دستی (۵ گامی عین فرم آرم)، ثبت خودکار فایل‌های تأییدشده فایل‌یابی، انتقال گام‌به‌گام به CRM ملک تبریز و انتشار هوشمند در اینستاگرام.
+              ثبت دستی (۵ گامی عین فرم آرم)، ثبت خودکار فایل‌های تأییدشده فایل‌یابی، انتقال گام‌به‌گام به CRM MTB و انتشار هوشمند در اینستاگرام.
             </p>
           </div>
           <div className="flex items-center gap-2">

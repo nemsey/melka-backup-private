@@ -1605,10 +1605,98 @@ model DepartmentRegistry {
   isActive    Boolean  @default(true)
   /// فاصلهٔ سینک اختصاصی (دقیقه)
   syncInterval Int     @default(360)
+  /// DIR-HYPER-RESILIENCE-002 (ارتقای ۶ — Hot-Pluggable Connector Registry)
+  connectorType      String? @default("auto")
+  healthCheckEndpoint String?
+  fallbackPolicy     String? @default("hybrid")
+  priorityLane      String? @default("P1")
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
   @@index([isActive])
+  @@index([connectorType])
+  @@index([priorityLane])
+}
+
+/// DIR-HYPER-RESILIENCE-002 (ارتقای ۱ — Bulkhead & Circuit Breaker)
+model DepartmentCircuitBreaker {
+  id                   String   @id @default(cuid())
+  department           String   @unique
+  state                String   @default("CLOSED")
+  consecutiveFailures  Int      @default(0)
+  openedAt             DateTime?
+  cooldownUntil        DateTime?
+  lastError            String?
+  openSkips            Int      @default(0)
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+
+  @@index([state])
+}
+
+/// DIR-HYPER-RESILIENCE-002 (ارتقای ۲ — Hash-Chained Sync Ledger)
+model SyncLedger {
+  id             String   @id @default(cuid())
+  department     String
+  entityType     String
+  batchId        String
+  rowsUpserted   Int      @default(0)
+  rowsSkipped    Int      @default(0)
+  watermarkFrom  String?
+  watermarkTo    String?
+  prevHash       String
+  entryHash      String
+  timestamp      DateTime @default(now())
+
+  @@unique([department, entityType, batchId])
+  @@index([department, entityType, timestamp])
+}
+
+/// DIR-HYPER-RESILIENCE-002 (ارتقای ۳ — Adaptive Watermark & Delta Sync)
+model DepartmentWatermark {
+  id                    String   @id @default(cuid())
+  department            String
+  entityType            String
+  lastModifiedSeen      String?
+  lastSyncAt            DateTime?
+  sourceTotalAtLastSync Int?
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+
+  @@unique([department, entityType])
+}
+
+/// DIR-HYPER-RESILIENCE-002 (ارتقای ۳ — Soft-mark رکوردهای حذف‌شده در مبدأ)
+model DepartmentMissingMark {
+  id                      String   @id @default(cuid())
+  department              String
+  entityId                String
+  entityType              String   @default("M1")
+  firstMissingAt          DateTime @default(now())
+  lastConfirmedMissingAt  DateTime @default(now())
+  returnedAt              DateTime?
+
+  @@unique([department, entityType, entityId])
+  @@index([department, entityType])
+}
+
+/// DIR-HYPER-RESILIENCE-002 (ارتقای ۴ — Dead Letter Queue & Self-Healing)
+model SyncDLQ {
+  id              String   @id @default(cuid())
+  department      String
+  entityType      String
+  operation       String
+  payloadJson     String?
+  reason          String
+  attempts        Int      @default(0)
+  nextAttemptAt   DateTime @default(now())
+  status          String   @default("pending")
+  lastError       String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@index([status, nextAttemptAt])
+  @@index([department, entityType])
 }
 
 /// P6545/گام۱ (BLOCK 1.2) — سه گراف اصلی (جلسه ۰۰۷/۰۲۲/۰۳۰): گراف ملک، افراد، معاملات

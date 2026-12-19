@@ -10,7 +10,7 @@
  *     سشن‌ها فقط در خزانهٔ امن سرور زندگی می‌کنند.
  *   · این کارت «صرفاً وضعیت» را نشان می‌دهد (عین دستور شورا):
  *       «MTB: در حال اتصال...» · «دریافت ۲۹٬۵۷۲ آگهی» · «همگام‌سازی موفق»
- *   · گره‌ها از «رجیستری دینامیک دپارتمان‌ها» می‌آیند (MTB · KSH · RLM · AZM و
+ *   · گره‌ها از «رجیستری دینامیک دپارتمان‌ها» می‌آیند (MTB · KSH · RLM · AZM · MKT و
  *     دپارتمان‌های آینده) — چرخهٔ Worker رجیستری‌محور است، نه هاردکد.
  *   · استخراج در پس‌زمینه خاموش است (departmentsCycle ← runDepartmentsDiscoveryCycle)
  *     بدون هیچ اقدام مالک؛ وضعیت موتور یکپارچه‌سازی (کشف مالک/متقاضی) زیر هر گره.
@@ -71,7 +71,9 @@ const DISCOVERY_STATE_FA: Record<string, string> = {
   endpoint_not_found: "اندپوینت منبع یافت نشد",
   no_data: "منبع دادهٔ جدید نداشت",
   headless_unavailable: "مرورگر ایزوله در دسترس نیست",
+  subscription_required: "نیاز به تمدید اشتراک سامانه",
   idle: "هنوز اجرا نشده",
+  network: "سامانه از این سرور در دسترس نیست (مسیر شبکه)",
 };
 
 export function DepartmentsSection() {
@@ -112,7 +114,7 @@ export function DepartmentsSection() {
           <div>
             <h2 className="text-sm font-bold">وضعیت همگام‌سازی دپارتمان‌ها</h2>
             <p className="text-[11px] text-muted-foreground">
-              چرخهٔ رجیستری دینامیک در پس‌زمینه (MTB · KSH · RLM · AZM + دپارتمان‌های آینده — آگهی · کارشناس · کشف مالک/متقاضی)
+              چرخهٔ رجیستری دینامیک در پس‌زمینه (MTB · KSH · RLM · AZM · MKT + دپارتمان‌های آینده — آگهی · کارشناس · کشف مالک/متقاضی)
             </p>
           </div>
         </div>
@@ -146,7 +148,7 @@ export function DepartmentsSection() {
                 key={d.key}
                 className="rounded-lg border bg-card/70 px-3 py-2.5 space-y-1.5"
                 data-department-status={d.key}
-                title={`${d.fa} (${d.short} · ${d.dialect})`}
+                title={`${d.short} (${d.dialect})`}
               >
                 <div className="flex items-center justify-between gap-2 flex-wrap">
                   <div className="flex items-center gap-2 min-w-0">
@@ -156,8 +158,8 @@ export function DepartmentsSection() {
                       }`}
                       aria-hidden
                     />
+                    {/* DIR-MKT-EXPAND-002 · گام چهارم — حروف اختصاری دپارتمان (نام کامل در تولتیپ) */}
                     <span className="font-bold text-sm" dir="ltr">{d.short}</span>
-                    <span className="text-[11px] text-muted-foreground truncate">{d.fa}</span>
                   </div>
                   <Badge
                     variant="outline"
@@ -227,7 +229,7 @@ export function DepartmentsSection() {
       {/* یادداشت صداقت (قانون ۱۶) — بدون ساز‌وکار احراز اضافه برای مالک */}
       <p className="text-[10px] leading-relaxed text-muted-foreground">
         گره‌های اکوسیستم از «رجیستری دینامیک دپارتمان‌ها» (جدول DepartmentRegistry) خوانده می‌شوند — افزودن دپارتمان جدید فقط یک رکورد است و
-        سیستم خودکار خزانهٔ سشن مادر، موتور Playwright و ثبت داده در M1/M2 را برایش فعال می‌کند. ملک تبریز (MTB) با همان معماری سشن مادر سینک می‌شود:
+        سیستم خودکار خزانهٔ سشن مادر، موتور Playwright و ثبت داده در M1/M2 را برایش فعال می‌کند. MTB با همان معماری سشن مادر سینک می‌شود:
         زنجیرهٔ توکن ARM/PM مالک در خزانهٔ سشن AES-256-GCM نگه داشته و به مرورگر Worker «تزریق» می‌شود (Context Injection) و داده‌های مالکین/متقاضیان از
         پاسخ‌های داخلی شبکه شکار و در M1/M2 ثبت می‌گردند — بدون هیچ فرم رمز/کد پرسنلی در ملکا. اعتبارنامهٔ دپارتمان‌های جهات فقط از خزانهٔ امن سرور
         (متغیرهای محیطی) خوانده می‌شود؛ نخستین ورود پس‌زمینه سشن مادر را ذخیره و از آن پس Worker همان سشن را تزریق می‌کند.

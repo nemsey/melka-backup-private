@@ -201,7 +201,7 @@ export function GapConnectionSection({ embedded = false }: { embedded?: boolean 
         </div>
       ) : stage === "code" ? (
         <div className="space-y-1.5">
-          <Label htmlFor="gap-code" className="text-xs">کد پرسنلی (مطابق سامانه‌های ملک تبریز)</Label>
+          <Label htmlFor="gap-code" className="text-xs">کد پرسنلی (مطابق سامانه‌های MTB)</Label>
           <div className="flex gap-2">
             <Input id="gap-code" value={personnelCode} onChange={(e) => setPersonnelCode(e.target.value)} placeholder="کد پرسنلی…" dir="ltr" className="text-xs" />
             <Button size="sm" className="shrink-0 gap-1.5" onClick={() => void startOtp()} disabled={busy}>
@@ -210,7 +210,7 @@ export function GapConnectionSection({ embedded = false }: { embedded?: boolean 
             </Button>
           </div>
           <p className="text-[10px] text-muted-foreground leading-4">
-            سامانه گفت‌وگوی آنلاین ملک تبریز (gap.melketabriz.ir) — بک‌اند gap-api.melketabriz.ir. اگر مسیر پیامک سامانه تغییر کرده باشد، پیام خطای دقیق نمایش داده می‌شود و پایهٔ API با MELK_GAP_API_BASE قابل تنظیم است.
+            سامانه گفت‌وگوی آنلاین MTB (gap.melketabriz.ir) — بک‌اند gap-api.melketabriz.ir. اگر مسیر پیامک سامانه تغییر کرده باشد، پیام خطای دقیق نمایش داده می‌شود و پایهٔ API با MELK_GAP_API_BASE قابل تنظیم است.
           </p>
         </div>
       ) : (
@@ -241,7 +241,7 @@ export function GapConnectionSection({ embedded = false }: { embedded?: boolean 
           <MessagesSquare className="w-4 h-4 text-primary" aria-hidden /> اتصال به سامانه GAP (گفت‌وگوی آنلاین)
         </h4>
         <p className="text-xs text-muted-foreground leading-relaxed">
-          سامانه گفت‌وگوی آنلاین ملک تبریز (gap.melketabriz.ir) — با کد پرسنلی + پیامک، همانند اتصال ARM و PM
+          سامانه گفت‌وگوی آنلاین MTB (gap.melketabriz.ir) — با کد پرسنلی + پیامک، همانند اتصال ARM و PM
         </p>
       </header>
       {body}

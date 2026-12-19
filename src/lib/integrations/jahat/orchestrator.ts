@@ -37,21 +37,60 @@ import { getJahatDepartment, type JahatDepartment } from "./departments";
 import { discoveryJobId, runJahatDiscoveryForDept, runJahatOwnerDiscovery, type DiscoveryStageStats } from "./owner-discovery";
 import { runTabrizDiscovery, TABRIZ_NODE_KEY } from "./tabriz-node";
 import { jahatHeadlessTarget, MTB_HEADLESS_TARGET, type HeadlessTarget } from "./headless-jahat";
+// DIR-HYPER-RESILIENCE-002 — فيوز + نامهٔ مرده (جداسازی خطای هر گره)
+import { runWithBulkhead } from "./circuit-breaker";
+import { enqueueDLQ } from "./dlq";
+// DIR-MKT-EXPAND-002 · گام سوم — موتور مستقل ملکتون (Vtiger CRM — غیر جهات)
+import { runMktSync, type MktSyncStats } from "../melketun/mkt-connector";
+
+/**
+ *(DIR-MKT-EXPAND-002) — آداپتور گرهٔ ملکتون: آمار سینک MKT (M1/M2/M4) →
+ * DiscoveryStageStats حلقهٔ رجیستری (نگاشت صادقانهٔ فیلدها؛
+ * ownerPatched = M1 · requestWritten = M2 · endpoint = مسیر ماژول CRM).
+ */
+async function runMelketunNode(
+  dbParam: PrismaClient | null,
+  source: "auto" | "manual" | "cycle",
+): Promise<DiscoveryStageStats & { ran: boolean }> {
+  const s: MktSyncStats = await runMktSync(dbParam, { source });
+  return {
+    state: s.state,
+    detail: s.detail,
+    endpoint: "https://melketun.app (Vtiger Inertia — Melketunfilingplus · Potentials · specialists)",
+    ownerPatched: s.listingsWritten,
+    ownerCandidates: s.listingsCandidates,
+    requestWritten: s.requestWritten,
+    requestCandidates: s.requestCandidates,
+    durationMs: s.durationMs,
+    ran: s.ran,
+  };
+}
 
 /** ردیف رجیستری دپارتمان — عین مدل DepartmentRegistry (بدون id/تاریخ) */
 export interface DepartmentRegistryRow {
   code: string;
   name: string;
   baseUrl: string;
+  /** DIR-MKT-EXPAND-002 · گام سوم — وب‌سایت عمومی دپارتمان (MKT: melketun.com) */
+  publicSite?: string | null;
+  /** DIR-MKT-EXPAND-002 · گام سوم — روش احراز هویت (username_password برای MKT · null = OTP) */
+  authMethod?: string | null;
   isActive: boolean;
   syncInterval: number;
+  /** DIR-HYPER-RESILIENCE-002 (ارتقای ۶) — کانکتور قابل‌تعویض */
+  connectorType?: string | null;
+  healthCheckEndpoint?: string | null;
+  /** mirror_first | live_first | hybrid */
+  fallbackPolicy?: string | null;
+  /** P0 | P1 | P2 — ترتیب اجرای حلقه */
+  priorityLane?: string | null;
 }
 
-/** یک گرهٔ اکوسیستم در ارکستراتور — قابل اجرا (jahat | ملک تبریز | خودکار) */
+/** یک گرهٔ اکوسیستم در ارکستراتور — قابل اجرا (jahat | ملک تبریز | خودکار | ملکتون) */
 export interface DepartmentNode {
   /** کلید tenant (عین tenants.ts) یا کد رجیستری برای گرهٔ خودکار */
   key: string;
-  kind: "jahat" | "tabriz" | "auto";
+  kind: "jahat" | "tabriz" | "auto" | "melketun";
   fa: string;
   /** هدف مرورگی Playwright — تزریق سشن مادر با همان مکانیزم واحد */
   headlessTarget: HeadlessTarget;
@@ -59,29 +98,44 @@ export interface DepartmentNode {
   dept?: JahatDepartment;
 }
 
-/** بذر کانونی رجیستری — چهار گرهٔ شناخته‌شدهٔ اکوسیستم (idempotent) */
+/** بذر کانونی رجیستری — پنج گرهٔ شناخته‌شدهٔ اکوسیستم (idempotent)
+ * DIR-MKT-EXPAND-002 · گام سوم — ملکتون (MKT): CRM اختصاصی Vtiger (melketun.app)؛
+ * connectorType=vtiger-inertia (غیر جهات — موتور mkt-connector). */
 const REGISTRY_SEED: ReadonlyArray<DepartmentRegistryRow> = [
-  { code: "MTB", name: "ملک تبریز", baseUrl: "https://arm.melketabriz.ir", isActive: true, syncInterval: 360 },
-  { code: "KSH", name: "کلانشهر", baseUrl: "https://kalanshahr.com", isActive: true, syncInterval: 360 },
-  { code: "RLM", name: "رویال ملک", baseUrl: "https://royalmelk.com", isActive: true, syncInterval: 360 },
-  { code: "AZM", name: "آذر ملک", baseUrl: "https://azarmelk.com", isActive: true, syncInterval: 360 },
+  { code: "MTB", name: "MTB", baseUrl: "https://arm.melketabriz.ir", isActive: true, syncInterval: 360 },
+  { code: "KSH", name: "KSH", baseUrl: "https://kalanshahr.com", isActive: true, syncInterval: 360 },
+  { code: "RLM", name: "RLM", baseUrl: "https://royalmelk.com", isActive: true, syncInterval: 360 },
+  { code: "AZM", name: "AZM", baseUrl: "https://azarmelk.com", isActive: true, syncInterval: 360 },
+  {
+    code: "MKT",
+    name: "MKT",
+    baseUrl: "https://melketun.app",
+    publicSite: "https://melketun.com",
+    authMethod: "username_password",
+    isActive: true,
+    syncInterval: 360,
+    connectorType: "vtiger-inertia",
+  },
 ];
 
 /**
- * بذر خودکار رجیستری — هر چرخه (سبک: یک count): رکوردهای کانونیِ فاقد ساخته
- * می‌شوند؛ ویرایش‌های مالک (isActive/syncInterval/baseUrl) هرگز بازنویسی نمی‌شوند.
- * دپارتمان جدید مالک = رکورد تازه، نه رکورد بذر — دست‌نخورده.
+ * بذر خودکار رجیستری (سبک): رکوردهای کانونیِ فاقد ساخته می‌شوند (حتی وقتی جدول
+ * رکوردهای دیگر دارد — گرهٔ کانونی جدید مثل MKT در محیط‌های موجود خودکار اضافه
+ * می‌شود)؛ ویرایش‌های مالک (isActive/syncInterval/baseUrl) هرگز بازنویسی نمی‌شوند.
  */
 export async function ensureRegistrySeeded(dbParam: PrismaClient | null): Promise<boolean> {
   const db = (dbParam ?? defaultDb) as unknown as PrismaClient;
   try {
-    const count = await db.departmentRegistry.count();
-    if (count > 0) return true;
     for (const row of REGISTRY_SEED) {
       await db.departmentRegistry.upsert({
         where: { code: row.code },
-        create: { code: row.code, name: row.name, baseUrl: row.baseUrl, isActive: row.isActive, syncInterval: row.syncInterval },
-        update: {},
+        create: {
+          code: row.code, name: row.name, baseUrl: row.baseUrl, isActive: row.isActive, syncInterval: row.syncInterval,
+          ...(row.connectorType ? { connectorType: row.connectorType } : {}),
+          ...(row.publicSite ? { publicSite: row.publicSite } : {}),
+          ...(row.authMethod ? { authMethod: row.authMethod } : {}),
+        },
+        update: {}, // رکورد موجود = ویرایش مالک محترم است
       });
     }
     return true;
@@ -91,9 +145,12 @@ export async function ensureRegistrySeeded(dbParam: PrismaClient | null): Promis
   }
 }
 
-/** خواندن دپارتمان‌های فعال رجیستری — عین فرمان حکم (findMany isActive:true) */
+/** خواندن دپارتمان‌های فعال رجیستری — عین فرمان حکم (findMany isActive:true)
+ *  DIR-HYPER-RESILIENCE-002 (ارتقای ۶): لاین اولویت ترتیب اجرا را تعیین می‌کند
+ *  (P0 حیاتی → P1 عادی → P2 پس‌زمینه)؛ فیلدهای کانکتور هم منتقل می‌شوند. */
 export async function readActiveDepartments(dbParam: PrismaClient | null): Promise<DepartmentRegistryRow[]> {
   const db = (dbParam ?? defaultDb) as unknown as PrismaClient;
+  const LANE_ORDER: Record<string, number> = { P0: 0, P1: 1, P2: 2 };
   try {
     const rows = await db.departmentRegistry.findMany({ where: { isActive: true } });
     return rows
@@ -104,7 +161,12 @@ export async function readActiveDepartments(dbParam: PrismaClient | null): Promi
         baseUrl: r.baseUrl,
         isActive: r.isActive,
         syncInterval: Number.isFinite(r.syncInterval) && r.syncInterval >= 5 ? r.syncInterval : 360,
-      }));
+        connectorType: r.connectorType ?? "auto",
+        healthCheckEndpoint: r.healthCheckEndpoint ?? null,
+        fallbackPolicy: r.fallbackPolicy ?? "hybrid",
+        priorityLane: r.priorityLane ?? "P1",
+      }))
+      .sort((a, b) => (LANE_ORDER[a.priorityLane ?? "P1"] ?? 1) - (LANE_ORDER[b.priorityLane ?? "P1"] ?? 1));
   } catch {
     // fall-back صادقانه: رجیستری در دسترس نیست → گره‌های شناخته‌شدهٔ ثابت
     return REGISTRY_SEED.filter((r) => r.isActive);
@@ -147,6 +209,17 @@ export function resolveDepartmentNode(row: DepartmentRegistryRow): DepartmentNod
       kind: "tabriz",
       fa: row.name.trim() !== "" ? row.name.trim() : TENANT_FA_FULL.tabriz,
       headlessTarget: MTB_HEADLESS_TARGET,
+    };
+  }
+  // DIR-MKT-EXPAND-002 · گام سوم — گرهٔ ملکتون (MKT): CRM اختصاصی Vtiger —
+  // موتور مستقل (mkt-connector) — نه جهات؛ مرورگر لازم ندارد (REST/Inertia کافی است)
+  // headlessTarget صرفاً سازگاری ساختاری است (مصرف نمی‌شود).
+  if (key === "melketun" || row.code.toUpperCase() === "MKT") {
+    return {
+      key: "melketun",
+      kind: "melketun",
+      fa: row.name.trim() !== "" ? row.name.trim() : TENANT_FA_FULL.melketun,
+      headlessTarget: { key: "melketun", fa: "MKT", website: "https://melketun.com", panelPaths: [], ownerPatterns: [], requestPatterns: [] },
     };
   }
   const jahatDept = key ? getJahatDepartment(key) : null;
@@ -209,6 +282,19 @@ export async function runDepartmentsDiscoveryCycle(
   const activeDepartments = await readActiveDepartments(db);
   const out: DepartmentCycleStage[] = [];
   for (const row of activeDepartments) {
+    // DIR-HYPER-RESILIENCE-002 (ارتقای ۶) — قانون حذف/تعلیق دپارتمان:
+    // connectorType=archive_only → گره از چرخهٔ زنده خارج؛ دادهٔ تاریخی برای همیشه
+    // از آینه و آرشیو سرو می‌شود (تداوم بی‌وقفه — صفر UI، صفر حذف داده).
+    if (row.connectorType === "archive_only") {
+      out.push({
+        department: row.code.toLowerCase(), fa: row.name, ran: false, skipped: "not_due" as const,
+        state: "no_data",
+        detail: "archive_only — دپارتمان از چرخهٔ زنده خارج است؛ دادهٔ تاریکی از آینهٔ محلی سرو می‌شود (DIR-HYPER-RESILIENCE-002 ارتقای ۶)",
+        endpoint: null,
+        ownerPatched: 0, ownerCandidates: 0, requestWritten: 0, requestCandidates: 0, durationMs: 0,
+      });
+      continue;
+    }
     const node = resolveDepartmentNode(row);
     if (!node) {
       out.push({
@@ -226,15 +312,51 @@ export async function runDepartmentsDiscoveryCycle(
       });
       continue;
     }
-    // چرخهٔ کشف و تزریق سشن گره — همان یک مکانیزم برای همهٔ گره‌ها
-    const stage = opts.runnerOverride
-      ? await opts.runnerOverride(node)
-      : node.kind === "tabriz"
+    // DIR-HYPER-RESILIENCE-002 (ارتقای ۱) — زنجیرهٔ ایزولهٔ هر گره:
+    // فيوز + تایم‌اوت اختصاصی + try/catch مستقل — شکست/حذف یک گره هرگز
+    // حلقهٔ مرکزی را متوقف نمی‌کند؛ شکست صادقانه در SyncDLQ صف می‌شود.
+    const runNode = async (): Promise<DiscoveryStageStats & { ran: boolean }> =>
+      node.kind === "tabriz"
         ? await runTabrizDiscovery(db, { source })
-        : node.dept && node.kind === "auto"
-          ? await runJahatDiscoveryForDept(db, node.dept, { source })
-          : await runJahatOwnerDiscovery(db, node.key, { source });
-    out.push({ ...stage, department: node.key, fa: node.fa });
+        : node.kind === "melketun"
+          ? await runMelketunNode(db, source)
+          : node.dept && node.kind === "auto"
+            ? await runJahatDiscoveryForDept(db, node.dept, { source })
+            : await runJahatOwnerDiscovery(db, node.key, { source });
+    if (opts.runnerOverride) {
+      const stage = await opts.runnerOverride(node);
+      out.push({ ...stage, department: node.key, fa: node.fa });
+      continue;
+    }
+    const bulk = await runWithBulkhead(db, node.key, runNode, { timeoutMs: 10 * 60_000 });
+    if (bulk.skipped) {
+      // فيوز باز — skip خاموش؛ آینه سرو می‌کند (صفر Cascade Failure)
+      out.push({
+        department: node.key, fa: node.fa, ran: false, skipped: "not_due", state: "no_data",
+        detail: `CIRCUIT_OPEN — ${bulk.error ?? "فيوز باز"}؛ گره از چرخهٔ زنده خارج تا بازگشایی خودکار`, endpoint: null,
+        ownerPatched: 0, ownerCandidates: 0, requestWritten: 0, requestCandidates: 0,
+        durationMs: bulk.durationMs,
+      });
+      continue;
+    }
+    if (bulk.ok && bulk.data) {
+      out.push({ ...bulk.data, department: node.key, fa: node.fa });
+      continue;
+    }
+    // شکست ایزوله — شاهد صادقانه + صف نامهٔ مرده؛ حلقه ادامه دارد
+    await enqueueDLQ(db, {
+      department: node.key,
+      entityType: "session",
+      operation: "discovery",
+      reason: bulk.error ?? "unknown",
+      batchKey: `disc-${node.key}`,
+    });
+    out.push({
+      department: node.key, fa: node.fa, ran: false, state: "no_data",
+      detail: `شکست ایزوله (زنجیرهٔ مستقل) — ${bulk.error ?? "ناشناخته"}؛ در SyncDLQ صف شد تا sync-reconciler بازپخش کند`, endpoint: null,
+      ownerPatched: 0, ownerCandidates: 0, requestWritten: 0, requestCandidates: 0,
+      durationMs: bulk.durationMs,
+    });
   }
   return out;
 }

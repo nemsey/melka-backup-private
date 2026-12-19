@@ -39,9 +39,9 @@ const LIST_OF: Partial<Record<TenantTileKind, 'm1' | 'm2' | 'm3' | 'm4'>> = {
 }
 
 /** سربرگ هویت — «M1 · آگهی» + نوار دپارتمان‌های ادغامی (منبع یگانه tenants.ts)
- *  PN-087 (گام سوم دستور مالک): فهرست‌های چهارگانه ادغامیِ چهار دپارتمان‌اند —
+ *  PN-087 (گام سوم دستور مالک): فهرست‌های چهارگانه ادغامیِ پنج دپارتمان‌اند —
  *  کاشی جداگانه برای هیچ دپارتمانی ساخته نمی‌شود؛ برچسب «ملک تبریز» محدود بود و
- *  با حکم مالک به «چهار دپارتمان» تبدیل شد. */
+ *  با حکم مالک به «پنج دپارتمان» تبدیل شد. */
 function TileIdentityHeader({ tenantKind }: { tenantKind: TenantTileKind }) {
   const code = TENANT_TILE_IDENTITY.tabriz[tenantKind]
   return (
@@ -53,10 +53,10 @@ function TileIdentityHeader({ tenantKind }: { tenantKind: TenantTileKind }) {
         {code}
       </span>
       <p className="text-sm font-bold">
-        {TILE_KIND_FA[tenantKind]} — چهار دپارتمان
+        {TILE_KIND_FA[tenantKind]} — پنج دپارتمان
       </p>
       <p className="text-[10px] text-muted-foreground">
-        (MTB · KSH · RLM · AZM — ستون «دپارتمان»)
+        (MTB · KSH · RLM · AZM · MKT — ستون «دپارتمان»)
       </p>
     </div>
   )

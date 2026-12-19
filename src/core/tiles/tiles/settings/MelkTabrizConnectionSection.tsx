@@ -108,21 +108,21 @@ export function MelkTabrizConnectionSection() {
     <Card id="settings-melk-tabriz" className="border-sec-settings-200">
       <CardHeader>
         <CardTitle className="text-base flex items-center gap-2">
-          <Landmark className="w-5 h-5 text-sec-settings-700" aria-hidden /> اتصال به ملک تبریز
+          <Landmark className="w-5 h-5 text-sec-settings-700" aria-hidden /> اتصال به MTB
         </CardTitle>
         <CardDescription>
-          وضعیت زندهٔ سرویس‌های ملک تبریز (ARM · PM · سامانه عمومی) — سینک داده‌ها کاملاً خودکار در پس‌زمینهٔ Worker اکوسیستم
+          وضعیت زندهٔ سرویس‌های MTB (ARM · PM · سامانه عمومی) — سینک داده‌ها کاملاً خودکار در پس‌زمینهٔ Worker اکوسیستم
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-5">
         {/* ========== ۱) وضعیت اتصال‌ها — شفافیت خالص (بدون هیچ فرم/سینک دستی) ========== */}
-        <section className="rounded-xl border p-4 space-y-3" aria-label="وضعیت اتصال به سامانه‌های ملک تبریز" id="settings-connection-hub">
+        <section className="rounded-xl border p-4 space-y-3" aria-label="وضعیت اتصال به سامانه‌های MTB" id="settings-connection-hub">
           <header className="space-y-0.5">
             <h4 className="text-sm font-bold flex items-center gap-2">
               <Server className="w-4 h-4 text-primary" aria-hidden /> وضعیت سرویس‌ها
             </h4>
             <p className="text-xs text-muted-foreground leading-relaxed">
-              سینک آگهی/درخواست/پرسنل ملک تبریز (گرهٔ MTB ارکستراتور) بدون دخالت مالک در پس‌زمینه انجام می‌شود —
+              سینک آگهی/درخواست/پرسنل MTB (گرهٔ MTB ارکستراتور) بدون دخالت مالک در پس‌زمینه انجام می‌شود —
               وضعیت گره در کارت «وضعیت همگام‌سازی دپارتمان‌ها» نمایش داده می‌شود.
             </p>
           </header>

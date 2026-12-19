@@ -1,0 +1,105 @@
+{
+  "at": "2026-12-17T08:18:35.522Z",
+  "results": [
+    {
+      "label": "api.kalanshahr.com/api/v1/clientEstateRequest/customerSummary?userId=0c006c53-5321-4a9f-",
+      "status": 401,
+      "bodyHead": "{\"message\":\"اعتبار دسترسی شما منقضی یا نامعتبر است\",\"error\":\"Unauthorized\",\"statusCode\":401}"
+    },
+    {
+      "label": "api.kalanshahr.com/api/v1/clientEstateRequest/get?requestId=00000000-0000-0000-0000-0000",
+      "status": 401,
+      "bodyHead": "{\"message\":\"اعتبار دسترسی شما منقضی یا نامعتبر است\",\"error\":\"Unauthorized\",\"statusCode\":401}"
+    },
+    {
+      "label": "api.kalanshahr.com/api/v1/crm/matches/forRequest?requestId=00000000-0000-0000-0000-00000",
+      "status": 401,
+      "bodyHead": "{\"message\":\"اعتبار دسترسی شما منقضی یا نامعتبر است\",\"error\":\"Unauthorized\",\"statusCode\":401}"
+    },
+    {
+      "label": "api.kalanshahr.com/api/v1/clientEstateRequest/getList?userId=0c006c53-5321-4a9f-9b1a-ba2",
+      "status": 401,
+      "bodyHead": "{\"message\":\"اعتبار دسترسی شما منقضی یا نامعتبر است\",\"error\":\"Unauthorized\",\"statusCode\":401}"
+    },
+    {
+      "label": "api.kalanshahr.com/api/v1/clientEstateRequest/getList?advisorId=0c006c53-5321-4a9f-9b1a-",
+      "status": 401,
+      "bodyHead": "{\"message\":\"اعتبار دسترسی شما منقضی یا نامعتبر است\",\"error\":\"Unauthorized\",\"statusCode\":401}"
+    },
+    {
+      "label": "api.kalanshahr.com/api/v1/public/account/requests?page=1&limit=10",
+      "status": 401,
+      "bodyHead": "{\"message\":\"اعتبار دسترسی شما منقضی یا نامعتبر است\",\"error\":\"Unauthorized\",\"statusCode\":401}"
+    },
+    {
+      "label": "api.kalanshahr.com/api/v1/crm/dealCandidates/requests?estateId=0c006c53-5321-4a9f-9b1a-b",
+      "status": 401,
+      "bodyHead": "{\"message\":\"اعتبار دسترسی شما منقضی یا نامعتبر است\",\"error\":\"Unauthorized\",\"statusCode\":401}"
+    },
+    {
+      "label": "public-site /requests",
+      "status": 404,
+      "bodyHead": "redirect→-"
+    },
+    {
+      "label": "public-site /buy-requests",
+      "status": 404,
+      "bodyHead": "redirect→-"
+    },
+    {
+      "label": "public-site /درخواست‌ها",
+      "status": 404,
+      "bodyHead": "redirect→-"
+    },
+    {
+      "label": "api.royalmelk.com/api/v1/clientEstateRequest/customerSummary?userId=d6d14907-41c6-40c4-",
+      "status": 401,
+      "bodyHead": "{\"message\":\"اعتبار دسترسی شما منقضی یا نامعتبر است\",\"error\":\"Unauthorized\",\"statusCode\":401}"
+    },
+    {
+      "label": "api.royalmelk.com/api/v1/clientEstateRequest/get?requestId=00000000-0000-0000-0000-0000",
+      "status": 401,
+      "bodyHead": "{\"message\":\"اعتبار دسترسی شما منقضی یا نامعتبر است\",\"error\":\"Unauthorized\",\"statusCode\":401}"
+    },
+    {
+      "label": "api.royalmelk.com/api/v1/crm/matches/forRequest?requestId=00000000-0000-0000-0000-00000",
+      "status": 401,
+      "bodyHead": "{\"message\":\"اعتبار دسترسی شما منقضی یا نامعتبر است\",\"error\":\"Unauthorized\",\"statusCode\":401}"
+    },
+    {
+      "label": "api.royalmelk.com/api/v1/clientEstateRequest/getList?userId=d6d14907-41c6-40c4-937b-cee",
+      "status": 401,
+      "bodyHead": "{\"message\":\"اعتبار دسترسی شما منقضی یا نامعتبر است\",\"error\":\"Unauthorized\",\"statusCode\":401}"
+    },
+    {
+      "label": "api.royalmelk.com/api/v1/clientEstateRequest/getList?advisorId=d6d14907-41c6-40c4-937b-",
+      "status": 401,
+      "bodyHead": "{\"message\":\"اعتبار دسترسی شما منقضی یا نامعتبر است\",\"error\":\"Unauthorized\",\"statusCode\":401}"
+    },
+    {
+      "label": "api.royalmelk.com/api/v1/public/account/requests?page=1&limit=10",
+      "status": 401,
+      "bodyHead": "{\"message\":\"اعتبار دسترسی شما منقضی یا نامعتبر است\",\"error\":\"Unauthorized\",\"statusCode\":401}"
+    },
+    {
+      "label": "api.royalmelk.com/api/v1/crm/dealCandidates/requests?estateId=d6d14907-41c6-40c4-937b-c",
+      "status": 401,
+      "bodyHead": "{\"message\":\"اعتبار دسترسی شما منقضی یا نامعتبر است\",\"error\":\"Unauthorized\",\"statusCode\":401}"
+    },
+    {
+      "label": "public-site /requests",
+      "status": 404,
+      "bodyHead": "redirect→-"
+    },
+    {
+      "label": "public-site /buy-requests",
+      "status": 404,
+      "bodyHead": "redirect→-"
+    },
+    {
+      "label": "public-site /درخواست‌ها",
+      "status": 404,
+      "bodyHead": "redirect→-"
+    }
+  ]
+}

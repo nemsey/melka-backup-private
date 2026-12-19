@@ -93,6 +93,53 @@ function mergePersistentKeys(prev: PersistentAccessKey[] | undefined, next: Pers
 /** TTL پیش‌فرض سشن مادر (ms) — عین SESSION_TTL_MS موتور کشف؛ محافظتی */
 const MOTHER_SESSION_TTL_MS = 50 * 60 * 1000;
 
+/** انقضای JWT (epoch ms) — بدون اعتبارسنجی امضا؛ فقط برای تصمیم عمر/تمدید */
+export function jwtExpMsOf(token: string | null | undefined): number | null {
+  if (typeof token !== "string" || token === "") return null;
+  const parts = token.split(".");
+  if (parts.length !== 3) return null;
+  try {
+    const claims = JSON.parse(Buffer.from(parts[1], "base64").toString("utf8")) as { exp?: unknown };
+    return typeof claims.exp === "number" ? claims.exp * 1000 : null;
+  } catch {
+    return null;
+  }
+}
+
+/** refreshToken سشن خزانه — localStorage یا کوکی (نام رسمی عین باندل پنل‌ها) */
+export function vaultRefreshTokenOf(material: { localStorage?: Record<string, string> | null; cookies?: { name: string; value: string }[] | null }): string | null {
+  const ls = material.localStorage?.refreshToken;
+  if (typeof ls === "string" && ls.trim() !== "") return ls.trim();
+  const ck = material.cookies?.find((c) => c.name === "refreshToken")?.value;
+  if (typeof ck === "string" && ck.trim() !== "") return ck.trim();
+  return null;
+}
+
+/**
+ * افق مؤثر سشن خزانه (DIR-USER-SCOPE-EXTRACTION · گام اول — پایداری توکن‌ها):
+ * عمر واقعی سشن = ادعای انقضای خود توکن‌ها (access/refresh از JWT)، نه قفل قدیمی
+ * ردیف. شاهد زندهٔ ریشه: کلانشهر/رویال‌ملک ورودشان فقط {token, accessToken}
+ * می‌دهد (بدون refreshToken)؛ قفل ۵۰دقیقه‌ایِ پیشین، توکنِ تا ۳ روز زنده را
+ * «منقضی» جا می‌زد و کارتِ تنظیمات مالک را به چرخهٔ بی‌پایان اتصال مجدد
+ * می‌انداخت. افق واقعی = بیشینهٔ انقضاهای قابل‌استخراج؛ توکن غیرJWT (v1 خام)
+ * = افق ثبت ردیف معیار می‌ماند.
+ */
+export function vaultEffectiveHorizonMs(material: {
+  token?: string | null;
+  localStorage?: Record<string, string> | null;
+  cookies?: { name: string; value: string }[] | null;
+  expiresAt?: number;
+}): number {
+  const accessExp = jwtExpMsOf(material.token ?? null);
+  const refresh = vaultRefreshTokenOf(material);
+  const refreshExp = jwtExpMsOf(refresh);
+  const claims = [accessExp, refreshExp].filter((v): v is number => v !== null);
+  if (claims.length === 0) return material.expiresAt ?? 0;
+  // بیشینهٔ ادعاهای زندهٔ JWT — هرچه دیرتر بمیرد، افق سشن است
+  const maxClaim = Math.max(...claims);
+  return Math.max(maxClaim, 0);
+}
+
 /** ساخت سشن مادر تازه از مواد خام (TTL پیش‌فرض) */
 export function newMotherSessionMaterial(
   partial: Pick<MotherSessionMaterial, "cookies" | "localStorage" | "token" | "via">,

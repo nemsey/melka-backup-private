@@ -1710,14 +1710,152 @@ model DepartmentRegistry {
   name        String
   /// پایهٔ وب‌سایت دپارتمان (پنل مدیریتی مالک)
   baseUrl     String
+  /// DIR-MKT-EXPAND-001/002 (گام سوم) — وب‌سایت عمومی دپارتمان
+  /// (MKT: melketun.com · متمایز از baseUrl=melketun.app پنل/CRM)
+  publicSite  String?
+  /// DIR-MKT-EXPAND-001/002 (گام سوم) — روش احراز هویت دپارتمان
+  /// (username_password برای MKT/Vtiger · دپارتمان‌های جهات OTP‌اند — null = OTP)
+  authMethod  String?
   /// گرهٔ فعال در چرخهٔ ارکستراتور؟
   isActive    Boolean  @default(true)
   /// فاصلهٔ سینک اختصاصی (دقیقه) — چرخهٔ Worker بر همین دروازه هر دپارتمان را «موقل» می‌داند
   syncInterval Int     @default(360)
+  /// DIR-HYPER-RESILIENCE-002 (ارتقای ۶ — Hot-Pluggable Connector Registry):
+  /// نوع کانکتور: rest_v2 | v1_header | headless | public_scrape | archive_only | auto
+  /// archive_only = دپارتمان از چرخهٔ زنده خارج اما دادهٔ تاریخی برای همیشه از آینه سرو می‌شود.
+  connectorType      String? @default("auto")
+  /// اندپوینت بررسی سلامت مخصوص دپارتمان (اختیاری — خالی = همان دروازهٔ سینک)
+  healthCheckEndpoint String?
+  /// سیاست سقوط: mirror_first | live_first | hybrid (پیش‌فرض hybrid = زنده اول، آینه در قطعی)
+  fallbackPolicy     String? @default("hybrid")
+  /// لاین اولویت اجرا: P0 (حیاتی) | P1 (عادی) | P2 (پس‌زمینه)
+  priorityLane      String? @default("P1")
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
   @@index([isActive])
+  @@index([connectorType])
+  @@index([priorityLane])
+}
+
+/// DIR-HYPER-RESILIENCE-002 (ارتقای ۱ — Bulkhead & Circuit Breaker):
+/// وضعیت فيوز هر دپارتمان؛ شکست/حذف یک دپارتمان هرگز به سایرین سرایت نمی‌کند.
+/// CLOSED = عادی · OPEN = قطع (خاموش تا پایان cooldown با Backoff تصاعدی + Jitter)
+/// · HALF_OPEN = یک پروب مجاز برای آزمون بازگشایی.
+model DepartmentCircuitBreaker {
+  id                   String   @id @default(cuid())
+  /// کلید tenant دپارتمان (tabriz | kalanshahr | royalmelk | azarmelk | ...) — یکتا
+  department           String   @unique
+  /// CLOSED | OPEN | HALF_OPEN
+  state                String   @default("CLOSED")
+  /// شمار خطاهای متوالی (با موفقیت صفر می‌شود)
+  consecutiveFailures  Int      @default(0)
+  /// زمان گشایش فیوز (OPEN شد) — ISO
+  openedAt             DateTime?
+  /// نخستین زمان مجازِ تلاش دوباره (Backoff تصاعدی + Jitter)
+  cooldownUntil        DateTime?
+  /// آخرین خطا (خلاصه — بدون راز)
+  lastError            String?
+  /// شمار کل skip های انجام‌شده در حالت OPEN (شاهد)
+  openSkips            Int      @default(0)
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+
+  @@index([state])
+}
+
+/// DIR-HYPER-RESILIENCE-002 (ارتقای ۲ — Hash-Chained Sync Ledger):
+/// دفتر کل تغییرناپذیرِ هر همگام‌سازی — زنجیرهٔ هش per (department × entityType).
+/// هر رکورد prevHash رکورد قبلِ خود را دارد؛ هر شکاف/دستکاری در DIAG تشخیص داده می‌شود.
+model SyncLedger {
+  id             String   @id @default(cuid())
+  /// کلید tenant دپارتمان
+  department     String
+  /// M1 | M2 | M3 | M4 (نوع موجودیت همگام‌شده)
+  entityType     String
+  /// شناسهٔ دستهٔ سینک (مثل dept-kalanshahr-1797…)
+  batchId        String
+  rowsUpserted   Int      @default(0)
+  rowsSkipped    Int      @default(0)
+  /// آب‌نشان پیشین/پسین (ISO) — مرز دلتای این دسته
+  watermarkFrom  String?
+  watermarkTo    String?
+  /// هش رکورد قبلی همین زنجیره (department+entityType) — ریشهٔ «تغییرناپذیری»
+  prevHash       String
+  /// هش این رکورد = sha256(department|entityType|batchId|rows…|prevHash)
+  entryHash      String
+  timestamp      DateTime @default(now())
+
+  @@unique([department, entityType, batchId])
+  @@index([department, entityType, timestamp])
+}
+
+/// DIR-HYPER-RESILIENCE-002 (ارتقای ۳ — Adaptive Watermark & Delta Sync):
+/// نشانگر آب‌بالای هر (دپارتمان × موجودیت): آخرین برش زمانی دیده‌شده در مبدأ.
+model DepartmentWatermark {
+  id                    String   @id @default(cuid())
+  /// کلید tenant دپارتمان + موجودیت — یکتا
+  department            String
+  entityType            String
+  /// آخرین updatedAt دیده‌شده در مبدأ (ISO)
+  lastModifiedSeen      String?
+  /// زمان آخرین سینک موفق
+  lastSyncAt            DateTime?
+  /// شمار کل رکورد مبدأ در آخرین سینک
+  sourceTotalAtLastSync Int?
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+
+  @@unique([department, entityType])
+}
+
+/// DIR-HYPER-RESILIENCE-002 (ارتقای ۳ — Soft-mark رکوردهای حذف‌شده در مبدأ):
+/// جدول جدا (بدون دست‌زدن به PropertyRecord) — قانون دادهٔ مقدس: هرگز حذف نه، فقط نشان.
+model DepartmentMissingMark {
+  id                      String   @id @default(cuid())
+  /// کلید tenant دپارتمان
+  department              String
+  /// شناسهٔ طبیعی رکورد (مثل propertyCode آگهی)
+  entityId                String
+  /// نوع موجودیت: M1 | M2 | M3 | M4
+  entityType              String   @default("M1")
+  /// نخستین باری که رکورد در فهرست مبدأ دیده نشد
+  firstMissingAt          DateTime @default(now())
+  /// آخرین تأیید غیبت (هر چرخه‌ای که باز هم نبود تازه می‌شود)
+  lastConfirmedMissingAt  DateTime @default(now())
+  /// اگر بعداً برگشت، این را true می‌کنیم (تاریخچه محفوظ — additive)
+  returnedAt              DateTime?
+
+  @@unique([department, entityType, entityId])
+  @@index([department, entityType])
+}
+
+/// DIR-HYPER-RESILIENCE-002 (ارتقای ۴ — Dead Letter Queue & Self-Healing):
+/// هر عملیات ناموفق سینک اینجا می‌افتد؛ sync-reconciler هر ساعت بازپخش می‌کند.
+/// MTBِ در دسترس‌نبودن = status=deferred — هرگز بقیه را بلاک نمی‌کند.
+model SyncDLQ {
+  id              String   @id @default(cuid())
+  /// کلید tenant دپارتمان
+  department      String
+  /// M1 | M2 | M3 | M4 | session
+  entityType      String
+  /// نوع عملیات: dept-sync | discovery | renewal | deep-enrich | reconcile
+  operation       String
+  /// بار عملیات (JSON — بدون راز؛ فقط اطلاعات لازم برای بازپخش)
+  payloadJson     String?
+  /// دلیل شکست (خلاصه)
+  reason          String
+  attempts        Int      @default(0)
+  /// زمان تلاش بعدی (Backoff)
+  nextAttemptAt   DateTime @default(now())
+  /// pending | replayed | deferred | dead
+  status          String   @default("pending")
+  lastError       String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@index([status, nextAttemptAt])
+  @@index([department, entityType])
 }
 
 /// P6545/گام۱ (BLOCK 1.2) — سه گراف اصلی (جلسه ۰۰۷/۰۲۲/۰۳۰): گراف ملک، افراد، معاملات
@@ -2212,6 +2350,9 @@ model RelayQueue {
   /// PN-035 (شورا-ن۰۵۷) — اولویت صف: OTP=۵ (تعاملی) · ۰=پیش‌فرض (سینک/سایر).
   /// کارگر گوشی در هر poll دستهٔ batch را با ترتیب priority DESC می‌گیرد.
   priority    Int       @default(0)
+  /// DIR-MKT-LIVE-EXTRACTION (فاز ۳) — خطوط خام Set-Cookie پاسخ (base64، اختیاری):
+  /// فقط برای نشست ملکتون (login-store) — کوکی سشن CRM از گوشی به سرور برمی‌گردد.
+  responseSetCookie String?
 
   @@index([status, priority, enqueuedAt])
   @@index([fingerprint, enqueuedAt])

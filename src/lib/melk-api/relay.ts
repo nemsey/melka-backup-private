@@ -717,6 +717,136 @@ export async function enqueueRelayRequest(params: {
   return { id: item.id, fingerprint, attached: false };
 }
 
+/* ═══════════════════════ DIR-MKT-LIVE-EXTRACTION (فاز ۳ · قانون ۲۱/۲۲) — رلهٔ ملکتون ═══════════════════════
+ *
+ * ملکتون (melketun.app + melketun.com) جزء قلمرو ملکا است (قانون ۲۲). خروجی مستقیم
+ * کانتینر به هر دو IP ملکتون مسدود است (ECONNRESET — شاهد AuditLog
+ * DIR_MKT_LIVE_PHASE1)؛ مسیر مشروع عبور: گوشی مالک (عین الگوی PN-035 ملک‌تبریز).
+ *
+ * مرزها:
+ *   · whitelist میزبان — فقط melketun.app و melketun.com؛ هیچ مقصد دیگری.
+ *   · صف‌گذاری جدا (source="mktCall") — نرخ با تاخیر قانون ۱۳ (۱.۵ث سایت عمومی ·
+ *     ۳ث CRM) از سمت صداکننده کنترل می‌شود؛ اسکریپت گوشی هم پیش از اجرای آیتم
+ *     ملکتون sleep می‌زند (دفاع دولایه).
+ *   · نشست CRM — کوکی‌های Set-Cookie پاسخ (base64) در responseSetCookie ذخیره
+ *     می‌شوند تا آداپتر mkt-relay-transport سشن Laravel را بازسازی کند.
+ */
+
+/** میزبانهای مجاز رلهٔ ملکتون — عین whitelist اسکریپت گوشی (relay-script.ts) */
+export const MKT_RELAY_ALLOWED_HOSTS: readonly string[] = ["melketun.app", "melketun.com"];
+
+/** آیا URL یک میزبان ملکتونِ مجاز است؟ */
+export function isMktRelayHost(url: string): boolean {
+  try {
+    const u = new URL(url);
+    return u.protocol === "https:" && MKT_RELAY_ALLOWED_HOSTS.includes(u.host);
+  } catch {
+    return false;
+  }
+}
+
+/** هدرهای عبوری مجاز رلهٔ ملکتون — نشست Laravel (Cookie/XSRF) + اینرسیا */
+export const MKT_RELAY_FORWARD_HEADERS: readonly string[] = [
+  "content-type", "accept", "accept-language", "cookie",
+  "x-xsrf-token", "x-inertia", "x-requested-with",
+  "user-agent", "referer", "origin",
+];
+
+/** صف‌گذاری درخواست عبوری ملکتون — فقط میزبانهای MKT (دفاع در عمق) */
+export async function enqueueMktRelayRequest(params: {
+  method: string;
+  url: string;
+  headers?: Record<string, string>;
+  body?: string | null;
+  source?: string;
+  priority?: number;
+}): Promise<{ id: string; fingerprint: string; attached: boolean }> {
+  if (!isMktRelayHost(params.url)) throw new Error("relay: mkt host not allowed");
+  const fwd: Record<string, string> = {};
+  for (const h of MKT_RELAY_FORWARD_HEADERS) {
+    const v = params.headers?.[h];
+    if (v) fwd[h] = v;
+  }
+  const headersJson = Object.keys(fwd).length ? JSON.stringify(fwd) : null;
+  const fingerprint = requestFingerprint(params.method, params.url, headersJson, params.body ?? null);
+  // دی‌داپ ۱۵ث — عین enqueueRelayRequest
+  const dup = await db.relayQueue.findFirst({
+    where: {
+      fingerprint,
+      status: { in: ["pending", "dispatched"] },
+      enqueuedAt: { gt: new Date(Date.now() - 15_000) },
+    },
+    orderBy: { enqueuedAt: "desc" },
+  });
+  if (dup) return { id: dup.id, fingerprint, attached: true };
+  const item = await db.relayQueue.create({
+    data: {
+      method: params.method.toUpperCase(),
+      url: params.url,
+      headersJson,
+      body: params.body ?? null,
+      fingerprint,
+      source: params.source ?? "mktCall",
+      priority: Math.max(0, Math.min(params.priority ?? 0, 10)),
+    },
+  });
+  return { id: item.id, fingerprint, attached: false };
+}
+
+/** نتیجهٔ یک فراخوانی رلهٔ ملکتون */
+export interface MktRelayResult {
+  ok: boolean;
+  status: number;
+  contentType: string | null;
+  body: string;
+  /** خطوط خام Set-Cookie (پاسخ نشست‌ساز — login-store) */
+  setCookieLines: string[];
+  error: string | null;
+}
+
+/**
+ * فراخوانی کامل ملکتون از طریق رلهٔ گوشی مالک — صف‌گذاری + انتظار تا نتیجه.
+ * زمان‌بندی: گوشی هر ~۱-۲ث یک poll می‌زند (long-poll ۱۰۰ث)؛ حلقهٔ انتظار هر
+ * ۷۰۰ms وضعیت آیتم را می‌خواند تا done/failed/expired یا سقف timeoutMs.
+ */
+export async function relayMktCall(params: {
+  method: string;
+  url: string;
+  headers?: Record<string, string>;
+  body?: string | null;
+  timeoutMs?: number;
+  priority?: number;
+}): Promise<MktRelayResult> {
+  const timeoutMs = params.timeoutMs ?? 90_000;
+  const { id } = await enqueueMktRelayRequest({
+    method: params.method, url: params.url, headers: params.headers, body: params.body, priority: params.priority,
+  });
+  const t0 = Date.now();
+  for (;;) {
+    const item = await db.relayQueue.findUnique({ where: { id } });
+    if (item) {
+      if (item.status === "done") {
+        let setCookieLines: string[] = [];
+        if (item.responseSetCookie) {
+          try {
+            setCookieLines = Buffer.from(item.responseSetCookie, "base64").toString("utf8").split("\n").filter(Boolean);
+          } catch { /* کوکی ناخوانا — خالی گزارش می‌شود */ }
+        }
+        return { ok: true, status: item.responseStatus ?? 0, contentType: item.responseContentType, body: item.responseBody ?? "", setCookieLines, error: null };
+      }
+      if (item.status === "failed" || item.status === "expired") {
+        return { ok: false, status: item.responseStatus ?? 0, contentType: item.responseContentType, body: item.responseBody ?? "", setCookieLines: [], error: item.error ?? item.status };
+      }
+    }
+    if (Date.now() - t0 > timeoutMs) {
+      // TTL خودش آیتم را می‌بَرد — گزارش صادقانهٔ اتمام وقت
+      await db.relayQueue.updateMany({ where: { id, status: { in: ["pending", "dispatched"] } }, data: { status: "expired", error: "mkt-timeout" } }).catch(() => undefined);
+      return { ok: false, status: 0, contentType: null, body: "", setCookieLines: [], error: "timeout" };
+    }
+    await new Promise((r) => setTimeout(r, 700));
+  }
+}
+
 /** PN-035 (فاز ۵) — آشکارساز اولویت: مسیرهای OTP/ورود (تعاملی) از هر سه سامانه
  *  PN-039 (گام ۲) — صفحات کاتالوگ درخواست‌ها (requests/list) با اولویت ۱:
  *  پایان قحطی صف — شاهد: ایستگاه requests از ۱۰ اکتبر راکد + ۴۷۲ expired. */
@@ -890,6 +1020,8 @@ export async function completeRelayRequest(params: {
   contentType?: string | null;
   body?: string | null;
   error?: string | null;
+  /** DIR-MKT-LIVE-EXTRACTION — خطوط خام Set-Cookie (base64) برای بازسازی نشست ملکتون */
+  setCookieB64?: string | null;
 }): Promise<{ ok: boolean; status: number; error?: string }> {
   const item = await db.relayQueue.findUnique({ where: { id: params.id } });
   if (!item) return { ok: false, status: 404, error: "no such request" };
@@ -912,6 +1044,7 @@ export async function completeRelayRequest(params: {
       responseContentType: params.contentType ?? null,
       responseBody: params.body ?? null,
       error: done.error,
+      ...(params.setCookieB64 ? { responseSetCookie: params.setCookieB64.slice(0, 20_000) } : {}),
     },
   });
   await db.relayDevice.updateMany({

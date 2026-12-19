@@ -1,0 +1,92 @@
+{
+  "base": "http://localhost:3000",
+  "ranAt": "2026-12-16T22:45:01Z",
+  "build": "4cb13ad-20261216-1449",
+  "checks": {
+    "login_master": true,
+    "five_cards": true,
+    "cards_connected": true,
+    "reset_buttons": true,
+    "tabriz_card": true,
+    "azm_extraction_ok_label": true,
+    "ksh_rlm_role_limited_label": true,
+    "horizon_line_present": true,
+    "dept_card_present": true,
+    "mother_vault_lines": 3
+  },
+  "cards": {
+    "kalanshahr": {
+      "present": true,
+      "stateConnected": true,
+      "resetBtn": true,
+      "cardTextHead": "کلانشهر (KSH)\n\nموبایل + کد پیامکی\n\nمتصل\n\nآخرین اتصال: ۲۵ آذر ۱۴۰۵ — ساعت ۱۸:۲۷ · اعتبار زنجیرهٔ تمدید تا: ۲۹ آذر ۱۴۰۵ — ساعت ۰۵:۴۷ · بدون زنجیرهٔ تمدید خودکار\n\nآخرین استخراج: سطح حساب (کاربر عادی) برای رجیستری مالک/درخواست کافی نی"
+    },
+    "royalmelk": {
+      "present": true,
+      "stateConnected": true,
+      "resetBtn": true,
+      "cardTextHead": "رویال ملک (RLM)\n\nموبایل + کد پیامکی\n\nمتصل\n\nآخرین اتصال: ۲۵ آذر ۱۴۰۵ — ساعت ۱۸:۲۷ · اعتبار زنجیرهٔ تمدید تا: ۲۹ آذر ۱۴۰۵ — ساعت ۰۵:۴۷ · بدون زنجیرهٔ تمدید خودکار\n\nآخرین استخراج: سطح حساب (کاربر عادی) برای رجیستری مالک/درخواست کافی "
+    },
+    "azarmelk": {
+      "present": true,
+      "stateConnected": true,
+      "resetBtn": true,
+      "cardTextHead": "آذرملک (AZM)\n\nموبایل + کد پیامکی\n\nمتصل\n\nآخرین اتصال: ۲۵ آذر ۱۴۰۵ — ساعت ۱۸:۲۷ · اعتبار زنجیرهٔ تمدید تا: ۲ دی ۱۴۰۵ — ساعت ۱۷:۰۷\n\nآخرین استخراج: استخراج موفق — ۲۵ آذر ۱۴۰۵ — ساعت ۲۳:۲۰\n\nدریافت کد پیامکی"
+    }
+  },
+  "m1": {
+    "opened": true,
+    "kpi_chips_present": 5,
+    "chip_click_target": "آگهی‌های دپارتمان AZM",
+    "azm_chip_filtered": true,
+    "azm_rows_visible": 18,
+    "owner_tel_links": 18,
+    "owner_sample": [
+      {
+        "title": "تماس با مالک: ۰۹۱۴۳۴۳۴۰۱۵",
+        "row": "آقای شجاعی\n۰۹۱۴۳۴۳۴۰۱۵"
+      },
+      {
+        "title": "تماس با مالک: ۰۹۱۴۰۱۲۵۱۶۳",
+        "row": "آقای سلطانی\n۰۹۱۴۰۱۲۵۱۶۳"
+      },
+      {
+        "title": "تماس با مالک: ۰۹۱۲۲۱۵۰۸۰۵",
+        "row": "سعادت\n۰۹۱۲۲۱۵۰۸۰۵"
+      }
+    ]
+  },
+  "m2": {
+    "opened": true,
+    "kpi_customer": true,
+    "chip_click_target": "درخواست‌های دپارتمان AZM",
+    "azm_chip_filtered": true,
+    "azm_rows_visible": 18,
+    "customer_tel_links": 18,
+    "customer_sample": [
+      {
+        "title": "تماس با متقاضی: ۰۹۱۴۴۰۶۴۳۹۸",
+        "row": "بنی حبیب\n۰۹۱۴۴۰۶۴۳۹۸"
+      },
+      {
+        "title": "تماس با متقاضی: ۰۹۱۴۱۱۰۶۷۱۲",
+        "row": "یعقوب مجتهدزاده\n۰۹۱۴۱۱۰۶۷۱۲"
+      },
+      {
+        "title": "تماس با متقاضی: ۰۹۱۴۴۲۲۵۶۱۴",
+        "row": "خانم علیزاده\n۰۹۱۴۴۲۲۵۶۱۴"
+      }
+    ]
+  },
+  "summary": {
+    "build_live": "4cb13ad-20261216-1449",
+    "tokens_persisted": true,
+    "reset_key_present": true,
+    "honest_extraction": true,
+    "m1_owner_links": 18,
+    "m2_customer_links": 18,
+    "m1_azm_filtered": true,
+    "m2_azm_filtered": true,
+    "note": "توکن‌های ثبت‌شدهٔ ۲۰۲۶-۱۲-۱۶ صبح (پیش از دیپلوی بیلد تازه) هنوز متصل‌اند — پایداری روی بیلد لایو اثبات شد"
+  }
+}

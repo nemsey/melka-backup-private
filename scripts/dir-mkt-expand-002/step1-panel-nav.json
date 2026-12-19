@@ -1,0 +1,170 @@
+{
+  "links": [
+    {
+      "href": "/",
+      "text": ""
+    },
+    {
+      "href": "/user-panel",
+      "text": ""
+    },
+    {
+      "href": "/user-panel",
+      "text": "پنل کاربری"
+    },
+    {
+      "href": "/user-panel/estates",
+      "text": "مدیریت فایل ها"
+    },
+    {
+      "href": "/user-panel/estates/archive",
+      "text": "فایل های آرشیو"
+    },
+    {
+      "href": "/user-panel/estates/create",
+      "text": "ایجاد فایل"
+    },
+    {
+      "href": "/user-panel/estates/saved",
+      "text": "فایل های ذخیره شده"
+    },
+    {
+      "href": "/user-panel/estate-request",
+      "text": "لیست درخواست ها"
+    },
+    {
+      "href": "/user-panel/estate-request/create",
+      "text": "ایجاد درخواست"
+    },
+    {
+      "href": "/user-panel",
+      "text": "پنل کاربری"
+    },
+    {
+      "href": "/user-panel/estates",
+      "text": "مدیریت فایل ها"
+    },
+    {
+      "href": "/user-panel/estates/archive",
+      "text": "فایل های آرشیو"
+    },
+    {
+      "href": "/user-panel/estates/create",
+      "text": "ایجاد فایل"
+    },
+    {
+      "href": "/user-panel/estates/saved",
+      "text": "فایل های ذخیره شده"
+    },
+    {
+      "href": "/user-panel/estate-request",
+      "text": "لیست درخواست ها"
+    },
+    {
+      "href": "/user-panel/estate-request/create",
+      "text": "ایجاد درخواست"
+    },
+    {
+      "href": "/user-panel",
+      "text": "پنل کاربری"
+    }
+  ],
+  "report": [
+    {
+      "href": "/user-panel/estate-request",
+      "text": "لیست درخواست ها",
+      "finalUrl": "https://azarmelk.com/user-panel/estate-request",
+      "visibleText": "پنل کاربری\nفایل ها\nمدیریت فایل ها\nفایل های آرشیو\nایجاد فایل\nفایل های ذخیره شده\nدرخواست ملک\nلیست درخواست ها\nایجاد درخواست\nاعلان ها\nسیدنعمت اله سیدی\n09148412583\nپنل کاربری / لیست درخواست های ملک\nلیست درخواست ها\nفعال\nبایگانی\nحذف\nهیچ درخواست ملکی وجود ندارد\nشما هنوز هیچ درخواست ملکی ثبت نکرده‌اید. برای شروع، درخواست جدیدی ایجاد کنید."
+    },
+    {
+      "href": "/user-panel/estate-request/create",
+      "text": "ایجاد درخواست",
+      "finalUrl": "https://azarmelk.com/user-panel/estate-request/create",
+      "visibleText": "پنل کاربری\nفایل ها\nمدیریت فایل ها\nفایل های آرشیو\nایجاد فایل\nفایل های ذخیره شده\nدرخواست ملک\nلیست درخواست ها\nایجاد درخواست\nاعلان ها\nسیدنعمت اله سیدی\n09148412583\nداشبورد / درخواست ملک / ایجاد درخواست ملک\nایجاد درخواست ملک\nدسته بندی را انتخاب کنید\nاجاره\nپیش خرید\nخرید\nمشارکت"
+    },
+    {
+      "href": "/user-panel/estate-request",
+      "text": "لیست درخواست ها",
+      "finalUrl": "https://azarmelk.com/user-panel/estate-request",
+      "visibleText": "پنل کاربری\nفایل ها\nمدیریت فایل ها\nفایل های آرشیو\nایجاد فایل\nفایل های ذخیره شده\nدرخواست ملک\nلیست درخواست ها\nایجاد درخواست\nاعلان ها\nسیدنعمت اله سیدی\n09148412583\nپنل کاربری / لیست درخواست های ملک\nلیست درخواست ها\nفعال\nبایگانی\nحذف\nهیچ درخواست ملکی وجود ندارد\nشما هنوز هیچ درخواست ملکی ثبت نکرده‌اید. برای شروع، درخواست جدیدی ایجاد کنید."
+    },
+    {
+      "href": "/user-panel/estate-request/create",
+      "text": "ایجاد درخواست",
+      "finalUrl": "https://azarmelk.com/user-panel/estate-request/create",
+      "visibleText": "پنل کاربری\nفایل ها\nمدیریت فایل ها\nفایل های آرشیو\nایجاد فایل\nفایل های ذخیره شده\nدرخواست ملک\nلیست درخواست ها\nایجاد درخواست\nاعلان ها\nسیدنعمت اله سیدی\n09148412583\nداشبورد / درخواست ملک / ایجاد درخواست ملک\nایجاد درخواست ملک\nدسته بندی را انتخاب کنید\nاجاره\nپیش خرید\nخرید\nمشارکت"
+    }
+  ],
+  "captures": [
+    {
+      "url": "api.azarmelk.com/api/v1/client/iam/auth/userGetInfo",
+      "status": 200,
+      "bodyHead": "{\"data\":{\"id\":\"87864e93-4398-4c2c-8062-9308311793f8\",\"phoneNumber\":\"09148412583\",\"firstName\":\"سیدنعمت اله \",\"lastName\":\"سیدی\",\"address\":\"\",\"fixPhoneNumber\":\"\",\"education\":\"\",\"birthdate\":\"۱۳۵۶/۰۶/۰۱\",\"accessPerms\":[\"USER\"],\"avatar\":{}}}"
+    },
+    {
+      "url": "api.azarmelk.com/api/v1/admin/notification/getList?limit=10&page=1",
+      "status": 200,
+      "bodyHead": "{\"message\":\"اطلاعات با موفقیت دریافت شد\",\"data\":{\"notifications\":[],\"pagination\":{\"page\":1,\"limit\":10,\"total\":0,\"totalPages\":0}}}"
+    },
+    {
+      "url": "api.azarmelk.com/api/v1/admin/notification/getList?limit=10&page=1",
+      "status": 200,
+      "bodyHead": "{\"message\":\"اطلاعات با موفقیت دریافت شد\",\"data\":{\"notifications\":[],\"pagination\":{\"page\":1,\"limit\":10,\"total\":0,\"totalPages\":0}}}"
+    },
+    {
+      "url": "api.azarmelk.com/api/v1/client/iam/auth/userGetInfo",
+      "status": 200,
+      "bodyHead": "{\"data\":{\"id\":\"87864e93-4398-4c2c-8062-9308311793f8\",\"phoneNumber\":\"09148412583\",\"firstName\":\"سیدنعمت اله \",\"lastName\":\"سیدی\",\"address\":\"\",\"fixPhoneNumber\":\"\",\"education\":\"\",\"birthdate\":\"۱۳۵۶/۰۶/۰۱\",\"accessPerms\":[\"USER\"],\"avatar\":{}}}"
+    },
+    {
+      "url": "api.azarmelk.com/api/v1/client/dashboard/estate/getRequestList?page=1&limit=12&archiveStatus=NOTHING",
+      "status": 200,
+      "bodyHead": "{\"message\":\"شماره صفحه ارسالی نامعتبر است\",\"meta\":{\"page\":1,\"limit\":12,\"total\":0,\"totalPages\":0}}"
+    },
+    {
+      "url": "api.azarmelk.com/api/v1/client/iam/auth/userGetInfo",
+      "status": 200,
+      "bodyHead": "{\"data\":{\"id\":\"87864e93-4398-4c2c-8062-9308311793f8\",\"phoneNumber\":\"09148412583\",\"firstName\":\"سیدنعمت اله \",\"lastName\":\"سیدی\",\"address\":\"\",\"fixPhoneNumber\":\"\",\"education\":\"\",\"birthdate\":\"۱۳۵۶/۰۶/۰۱\",\"accessPerms\":[\"USER\"],\"avatar\":{}}}"
+    },
+    {
+      "url": "api.azarmelk.com/api/v1/admin/notification/getList?limit=10&page=1",
+      "status": 200,
+      "bodyHead": "{\"message\":\"اطلاعات با موفقیت دریافت شد\",\"data\":{\"notifications\":[],\"pagination\":{\"page\":1,\"limit\":10,\"total\":0,\"totalPages\":0}}}"
+    },
+    {
+      "url": "api.azarmelk.com/api/v1/admin/category/getList",
+      "status": 200,
+      "bodyHead": "{\"message\":\"اطلاعات با موفقیت ارسال شد\",\"data\":[{\"id\":\"88df4e4d-f2ec-45b9-9aae-e684ebae5cb4\",\"dealType\":\"FOR_RENT\",\"mainCategory\":null,\"name\":\"اجاره\",\"description\":null,\"parentId\":null,\"isRegion\":false,\"createdAt\":\"2025-10-17T18:59:46.830Z\",\"updatedAt\":\"2026-12-03T06:49:49.689Z\",\"children\":[{\"id\":\"577c9d01-cf15-4694-bb7f-11fea352f62c\",\"propertyType\":\"\",\"dealType\":\"FOR_RENT\",\"mainCategory\":\"VILLA\",\"name\":\"باغ/ویلا\",\"description\":null,\"parentId\":\"88df4e4d-f2ec-45b9-9aae-e684ebae5cb4\",\"isRegion\":false,\"createdAt\":\"2025-10-17T18:59:47.110Z\",\"updatedAt\":\"2026-09-03T10:09:41.175Z\"},{\"id\":\"a86b384b-1106-4c22-9c04-088617d11d3c\",\"propertyType\":\"\",\"dealType\":\"FOR_RENT\",\"mainCategory\":\"COMMERCIAL\",\"name\":\"تجاری\",\"description\":null,\"parentId\":\"88df4e4d-f2ec-45b9-9aae-e684ebae5cb4\",\"isRegion\":false,\"createdAt\":\"2025-10-17T18:59:46.891Z\",\"updatedAt\":\"2026-06-07T15:14:17.847Z\"},{\"id\":\"b3472e3b-d85f-42e3-a5bc-d18b64653eeb\",\"propertyType\":\"\",\"dealType\":\"FOR_RENT\",\"mainCategory\":\"SERVICE\",\"name\":\"خدماتی\",\"description\":null,\"parentId\":\"88df4e4d-f2ec-45b9-9aae-e684ebae5cb4\",\"isRegion\":false,\"createdAt\":\"2025-10-17T18:59:47.039Z\",\"updatedAt\":\"2026-12-03T06:49:49.681Z\"},{\"id\":\"8cb322f2-c6f0-4e25-ad69-861dbdb4ec95\",\"propertyType\":\"\",\"dealType\":\"FOR_RENT\",\"mainCategory\":\"INDUSTRIAL\",\"name\":\"صنعتی\",\"description\":null,\"parentId\":\"88df4e4d-f2ec-45b9-9aae-e684ebae5cb4\",\"isRegion\":false,\"createdAt\":\"2025-10-17T18:59:46.964Z\",\"updatedAt\":\"2026-09-03T09:58:23.740Z\"},{\"id\":\"ebe10b8b-e75e-471b-babd-42880eee9e45\",\"propertyType\":\"\",\"dealType\":\"FOR_RENT\",\"mainCategory\":\"RESIDENTIAL\",\"name\":\"مسکونی\",\"description\":null,\"parentId\":\"88df4e4d-f2ec-45b9-9aae-e684ebae5cb4\",\"isRegion\":false,\"createdAt\":\"2025-10-17T18:59:46.836Z\",\"updatedAt\":\"2026-06-07T15:14:00.998Z\"}]},{\"id\":\"847c059a-fe9f-4c69-a241-5f4b5d15ab6f\",\"dealType\":\"PRE_SALE\",\"mainCategory\":null,\"name\":\"پیش‌فروش\",\"description\":null,\"parentId\":null,\"isRegion\":false,\"createdAt\":\"2025-10-17T18:59:47.308Z\",\"updatedAt\":\"2026-06-18T07:44:38.769Z\",\"children\":[{\"id\":\"bbb2de7a-f847-4f70-a5fb-dbde73254bbb\",\"propertyType\":\"\",\"dealType\":\"PRE_SALE\",\"mainCategory\":\"VILLA\",\"name\":\"باغ/ویلا\",\"description\":null,\"parentId\":\"847c059a-fe9f-4c69-a241-5f4b5d15ab6f\",\"isRegion\":false,\"createdAt\":\"2025-10-17T18:59:47.540Z\",\"updatedAt\":\"2025-10-22T08:24:24.198Z\"},{\"id\":\"ae7d4b33-d571-4570-b43f-3c68db93e6db\",\"propertyType\":\"\",\"dealType\":\"PRE_SALE\",\"mainCategory\":\"COMMERCIAL\",\"name\":\"تجاری\",\"description\":null,\"parentId\":\"847c059a-fe9f-4c69-a241-5f4b5d15ab6f\",\"isRegion\":false,\"createdAt\":\"2025-10-17T18:59:47.348Z\",\"updatedAt\":\"2026-05-10T10:21:14.268Z\"},{\"id\":\"52fe3467-97a7-4250-9cae-a4f06d80c689\",\"propertyType\":\"\",\"dealType\":\"PRE_SALE\",\"mainCategory\":\"SERVICE\",\"name\":\"خدماتی\",\"description\":null,\"parentId\":\"847c059a-fe9f-4c69-a241-5f4b5d15ab6f\",\"isRegion\":false,\"createdAt\":\"2025-10-17T18:59:47.483Z\",\"updatedAt\":\"2026-04-20T13:08:20.618Z\"},{\"id\":\"0af73f0a-ad7b-4ded-8308-36c39f3a9d67\",\"propertyType\":\"\",\"dealType\":\"PRE_SALE\",\"mainCategory\":\"INDUSTRIAL\",\"name\":\"صنعتی\",\"description\":null,\"parentId\":\"847c059a-fe9f-4c69-a241-5f4b5d15ab6f\",\"isRegion\":false,\"createdAt\":\"2025-10-17T18:59:47.405Z\",\"updatedAt\":\"2025-10-21T07:57:41.744Z\"},{\"id\":\"d8e7b729-edab-4495-8de7-91f83471ce33\",\"propertyType\":\"\",\"dealType\":\"PRE_SALE\",\"mainCategory\":\"RESIDENTIAL\",\"name\":\"مسکونی\",\"description\":null,\"parentId\":\"847c059a-fe9f-4c69-a241-5f4b5d15ab6f\",\"isRegion\":false,\"createdAt\":\"2025-10-17T18:59:47.313Z\",\"updatedAt\":\"2026-06-18T07:44:38.756Z\"}]},{\"id\":\"bd024f19-98d5-4b49-b0c7-2fb7254641c1\",\"dealType\":\"FOR_SALE\",\"mainCategory\":null,\"name\":\"فروش\",\"description\":null,\"parentId\":null,\"isRegion\":false,\"createdAt\":\"2025-10-17T18:59:46.394Z\",\"updatedAt\":\"2026-09-24T09:14:33.319Z\",\"children\":[{\"id\":\"57ff8dca-23b3-4b26-aab6-fb0676c9aee3\",\"propertyType\":\"\",\"dealType\":\"FOR_SALE\",\"mainCategory\":\"VILLA\",\"name\":\"باغ/ویلا\",\"description\":null,\"parentId\":\"bd024f19-98d5-4b49-b0c7-2fb7254641c1\",\"isRegion\":false,\"createdAt\":\"2025-10-17T18:59:46.772Z\",\"updatedAt\":\"2026-04-29T10:02:01.155Z\"},{\"id\":\"ef24ae7c-a31f-44cc-8746-5905090fc432\",\"propertyType\":\"\",\"dealType\":\"FOR_SALE\",\"mainCategory\":\"COMMERCIAL\",\"name\":\"تجاری\",\"description\":null,\"parentId\":\"bd024f19-98d5-4b49-b0c7-2fb7254641c1\",\"isRegion\":false,\"createdAt\":\"2025-10-17T18:59:46.490Z\",\"updatedAt\":\"2026-06-08T09:22:54.112Z\"},{\"id\":\"bdc417db-dad7-414c-8ae8-9d8d41a1ac28\",\"propertyType\":\"\",\"dealType\":\"FOR_SALE\",\"mainCategory\":\"SERVICE\",\"name\":\"خدماتی\",\"description\":null,\"parentId\":\"bd024f19-98d5-4b49-b0c7-2fb7254641c1\",\"isRegion\":false,\"createdAt\":\"2025-10-17T18:59:46.693Z\",\"updatedAt\":\"2026-04-20T14:56:35.087Z\"},{\"id\":\"302254b5-cf47-4f59-b012-0ed802a296a7\",\"propertyType\":\"\",\"dealType\":\"FOR_SALE\",\"mainCategory\":\"INDUSTRIAL\",\"name\":\"صنعتی\",\"description\":null,\"parentId\":\"bd024f19-98d5-4b49-b0c7-2fb7254641c1\",\"isRegion\":false,\"createdAt\":\"2025-10-17T18:59:46.589Z\",\"updatedAt\":\"2026-01-29T08:56:23.097Z\"},{\"id\":\"e2bca603-a4f2-42c7-8e29-f92fe76c2438\",\"propertyType\":\"\",\"dealType\":\"FOR_SALE\",\"mainCategory\":\"RESIDENTIAL\",\"name\":\"مسکونی\",\"description\":null,\"parentId\":\"bd024f19-98d5-4b49-b0c7-2fb7254641c1\",\"isRegion\":false,\"createdAt\":\"2025-10-17T18:59:46.409Z\",\"updatedAt\":\"2026-09-24T09:14:33.305Z\"}]},{\"id\":\"c1a32b14-ea45-41ab-9e94-8c85f09893e3\",\"dealType\":\"PARTICIPATION\",\"mainCategory\":null,\"name\":\"مشارکت\",\"description\":null,\"parentId\":null,\"isRegion\":false,\"createdAt\":\"2025-10-17T18:59:47.143Z\",\"updatedAt\":\"2026-06-18T07:45:32.254Z\",\"children\":[{\"id\":\"2472e445-eb80-47c4-abef-73d9d279b9c1\",\"propertyType\":\"\",\"dealType\":\"PARTICIPATION\",\"mainCategory\":\"VILLA\",\"name\":\"باغ/ویلا\",\"description\":null,\"parentId\":\"c1a32b14-ea45-41ab-9e94-8c85f09893e3\",\"isRegion\":false,\"createdAt\":\"2025-10-17T18:59:47.274Z\",\"updatedAt\":\"2025-10-22T08:18:17.820Z\"},{\"id\":\"6aa10264-af97-4ec8-8642-90772c89028f\",\"propertyType\":\"\",\"dealType\":\"PARTICIPATION\",\"mainCategory\":\"COMMERCIAL\",\"name\":\"تجاری\",\"description\":null,\"parentId\":\"c1a32b14-ea45-41ab-9e94-8c85f09893e3\",\"isRegion\":false,\"createdAt\":\"2025-10-17T18:59:47.179Z\",\"updatedAt\":\"2026-04-20T14:57:15.479Z\"},{\"id\":\"bf53970c-124e-4569-8fc9-89441a146137\",\"propertyType\":\"\",\"dealType\":\"PARTICIPATION\",\"mainCategory\":\"SERVICE\",\"name\":\"خدماتی\",\"description\":null,\"parentId\":\"c1a32b14-ea45-41ab-9e94-8c85f09893e3\",\"isRegion\":false,\"createdAt\":\"2025-10-17T18:59:47.241Z\",\"updatedAt\":\"2026-04-20T14:57:40.740Z\"},{\"id\":\"bfb42821-4e59-4c56-963f-93138f5b7494\",\"propertyType\":\"\",\"dealType\":\"PARTICIPATION\",\"mainCategory\":\"INDUSTRIAL\",\"name\":\"صنعتی\",\"description\":null,\"parentId\":\"c1a32b14-ea45-41ab-9e94-8c85f09893e3\",\"isRegion\":false,\"createdAt\":\"2025-10-17T18:59:47.209Z\",\"updatedAt\":\"2025-10-22T08:07:33.095Z\"},{\"id\":\"e4de5a86-d00c-4ae4-b10f-d326fd4fa022\",\"propertyType\":\"\",\"dealType\":\"PARTICIPATION\",\"mainCategory\":\"RESIDENTIAL\",\"name\":\"مسکونی\",\"description\":null,\"parentId\":\"c1a32b14-ea45-41ab-9e94-8c85f09893e3\",\"isRegion\":false,\"createdAt\":\"2025-10-17T18:59:47.148Z\",\"updatedAt\":\"2026-06-18T07:45:32.235Z\"}]}]}"
+    },
+    {
+      "url": "api.azarmelk.com/api/v1/admin/notification/getList?limit=10&page=1",
+      "status": 200,
+      "bodyHead": "{\"message\":\"اطلاعات با موفقیت دریافت شد\",\"data\":{\"notifications\":[],\"pagination\":{\"page\":1,\"limit\":10,\"total\":0,\"totalPages\":0}}}"
+    },
+    {
+      "url": "api.azarmelk.com/api/v1/client/iam/auth/userGetInfo",
+      "status": 200,
+      "bodyHead": "{\"data\":{\"id\":\"87864e93-4398-4c2c-8062-9308311793f8\",\"phoneNumber\":\"09148412583\",\"firstName\":\"سیدنعمت اله \",\"lastName\":\"سیدی\",\"address\":\"\",\"fixPhoneNumber\":\"\",\"education\":\"\",\"birthdate\":\"۱۳۵۶/۰۶/۰۱\",\"accessPerms\":[\"USER\"],\"avatar\":{}}}"
+    },
+    {
+      "url": "api.azarmelk.com/api/v1/client/dashboard/estate/getRequestList?page=1&limit=12&archiveStatus=NOTHING",
+      "status": 200,
+      "bodyHead": "{\"message\":\"شماره صفحه ارسالی نامعتبر است\",\"meta\":{\"page\":1,\"limit\":12,\"total\":0,\"totalPages\":0}}"
+    },
+    {
+      "url": "api.azarmelk.com/api/v1/client/iam/auth/userGetInfo",
+      "status": 200,
+      "bodyHead": "{\"data\":{\"id\":\"87864e93-4398-4c2c-8062-9308311793f8\",\"phoneNumber\":\"09148412583\",\"firstName\":\"سیدنعمت اله \",\"lastName\":\"سیدی\",\"address\":\"\",\"fixPhoneNumber\":\"\",\"education\":\"\",\"birthdate\":\"۱۳۵۶/۰۶/۰۱\",\"accessPerms\":[\"USER\"],\"avatar\":{}}}"
+    },
+    {
+      "url": "api.azarmelk.com/api/v1/admin/category/getList",
+      "status": 200,
+      "bodyHead": "{\"message\":\"اطلاعات با موفقیت ارسال شد\",\"data\":[{\"id\":\"88df4e4d-f2ec-45b9-9aae-e684ebae5cb4\",\"dealType\":\"FOR_RENT\",\"mainCategory\":null,\"name\":\"اجاره\",\"description\":null,\"parentId\":null,\"isRegion\":false,\"createdAt\":\"2025-10-17T18:59:46.830Z\",\"updatedAt\":\"2026-12-03T06:49:49.689Z\",\"children\":[{\"id\":\"577c9d01-cf15-4694-bb7f-11fea352f62c\",\"propertyType\":\"\",\"dealType\":\"FOR_RENT\",\"mainCategory\":\"VILLA\",\"name\":\"باغ/ویلا\",\"description\":null,\"parentId\":\"88df4e4d-f2ec-45b9-9aae-e684ebae5cb4\",\"isRegion\":false,\"createdAt\":\"2025-10-17T18:59:47.110Z\",\"updatedAt\":\"2026-09-03T10:09:41.175Z\"},{\"id\":\"a86b384b-1106-4c22-9c04-088617d11d3c\",\"propertyType\":\"\",\"dealType\":\"FOR_RENT\",\"mainCategory\":\"COMMERCIAL\",\"name\":\"تجاری\",\"description\":null,\"parentId\":\"88df4e4d-f2ec-45b9-9aae-e684ebae5cb4\",\"isRegion\":false,\"createdAt\":\"2025-10-17T18:59:46.891Z\",\"updatedAt\":\"2026-06-07T15:14:17.847Z\"},{\"id\":\"b3472e3b-d85f-42e3-a5bc-d18b64653eeb\",\"propertyType\":\"\",\"dealType\":\"FOR_RENT\",\"mainCategory\":\"SERVICE\",\"name\":\"خدماتی\",\"description\":null,\"parentId\":\"88df4e4d-f2ec-45b9-9aae-e684ebae5cb4\",\"isRegion\":false,\"createdAt\":\"2025-10-17T18:59:47.039Z\",\"updatedAt\":\"2026-12-03T06:49:49.681Z\"},{\"id\":\"8cb322f2-c6f0-4e25-ad69-861dbdb4ec95\",\"propertyType\":\"\",\"dealType\":\"FOR_RENT\",\"mainCategory\":\"INDUSTRIAL\",\"name\":\"صنعتی\",\"description\":null,\"parentId\":\"88df4e4d-f2ec-45b9-9aae-e684ebae5cb4\",\"isRegion\":false,\"createdAt\":\"2025-10-17T18:59:46.964Z\",\"updatedAt\":\"2026-09-03T09:58:23.740Z\"},{\"id\":\"ebe10b8b-e75e-471b-babd-42880eee9e45\",\"propertyType\":\"\",\"dealType\":\"FOR_RENT\",\"mainCategory\":\"RESIDENTIAL\",\"name\":\"مسکونی\",\"description\":null,\"parentId\":\"88df4e4d-f2ec-45b9-9aae-e684ebae5cb4\",\"isRegion\":false,\"createdAt\":\"2025-10-17T18:59:46.836Z\",\"updatedAt\":\"2026-06-07T15:14:00.998Z\"}]},{\"id\":\"847c059a-fe9f-4c69-a241-5f4b5d15ab6f\",\"dealType\":\"PRE_SALE\",\"mainCategory\":null,\"name\":\"پیش‌فروش\",\"description\":null,\"parentId\":null,\"isRegion\":false,\"createdAt\":\"2025-10-17T18:59:47.308Z\",\"updatedAt\":\"2026-06-18T07:44:38.769Z\",\"children\":[{\"id\":\"bbb2de7a-f847-4f70-a5fb-dbde73254bbb\",\"propertyType\":\"\",\"dealType\":\"PRE_SALE\",\"mainCategory\":\"VILLA\",\"name\":\"باغ/ویلا\",\"description\":null,\"parentId\":\"847c059a-fe9f-4c69-a241-5f4b5d15ab6f\",\"isRegion\":false,\"createdAt\":\"2025-10-17T18:59:47.540Z\",\"updatedAt\":\"2025-10-22T08:24:24.198Z\"},{\"id\":\"ae7d4b33-d571-4570-b43f-3c68db93e6db\",\"propertyType\":\"\",\"dealType\":\"PRE_SALE\",\"mainCategory\":\"COMMERCIAL\",\"name\":\"تجاری\",\"description\":null,\"parentId\":\"847c059a-fe9f-4c69-a241-5f4b5d15ab6f\",\"isRegion\":false,\"createdAt\":\"2025-10-17T18:59:47.348Z\",\"updatedAt\":\"2026-05-10T10:21:14.268Z\"},{\"id\":\"52fe3467-97a7-4250-9cae-a4f06d80c689\",\"propertyType\":\"\",\"dealType\":\"PRE_SALE\",\"mainCategory\":\"SERVICE\",\"name\":\"خدماتی\",\"description\":null,\"parentId\":\"847c059a-fe9f-4c69-a241-5f4b5d15ab6f\",\"isRegion\":false,\"createdAt\":\"2025-10-17T18:59:47.483Z\",\"updatedAt\":\"2026-04-20T13:08:20.618Z\"},{\"id\":\"0af73f0a-ad7b-4ded-8308-36c39f3a9d67\",\"propertyType\":\"\",\"dealType\":\"PRE_SALE\",\"mainCategory\":\"INDUSTRIAL\",\"name\":\"صنعتی\",\"description\":null,\"parentId\":\"847c059a-fe9f-4c69-a241-5f4b5d15ab6f\",\"isRegion\":false,\"createdAt\":\"2025-10-17T18:59:47.405Z\",\"updatedAt\":\"2025-10-21T07:57:41.744Z\"},{\"id\":\"d8e7b729-edab-4495-8de7-91f83471ce33\",\"propertyType\":\"\",\"dealType\":\"PRE_SALE\",\"mainCategory\":\"RESIDENTIAL\",\"name\":\"مسکونی\",\"description\":null,\"parentId\":\"847c059a-fe9f-4c69-a241-5f4b5d15ab6f\",\"isRegion\":false,\"createdAt\":\"2025-10-17T18:59:47.313Z\",\"updatedAt\":\"2026-06-18T07:44:38.756Z\"}]},{\"id\":\"bd024f19-98d5-4b49-b0c7-2fb7254641c1\",\"dealType\":\"FOR_SALE\",\"mainCategory\":null,\"name\":\"فروش\",\"description\":null,\"parentId\":null,\"isRegion\":false,\"createdAt\":\"2025-10-17T18:59:46.394Z\",\"updatedAt\":\"2026-09-24T09:14:33.319Z\",\"children\":[{\"id\":\"57ff8dca-23b3-4b26-aab6-fb0676c9aee3\",\"propertyType\":\"\",\"dealType\":\"FOR_SALE\",\"mainCategory\":\"VILLA\",\"name\":\"باغ/ویلا\",\"description\":null,\"parentId\":\"bd024f19-98d5-4b49-b0c7-2fb7254641c1\",\"isRegion\":false,\"createdAt\":\"2025-10-17T18:59:46.772Z\",\"updatedAt\":\"2026-04-29T10:02:01.155Z\"},{\"id\":\"ef24ae7c-a31f-44cc-8746-5905090fc432\",\"propertyType\":\"\",\"dealType\":\"FOR_SALE\",\"mainCategory\":\"COMMERCIAL\",\"name\":\"تجاری\",\"description\":null,\"parentId\":\"bd024f19-98d5-4b49-b0c7-2fb7254641c1\",\"isRegion\":false,\"createdAt\":\"2025-10-17T18:59:46.490Z\",\"updatedAt\":\"2026-06-08T09:22:54.112Z\"},{\"id\":\"bdc417db-dad7-414c-8ae8-9d8d41a1ac28\",\"propertyType\":\"\",\"dealType\":\"FOR_SALE\",\"mainCategory\":\"SERVICE\",\"name\":\"خدماتی\",\"description\":null,\"parentId\":\"bd024f19-98d5-4b49-b0c7-2fb7254641c1\",\"isRegion\":false,\"createdAt\":\"2025-10-17T18:59:46.693Z\",\"updatedAt\":\"2026-04-20T14:56:35.087Z\"},{\"id\":\"302254b5-cf47-4f59-b012-0ed802a296a7\",\"propertyType\":\"\",\"dealType\":\"FOR_SALE\",\"mainCategory\":\"INDUSTRIAL\",\"name\":\"صنعتی\",\"description\":null,\"parentId\":\"bd024f19-98d5-4b49-b0c7-2fb7254641c1\",\"isRegion\":false,\"createdAt\":\"2025-10-17T18:59:46.589Z\",\"updatedAt\":\"2026-01-29T08:56:23.097Z\"},{\"id\":\"e2bca603-a4f2-42c7-8e29-f92fe76c2438\",\"propertyType\":\"\",\"dealType\":\"FOR_SALE\",\"mainCategory\":\"RESIDENTIAL\",\"name\":\"مسکونی\",\"description\":null,\"parentId\":\"bd024f19-98d5-4b49-b0c7-2fb7254641c1\",\"isRegion\":false,\"createdAt\":\"2025-10-17T18:59:46.409Z\",\"updatedAt\":\"2026-09-24T09:14:33.305Z\"}]},{\"id\":\"c1a32b14-ea45-41ab-9e94-8c85f09893e3\",\"dealType\":\"PARTICIPATION\",\"mainCategory\":null,\"name\":\"مشارکت\",\"description\":null,\"parentId\":null,\"isRegion\":false,\"createdAt\":\"2025-10-17T18:59:47.143Z\",\"updatedAt\":\"2026-06-18T07:45:32.254Z\",\"children\":[{\"id\":\"2472e445-eb80-47c4-abef-73d9d279b9c1\",\"propertyType\":\"\",\"dealType\":\"PARTICIPATION\",\"mainCategory\":\"VILLA\",\"name\":\"باغ/ویلا\",\"description\":null,\"parentId\":\"c1a32b14-ea45-41ab-9e94-8c85f09893e3\",\"isRegion\":false,\"createdAt\":\"2025-10-17T18:59:47.274Z\",\"updatedAt\":\"2025-10-22T08:18:17.820Z\"},{\"id\":\"6aa10264-af97-4ec8-8642-90772c89028f\",\"propertyType\":\"\",\"dealType\":\"PARTICIPATION\",\"mainCategory\":\"COMMERCIAL\",\"name\":\"تجاری\",\"description\":null,\"parentId\":\"c1a32b14-ea45-41ab-9e94-8c85f09893e3\",\"isRegion\":false,\"createdAt\":\"2025-10-17T18:59:47.179Z\",\"updatedAt\":\"2026-04-20T14:57:15.479Z\"},{\"id\":\"bf53970c-124e-4569-8fc9-89441a146137\",\"propertyType\":\"\",\"dealType\":\"PARTICIPATION\",\"mainCategory\":\"SERVICE\",\"name\":\"خدماتی\",\"description\":null,\"parentId\":\"c1a32b14-ea45-41ab-9e94-8c85f09893e3\",\"isRegion\":false,\"createdAt\":\"2025-10-17T18:59:47.241Z\",\"updatedAt\":\"2026-04-20T14:57:40.740Z\"},{\"id\":\"bfb42821-4e59-4c56-963f-93138f5b7494\",\"propertyType\":\"\",\"dealType\":\"PARTICIPATION\",\"mainCategory\":\"INDUSTRIAL\",\"name\":\"صنعتی\",\"description\":null,\"parentId\":\"c1a32b14-ea45-41ab-9e94-8c85f09893e3\",\"isRegion\":false,\"createdAt\":\"2025-10-17T18:59:47.209Z\",\"updatedAt\":\"2025-10-22T08:07:33.095Z\"},{\"id\":\"e4de5a86-d00c-4ae4-b10f-d326fd4fa022\",\"propertyType\":\"\",\"dealType\":\"PARTICIPATION\",\"mainCategory\":\"RESIDENTIAL\",\"name\":\"مسکونی\",\"description\":null,\"parentId\":\"c1a32b14-ea45-41ab-9e94-8c85f09893e3\",\"isRegion\":false,\"createdAt\":\"2025-10-17T18:59:47.148Z\",\"updatedAt\":\"2026-06-18T07:45:32.235Z\"}]}]}"
+    },
+    {
+      "url": "api.azarmelk.com/api/v1/admin/notification/getList?limit=10&page=1",
+      "status": 200,
+      "bodyHead": "{\"message\":\"اطلاعات با موفقیت دریافت شد\",\"data\":{\"notifications\":[],\"pagination\":{\"page\":1,\"limit\":10,\"total\":0,\"totalPages\":0}}}"
+    }
+  ]
+}

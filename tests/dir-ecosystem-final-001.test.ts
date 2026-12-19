@@ -203,7 +203,8 @@ describe("DIR-ECOSYSTEM-FINAL · دستور دوم — رجیستری دینام
     expect(await ensureRegistrySeeded(db)).toBe(true);
     const active = await readActiveDepartments(db);
     const codes = active.map((r) => r.code).sort();
-    expect(codes).toEqual(["AZM", "KSH", "MTB", "RLM"]);
+    // DIR-MKT-EXPAND-002 · گام سوم — بذر پنج‌گانه (+ MKT ملکتون)
+    expect(codes).toEqual(["AZM", "KSH", "MKT", "MTB", "RLM"]);
     // نگاشت گره‌ها: MTB → tabriz (سشن مادر ARM/PM) · KSH → جهات
     const mtb = active.find((r) => r.code === "MTB")!;
     const ksh = active.find((r) => r.code === "KSH")!;
@@ -214,6 +215,11 @@ describe("DIR-ECOSYSTEM-FINAL · دستور دوم — رجیستری دینام
     expect(mtbNode.headlessTarget.website).toBe("https://arm.melketabriz.ir");
     expect(kshNode.kind).toBe("jahat");
     expect(kshNode.key).toBe("kalanshahr");
+    // DIR-MKT-EXPAND-002 · گام سوم — گرهٔ ملکتون (MKT): موتور مستقل Vtiger
+    const mkt = active.find((r) => r.code === "MKT")!;
+    const mktNode = resolveDepartmentNode(mkt)!;
+    expect(mktNode.kind).toBe("melketun");
+    expect(mktNode.key).toBe("melketun");
     await db.$disconnect?.();
   });
 
@@ -373,13 +379,14 @@ describe("DIR-ECOSYSTEM-FINAL · دستور سوم — واکشی سشن + شک�
     expect(SYNC_ROUTE).toContain('department === "tabriz"');
     expect(SYNC_ROUTE).toContain("runTabrizDiscovery");
     expect(SYNC_ROUTE).toContain("runDepartmentsDiscoveryCycle");
-    expect(SYNC_ROUTE).toContain("tabriz | kalanshahr | royalmelk | azarmelk | all");
+    expect(SYNC_ROUTE).toContain("tabriz | kalanshahr | royalmelk | azarmelk | melketun | all");
   });
 
   test("۳-۵) موبایل کارشناس ملک تبریز زیر نام او در فهرست درخواست (M2) — از رجیستری PM", () => {
     const requestsRoute = read("src/app/api/crm/arm-catalog/requests/route.ts");
     expect(requestsRoute).toContain("buildExpertMobileIndex");
-    expect(requestsRoute).toContain("expertMobileFor(mobileIndex, r.actorName)");
+    // DIR-MKT-EXPERT-RESOLVE-001 — همان شاخص PM، روی نام حل‌شدهٔ کارشناس MKT
+    expect(requestsRoute).toContain("expertMobileFor(mobileIndex, expertName)");
     expect(TABRIZ_NODE).toContain("syncExpertRegistry");
     // تنظیمات وضعیت — ردیف MTB با «دریافت N آگهی» (شمار صادقانه)
     expect(SYNC_STATUS).toContain('key: "tabriz"');

@@ -79,8 +79,106 @@ async function readPmToken(db: PrismaClient): Promise<string | null> {
  * خزانه (ownerKey='master') شفاء می‌یابد تا زنجیره پس از این هم زنده بماند.
  * فاز ۲ DIR-ETERNAL-RESILIENCE-PROTOCOL: از چرخهٔ تمدید خودکار سشن نیز صدا
  * زده می‌شود (هر ۴ ساعت — درخواست به سرویس تمدید مبدأ، بی‌صدا در پس‌زمینه).
+ *
+ * DIR-ARM-CHAIN-V2 (۲۰۲۶-۱۲-۱۶ · ریشه‌یابی «خطا · چرخهٔ خودکار»):
+ *   ۱) چرخش-امن (Rotation-Safe): اگر مبدأ در پاسخ تمدید refreshToken تازه‌ای
+ *      برگرداند، هر دو توکن در خزانه ذخیره می‌شوند (قبلاً فقط accessToken
+ *      نوشته می‌شد و refreshToken چرخیده گم می‌شد — ریشهٔ مرگ‌های زنجینهٔ
+ *      PN-081/082/085: توکن تازه در دست، زنجیرهٔ تمدید در مبدأ باطل).
+ *   ۲) تشخیص مرگ زنجیره (Chain-Death): رد شدن قطعی مبدأ (400 عدم احراز هویت)
+ *      یعنی مبدأ این refreshToken را دیگر نمی‌شناسد — وضعیت خزانه
+ *      'auth_required' + مهر زمانی ثبت می‌شود تا (الف) پیام صادقانه و
+ *      اقدام‌پذیر به UI برسد، (ب) تا پایان Cooldown تلاش‌های بعدی زودهنگام
+ *      متوقف بمانند (پیش از این ۵۷ فراخوانی مرده در ۲۴ ساعت — کوبیدن درِ
+ *      مبدأِ ری‌ست‌شده بی‌فایده و بی‌ادب است).
+ *   ۳) بازیابی خودکار: نخستین ورود موفق مالک (OTP → persistArmTokensToVault)
+ *      وضعیت را به 'connected' بازمی‌گرداند و Cooldown برداشته می‌شود.
  */
+
+/** خروجی تمدید — refreshToken تازه هم برمی‌گردد تا فراخواننده بتواند زنجیره را کامل ذخیره کند */
+export interface ArmRefreshOutcome {
+  accessToken: string;
+  /** refreshToken چرخیده (اگر مبدأ برگرداند) — همان ورودی اگر چرخشی نبود */
+  refreshToken: string | null;
+}
+
+/** آیا خطای تمدید «مرگ زنجیره» است؟ (رد قطعی مبدأ — نه شبکه/موقت) */
+function isChainDeathError(err: unknown): boolean {
+  const e = err as { code?: string; message?: string; httpStatus?: number };
+  if (!e) return false;
+  // 400 InvalidDataError «عدم احراز هویت» — فروشگاه نشست مبدأ توکن را نمی‌شناسد
+  if (e.httpStatus === 400) return true;
+  const code = String(e.code ?? "");
+  const msg = String(e.message ?? "");
+  return code === "OTP_INVALID" || code === "UNAUTHORIZED" || msg.includes("عدم احراز هویت");
+}
+
+/** وضعیت زنجیرهٔ تمدید ARM — صداقت کامل برای گزارش/UI/چرخه‌ها */
+export interface ArmChainState {
+  /** connected = زنجیره زنده · auth_required = مبدأ رد کرده، نیازمند ورود مالک */
+  status: string | null;
+  lastError: string | null;
+  /** مهر زمانی آخرین رد قطعی مبدأ (مرگ زنجیره) — null یعنی ثبت نشده */
+  chainDeadAt: Date | null;
+  /** توکن دسترسی فعلی خزانه (فقط ادعای exp خوانده می‌شود — هرگز کل توکن) */
+  accessTokenExpMs: number | null;
+  refreshTokenExpMs: number | null;
+}
+
+/** خواندن وضعیت زنجیرهٔ ARM (master) — بدون افشای توکن */
+export async function readArmChainState(db: PrismaClient): Promise<ArmChainState> {
+  const empty: ArmChainState = { status: null, lastError: null, chainDeadAt: null, accessTokenExpMs: null, refreshTokenExpMs: null };
+  try {
+    let row = await db.armConnection.findFirst({ where: { ownerKey: "master" } }).catch(() => null);
+    if (!row) row = await db.armConnection.findFirst({ where: { refreshTokenEnc: { not: null } }, orderBy: { updatedAt: "desc" } }).catch(() => null);
+    if (!row) return empty;
+    const at = row.tokenEnc ? decryptSecret(row.tokenEnc) : null;
+    const rt = row.refreshTokenEnc ? decryptSecret(row.refreshTokenEnc) : null;
+    return {
+      status: row.status,
+      lastError: row.lastError,
+      chainDeadAt: row.lastError && row.status === "auth_required" ? row.updatedAt : null,
+      accessTokenExpMs: at ? armTokenExpiresAtMs(at) : null,
+      refreshTokenExpMs: rt ? armTokenExpiresAtMs(rt) : null,
+    };
+  } catch {
+    return empty;
+  }
+}
+
+/** Cooldown تلاش تمدید پس از مرگ زنجیره — ۳۰ دقیقه (مؤدب به مبدأ؛ ورود مالک آن را می‌شکند) */
+export const ARM_CHAIN_RETRY_COOLDOWN_MS = 30 * 60_000;
+
+/** ثبت مرگ زنجیره در خزانه master — وضعیت auth_required + علت + مهر زمانی */
+async function markArmChainDead(db: PrismaClient, reason: string): Promise<void> {
+  try {
+    await db.armConnection.updateMany({
+      where: { ownerKey: "master" },
+      data: { status: "auth_required", lastError: String(reason).slice(0, 400) },
+    });
+  } catch {
+    /* بهترین-تلاش — صداقت وضعیت هرگز چرخه را نمی‌شکند */
+  }
+}
+
 export async function refreshArmTokenFromVault(db: PrismaClient): Promise<string | null> {
+  const outcome = await refreshArmTokenPairFromVault(db);
+  return outcome?.accessToken ?? null;
+}
+
+/** تمدید با خروجی کامل (چرخش-امن) — همان مسیر یگانهٔ قبل، اکنون با زوج کامل */
+export async function refreshArmTokenPairFromVault(db: PrismaClient): Promise<ArmRefreshOutcome | null> {
+  // مرگ زنجیرهٔ تازه؟ تا پایان Cooldown درِ مبدأ را نمی‌کوبیم — فقط ورود مالک
+  // (persistArmTokensToVault → status='connected') دوباره تمدید را روشن می‌کند.
+  try {
+    const master = await db.armConnection.findFirst({ where: { ownerKey: "master" }, select: { status: true, lastError: true, updatedAt: true } });
+    if (master?.status === "auth_required") {
+      const deadFor = Date.now() - (master.updatedAt?.getTime() ?? 0);
+      if (deadFor < ARM_CHAIN_RETRY_COOLDOWN_MS) return null;
+    }
+  } catch {
+    /* خواندن نشد — تلاش می‌کنیم (سلوک قبلی) */
+  }
   let vaults: Array<{ ownerKey: string; tokenEnc: string | null; refreshTokenEnc: string | null }> = [];
   try {
     vaults = await db.armConnection.findMany({
@@ -99,19 +197,33 @@ export async function refreshArmTokenFromVault(db: PrismaClient): Promise<string
       const { getMelkProvider } = await import("@/lib/melk-api/provider");
       const refreshed = await getMelkProvider().refreshArmToken(refreshToken);
       if (refreshed.accessToken) {
-        // شفاءٔ خزانهٔ master — فقط tokenEnc/status/تازگی؛ زنجیرهٔ refreshToken دست‌نخورده
+        // شفاءٔ چرخش-امن خزانهٔ master — هر دو توکن (DIR-ARM-CHAIN-V2):
+        // refreshToken چرخیدهٔ مبدأ دیگر گم نمی‌شود؛ زنجیره تا ابد زنده می‌ماند.
         try {
           await db.armConnection.updateMany({
             where: { ownerKey: "master" },
-            data: { tokenEnc: encryptSecret(refreshed.accessToken) ?? undefined, status: "connected", lastRefreshedAt: new Date() },
+            data: {
+              tokenEnc: encryptSecret(refreshed.accessToken) ?? undefined,
+              ...(refreshed.refreshToken && refreshed.refreshToken !== refreshToken
+                ? { refreshTokenEnc: encryptSecret(refreshed.refreshToken) }
+                : {}),
+              status: "connected",
+              lastError: null,
+              lastRefreshedAt: new Date(),
+            },
           });
         } catch {
           /* بهترین-تلاش — گره با همان توکن تازه ادامه می‌دهد */
         }
-        return refreshed.accessToken;
+        return { accessToken: refreshed.accessToken, refreshToken: refreshed.refreshToken || null };
       }
-    } catch {
-      // این زنجیره مُرده — ردیف بعدی خزانه
+    } catch (err) {
+      // رد قطعی مبدأ = مرگ زنجیره — ثبت صادقانه + توقف Cooldown-دار تلاش‌ها
+      if (isChainDeathError(err)) {
+        await markArmChainDead(db, err instanceof Error ? err.message : String(err)).catch(() => undefined);
+        return null; // ادامه به ردیف‌های بعدی خزانه بی‌معناست — همان زنجیره مرده است
+      }
+      // این زنجیره پاسخ نداد (شبکه/موقت) — ردیف بعدی خزانه
     }
   }
   return null;
@@ -290,7 +402,7 @@ export async function runTabrizDiscovery(
     if (!material) {
       stats.state = "auth_required";
       stats.detail =
-        "سشن مادر ملک تبریز (توکن ARM) در زنجیرهٔ مالک در دسترس نیست — نشست‌ها/خزانهٔ اتصال ماندگار ARM و زنجیرهٔ تمدیدش هم‌زمان با این چرخه زنده نبودند؛ ورود مجدد پنل ARM زنجیره را تازه می‌کند و همین چرخهٔ پس‌زمینه خودکار سشن را در خزانه سشن مادر ذخیره و تزریق می‌کند";
+        "سشن مادر MTB (توکن ARM) در زنجیرهٔ مالک در دسترس نیست — نشست‌ها/خزانهٔ اتصال ماندگار ARM و زنجیرهٔ تمدیدش هم‌زمان با این چرخه زنده نبودند؛ ورود مجدد پنل ARM زنجیره را تازه می‌کند و همین چرخهٔ پس‌زمینه خودکار سشن را در خزانه سشن مادر ذخیره و تزریق می‌کند";
       stats.durationMs = Date.now() - t0;
       await jobs.upsert({
         jobId: tabrizDiscoveryJobId(), jobKind: "sync", status: "done",
@@ -377,7 +489,7 @@ export async function runTabrizDiscovery(
           ? "no_data"
           : "endpoint_not_found";
     if (stats.state === "ok") {
-      stats.detail = `کشف موفق ملک تبریز (سشن مادر: تزریق Context + REST با توکن مالک${pmExperts > 0 ? ` · ${pmExperts} پرسنل PM` : ""})`;
+      stats.detail = `کشف موفق MTB (سشن مادر: تزریق Context + REST با توکن مالک${pmExperts > 0 ? ` · ${pmExperts} پرسنل PM` : ""})`;
       stats.endpoint = stats.endpoint ?? "arm-rest";
     } else if (!stats.detail) {
       stats.detail = "سشن مادر در خزانه ثبت شد؛ منبع ARM/PM در این چرخه دادهٔ جدید نداشت";

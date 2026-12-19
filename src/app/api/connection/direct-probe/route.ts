@@ -16,9 +16,9 @@ import { directRouteReport, probeAllDirectHosts, type DirectFirewallVerdict } fr
 
 const FIREWALL_FA: Record<DirectFirewallVerdict, string> = {
   inactive:
-    "فایروال سامانه‌های ملک تبریز غیرفعال است — مسیر مستقیم باز است؛ بروزرسانی فهرستهای چهارگانه و ثبت فایلِ کاشی فایل‌یابی مستقیماً و بدون واسطهٔ رلهٔ ترموکس انجام می‌شود.",
+    "فایروال سامانه‌های MTB غیرفعال است — مسیر مستقیم باز است؛ بروزرسانی فهرستهای چهارگانه و ثبت فایلِ کاشی فایل‌یابی مستقیماً و بدون واسطهٔ رلهٔ ترموکس انجام می‌شود.",
   active:
-    "فایروال سامانه‌های ملک تبریز فعال است — دسترسی مستقیم سرور (خارج از ایران) مسدود؛ رلهٔ ترموکس (IP ایران) مسیر اصلی است. به‌محض غیرفعال‌شدن فایروال، سامانه خودکار به مسیر مستقیم می‌چرخد.",
+    "فایروال سامانه‌های MTB فعال است — دسترسی مستقیم سرور (خارج از ایران) مسدود؛ رلهٔ ترموکس (IP ایران) مسیر اصلی است. به‌محض غیرفعال‌شدن فایروال، سامانه خودکار به مسیر مستقیم می‌چرخد.",
   mixed:
     "فایروال ترکیبی است — برخی میزبانها مستقیم در دسترس و برخی مسدودند؛ مسیریابی به تفکیک همان میزبان انجام می‌شود.",
   unknown: "وضعیت فایروال هنوز سنجیده نشده است — با «بررسی مجدد فایروال» داوری زنده انجام می‌شود.",
@@ -33,6 +33,6 @@ export async function GET(request: NextRequest) {
     const report = directRouteReport();
     return Response.json({ ok: true, probedNow: refresh, firewallFa: FIREWALL_FA[report.firewall], ...report });
   } catch {
-    return errorResponse(new MelkApiError("UNKNOWN", "سنجش فایروال ملک تبریز ناموفق بود.", 500, false));
+    return errorResponse(new MelkApiError("UNKNOWN", "سنجش فایروال MTB ناموفق بود.", 500, false));
   }
 }

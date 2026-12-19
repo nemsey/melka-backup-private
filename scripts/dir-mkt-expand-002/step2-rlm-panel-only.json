@@ -1,0 +1,73 @@
+{
+  "at": "2026-12-17T08:08:37.625Z",
+  "pages": [
+    {
+      "path": "/dashboard",
+      "finalUrl": "https://panel.royalmelk.com/dashboard",
+      "title": "داشبورد",
+      "visibleText": "پرش به محتوا\nرویال ملک\nپنل مدیریت املاک\nافزودن\nحساب من\nداشبورد\nفعالیت‌ها\nخریداران\nفروشنده‌ها\nنوع فعالیت\nوضعیت\nروز\nماه\nامروز\nروز قبل\nامروز پنجشنبه ۲۶ آذر\nروز بعد\nراهنما"
+    }
+  ],
+  "captures": [
+    {
+      "url": "api.royalmelk.com/api/v1/notifications?page=1&limit=20",
+      "status": 401,
+      "bodyHead": "{\"message\":\"اعتبار دسترسی شما منقضی یا نامعتبر است\",\"error\":\"Unauthorized\",\"statusCode\":401}"
+    },
+    {
+      "url": "api.royalmelk.com/api/v1/crm/undatedTasks?",
+      "status": 401,
+      "bodyHead": "{\"message\":\"اعتبار دسترسی شما منقضی یا نامعتبر است\",\"error\":\"Unauthorized\",\"statusCode\":401}"
+    },
+    {
+      "url": "api.royalmelk.com/api/v1/crm/agendaOrder?day=2026-12-17",
+      "status": 401,
+      "bodyHead": "{\"message\":\"اعتبار دسترسی شما منقضی یا نامعتبر است\",\"error\":\"Unauthorized\",\"statusCode\":401}"
+    },
+    {
+      "url": "api.royalmelk.com/api/v1/collab/inbox",
+      "status": 401,
+      "bodyHead": "{\"message\":\"اعتبار دسترسی شما منقضی یا نامعتبر است\",\"error\":\"Unauthorized\",\"statusCode\":401}"
+    },
+    {
+      "url": "api.royalmelk.com/api/v1/user/getUser",
+      "status": 401,
+      "bodyHead": "{\"message\":\"اعتبار دسترسی شما منقضی یا نامعتبر است\",\"error\":\"Unauthorized\",\"statusCode\":401}"
+    },
+    {
+      "url": "api.royalmelk.com/api/v1/crm/getAllAgenda?from=2026-12-12T00%3A00%3A00.000%2B03%3A30&to=2026-12-18T23%3A59%3A59.999%2B03%3A30&page=1&limit=2000",
+      "status": 401,
+      "bodyHead": "{\"message\":\"اعتبار دسترسی شما منقضی یا نامعتبر است\",\"error\":\"Unauthorized\",\"statusCode\":401}"
+    },
+    {
+      "url": "api.royalmelk.com/api/v1/crm/getAllAgenda?from=2026-09-18T00%3A00%3A00.000%2B03%3A30&to=2026-12-17T23%3A59%3A59.999%2B03%3A30&statuses=OVERDUE&page=1&limit=1000",
+      "status": 401,
+      "bodyHead": "{\"message\":\"اعتبار دسترسی شما منقضی یا نامعتبر است\",\"error\":\"Unauthorized\",\"statusCode\":401}"
+    },
+    {
+      "url": "api.royalmelk.com/api/v1/guide/me",
+      "status": 401,
+      "bodyHead": "{\"message\":\"اعتبار دسترسی شما منقضی یا نامعتبر است\",\"error\":\"Unauthorized\",\"statusCode\":401}"
+    },
+    {
+      "url": "api.royalmelk.com/api/v1/crm/nextWork?",
+      "status": 401,
+      "bodyHead": "{\"message\":\"اعتبار دسترسی شما منقضی یا نامعتبر است\",\"error\":\"Unauthorized\",\"statusCode\":401}"
+    },
+    {
+      "url": "api.royalmelk.com/api/v1/notifications/count?read=false",
+      "status": 401,
+      "bodyHead": "{\"message\":\"اعتبار دسترسی شما منقضی یا نامعتبر است\",\"error\":\"Unauthorized\",\"statusCode\":401}"
+    },
+    {
+      "url": "api.royalmelk.com/api/v1/user/requestNewAccessTokenWithRefreshToken",
+      "status": 201,
+      "bodyHead": "{\"message\":\"توکن جدید با موفقیت ایجاد شد\",\"accessToken\":\"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiJkNmQxNDkwNy00MWM2LTQwYzQtOTM3Yi1jZWU5YTI0ZWNlMDAiLCJhY2Nlc3NQZXJtcyI6WyJVU0VSIl0sImlhdCI6MTc5NzQ5NDkxNywiZXhwIjoxNzk3NDk1ODE3fQ.dQ9vIbLODI64nR77I6ImQasT3-pxm-0pST293KA8l2w\",\"refreshToken\":\"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiJkNmQxNDkwNy00MWM2LTQwYzQtOTM3Yi1jZWU5YTI0ZWNlMDAiLCJhY2Nlc3NQZXJtcyI6WyJVU0VSIl0sImlhdCI6MTc5NzQ5NDkxNywiZXhwIjoxODAwMDg2OTE3fQ.DFtXTrYFA282Rcp8F3C-i2zb8UDjyw1BkVa_n6xVJ9A\"}"
+    },
+    {
+      "url": "api.royalmelk.com/api/v1/user/requestNewAccessTokenWithRefreshToken",
+      "status": 201,
+      "bodyHead": "{\"message\":\"توکن جدید با موفقیت ایجاد شد\",\"accessToken\":\"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiJkNmQxNDkwNy00MWM2LTQwYzQtOTM3Yi1jZWU5YTI0ZWNlMDAiLCJhY2Nlc3NQZXJtcyI6WyJVU0VSIl0sImlhdCI6MTc5NzQ5NDkxNywiZXhwIjoxNzk3NDk1ODE3fQ.dQ9vIbLODI64nR77I6ImQasT3-pxm-0pST293KA8l2w\",\"refreshToken\":\"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiJkNmQxNDkwNy00MWM2LTQwYzQtOTM3Yi1jZWU5YTI0ZWNlMDAiLCJhY2Nlc3NQZXJtcyI6WyJVU0VSIl0sImlhdCI6MTc5NzQ5NDkxNywiZXhwIjoxODAwMDg2OTE3fQ.DFtXTrYFA282Rcp8F3C-i2zb8UDjyw1BkVa_n6xVJ9A\"}"
+    }
+  ]
+}

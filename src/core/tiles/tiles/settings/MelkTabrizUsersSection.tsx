@@ -469,10 +469,10 @@ export function MelkTabrizUsersSection() {
     <Card id="settings-users">
       <CardHeader>
         <CardTitle className="text-base flex items-center gap-2">
-          <Building2 className="w-5 h-5 text-primary" aria-hidden /> مدیریت کاربران ملک تبریز
+          <Building2 className="w-5 h-5 text-primary" aria-hidden /> مدیریت کاربران MTB
         </CardTitle>
         <CardDescription>
-          شاهکار — مدیریت یکپارچهٔ کاربران دپارتمان ملک تبریز: کاربران اپلیکیشن، پرسنل سامانهٔ PM، مجوزهای دقیق هر کاشی، سیاههٔ فعالیت، نشست‌های فعال و کارشناس فروش پنهان
+          شاهکار — مدیریت یکپارچهٔ کاربران دپارتمان MTB: کاربران اپلیکیشن، پرسنل سامانهٔ PM، مجوزهای دقیق هر کاشی، سیاههٔ فعالیت، نشست‌های فعال و کارشناس فروش پنهان
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-5">
@@ -481,7 +481,7 @@ export function MelkTabrizUsersSection() {
           <div className="grid grid-cols-2 md:grid-cols-4 gap-2 text-center" data-testid="mtb-overview">
             {[
               { label: "کاربران اپ", value: overview.total, icon: <Users className="w-3.5 h-3.5 mx-auto text-muted-foreground" aria-hidden /> },
-              { label: "پرسنل ملک تبریز (PM)", value: pmStats.pmTotal, icon: <Building2 className="w-3.5 h-3.5 mx-auto text-muted-foreground" aria-hidden /> },
+              { label: "پرسنل MTB (PM)", value: pmStats.pmTotal, icon: <Building2 className="w-3.5 h-3.5 mx-auto text-muted-foreground" aria-hidden /> },
               { label: "پوشش حساب‌ها", value: `${pmStats.linkedAccounts}/${pmStats.pmTotal}`, icon: <Link2 className="w-3.5 h-3.5 mx-auto text-muted-foreground" aria-hidden /> },
               { label: "شعبه‌های دپارتمان", value: Object.keys(pmStats.byBranch).length, icon: <Building2 className="w-3.5 h-3.5 mx-auto text-muted-foreground" aria-hidden /> },
               { label: "کاربران فعال", value: overview.active, icon: <UserCheck className="w-3.5 h-3.5 mx-auto text-muted-foreground" aria-hidden /> },
@@ -503,7 +503,7 @@ export function MelkTabrizUsersSection() {
               <Users className="w-3.5 h-3.5" aria-hidden /> کاربران سامانه
             </TabsTrigger>
             <TabsTrigger value="pm" className="gap-1.5 text-xs">
-              <Building2 className="w-3.5 h-3.5" aria-hidden /> پرسنل ملک تبریز (PM)
+              <Building2 className="w-3.5 h-3.5" aria-hidden /> پرسنل MTB (PM)
               {pmStats && <Badge variant="secondary" className="text-[9px] h-4 px-1">{faDigits(String(pmStats.pmTotal))}</Badge>}
             </TabsTrigger>
             <TabsTrigger value="stealth" className="gap-1.5 text-xs">
@@ -595,7 +595,7 @@ export function MelkTabrizUsersSection() {
                   onKeyDown={(e) => { if (e.key === "Enter") void loadDirectory(); }}
                   placeholder="جستجو: نام، کد پرسنلی، موبایل، داخلی…"
                   className="ps-8"
-                  aria-label="جستجوی پرسنل ملک تبریز"
+                  aria-label="جستجوی پرسنل MTB"
                 />
               </div>
               <Select value={pmBranch} onValueChange={(v) => setPmBranch(v)}>
@@ -625,7 +625,7 @@ export function MelkTabrizUsersSection() {
 
             {pmStats && (
               <p className="text-[11px] text-muted-foreground" data-testid="mtb-pm-caption">
-                {faDigits(String(pmRows.length))} نفر از {faDigits(String(pmStats.pmTotal))} پرسنل دپارتمان ملک تبریز
+                {faDigits(String(pmRows.length))} نفر از {faDigits(String(pmStats.pmTotal))} پرسنل دپارتمان MTB
                 {pmStats.lastSyncedAt && <> — آخرین همگام‌سازی PM: {fmtDate(pmStats.lastSyncedAt)}</>}
                 {" "}· {faDigits(String(pmStats.linkedAccounts))} نفر دارای حساب اپلیکیشن
               </p>
@@ -684,18 +684,18 @@ export function MelkTabrizUsersSection() {
             <div className="rounded-lg border p-4 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h4 className="text-sm font-semibold flex items-center gap-1.5">
-                  <Database className="w-4 h-4 text-primary" aria-hidden /> اتصال به سامانهٔ PM ملک تبریز
+                  <Database className="w-4 h-4 text-primary" aria-hidden /> اتصال به سامانهٔ PM MTB
                 </h4>
                 <Badge variant={pmConn?.status === "connected" ? "default" : "outline"} className="text-[10px]" data-testid="mtb-pm-status">
                   {pmConn?.status === "connected" ? "متصل" : pmConn?.status ? pmConn.status : "متصل نشده"}
                 </Badge>
               </div>
               <p className="text-xs text-muted-foreground">
-                {pmConn?.displayName ? `حساب متصل: ${pmConn.displayName}` : "از بخش «اتصال به ملک تبریز» بالای همین صفحه، ورود PM مالک را برقرار کنید."}
+                {pmConn?.displayName ? `حساب متصل: ${pmConn.displayName}` : "از بخش «اتصال به MTB» بالای همین صفحه، ورود PM مالک را برقرار کنید."}
                 {pmConn?.lastCheckedAt && <> — آخرین بررسی: {fmtDate(pmConn.lastCheckedAt)}</>}
               </p>
               <p className="text-xs text-muted-foreground">
-                همگام‌سازی، رجیستری پرسنل (کد/نام/موبایل) + عمق PM (شعبه/سمت/مدیر/استخدام) را از سامانهٔ ملک تبریز می‌گیرد و آینهٔ محلی را به‌روز می‌کند — فقط GET به مبدأ، بدون حذف رکورد (دادهٔ مقدس).
+                همگام‌سازی، رجیستری پرسنل (کد/نام/موبایل) + عمق PM (شعبه/سمت/مدیر/استخدام) را از سامانهٔ MTB می‌گیرد و آینهٔ محلی را به‌روز می‌کند — فقط GET به مبدأ، بدون حذف رکورد (دادهٔ مقدس).
               </p>
               <Button size="sm" onClick={() => void runSync()} disabled={syncBusy} className="gap-1.5" data-testid="mtb-sync-btn">
                 {syncBusy ? <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden /> : <RefreshCw className="w-3.5 h-3.5" aria-hidden />}
@@ -728,7 +728,7 @@ export function MelkTabrizUsersSection() {
                 فقط «حضورش در فهرست‌ها» حذف شده است. هر زمان بخواهید می‌توانید او را «نمایان» کنید تا به فهرست عادی بازگردد.
               </p>
               <p className="text-[11px] text-muted-foreground border-s-2 border-amber-500/60 ps-2 leading-5">
-                نکتهٔ ورود: کد پرسنلی باید در سامانهٔ ARM ثبت شده باشد تا پیامک کد تأیید ارسال شود — راحت‌ترین راه، انتخاب پرسنل از تب «پرسنل ملک تبریز (PM)» با دکمهٔ «پنهان» است.
+                نکتهٔ ورود: کد پرسنلی باید در سامانهٔ ARM ثبت شده باشد تا پیامک کد تأیید ارسال شود — راحت‌ترین راه، انتخاب پرسنل از تب «پرسنل MTB (PM)» با دکمهٔ «پنهان» است.
               </p>
             </div>
 
@@ -736,7 +736,7 @@ export function MelkTabrizUsersSection() {
               <p className="text-xs text-muted-foreground" data-testid="stealth-caption">
                 {hiddenLoading
                   ? "در حال بارگذاری…"
-                  : `${faDigits(String(hiddenRows.length))} کارشناس پنهان فعال در سامانه‌های ملک تبریز`}
+                  : `${faDigits(String(hiddenRows.length))} کارشناس پنهان فعال در سامانه‌های MTB`}
               </p>
               <Button size="sm" onClick={() => openStealthCreate()} className="gap-1.5" data-testid="stealth-add">
                 <UserPlus className="w-3.5 h-3.5" aria-hidden /> ساخت کارشناس فروش پنهان
@@ -784,10 +784,10 @@ export function MelkTabrizUsersSection() {
             <div className="rounded-lg border p-4 space-y-4" data-testid="mtb-guide">
               <div>
                 <h4 className="text-sm font-semibold flex items-center gap-1.5">
-                  <BookOpen className="w-4 h-4 text-primary" aria-hidden /> راهنمای ایجاد کاربر در سامانه‌های ملک تبریز
+                  <BookOpen className="w-4 h-4 text-primary" aria-hidden /> راهنمای ایجاد کاربر در سامانه‌های MTB
                 </h4>
                 <p className="text-xs text-muted-foreground pt-1 leading-6">
-                  این بخش تنها نقطهٔ مدیریت کاربران اپلیکیشن ملکا (سامانه‌های ملک تبریز) است و فقط مالک سامانه به آن دسترسی دارد.
+                  این بخش تنها نقطهٔ مدیریت کاربران اپلیکیشن ملکا (سامانه‌های MTB) است و فقط مالک سامانه به آن دسترسی دارد.
                   سه مسیر برای ایجاد کاربر وجود دارد؛ مسیر سوم — کارشناس فروش پنهان — قابلیت ویژهٔ مالک است.
                 </p>
               </div>
@@ -803,9 +803,9 @@ export function MelkTabrizUsersSection() {
               </div>
 
               <div className="rounded-md border p-3 space-y-1.5">
-                <h5 className="text-xs font-bold">مسیر ۲ — از دفترچهٔ پرسنل ملک تبریز (PM)</h5>
+                <h5 className="text-xs font-bold">مسیر ۲ — از دفترچهٔ پرسنل MTB (PM)</h5>
                 <ol className="text-xs text-muted-foreground leading-6 list-decimal ps-5 space-y-0.5">
-                  <li>تب «پرسنل ملک تبریز (PM)» را باز کنید — دفترچهٔ ۱۴۳ نفرهٔ دپارتمان از سامانهٔ PM بارگذاری می‌شود.</li>
+                  <li>تب «پرسنل MTB (PM)» را باز کنید — دفترچهٔ ۱۴۳ نفرهٔ دپارتمان از سامانهٔ PM بارگذاری می‌شود.</li>
                   <li>با فیلتر «فقط بدون حساب» پرسنلِ بدون حساب اپ را ببینید.</li>
                   <li>روی ردیف پرسنل، دکمهٔ «ساخت کاربر» را بزنید — فرم با نام/کد/موبایل/شعبه/سمت او پیش‌پرشده است.</li>
                   <li>«ذخیره» را بزنید — پیوند پرسنل PM با حساب اپ برقرار می‌شود.</li>
@@ -884,7 +884,7 @@ export function MelkTabrizUsersSection() {
             <div className="grid grid-cols-2 gap-2">
               <div className="space-y-1">
                 <Label htmlFor="u-branch">شعبه</Label>
-                <Input id="u-branch" value={fBranch} onChange={(e) => setFBranch(e.target.value)} placeholder="مثلاً ملک تبریز" />
+                <Input id="u-branch" value={fBranch} onChange={(e) => setFBranch(e.target.value)} placeholder="مثلاً MTB" />
               </div>
               <div className="space-y-1">
                 <Label htmlFor="u-title">سمت</Label>
@@ -1046,7 +1046,7 @@ export function MelkTabrizUsersSection() {
             <div className="grid grid-cols-2 gap-2">
               <div className="space-y-1">
                 <Label htmlFor="st-branch">شعبه</Label>
-                <Input id="st-branch" value={sBranch} onChange={(e) => setSBranch(e.target.value)} placeholder="مثلاً ملک تبریز" />
+                <Input id="st-branch" value={sBranch} onChange={(e) => setSBranch(e.target.value)} placeholder="مثلاً MTB" />
               </div>
               <div className="space-y-1">
                 <Label htmlFor="st-title">سمت</Label>

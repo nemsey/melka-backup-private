@@ -190,9 +190,9 @@ async function runExternalProbes(): Promise<ExternalProbes> {
       "melkPublicApi",
       cfg.melkPublicApiBase,
       "properties/list?page=1&limit=1",
-      "API عمومی سامانه ملک تبریز (melketabriz.com) پاسخ می‌دهد",
-      "API عمومی سامانه ملک تبریز (melketabriz.com) در دسترس نیست"
-    ).catch(() => fallback("API عمومی سامانه ملک تبریز (melketabriz.com) در دسترس نیست")),
+      "API عمومی سامانه MTB (melketabriz.com) پاسخ می‌دهد",
+      "API عمومی سامانه MTB (melketabriz.com) در دسترس نیست"
+    ).catch(() => fallback("API عمومی سامانه MTB (melketabriz.com) در دسترس نیست")),
     probeGap().catch(() => fallback("سرور gap-api.melketabriz.ir در دسترس نیست")),
     probeDivar().catch(() => fallback("API دیوار در دسترس نیست")),
   ]);
@@ -221,7 +221,7 @@ function externalProbesFast(): Promise<ExternalProbes> {
     return Promise.resolve({
       armApi: armApi,
       pmApi: probeCache.get("pmApi") ?? { at: Date.now(), ok: false, detail: "API سامانه پرسنلی در دسترس نیست" },
-      melkPublicApi: probeCache.get("melkPublicApi") ?? { at: Date.now(), ok: false, detail: "API عمومی سامانه ملک تبریز (melketabriz.com) در دسترس نیست" },
+      melkPublicApi: probeCache.get("melkPublicApi") ?? { at: Date.now(), ok: false, detail: "API عمومی سامانه MTB (melketabriz.com) در دسترس نیست" },
       gapApi: probeCache.get("gapApi") ?? { at: Date.now(), ok: false, detail: "سرور gap-api.melketabriz.ir در دسترس نیست" },
       divarApi: probeCache.get("divarApi") ?? { at: Date.now(), ok: false, detail: "API دیوار در دسترس نیست" },
     });
@@ -242,7 +242,7 @@ function externalFromCache(): ExternalProbes {
   return {
     armApi: probeCache.get("armApi") ?? none("API سامانه آرم در دسترس نیست"),
     pmApi: probeCache.get("pmApi") ?? none("API سامانه پرسنلی در دسترس نیست"),
-    melkPublicApi: probeCache.get("melkPublicApi") ?? none("API عمومی سامانه ملک تبریز (melketabriz.com) در دسترس نیست"),
+    melkPublicApi: probeCache.get("melkPublicApi") ?? none("API عمومی سامانه MTB (melketabriz.com) در دسترس نیست"),
     gapApi: probeCache.get("gapApi") ?? none("سرور gap-api.melketabriz.ir در دسترس نیست"),
     divarApi: probeCache.get("divarApi") ?? none("API دیوار در دسترس نیست"),
   };
@@ -312,7 +312,7 @@ export async function computeIndicators(sessionHasArmToken: boolean, sessionArmU
   // ۵. سامانه عمومی ملک تبریز (P6546)
   const melkPublicApi: IndicatorState = {
     key: "melkPublicApi",
-    label: "سامانه عمومی ملک تبریز",
+    label: "سامانه عمومی MTB",
     connected: external.melkPublicApi.ok,
     detail: external.melkPublicApi.detail,
     checkedAt: new Date(external.melkPublicApi.at).toISOString(),

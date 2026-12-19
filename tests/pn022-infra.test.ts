@@ -21,11 +21,11 @@ describe("PN-022-A/مرحلهٔ۳ · مهاجرت PostgreSQL (فقط تست)", (
     expect(src).not.toContain('env("DATABASE_URL")');
   });
 
-  test("پ-۲) توازن مدل‌ها: هر مدل در هر دو اسکیما (۷۲ — DIR-ECOSYSTEM-FINAL-ORCHESTRATOR: +۱ DepartmentRegistry رجیستری دینامیک)", () => {
+  test("پ-۲) توازن مدل‌ها: هر مدل در هر دو اسکیما (۷۷ — DIR-HYPER-RESILIENCE-002: +۵ فيوز/دفترکل/آب‌نشان/علامت‌نرم/نامه‌مرده)", () => {
     const models = (p: string) => [...readFileSync(p, "utf8").matchAll(/^model\s+(\w+)\s*\{/gm)].map((m) => m[1]);
     const sq = models("prisma/schema.prisma");
     const pg = models("prisma/schema.postgres.prisma");
-    expect(sq.length).toBe(72); // 71 مدل پیشین + 1 DepartmentRegistry (DIR-ECOSYSTEM-FINAL-ORCHESTRATOR · رجیستری دینامیک دپارتمان‌های اکوسیستم — دستور دوم حکم شورا)
+    expect(sq.length).toBe(77); // 72 مدل پیشین + 5 تازهٔ DIR-HYPER-RESILIENCE-002 (DepartmentCircuitBreaker · SyncLedger · DepartmentWatermark · DepartmentMissingMark · SyncDLQ)
     expect(new Set(pg)).toEqual(new Set(sq));
   });
 

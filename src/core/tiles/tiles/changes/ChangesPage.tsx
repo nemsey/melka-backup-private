@@ -257,7 +257,7 @@ export function ChangesPage({ userRole }: TilePageProps) {
         <CardHeader className="pb-2">
           <CardTitle className="text-sm flex items-center gap-2">
             <UserCheck className="h-4 w-4 text-emerald-600" />
-            بروزرسانی‌های اعمال‌شدهٔ کارشناسان ملک تبریز
+            بروزرسانی‌های اعمال‌شدهٔ کارشناسان MTB
             <Badge className="bg-emerald-600 hover:bg-emerald-600" variant="default">
               {faNumber(exUpdates.length)} رکورد
             </Badge>

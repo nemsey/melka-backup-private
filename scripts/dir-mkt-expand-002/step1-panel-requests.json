@@ -1,0 +1,46 @@
+{
+  "report": [
+    {
+      "path": "/user-panel",
+      "finalUrl": "https://azarmelk.com/user-panel",
+      "title": "پنل کاربری | آذرملک",
+      "visibleText": "پنل کاربری\nفایل ها\nمدیریت فایل ها\nفایل های آرشیو\nایجاد فایل\nفایل های ذخیره شده\nدرخواست ملک\nلیست درخواست ها\nایجاد درخواست\nاعلان ها\nسیدنعمت اله سیدی\n09148412583\nپنل کاربری / سیدنعمت اله سیدی\nسیدنعمت اله سیدی\nرمز عبور\nویرایش\nخروج\nسیدنعمت اله سیدی\nبرای تغییر تصویر، حالت ویرایش را فعال کنید\nنام\nنام خانوادگی\nتاریخ تولد\nشماره موبایل",
+      "rows": 4
+    },
+    {
+      "path": "/user-panel/requests",
+      "finalUrl": "https://azarmelk.com/user-panel/requests",
+      "title": "آذرملک",
+      "visibleText": "404\n?\nصفحه مورد نظر یافت نشد\nمتأسفانه صفحه‌ای که به دنبال آن هستید وجود ندارد یا به آدرس دیگری منتقل شده است.\nبازگشت به صفحه اصلی\nجستجو در املاک\nنیاز به کمک دارید؟\nتماس با ما",
+      "rows": 0
+    },
+    {
+      "path": "/user-panel/requests/buy",
+      "finalUrl": "https://azarmelk.com/user-panel/requests/buy",
+      "title": "آذرملک",
+      "visibleText": "404\n?\nصفحه مورد نظر یافت نشد\nمتأسفانه صفحه‌ای که به دنبال آن هستید وجود ندارد یا به آدرس دیگری منتقل شده است.\nبازگشت به صفحه اصلی\nجستجو در املاک\nنیاز به کمک دارید؟\nتماس با ما",
+      "rows": 0
+    },
+    {
+      "path": "/user-panel/requests/sell",
+      "finalUrl": "https://azarmelk.com/user-panel/requests/sell",
+      "title": "آذرملک",
+      "visibleText": "404\n?\nصفحه مورد نظر یافت نشد\nمتأسفانه صفحه‌ای که به دنبال آن هستید وجود ندارد یا به آدرس دیگری منتقل شده است.\nبازگشت به صفحه اصلی\nجستجو در املاک\nنیاز به کمک دارید؟\nتماس با ما",
+      "rows": 0
+    }
+  ],
+  "captures": [
+    {
+      "url": "api.azarmelk.com/api/v1/client/iam/auth/userGetInfo",
+      "status": 200,
+      "method": "GET",
+      "bodyHead": "{\"data\":{\"id\":\"87864e93-4398-4c2c-8062-9308311793f8\",\"phoneNumber\":\"09148412583\",\"firstName\":\"سیدنعمت اله \",\"lastName\":\"سیدی\",\"address\":\"\",\"fixPhoneNumber\":\"\",\"education\":\"\",\"birthdate\":\"۱۳۵۶/۰۶/۰۱\",\"accessPerms\":[\"USER\"],\"avatar\":{}}}"
+    },
+    {
+      "url": "api.azarmelk.com/api/v1/admin/notification/getList?limit=10&page=1",
+      "status": 200,
+      "method": "GET",
+      "bodyHead": "{\"message\":\"اطلاعات با موفقیت دریافت شد\",\"data\":{\"notifications\":[],\"pagination\":{\"page\":1,\"limit\":10,\"total\":0,\"totalPages\":0}}}"
+    }
+  ]
+}

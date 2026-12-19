@@ -101,7 +101,7 @@ export async function POST(request: NextRequest, ctx: { params: Promise<{ id: st
         customerId: result.customerId ?? null,
         customerCreated: result.customerCreated ?? false,
         message: result.ok
-          ? `درخواست در سامانه آرم ملک تبریز ${mode === "draft" ? "به‌عنوان پیش‌نویس" : "ثبت نهایی"} شد.`
+          ? `درخواست در سامانه آرم MTB ${mode === "draft" ? "به‌عنوان پیش‌نویس" : "ثبت نهایی"} شد.`
           : result.error ?? "ثبت ناموفق بود.",
       },
       { status: result.ok ? 200 : result.error?.includes("کامل نیست") ? 400 : 502 }

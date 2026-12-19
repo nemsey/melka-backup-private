@@ -200,7 +200,7 @@ class RealProvider implements MelkProvider {
 
     const loginData = (res.data ?? (res.data as unknown)) as ArmLoginData;
     if (!loginData?.token) {
-      throw new MelkApiError("OTP_INVALID", "پاسخ ورود سامانه ملک تبریز فاقد توکن است.", 401, false);
+      throw new MelkApiError("OTP_INVALID", "پاسخ ورود سامانه MTB فاقد توکن است.", 401, false);
     }
 
     const armTokens: ArmTokens = {
@@ -235,7 +235,7 @@ class RealProvider implements MelkProvider {
     });
     const data = (res.data ?? {}) as ArmLoginData;
     if (!data.token) {
-      throw new MelkApiError("UNAUTHORIZED", "تمدید توکن سامانه ملک تبریز ناموفق بود.", 401, false);
+      throw new MelkApiError("UNAUTHORIZED", "تمدید توکن سامانه MTB ناموفق بود.", 401, false);
     }
     return {
       accessToken: String(data.token),
@@ -298,7 +298,7 @@ class RealProvider implements MelkProvider {
     if (!armId) {
       throw new MelkApiError(
         "NOT_FOUND",
-        `آگهی با کد «${cleanedCode}» در سامانه ملک تبریز پیدا نشد. کد را بررسی کنید یا آگهی ممکن است حذف شده باشد.`,
+        `آگهی با کد «${cleanedCode}» در سامانه MTB پیدا نشد. کد را بررسی کنید یا آگهی ممکن است حذف شده باشد.`,
         404,
         false
       );
@@ -385,7 +385,7 @@ class RealProvider implements MelkProvider {
     if (rows.length === 0) {
       throw new MelkApiError(
         "NOT_FOUND",
-        `درخواستی با کد «${cleanedCode}» در سامانه ملک تبریز پیدا نشد. کد را بررسی کنید.`,
+        `درخواستی با کد «${cleanedCode}» در سامانه MTB پیدا نشد. کد را بررسی کنید.`,
         404,
         false
       );
@@ -545,18 +545,18 @@ class RealProvider implements MelkProvider {
       },
       {
         service: "MELK_PUBLIC_API",
-        label: "سامانه عمومی ملک تبریز (melketabriz.com)",
+        label: "سامانه عمومی MTB (melketabriz.com)",
         run: () => probeGet(this.config.melkPublicApiBase, `${MELK_ENDPOINTS.melkPublic.propertiesList}?page=1&limit=1`, 12000, probeOpts),
         map: (probe) => {
           const dbUp = probe.httpStatus === 200 && !probe.bodyText.includes("MongooseError");
           return {
             service: "MELK_PUBLIC_API",
-            label: "سامانه عمومی ملک تبریز (melketabriz.com)",
+            label: "سامانه عمومی MTB (melketabriz.com)",
             reachable: !probe.circuitLocked && !probe.offlineMode,
             databaseUp: dbUp,
             httpStatus: probe.httpStatus,
             latencyMs: probe.latencyMs,
-            detail: probe.circuitLocked ? (probe.circuitDetail ?? "قفل فیوز فعال است — تلاش بعدی پس از پایان مهلت") : probe.offlineMode ? "حالت آفلینی — پروب متوقف (PN-029)" : dbUp ? "فهرست عمومی آگهی‌ها پاسخ می‌دهد" : "بخش عمومی سامانه ملک تبریز در دسترس نیست",
+            detail: probe.circuitLocked ? (probe.circuitDetail ?? "قفل فیوز فعال است — تلاش بعدی پس از پایان مهلت") : probe.offlineMode ? "حالت آفلینی — پروب متوقف (PN-029)" : dbUp ? "فهرست عمومی آگهی‌ها پاسخ می‌دهد" : "بخش عمومی سامانه MTB در دسترس نیست",
           };
         },
         failDetail: "دسترسی شبکه به بخش عمومی arus-api.melketabriz.ir برقرار نشد.",
@@ -609,10 +609,10 @@ class RealProvider implements MelkProvider {
       checkedAt,
       services,
       detail: !anyReachable
-        ? "ارتباط شبکه با سامانه‌های ملک تبریز برقرار نشد."
+        ? "ارتباط شبکه با سامانه‌های MTB برقرار نشد."
         : armDbUp
-          ? "اتصال واقعی به سامانه‌های ملک تبریز برقرار و پایگاه داده فعال است."
-          : "سرورهای ملک تبریز پاسخ می‌دهند اما پایگاه داده آن‌ها در حال حاضر قطع است (قطعی سمت سرور ملک تبریز). لطفاً بعداً همگام‌سازی مجدد کنید.",
+          ? "اتصال واقعی به سامانه‌های MTB برقرار و پایگاه داده فعال است."
+          : "سرورهای MTB پاسخ می‌دهند اما پایگاه داده آن‌ها در حال حاضر قطع است (قطعی سمت سرور MTB). لطفاً بعداً همگام‌سازی مجدد کنید.",
     };
   }
 }

@@ -31,7 +31,7 @@ export interface ArmListingAgentDeps {
 
 export class ArmListingAgent extends BaseLearningAgent {
   readonly tileId = "arm-listings";
-  readonly name = "ایجنت آگهی ملک تبریز";
+  readonly name = "ایجنت آگهی MTB";
   /** P6.5-11 (بند ج) — VISIT_ATTENTION از کاشی حذف‌شدهٔ بازدیدها مهاجرت کرد
    *  DIR-M1-DEPT-001 (ثالثاً): TOP_EXPERTS · REGION · COVERAGE حذف شدند (دستور مالک) */
   readonly insightDomains = ["VOLUME", "FRESHNESS", "VISIT_ATTENTION"] as const;
@@ -90,7 +90,7 @@ export class ArmListingAgent extends BaseLearningAgent {
       key: "al-volume",
       domain: "VOLUME",
       title: "حجم رجیستری آگهی‌ها به تفکیک دپارتمان (چهار دپارتمان)",
-      body: `کاتالوگ آگهی‌ها هم‌اکنون ${faNumber(totalAll)} آگهی را در بر می‌گیرد: ${volumeLines}. دو بینش مستقل: بینش اطلاعات مالک — نام مالک + موبایل مالک برای ${faNumber(ownerInfoAll)} آگهی (${faNumber(ownerInfoPct)}٪) تکمیل شده است؛ بینش آدرس تکمیل‌شده — آدرس برای ${faNumber(addressAll)} آگهی (${faNumber(addressPct)}٪). این شمارش صادقانه از ستون‌های واقعی رکورد است. برای ملک تبریز، زنجیرهٔ عین خود سامانه (properties/owner + properties/details) غنی‌سازی را پیش می‌برد؛ برای سه دپارتمان، آدرس از همان API عمومی (approximateAddress یا زنجیرهٔ منطقه/محله) استخراج می‌شود و موبایل مالک در منبع عمومی منتشر نمی‌شود — صادقانه تهی می‌ماند (هرگز موبایل کارشناس جا زده نمی‌شود).`,
+      body: `کاتالوگ آگهی‌ها هم‌اکنون ${faNumber(totalAll)} آگهی را در بر می‌گیرد: ${volumeLines}. دو بینش مستقل: بینش اطلاعات مالک — نام مالک + موبایل مالک برای ${faNumber(ownerInfoAll)} آگهی (${faNumber(ownerInfoPct)}٪) تکمیل شده است؛ بینش آدرس تکمیل‌شده — آدرس برای ${faNumber(addressAll)} آگهی (${faNumber(addressPct)}٪). این شمارش صادقانه از ستون‌های واقعی رکورد است. برای MTB، زنجیرهٔ عین خود سامانه (properties/owner + properties/details) غنی‌سازی را پیش می‌برد؛ برای سه دپارتمان، آدرس از همان API عمومی (approximateAddress یا زنجیرهٔ منطقه/محله) استخراج می‌شود و موبایل مالک در منبع عمومی منتشر نمی‌شود — صادقانه تهی می‌ماند (هرگز موبایل کارشناس جا زده نمی‌شود).`,
       severity: "info",
       metrics: [
         { label: "کل آگهی‌ها", value: faNumber(totalAll) },

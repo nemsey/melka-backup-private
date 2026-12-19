@@ -40,7 +40,7 @@ export function AppHeader() {
           <div className="min-w-0">
             <h1 className="font-extrabold text-sm sm:text-base leading-tight truncate">اکوسیستم هوشمند ملک ایران</h1>
             <p className="text-[11px] sm:text-xs text-muted-foreground leading-tight hidden sm:block">
-              ملکا — لایه هوش تحلیلی روی سامانه‌های ملک تبریز
+              ملکا — لایه هوش تحلیلی روی سامانه‌های MTB
             </p>
           </div>
         </div>

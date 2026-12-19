@@ -182,7 +182,7 @@ export const SECTION_ACCENTS: Record<string, { chip: string; icon: string; iconT
     glow: "bg-sec-mgmt-500/[0.05]",
     freshness: "text-sec-mgmt-700",
   },
-  m1: { // M1 آگهی ملک تبریز
+  m1: { // M1 آگهی MTB
     chip: "bg-sec-m1-50 text-sec-m1-700 border-sec-m1-200",
     icon: "bg-gradient-to-br from-sec-m1-700 via-sec-m1-500 to-sec-m1-500 shadow-lg shadow-sec-m1-500/30",
     iconText: "text-sec-m1-fg",
@@ -192,7 +192,7 @@ export const SECTION_ACCENTS: Record<string, { chip: string; icon: string; iconT
     freshness: "text-sec-m1-700",
     gem: "zomorrod-koohi", // نگین: زمرد کوهی (PN-024)
   },
-  m2: { // M2 درخواست ملک تبریز
+  m2: { // M2 درخواست MTB
     chip: "bg-sec-m2-50 text-sec-m2-700 border-sec-m2-200",
     icon: "bg-gradient-to-br from-sec-m2-700 via-sec-m2-500 to-sec-m2-500 shadow-lg shadow-sec-m2-500/30",
     iconText: "text-sec-m2-fg",
@@ -202,7 +202,7 @@ export const SECTION_ACCENTS: Record<string, { chip: string; icon: string; iconT
     freshness: "text-sec-m2-700",
     gem: "marjan-daryayi", // نگین: مرجان دریایی (PN-024)
   },
-  m3: { // M3 معاملات ملک تبریز
+  m3: { // M3 معاملات MTB
     chip: "bg-sec-m3-50 text-sec-m3-700 border-sec-m3-200",
     icon: "bg-gradient-to-br from-sec-m3-700 via-sec-m3-500 to-sec-m3-500 shadow-lg shadow-sec-m3-500/30",
     iconText: "text-sec-m3-fg",
@@ -212,7 +212,7 @@ export const SECTION_ACCENTS: Record<string, { chip: string; icon: string; iconT
     freshness: "text-sec-m3-700",
     gem: "yaghut-banafsh", // نگین: یاقوت بنفش (PN-024)
   },
-  m4: { // M4 کارشناسان ملک تبریز
+  m4: { // M4 کارشناسان MTB
     chip: "bg-sec-m4-50 text-sec-m4-700 border-sec-m4-200",
     icon: "bg-gradient-to-br from-sec-m4-700 via-sec-m4-500 to-sec-m4-500 shadow-lg shadow-sec-m4-500/30",
     iconText: "text-sec-m4-fg",

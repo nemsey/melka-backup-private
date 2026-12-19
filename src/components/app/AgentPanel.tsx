@@ -392,7 +392,7 @@ export function AgentPanel({ tileId }: { tileId: string }) {
               ) : (
                 <Card>
                   <CardContent className="p-6 text-center text-muted-foreground text-sm leading-relaxed">
-                    ایجنت هنوز بینشی تولید نکرده — داده کافی پس از همگام‌سازی با سامانه ملک تبریز لازم است.
+                    ایجنت هنوز بینشی تولید نکرده — داده کافی پس از همگام‌سازی با سامانه MTB لازم است.
                   </CardContent>
                 </Card>
               )}

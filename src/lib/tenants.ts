@@ -15,27 +15,31 @@
  *   · کلانشهر (kalanshahr) — پلتفرم جهات (jahatcrm.ir) · API عمومی v2
  *   · رویال‌ملک (royalmelk) — پلتفرم جهات · API عمومی v2
  *   · آذرملک (azarmelk)  — پلتفرم جهات · API عمومی v1 (client/*)
+ * DIR-MKT-EXPAND-002 · گام سوم (دستور مالک ۱۴۰۵/۰۹/۲۶) — پنجمین دپارتمان:
+ *   · ملکتون (melketun) — CRM اختصاصی Vtiger (melketun.app) · اتصال با حساب شخصی
+ *     (یوزر+پسورد — نه OTP) · سایت عمومی melketun.com · حروف اختصاری MKT
  * ستون «دپارتمان» فهرست‌های چهارگانه از همین رجیستری تغذیه می‌شود؛
  * کاشی جداگانه ساخته نمی‌شود (عین گام سوم دستور مالک — ادغام در M1-M4).
  * ═══════════════════════════════════════════════════════════════════════════
  */
 
-export type TenantKey = "tabriz" | "kalanshahr" | "royalmelk" | "azarmelk";
+export type TenantKey = "tabriz" | "kalanshahr" | "royalmelk" | "azarmelk" | "melketun";
 
 export const TENANT_DB_VALUES = {
   tabriz: "melk-tabriz",
   kalanshahr: "kalanshahr",
   royalmelk: "royalmelk",
   azarmelk: "azarmelk",
+  melketun: "melketun",
 } as const;
 
 /** کلید tenant معتبر است؟ (ورودی API) */
 export function isTenantKey(v: string | null | undefined): v is TenantKey {
-  return v === "tabriz" || v === "kalanshahr" || v === "royalmelk" || v === "azarmelk";
+  return v === "tabriz" || v === "kalanshahr" || v === "royalmelk" || v === "azarmelk" || v === "melketun";
 }
 
-/** ترتیب نمایش دپارتمان‌ها در فیلتر/ستون فهرست‌ها (عین ترتیب دستور مالک PN-087) */
-export const TENANT_KEYS: readonly TenantKey[] = ["tabriz", "kalanshahr", "royalmelk", "azarmelk"];
+/** ترتیب نمایش دپارتمان‌ها در فیلتر/ستون فهرست‌ها (عین ترتیب دستور مالک PN-087 + MKT) */
+export const TENANT_KEYS: readonly TenantKey[] = ["tabriz", "kalanshahr", "royalmelk", "azarmelk", "melketun"];
 
 /* ═══════════════════════════════════════════════════════════════════════════
  * PN-047/گام اول-۱ (دستور مالک ۱۴۰۵/۰۷/۲۹) — هویت مستقل کاشی‌های هر داشبورد
@@ -56,6 +60,7 @@ export const TENANT_TILE_IDENTITY: Record<TenantKey, Record<TenantTileKind, stri
   kalanshahr: { listings: "M1", requests: "M2", transactions: "M3", experts: "M4" },
   royalmelk: { listings: "M1", requests: "M2", transactions: "M3", experts: "M4" },
   azarmelk: { listings: "M1", requests: "M2", transactions: "M3", experts: "M4" },
+  melketun: { listings: "M1", requests: "M2", transactions: "M3", experts: "M4" },
 };
 
 /** برچسب فارسی هر کاشی (مشترک) */
@@ -77,20 +82,24 @@ export const TENANT_FA: Record<TenantKey, string> = {
   kalanshahr: "KSH",
   royalmelk: "RLM",
   azarmelk: "AZM",
+  melketun: "MKT",
 };
 
-/** نام کامل فارسی هر دپارتمان — بافت‌های غیر-بینش (تنظیمات · وضعیت سینک · تولتیپ · گزارش)
- * DIR-SYNERGY-MASTER (اولاً): جایی که برچسب کوتاه دیده می‌شود نام کامل راهنمای همان است. */
+/** نام کامل فارسی هر دپارتمان — دادهٔ رجیستری «داخلی» (lookup معکوس فیلترهای
+ * ذخیره‌شدهٔ قدیمی · گویش متن کامل در گزارش) — هرگز مستقیم در UI نمایش داده
+ * نمی‌شود (گام چهارم DIR-MKT-EXPAND-002: نمایش = فقط اختصار از TENANT_FA) */
 export const TENANT_FA_FULL: Record<TenantKey, string> = {
   tabriz: "ملک تبریز",
   kalanshahr: "کلانشهر",
   royalmelk: "رویال ملک",
   azarmelk: "آذر ملک",
+  melketun: "ملکتون",
 };
 
-/** گزینش برچسب کامل یک دپارتمان برای تولتیپ/عنوان: «KSH — کلانشهر» */
+/** گزینش برچسب کامل یک دپارتمان — DIR-MASTER-TOUCH (ثالثاً · دستور مالک گام چهارم
+ *  DIR-MKT-EXPAND-002): اختصار یگانه (نام فارسی در هیچ نقطهٔ نمایشی نمی‌آید) */
 export function tenantFullLabel(key: TenantKey): string {
-  return `${TENANT_FA[key]} — ${TENANT_FA_FULL[key]}`;
+  return TENANT_FA[key];
 }
 
 /** رنگ چیپ ستون «دپارتمان» — تمایز چشمی هر دپارتمان در فهرست‌ها (PN-087) */
@@ -99,6 +108,7 @@ export const TENANT_CHIP_CLASS: Record<TenantKey, string> = {
   kalanshahr: "bg-blue-50 text-blue-700 border-blue-200",
   royalmelk: "bg-violet-50 text-violet-700 border-violet-200",
   azarmelk: "bg-amber-50 text-amber-700 border-amber-200",
+  melketun: "bg-rose-50 text-rose-700 border-rose-200",
 };
 
 /**

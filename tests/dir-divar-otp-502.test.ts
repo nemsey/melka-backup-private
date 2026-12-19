@@ -403,7 +403,7 @@ describe("DIR-DIVAR-OTP-502 · I) api() — پیام JSON روت مقدم بر �
       await api("/api/whatever").catch((err: Error) => {
         msg = err.message;
       });
-      expect(msg).toContain("سامانه ملک تبریز موقتاً پاسخ نمی‌دهد");
+      expect(msg).toContain("سامانه MTB موقتاً پاسخ نمی‌دهد");
       expect(msg).toContain("502");
     } finally {
       restore();

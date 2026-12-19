@@ -146,7 +146,8 @@ describe("DIR-CUST-LIST-002 · ثالثاً — فهرست فشرده و هوش�
     expect(TILE_PAGE).toContain("{faDateTime(e.createdAt)}");
     expect(TILE_PAGE).toContain("isoToJalaliString(e.date)");
     expect(TILE_PAGE).toContain("faDigits(e.hour)");
-    expect(TILE_PAGE).toContain("کددرخواست {faDigits(g.info.requestCode");
+    // DIR-MKT-EXPAND-002 · گام اول — کدهای UUID-پایهٔ دپارتمانی فشرده نمایش می‌یابند (کد کامل در تولتیپ)
+    expect(TILE_PAGE).toContain("کددرخواست {isUuidRequestCode(g.info.requestCode) ? compactRequestCode(g.info.requestCode) : faDigits(g.info.requestCode");
     expect(TILE_PAGE).toContain("faAmountFull(g.info.priceFrom");
     expect(TILE_PAGE).toContain("faAmountFull(p.price");
     expect(TILE_PAGE).toContain("در دیتابیس ملکا هنوز موجود نیست — ثبت پذیرفته شد");

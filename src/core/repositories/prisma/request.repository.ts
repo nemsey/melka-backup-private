@@ -267,7 +267,8 @@ export class PrismaRequestRepository implements RequestRepository {
     //   · tenantId موجود → رفتار پیشین (تبریز + source='arm')
     // منابع سینک: arm (تبریز) + کلیدهای سه دپارتمان جهات (درخواست‌های ثبت‌شده
     // توسط کارشناسان دپارتمان — نیازمند اعتبارنامه، رزرو پذیرایی آینده).
-    const SYNC_SOURCES = ["arm", "kalanshahr", "royalmelk", "azarmelk"];
+    // DIR-MKT-EXPAND-002 · گام سوم — + melketun (MKT — CRM اختصاصی Vtiger)
+    const SYNC_SOURCES = ["arm", "kalanshahr", "royalmelk", "azarmelk", "melketun"];
     const where: Prisma.RequestRecordWhereInput = {} as Prisma.RequestRecordWhereInput;
     if (filter.departmentIn && filter.departmentIn.length > 0) {
       where.tenantId = { in: filter.departmentIn };
@@ -660,7 +661,8 @@ export class PrismaRequestRepository implements RequestRepository {
    *  مناطق تکمیل‌شده = areaNamesJson تهی‌نشد؛ در SQLite با فیلتر JS سبک شمرده می‌شود
    *  (نمایش میدانی: JSON آرایه‌ای — groupBy SQL روی آن معنا ندارد). */
   async departmentRequestCatalogStats(dayStart: Date): Promise<DepartmentRequestCatalogStat[]> {
-    const SYNC_SOURCES = ["arm", "kalanshahr", "royalmelk", "azarmelk"];
+    // DIR-MKT-EXPAND-002 · گام سوم — + melketun (MKT — CRM اختصاصی Vtiger)
+    const SYNC_SOURCES = ["arm", "kalanshahr", "royalmelk", "azarmelk", "melketun"];
     const base = { source: { in: SYNC_SOURCES } } satisfies Prisma.RequestRecordWhereInput;
     const [totalRows, customerRows, todayRows, actorRows, areasRows] = await Promise.all([
       this.client.requestRecord.groupBy({ by: ["tenantId"], where: base, _count: { _all: true } }),

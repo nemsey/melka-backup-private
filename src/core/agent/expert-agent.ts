@@ -107,7 +107,7 @@ export class ExpertAgent extends BaseLearningAgent {
           { title: "اجاره‌نامه", filled: filled((r) => r.rentCount > 0), total: n, fillPath: "قراردادهای ARM (تایپ اجاره/تمدید + گزارش تطابق)" },
           { title: "وضعیت فعال", filled: filled((r) => typeof r.active === "boolean"), total: n, fillPath: "رجیستری PM (isRegisteredCompleted)" },
         ];
-        const covCard = buildCoverageInsight("کارشناسان ملک تبریز", "ex-list-coverage", covCols);
+        const covCard = buildCoverageInsight("کارشناسان MTB", "ex-list-coverage", covCols);
         if (covCard) cards.push(covCard);
       }
     } catch {

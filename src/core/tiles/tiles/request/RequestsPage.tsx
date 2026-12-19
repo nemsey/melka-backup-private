@@ -224,7 +224,7 @@ export function RequestsPage({ settings }: TilePageProps) {
             <p className="text-sm font-bold">هنوز درخواستی ثبت نشده است</p>
             <p className="text-xs text-muted-foreground leading-relaxed max-w-md mx-auto">
               دو مسیر ثبت دارید: «ثبت دستی» برای مشتریانی که حضوری درخواست ثبت دارند و «ثبت اتوماتیک» که فرم را پس از تکمیل،
-              همانند یک کاربر عادی مرحله‌به‌مرحله در سامانه آرم ملک تبریز ثبت می‌کند. هر دو با همان فرم ۴ گامی خود سامانه.
+              همانند یک کاربر عادی مرحله‌به‌مرحله در سامانه آرم MTB ثبت می‌کند. هر دو با همان فرم ۴ گامی خود سامانه.
             </p>
             <div className="flex items-center justify-center gap-2 pt-1">
               <Button variant="outline" className="gap-1.5" onClick={() => openWizard("manual")}>

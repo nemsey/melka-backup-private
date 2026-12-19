@@ -54,7 +54,7 @@ import { InfoButton } from "@/components/info/InfoButton";
 import type { TilePageProps } from "@/core/tiles/tile-contract";
 import { api, downloadExcelByTicket } from "@/lib/client/api";
 import { faDigits, tehranDayStartMs, isoToJalaliString } from "@/lib/jalali";
-import { faDateTime, faNumber, faAmountFull, formatPriceInput, parsePriceInput } from "@/lib/format";
+import { faDateTime, faNumber, faAmountFull, formatPriceInput, parsePriceInput, compactRequestCode, isUuidRequestCode } from "@/lib/format";
 // P6547/گام پنجم-ب — نظام رنگ متمایز هر مقدار + هارمونی فیلتر↔فهرست
 import { valueSoftClass, valueSolidClass, branchBadgeClass, requestStateBadgeClass } from "@/lib/value-colors";
 // P6525 — قانون یکسان‌سازی ورودی: منبع یگانه
@@ -79,7 +79,7 @@ import type { CustLogAction, CustLogEntry } from "@/lib/request/customer-log-typ
 interface RequestRow {
   id: string;
   requestCode: string;
-  /** PN-087 — برچسب فارسی دپارتمان (ستون «دپارتمان» — فهرست ادغامی چهار دپارتمان) */
+  /** PN-087 — برچسب فارسی دپارتمان (ستون «دپارتمان» — فهرست ادغامی پنج دپارتمان) */
   department: string | null;
   title: string | null;
   status: string | null;
@@ -234,7 +234,7 @@ export function ArmRequestsPage({ settings, onSettingsChange: _osc, userRole, on
   const [selectedBranches, setSelectedBranches] = useState<string[]>([]);
   /** PN-039 (گام ۶) — نوع‌های ملک انتخاب‌شدهٔ فیلتر چندانتخابی (چیپ) */
   const [selectedPropertyTypes, setSelectedPropertyTypes] = useState<string[]>([]);
-  /** PN-087 — دپارتمان‌های انتخاب‌شدهٔ فیلتر چندانتخابی «دپارتمان» (خالی = همهٔ چهار دپارتمان) */
+  /** PN-087 — دپارتمان‌های انتخاب‌شدهٔ فیلتر چندانتخابی «دپارتمان» (خالی = همهٔ پنج دپارتمان) */
   const [selectedDepartments, setSelectedDepartments] = useState<TenantKey[]>([]);
   /** DIR-MULTI-AREA-001 — فیلتر چندمنطقه/چندمحله (عین رجیستری آرم — اعمال خودکار) */
   const [areaLine, setAreaLine] = useState<AreaLineSelection>({ areas: [], lines: [] });
@@ -273,7 +273,7 @@ export function ArmRequestsPage({ settings, onSettingsChange: _osc, userRole, on
     for (const b of selectedBranches) params.append("branch", b);
     // PN-039 (گام ۶) — نوع ملک چندانتخابی (چیپ)
     for (const t of selectedPropertyTypes) params.append("propertyType", t);
-    // PN-087 — دپارتمان‌های چندانتخابی (چیپ): خالی = فهرست ادغامی هر چهار دپارتمان
+    // PN-087 — دپارتمان‌های چندانتخابی (چیپ): خالی = فهرست ادغامی هر پنج دپارتمان
     for (const d of selectedDepartments) params.append("department", d);
     // DIR-MULTI-AREA-001 — مناطق/محله‌های چندانتخابی (اعمال خودکار؛ اجتماع OR سمت سرور)
     for (const a of areaLine.areas) params.append("area", a);
@@ -542,12 +542,12 @@ export function ArmRequestsPage({ settings, onSettingsChange: _osc, userRole, on
           (نظام شش‌حالته)» حذف شد. دادهٔ status در API/اکسل/فیلتر وضعیت (بالای فهرست)
           دست‌نخورده ماند — فقط نما حذف شد (قانون دادهٔ مقدس). */}
 
-      {/* DIR-M2-DEPT-STATS-001 — خرده‌آمارهای تفکیکی برای کارت‌های KPI (هر چهار دپارتمان) */}
+      {/* DIR-M2-DEPT-STATS-001 — خرده‌آمارهای تفکیکی برای کارت‌های KPI (هر پنج دپارتمان) */}
       <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-5 gap-3 sm:gap-4" id="m2-kpi-section">
         <KpiCard
           label={"کل درخواست ها"}
           value={loading ? undefined : faNumber(data?.total ?? 0)}
-          sub={loading ? undefined : "همهٔ دپارتمان‌ها — MTB · KSH · RLM · AZM"}
+          sub={loading ? undefined : "همهٔ دپارتمان‌ها — MTB · KSH · RLM · AZM · MKT"}
           icon={ClipboardList}
           iconWrapperClassName="bg-sec-m2-50"
           iconColorClassName="text-sec-m2-700"
@@ -629,10 +629,10 @@ export function ArmRequestsPage({ settings, onSettingsChange: _osc, userRole, on
           {filtersOpen && (
             <>
               {/* PN-087 — دپارتمان (چندانتخابی چیپی — دستور مالک: «حتماً فیلتر ستون دپارتمان»):
-                  خالی = فهرست ادغامی هر چهار دپارتمان (ملک تبریز + کلانشهر + رویال‌ملک + آذرملک) */}
+                  خالی = فهرست ادغامی هر پنج دپارتمان (MTB + KSH + RLM + AZM + MKT) */}
               <FilterGroup
-                label="دپارتمان (چندانتخابی — خالی = هر چهار دپارتمان)"
-                hint={selectedDepartments.length > 0 ? `${faNumber(selectedDepartments.length)} دپارتمان انتخاب شده` : "فهرست ادغامی هر چهار دپارتمان (MTB · KSH · RLM · AZM)"}
+                label="دپارتمان (چندانتخابی — خالی = هر پنج دپارتمان)"
+                hint={selectedDepartments.length > 0 ? `${faNumber(selectedDepartments.length)} دپارتمان انتخاب شده` : "فهرست ادغامی هر پنج دپارتمان (MTB · KSH · RLM · AZM · MKT)"}
                 action={
                   selectedDepartments.length > 0 ? (
                     <Button
@@ -1089,11 +1089,18 @@ export function ArmRequestsPage({ settings, onSettingsChange: _osc, userRole, on
                       <TableRow key={r.id}>
                         {/* ۱ — ردیف */}
                         <TableCell className="text-muted-foreground tabular-nums">{faNumber(i + 1)}</TableCell>
-                        {/* ۲ — کد درخواست */}
+                        {/* ۲ — کد درخواست — DIR-MKT-EXPAND-002 · گام اول: کدهای UUID-پایهٔ
+                            دپارتمانی (آذرملک) فشرده و خوانا نمایش می‌یابند (AZM-4ff95080)؛
+                            کد کامل عین منبع همیشه در تولتیپ سلول دیده می‌شود (فیلتر کد نیز
+                            با جستجوی همان هشت‌هگز، ردیف را پیدا می‌کند — عین منبع است). */}
                         <TableCell>
-                          <span className="inline-flex items-center gap-1.5 font-extrabold tabular-nums" dir="ltr">
+                          <span
+                            className="inline-flex items-center gap-1.5 font-extrabold tabular-nums"
+                            dir="ltr"
+                            title={isUuidRequestCode(r.requestCode) ? `${r.requestCode} — کد کامل درخواست در سامانهٔ منبع (سامانهٔ AZM برای درخواست‌ها کد عددی ندارد؛ شناسهٔ یگانهٔ منبع همین است)` : undefined}
+                          >
                             <Hash className="w-3.5 h-3.5 text-sec-m2-700" aria-hidden />
-                            {faDigits(r.requestCode)}
+                            {isUuidRequestCode(r.requestCode) ? compactRequestCode(r.requestCode) : faDigits(r.requestCode)}
                           </span>
                           {showTitles && r.title && <p className="text-[11px] text-muted-foreground mt-0.5 max-w-44 truncate mx-auto">{r.title}</p>}
                         </TableCell>

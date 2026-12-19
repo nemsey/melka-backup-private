@@ -60,7 +60,7 @@ export class FinanceAgent extends BaseLearningAgent {
         key: "finance-tariff",
         domain: "TARIFF",
         title: `تعرفه رسمی اتحادیه مشاورین املاک ${tabriz.cityName}`,
-        body: `تعرفه زنده از سامانه مالی ملک تبریز دریافت شده است: خرید و فروش تا سقف ۷۰۰ میلیون تومان نیم درصد و مازاد آن بیست‌وپنج صدم درصد از هر طرف؛ اجاره یک درصد رهن به اضافه یک‌چهارم اجاره ماه اول از هر طرف. مالیات ارزش افزوده ${faPercent(tabriz.valueAddedPercentage)} به کمیسیون هر طرف افزوده می‌شود.`,
+        body: `تعرفه زنده از سامانه مالی MTB دریافت شده است: خرید و فروش تا سقف ۷۰۰ میلیون تومان نیم درصد و مازاد آن بیست‌وپنج صدم درصد از هر طرف؛ اجاره یک درصد رهن به اضافه یک‌چهارم اجاره ماه اول از هر طرف. مالیات ارزش افزوده ${faPercent(tabriz.valueAddedPercentage)} به کمیسیون هر طرف افزوده می‌شود.`,
         severity: "info",
         metrics: [
           { label: "نوع‌های معامله", value: faNumber(tabriz.detail.length) },

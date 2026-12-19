@@ -1,0 +1,25 @@
+{
+  "generatedAt": "2026-12-17T13:40:00Z",
+  "tenant": "melketun",
+  "m1": {
+    "total": 5181,
+    "realOwner": 53,
+    "ownerMobile": 53,
+    "address": 773,
+    "gps": 0,
+    "expert": 5181,
+    "publicUrl": 1264
+  },
+  "m2": {
+    "total": 4006,
+    "customerName": 447,
+    "customerMobile": 29
+  },
+  "m4": {
+    "total": 92
+  },
+  "honestNotes": [
+    "سقف RBAC حساب سینک Sarmasti (is_admin=0): نمای خصوصی CRM = ۵۰ آگهی/۱۹ درخواست واگذارشده — بقیه مالک واقعی ندارد",
+    "صفر داده ساختگی (قانون ۱۶) — ستون‌های خالی = «محدود به سیاست CRM»"
+  ]
+}
