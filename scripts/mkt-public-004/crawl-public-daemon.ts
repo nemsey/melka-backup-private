@@ -442,6 +442,10 @@ async function main() {
       await audit("DIR_MKT_PUBLIC_004_PAGE_FAIL", { endpoint: `GET /adverts/Tabriz?page=${page}`, status: res.status, row_count: 0, duration_ms: durationMs, error: (res.networkError ?? "").slice(0, 160) });
       // سه شکست پیاپی در همین اجرا = توقف صادقانه (نه خطوط قدیمی پرونده)
       if (consecutiveFails >= 3) { console.error("سه شکست پیاپی در این اجرا — توقف دیمن (ازدواج‌پذیر)"); break; }
+      // سکوت بلند پس از شکست — سایت بعدازظهرها برای رله خفگی موقت می‌گیرد (شاهد ۱۱:۵۰ و ۱۵:۰۵)؛
+      // ۵ دقیقه صبر به‌جای چکش‌کاری، به سرور فرصت نفس می‌دهد
+      console.error("سکوت ۵ دقیقه‌ای پیش از صفحهٔ بعد (خفگی موقت سایت)…");
+      await sleep(300_000);
     }
     // موفقیت = صفر شدن شمارندهٔ شکست
     if (rows.length > 0) consecutiveFails = 0;
