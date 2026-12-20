@@ -91,6 +91,23 @@ const DEPARTMENT_INDICATORS: ReadonlyArray<{ key: string; short: string; fa: str
   { key: "melketunApi", short: "MKT", fa: "ملکتون (CRM)" },
 ];
 
+/**
+ * وضعیت سبک پایش ۲۴ساعتهٔ MTB — DIR-MKT-EXTRACT-GO-003 · فاز ۷ (GET /api/mtb-watch)
+ * نمایش صادقانه و غیرتعطیل‌کننده در همین کارت — شفافیت تازگی سینک چهار کاشی.
+ */
+interface MtbWatchLite {
+  ok: boolean;
+  live: {
+    at: string;
+    allGreen: boolean;
+    verdict: "green" | "yellow" | "red";
+    tiles: Array<{ tile: string; jobId: string; jobStatus: string | null; ageHours: number | null; level: "green" | "yellow" | "red"; detailFa: string }>;
+  };
+  runsDone: number;
+  totalRuns: number;
+  retired: boolean;
+}
+
 function faDigitsLocal(n: string | number): string {
   return String(n).replace(/\d/g, (d) => "۰۱۲۳۴۵۶۷۸۹"[Number(d)]);
 }
@@ -101,6 +118,8 @@ export function MelkTabrizConnectionSection() {
   const [testing, setTesting] = useState(false);
   /** DIR-MKT-CONNECTION-001 — نشانگرهای اتصال دپارتمان‌ها (همان منبع نوار خانه) */
   const [deptInds, setDeptInds] = useState<IndicatorLite[] | null>(null);
+  /** DIR-MKT-EXTRACT-GO-003 · فاز ۷ — پایش ۲۴ساعتهٔ سینک MTB (شفافیت · غیرتعطیل‌کننده) */
+  const [mtbWatch, setMtbWatch] = useState<MtbWatchLite | null>(null);
 
   const loadDeptIndicators = useCallback(async () => {
     try {
@@ -139,6 +158,10 @@ export function MelkTabrizConnectionSection() {
       .catch(() => undefined);
     // DIR-MKT-CONNECTION-001 — وضعیت اتصال پنج دپارتمان (بی‌صدا)
     void loadDeptIndicators();
+    // DIR-MKT-EXTRACT-GO-003 · فاز ۷ — وضعیت پایش ۲۴ساعتهٔ سینک MTB (بی‌صدا)
+    api<MtbWatchLite>("/api/mtb-watch")
+      .then((res) => setMtbWatch(res))
+      .catch(() => undefined);
   }, [loadDeptIndicators]);
 
   const deptByKey = new Map((deptInds ?? []).map((d) => [d.key, d]));
@@ -205,6 +228,29 @@ export function MelkTabrizConnectionSection() {
               );
             })}
           </div>
+
+          {/* DIR-MKT-EXTRACT-GO-003 · فاز ۷ — پایش ۲۴ساعتهٔ سینک MTB (شفافیت · غیرتعطیل‌کننده) */}
+          {mtbWatch && (
+            <p
+              className="text-[10px] leading-5 text-muted-foreground"
+              dir="rtl"
+              data-testid="mtb-watch-line"
+              title={mtbWatch.live.tiles.map((t) => `${t.tile}: ${t.detailFa}`).join(" · ")}
+            >
+              پایش ۲۴ساعتهٔ سینک MTB:{" "}
+              {mtbWatch.live.tiles.map((t, i) => (
+                <span key={t.tile}>
+                  {i > 0 ? " · " : ""}
+                  <span dir="ltr" className={t.level === "green" ? "text-emerald-600 font-bold" : t.level === "yellow" ? "text-amber-600 font-bold" : "text-rose-600 font-bold"}>
+                    {t.tile}
+                  </span>
+                  {t.level === "green" ? " تازه" : t.level === "yellow" ? " تأخیر" : " کهنه/خطا"}
+                </span>
+              ))}
+              {" "}— اجرای {faDigitsLocal(mtbWatch.runsDone)} از {faDigitsLocal(mtbWatch.totalRuns)}
+              {mtbWatch.retired ? " (بازنشسته — پنجرهٔ ۲۴ ساعته کامل شد)" : ""}
+            </p>
+          )}
         </section>
 
         {/* ========== ۱) وضعیت اتصال‌ها — شفافیت خالص (بدون هیچ فرم/سینک دستی) ========== */}

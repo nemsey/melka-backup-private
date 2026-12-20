@@ -134,6 +134,7 @@ export const WORKER_JOB_IDS = {
   syncReconciler: "sync-reconciler", // DIR-HYPER-RESILIENCE-002 (ارتقای ۴) — بازپخش نامه‌های مرده + حلقهٔ تطبیق آینه (هر ساعت)
   coldArchive: "cold-archive", // DIR-HYPER-RESILIENCE-002 (ارتقای ۵) — اسنپ‌شات فشردهٔ Cold چهار کاشی + زنجیره هش (هر ۶ ساعت)
   relayQueueJanitor: "relay-queue-janitor", // DIR-PN080-001 — مهار بادکنک RelayQueue (ریشهٔ حادثهٔ شب ۲۰۲۶-۱۱-۲۰)
+  mtbWatch24h: "mtb-watch-24h", // DIR-MKT-EXTRACT-GO-003 · فاز ۷ — پایش ۲۴ ساعتهٔ سینک MTB (۴ اجرا · خودبازنشست)
 } as const;
 
 /** فاصله‌ها از همان env های قبلی دیمن‌ها خوانده می‌شوند — سلوک حفظ می‌شود */
@@ -1128,6 +1129,27 @@ export function buildWorkerJobs(db: PrismaClient): WorkerJobDef[] {
           }
           return { verdict: "DEGRADED", consecutiveFailures: failures.count, error: msg };
         }
+      },
+      toDomain: (r) => {
+        if (r && typeof r === "object") return r as Record<string, unknown>;
+        return {};
+      },
+    });
+  }
+
+  // ── MTB Watch 24h → Worker (DIR-MKT-EXTRACT-GO-003 · فاز ۷ — تصمیم مصوب مالک) ──
+  // هر ۶ ساعت (۴ اجرا در ۲۴ ساعت): حکم چهار کاشی MTB (M1..M4) از SyncJobState
+  // + شاهد AuditLog (MTB_WATCH_OK / MTB_SYNC_STALE) + نمایش صادقانه در کارت تنظیمات.
+  // پس از ۴ اجرا خودش بازنشسته می‌شود (صدا اضافه نمی‌دهد — قانون ۵: صفر اجرای خودکارِ تصمیم کلان).
+  if (process.env.MELK_MTB_WATCH !== "disabled") {
+    jobs.push({
+      id: WORKER_JOB_IDS.mtbWatch24h,
+      title: "پایش ۲۴ ساعتهٔ سینک MTB — چهار کاشی (DIR-MKT-EXTRACT-GO-003/فاز ۷)",
+      intervalMs: 6 * 60 * 60_000,
+      firstRunDelayMs: 10 * 60_000, // نخستین اجرا همین حالا به‌صورت دستی انجام شده است
+      run: async (database) => {
+        const { runMtbWatchJob } = await import("@/lib/melk-api/mtb-watch");
+        return runMtbWatchJob(database);
       },
       toDomain: (r) => {
         if (r && typeof r === "object") return r as Record<string, unknown>;
