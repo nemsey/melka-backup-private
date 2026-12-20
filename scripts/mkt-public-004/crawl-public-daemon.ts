@@ -26,7 +26,7 @@ import { mktFetch } from "../../src/lib/integrations/melketun/mkt-relay-transpor
 import { extractInertiaProps } from "../../src/lib/integrations/melketun/mkt-connector";
 
 const db = new PrismaClient();
-const OUT = "download/mkt-public-004";
+const OUT = "/home/z/my-project/download/mkt-public-004"; // مطلق — نسبت به CWD هرگز ENOENT نگیرد (درس کرش ۰۹:۱۲)
 const PROGRESS = `${OUT}/crawl-progress.jsonl`;
 const RAW_LISTINGS = `${OUT}/listings-raw.jsonl`;
 const M3CAND = `${OUT}/m3-candidates.jsonl`;
@@ -39,6 +39,21 @@ const TENANT = "melketun";
 const MAX_PAGES = Number(process.env.MAX_PAGES ?? 230); // سقف ایمن — توقف واقعی: آخرین صفحهٔ کشفی
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/** نوشتن بهترین-تلاش — خطای گذرای fs هرگز دیمن را نمی‌کشد (درس کرش ۰۹:۱۲: ENOENT گذرای حین دیپلوی) */
+const sleepSync = (ms: number) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+function safeAppend(path: string, line: string): void {
+  for (let i = 0; i < 3; i++) {
+    try { appendFileSync(path, line); return; } catch { sleepSync(400); }
+  }
+  console.error(`نوشتن ناموفق: ${path}`);
+}
+function safeWrite(path: string, data: string): void {
+  for (let i = 0; i < 3; i++) {
+    try { writeFileSync(path, data); return; } catch { sleepSync(400); }
+  }
+  console.error(`نوشتن ناموفق: ${path}`);
+}
 
 /* ── شمارنده‌ها ── */
 const st = {
@@ -377,7 +392,7 @@ async function main() {
           // M3 صادقانه — وضعیت غیرفعال = نامزد «فروخته‌شده» (شاهد خام)
           if (row.status !== 1) {
             st.m3Candidates++;
-            appendFileSync(M3CAND, JSON.stringify({
+            safeAppend(M3CAND, JSON.stringify({
               code: row.code, siteId: row.id, status: row.status,
               title: row.name, filer: (row.owner as Record<string, unknown> | undefined)?.name ?? null,
               seenAt: new Date().toISOString(), page,
@@ -389,7 +404,7 @@ async function main() {
             if (r4 === "created") m4c++;
           }
           // شاهد خام فشرده (قانون دادهٔ مقدس — بازتولید بدون خزش ممکن باشد)
-          appendFileSync(RAW_LISTINGS, JSON.stringify({ page, row }) + "\n");
+          safeAppend(RAW_LISTINGS, JSON.stringify({ page, row }) + "\n");
         } catch (e) {
           console.error(`M1 upsert خطا (صفحه ${page} · ${row.code}): ${e instanceof Error ? e.message.slice(0, 120) : String(e).slice(0, 120)}`);
         }
@@ -409,7 +424,7 @@ async function main() {
       st.m2Created += m2c; st.m2Updated += m2u;
 
       st.pagesOk++; st.lastPage = page;
-      appendFileSync(PROGRESS, JSON.stringify({
+      safeAppend(PROGRESS, JSON.stringify({
         page, ok: true, status: 200, rows: rows.length, prs: prRows.length,
         m1c, m1u, m2c, m2u, m4c, duration_ms: durationMs, attempt,
       }) + "\n");
@@ -420,19 +435,20 @@ async function main() {
       if (lastPage && page >= lastPage) { console.log(`آخرین صفحه (${lastPage}) — خزش کامل شد`); break; }
     } else {
       st.pagesFail++;
-      appendFileSync(PROGRESS, JSON.stringify({ page, ok: false, status: res.status, error: (res.networkError ?? "").slice(0, 120), duration_ms: durationMs }) + "\n");
+      safeAppend(PROGRESS, JSON.stringify({ page, ok: false, status: res.status, error: (res.networkError ?? "").slice(0, 120), duration_ms: durationMs }) + "\n");
       console.error(`صفحه ${page} ✗ HTTP ${res.status} (${res.networkError ?? "?"}) پس از ${Math.round(durationMs / 1000)}ث`);
       await audit("DIR_MKT_PUBLIC_004_PAGE_FAIL", { endpoint: `GET /adverts/Tabriz?page=${page}`, status: res.status, row_count: 0, duration_ms: durationMs, error: (res.networkError ?? "").slice(0, 160) });
       // سه شکست پیاپی در انتها = توقف صادقانه
-      const tail = readFileSync(PROGRESS, "utf8").trim().split("\n").slice(-3).map((l) => JSON.parse(l));
+      let tail: Array<{ ok?: boolean }> = [];
+      try { tail = readFileSync(PROGRESS, "utf8").trim().split("\n").slice(-3).map((l) => JSON.parse(l)); } catch { /* */ }
       if (tail.length === 3 && tail.every((t) => !t.ok)) { console.error("سه شکست پیاپی — توقف دیمن"); break; }
     }
     st.finished = page >= MAX_PAGES;
-    writeFileSync(STATUS, JSON.stringify({ ...st, lastWrite: new Date().toISOString() }, null, 1));
+    safeWrite(STATUS, JSON.stringify({ ...st, lastWrite: new Date().toISOString() }, null, 1));
     await sleep(LIST_DELAY_MS); // قانون ۱۳
   }
   st.finished = true;
-  writeFileSync(STATUS, JSON.stringify({ ...st, lastWrite: new Date().toISOString() }, null, 1));
+  safeWrite(STATUS, JSON.stringify({ ...st, lastWrite: new Date().toISOString() }, null, 1));
   await audit("DIR_MKT_PUBLIC_004_CRAWL_END", { ...st });
   console.log("═══ پایان دیمن ═══");
   console.log(JSON.stringify(st, null, 1));
@@ -441,7 +457,7 @@ async function main() {
 
 main().catch(async (e) => {
   st.fatal = String(e).slice(0, 300);
-  try { writeFileSync(STATUS, JSON.stringify({ ...st, lastWrite: new Date().toISOString() }, null, 1)); } catch { /* */ }
+  try { safeWrite(STATUS, JSON.stringify({ ...st, lastWrite: new Date().toISOString() }, null, 1)); } catch { /* */ }
   console.error("خطای کشندهٔ دیمن:", st.fatal);
   await audit("DIR_MKT_PUBLIC_004_CRAWL_FATAL", { error: st.fatal });
   await db.$disconnect();
