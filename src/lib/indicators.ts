@@ -63,6 +63,12 @@ export interface IndicatorState {
   connected: boolean;
   detail: string;
   checkedAt: string;
+  /**
+   * DIR-MKT-EXTRACT-GO-003 · فاز ۱ — سطح سه‌گانهٔ چراغ (پیش‌فرض دوبیتی برای سازگاری):
+   * green = سبز کامل · yellow = متصل با تأخیر/هشدار · red = قطع.
+   * فعلاً فقط چراغ MKT این سطح را پر می‌کند (سایر چراغ‌ها سبز/قرمز قدیمی).
+   */
+  level?: "green" | "yellow" | "red";
 }
 
 // ===================== کش سنجش API (۶۰ ثانیه، در فرآیند) =====================
@@ -162,43 +168,123 @@ async function probeGap(): Promise<ProbeCache> {
   return result;
 }
 
-// ═══════════════ DIR-MKT-CONNECTION-001 — سنجش کش‌شدهٔ CRM دپارتمان MKT (ملکتون) ═══════════════
+// ═══════════════ DIR-MKT-EXTRACT-GO-003 · فاز ۱ — چراغ MKT = «رله + آخرین سینک» ═══════════════
 
 /**
- * پایهٔ CRM ملکتون — هم‌ارزِ MKT_CRM_BASE در mkt-connector (ثابتِ محلیِ سبک:
- * زنجیرهٔ import سنگینِ موتور دپارتمان به نشانگرهای اتصال کشیده نمی‌شود).
+ * تصمیم تأییدشدهٔ مالک (DIR-MKT-EXTRACT-GO-003 · بخش ۰ · بند ۱):
+ * منطق چراغ MKT از «پروب مستقیم melketun.app» به سه سیگنال واقعی تغییر کرد:
+ *   ۱) relayActive    — رلهٔ ترموکس گوشی مالک زنده است؟ (پنجرهٔ ۲ دقیقه)
+ *   ۲) lastMktSyncAt  — آخرین سینک موفق MKT (SyncJobState: dept-melketun · state=ok)
+ *   ۳) lastSyncRows   — رکوردهای ثبت‌شده در همان سینک موفق
+ *
+ * چرا: میزبان melketun.app از این سرور پاسخ نمی‌دهد (TLS reset — میزبان ایرانی) و پروب
+ * مستقیم همیشه قرمزِ کاذب می‌داد؛ مسیر دادهٔ طراحی‌شده رلهٔ ترموکس است (DIR-MKT-LIVE-EXTRACTION)
+ * پس چراغ باید از همان مسیر تغذیه شود — صداقت کامل، صفر پروب شبکه‌ای از این روت.
  */
-const MKT_CRM_BASE = "https://melketun.app";
 
-/** CRM ملکتون — دسترسی صفحهٔ ورود (احیای الگوی PN-046؛ ورود واقعی یوزر/پسورد در خزانه ثبت می‌شود) */
-async function probeMelketunCrm(): Promise<ProbeCache> {
-  const hit = probeCache.get("melketunApi");
-  if (hit && Date.now() - hit.at < PROBE_TTL_MS) return hit;
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), PROBE_TIMEOUT_MS);
-  let status = 0;
-  try {
-    const res = await fetch(`${MKT_CRM_BASE}/login`, {
-      redirect: "manual",
-      signal: controller.signal,
-      cache: "no-store",
-    });
-    status = res.status;
-  } catch {
-    status = 0;
-  } finally {
-    clearTimeout(timer);
+export interface MktStatusSignals {
+  relayActive: boolean;
+  /** آخرین نبض رله (برای پیام صادقانه) */
+  relayLastBeatAt: Date | null;
+  /** آخرین سینک موفق MKT — null = هنوز هیچ سینک موفقی ثبت نشده */
+  lastMktSyncAt: Date | null;
+  /** رکوردهای نوشته‌شده در آخرین سینک موفق */
+  lastSyncRows: number;
+}
+
+export interface MktLightResult {
+  level: "green" | "yellow" | "red";
+  connected: boolean;
+  detail: string;
+}
+
+/** آستانهٔ تازگی سینک موفق — سبز فقط تا ۱۲ ساعت */
+export const MKT_SYNC_FRESH_MS = 12 * 60 * 60_000;
+
+/** پنجرهٔ زنده‌بودن رله — ۲ دقیقه (معیار مصوب مالک) */
+export const MKT_RELAY_WINDOW_MS = 2 * 60_000;
+
+/** زمان نسبی فارسی — عین سبک health.ts (خوانایی پیام چراغ) */
+function mktAgoFa(ms: number): string {
+  const m = Math.round(ms / 60_000);
+  if (m < 1) return "همین حالا";
+  if (m < 60) return `${m} دقیقه پیش`;
+  const h = Math.round(m / 60);
+  if (h < 24) return `${h} ساعت پیش`;
+  return `${Math.round(h / 24)} روز پیش`;
+}
+
+/**
+ * منطق سه‌گانهٔ چراغ MKT — تابع خالص (قانون ۱۶ صداقت):
+ *   سبز   = رله فعال + سینک موفق < ۱۲ ساعت + رکورد > ۰
+ *   زرد   = رله فعال + (سینک ≥ ۱۲ ساعت یا رکورد صفر یا بدون سینک موفق)
+ *   قرمز  = رله آفلاین (صرف‌نظر از سینک — بدون رله، مسیری وجود ندارد)
+ */
+export function evaluateMktLight(signals: MktStatusSignals, now: Date = new Date()): MktLightResult {
+  const { relayActive, lastMktSyncAt, lastSyncRows } = signals;
+  if (!relayActive) {
+    const beat = signals.relayLastBeatAt;
+    return {
+      level: "red",
+      connected: false,
+      detail: beat
+        ? `رلهٔ Termux آفلاین — منتظر فعال‌سازی گوشی (آخرین نبض ${mktAgoFa(now.getTime() - beat.getTime())})`
+        : "رلهٔ Termux آفلاین — منتظر فعال‌سازی گوشی (هنوز هیچ دستگاهی متصل نشده است)",
+    };
   }
-  const ok = status > 0 && status < 500;
-  const result: ProbeCache = {
-    at: Date.now(),
-    ok,
-    detail: ok
-      ? `سرور CRM ملکتون پاسخ می‌دهد (HTTP ${status})`
-      : "سرور CRM ملکتون (melketun.app) از این سرور در دسترس نیست (میزبان ایرانی — مسیر دادهٔ طراحی‌شده: رلهٔ ترموکس)",
+  const syncAgeMs = lastMktSyncAt ? now.getTime() - lastMktSyncAt.getTime() : null;
+  if (syncAgeMs !== null && syncAgeMs < MKT_SYNC_FRESH_MS && lastSyncRows > 0) {
+    return {
+      level: "green",
+      connected: true,
+      detail: `متصل از طریق رلهٔ Termux · آخرین سینک ${mktAgoFa(syncAgeMs)} (${lastSyncRows.toLocaleString("fa-IR")} رکورد)`,
+    };
+  }
+  return {
+    level: "yellow",
+    connected: true,
+    detail:
+      syncAgeMs === null
+        ? "رلهٔ Termux فعال · هنوز سینک موفقی ثبت نشده (در انتظار چرخهٔ سینک MKT)"
+        : lastSyncRows === 0
+          ? `رله فعال · آخرین سینک ${mktAgoFa(syncAgeMs)} بدون رکورد جدید (تأخیر)`
+          : `رله فعال · آخرین سینک ${mktAgoFa(syncAgeMs)} (تأخیر)`,
   };
-  probeCache.set("melketunApi", result);
-  return result;
+}
+
+/**
+ * جمع‌آوری سه سیگنال از DB (صفر شبکه):
+ *   · رله: تازه‌ترین ضربان watchDog (۳۰ث) > آخرین lastSeenAt > فعالیت صف رله —
+ *     هر کدام در پنجرهٔ ۲ دقیقه = زنده (درس health.ts: lastSeenAt تنها در بوت دستگاه تازه می‌شود).
+ *   · سینک: SyncJobState «dept-melketun» فقط وقتی «موفق» شمرده می‌شود که
+ *     stats.state=ok باشد — وگرنه صادقانه «بدون سینک موفق» می‌ماند.
+ */
+export async function computeMktStatus(): Promise<MktLightResult & { at: number; signals: MktStatusSignals }> {
+  const now = Date.now();
+  const [device, lastDone, lastDispatch] = await Promise.all([
+    db.relayDevice.findFirst({ where: { revokedAt: null }, orderBy: { lastSeenAt: "desc" }, select: { lastSeenAt: true, lastHeartbeatAt: true } }).catch(() => null),
+    db.relayQueue.findFirst({ where: { completedAt: { not: null } }, orderBy: { completedAt: "desc" }, select: { completedAt: true } }).catch(() => null),
+    db.relayQueue.findFirst({ where: { dispatchedAt: { not: null } }, orderBy: { dispatchedAt: "desc" }, select: { dispatchedAt: true } }).catch(() => null),
+  ]);
+  const beatCandidates = [device?.lastHeartbeatAt, device?.lastSeenAt, lastDone?.completedAt, lastDispatch?.dispatchedAt];
+  const lastBeat = beatCandidates.reduce<Date | null>((acc, d) => (d && (!acc || d > acc) ? d : acc), null);
+  const relayActive = lastBeat !== null && now - lastBeat.getTime() < MKT_RELAY_WINDOW_MS;
+
+  const syncState = await db.syncJobState.findUnique({ where: { jobId: "dept-melketun" } }).catch(() => null);
+  let lastMktSyncAt: Date | null = null;
+  let lastSyncRows = 0;
+  if (syncState && syncState.status === "done") {
+    let parsed: { stats?: { state?: string; listingsWritten?: number; requestWritten?: number; expertsWritten?: number } } | null = null;
+    try { parsed = syncState.detailJson ? (JSON.parse(syncState.detailJson) as { stats?: { state?: string; listingsWritten?: number; requestWritten?: number; expertsWritten?: number } }) : null; } catch { parsed = null; }
+    if (parsed?.stats?.state === "ok") {
+      lastMktSyncAt = syncState.updatedAt;
+      lastSyncRows = (parsed.stats.listingsWritten ?? 0) + (parsed.stats.requestWritten ?? 0) + (parsed.stats.expertsWritten ?? 0);
+    }
+  }
+
+  const signals: MktStatusSignals = { relayActive, relayLastBeatAt: lastBeat, lastMktSyncAt, lastSyncRows };
+  const light = evaluateMktLight(signals, new Date(now));
+  return { ...light, at: now, signals };
 }
 
 // ═════════ PN-028/اولاً — تازه‌سازی موازی همهٔ سنجش‌های بیرونی (با قفل دوبله‌شدن) ═════════
@@ -409,8 +495,8 @@ export async function computeIndicators(sessionHasArmToken: boolean, sessionArmU
   };
 
   // ۱۱-۱۳. PN-087 — API دپارتمان‌های جهات (کلانشهر/رویال‌ملک/آذرملک — موازی + کش ۶۰ث)
-  // + ۱۴. DIR-MKT-CONNECTION-001 — CRM دپارتمان MKT (ملکتون) در همان دست موازی
-  const [jahatProbes, melketunCache] = await Promise.all([
+  // + ۱۴. DIR-MKT-EXTRACT-GO-003 · فاز ۱ — چراغ MKT = رله + آخرین سینک (DB · صفر شبکه)
+  const [jahatProbes, mktStatus] = await Promise.all([
     Promise.all(
       JAHAT_DEPARTMENT_KEYS.map(async (key) => {
         const dept = getJahatDepartment(key);
@@ -424,16 +510,23 @@ export async function computeIndicators(sessionHasArmToken: boolean, sessionArmU
         } satisfies IndicatorState;
       }),
     ),
-    probeMelketunCrm().catch(() => ({ at: Date.now(), ok: false, detail: "سرور CRM ملکتون (melketun.app) از این سرور در دسترس نیست (میزبان ایرانی — مسیر دادهٔ طراحی‌شده: رلهٔ ترموکس)" })),
+    computeMktStatus().catch(() => ({
+      level: "red" as const,
+      connected: false,
+      detail: "خواندن وضعیت رله/سینک MKT ناکام ماند — چراغ صادقانه قرمز",
+      at: Date.now(),
+      signals: { relayActive: false, relayLastBeatAt: null, lastMktSyncAt: null, lastSyncRows: 0 },
+    })),
   ]);
 
-  // ۱۴. CRM ملکتون — دپارتمان پنجم (اتصال داده‌ای MKT — melketun.app)
+  // ۱۴. CRM ملکتون — دپارتمان پنجم (چراغ = رلهٔ ترموکس + تازگی سینک — DIR-MKT-EXTRACT-GO-003 فاز ۱)
   const melketunApi: IndicatorState = {
     key: "melketunApi",
     label: "CRM ملکتون",
-    connected: melketunCache.ok,
-    detail: melketunCache.detail,
-    checkedAt: new Date(melketunCache.at).toISOString(),
+    connected: mktStatus.connected,
+    detail: mktStatus.detail,
+    checkedAt: new Date(mktStatus.at).toISOString(),
+    level: mktStatus.level,
   };
 
   return [armAccount, armApi, pmAccount, pmApi, melkPublicApi, gapApi, divarApi, divarAccount, instagramAccount, ...jahatProbes, melketunApi];

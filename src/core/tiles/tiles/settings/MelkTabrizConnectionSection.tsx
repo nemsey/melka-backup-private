@@ -75,6 +75,8 @@ interface IndicatorLite {
   connected: boolean;
   detail: string;
   checkedAt: string;
+  /** DIR-MKT-EXTRACT-GO-003 · فاز ۱ — سطح سه‌گانه (چراغ MKT: زرد = متصل با تأخیر) */
+  level?: "green" | "yellow" | "red";
 }
 
 /**
@@ -166,6 +168,8 @@ export function MelkTabrizConnectionSection() {
             {DEPARTMENT_INDICATORS.map((d) => {
               const ind = deptByKey.get(d.key);
               const connected = ind?.connected === true;
+              // DIR-MKT-EXTRACT-GO-003 · فاز ۱ — زرد: متصل اما با تأخیر/هشدار (کهربایی)
+              const isYellow = ind?.level === "yellow";
               const pending = !ind;
               return (
                 <div
@@ -173,7 +177,9 @@ export function MelkTabrizConnectionSection() {
                   className={`rounded-lg border p-2.5 space-y-1 ${
                     pending
                       ? "bg-muted/30"
-                      : connected
+                      : isYellow
+                        ? "bg-amber-50/70 dark:bg-amber-950/30"
+                        : connected
                         ? "bg-emerald-50/70 dark:bg-emerald-950/30"
                         : "bg-rose-50/70 dark:bg-rose-950/30"
                   }`}
@@ -184,6 +190,8 @@ export function MelkTabrizConnectionSection() {
                     <span className="font-bold text-sm" dir="ltr">{d.short}</span>
                     {pending ? (
                       <Loader2 className="w-3.5 h-3.5 animate-spin text-muted-foreground" aria-hidden />
+                    ) : isYellow ? (
+                      <Wifi className="w-3.5 h-3.5 text-amber-600" aria-hidden />
                     ) : connected ? (
                       <Wifi className="w-3.5 h-3.5 text-emerald-600" aria-hidden />
                     ) : (
@@ -191,7 +199,7 @@ export function MelkTabrizConnectionSection() {
                     )}
                   </div>
                   <p className="text-[10px] leading-4 text-muted-foreground truncate" dir="rtl">
-                    {pending ? "در حال بررسی…" : connected ? "برقرار" : "قطع"}
+                    {pending ? "در حال بررسی…" : isYellow ? "متصل (تأخیر)" : connected ? "برقرار" : "قطع"}
                   </p>
                 </div>
               );

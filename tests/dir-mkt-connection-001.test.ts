@@ -29,14 +29,14 @@ const CONTRACTS = read("src/core/intelligence/contracts-p7-p11.ts");
 describe("DIR-MKT-CONNECTION-001 · گام ۲ — چراغ MKT در نوار وضعیت اتصال", () => {
   test("۲-الف) کلید نشانگر CRM ملکتون در موتور نشانگرها", () => {
     expect(INDICATORS).toContain('| "melketunApi"');
-    expect(INDICATORS).toContain("probeMelketunCrm");
-    expect(INDICATORS).toContain("melketun.app");
-    // سنجش سبکِ همان الگوی PN-046 (صفحهٔ ورود CRM — redirect: manual + مهلت ۵ث)
-    expect(INDICATORS).toContain('redirect: "manual"');
+    // DIR-MKT-EXTRACT-GO-003 · فاز ۱ — تصمیم مصوب مالک: چراغ MKT دیگر پروب مستقیم
+    // melketun.app نمی‌زند (TLS reset = قرمز کاذب ابدی)؛ از «رله + آخرین سینک» تغذیه می‌شود.
+    expect(INDICATORS).toContain("export function evaluateMktLight");
+    expect(INDICATORS).toContain("export async function computeMktStatus");
   });
 
   test("۲-ب) سنجش MKT در همان دستِ موازی دپارتمان‌ها (سقف تأخیر روت رشد نمی‌کند)", () => {
-    expect(INDICATORS).toContain("probeMelketunCrm().catch(");
+    expect(INDICATORS).toContain("computeMktStatus().catch(");
     expect(INDICATORS).toContain('key: "melketunApi"');
     expect(INDICATORS).toContain("...jahatProbes, melketunApi]");
   });

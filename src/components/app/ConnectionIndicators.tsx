@@ -35,6 +35,8 @@ interface IndicatorState {
   connected: boolean;
   detail: string;
   checkedAt: string;
+  /** DIR-MKT-EXTRACT-GO-003 · فاز ۱ — سطح سه‌گانه (چراغ MKT: زرد = متصل با تأخیر) */
+  level?: "green" | "yellow" | "red";
 }
 
 const LABELS_FA: Record<string, string> = {
@@ -168,18 +170,22 @@ export function ConnectionIndicators({ variant = "full" }: { variant?: "full" | 
           <div className="flex flex-wrap gap-1">
             {(indicators ?? []).map((ind) => {
               const label = LABELS_SHORT_FA[ind.key] ?? ind.label;
+              // DIR-MKT-EXTRACT-GO-003 · فاز ۱ — حالت زرد: متصل اما با تأخیر/هشدار (کهربایی)
+              const isYellow = ind.level === "yellow";
               return (
                 <Tooltip key={ind.key}>
                   <TooltipTrigger asChild>
                     <button
                       type="button"
                       className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-medium transition-all ${
-                        ind.connected
+                        isYellow
+                          ? "border-amber-300/70 bg-amber-50 text-amber-800 hover:bg-amber-100 dark:border-amber-800 dark:bg-amber-950/50 dark:text-amber-300"
+                          : ind.connected
                           ? "border-emerald-300/70 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 dark:border-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300"
                           : "border-rose-300/70 bg-rose-50 text-rose-800 hover:bg-rose-100 dark:border-rose-800 dark:bg-rose-950/50 dark:text-rose-300"
                       }`}
                       onClick={() => openTile("settings")}
-                      aria-label={`${label}: ${ind.connected ? "برقرار" : "قطع"} — برای مدیریت به تنظیمات عمومی بروید`}
+                      aria-label={`${label}: ${isYellow ? "متصل با تأخیر" : ind.connected ? "برقرار" : "قطع"} — برای مدیریت به تنظیمات عمومی بروید`}
                     >
                       {ind.connected ? <Wifi className="w-2.5 h-2.5" aria-hidden /> : <WifiOff className="w-2.5 h-2.5" aria-hidden />}
                       {label}
@@ -250,6 +256,8 @@ export function ConnectionIndicators({ variant = "full" }: { variant?: "full" | 
               const label = LABELS_SHORT_FA[ind.key] ?? ind.label;
               const fullLabel = LABELS_FA[ind.key] ?? ind.label;
               const isPlaceholder = ind.key.startsWith("ph-");
+              // DIR-MKT-EXTRACT-GO-003 · فاز ۱ — حالت زرد: متصل اما با تأخیر/هشدار (کهربایی)
+              const isYellow = ind.level === "yellow";
               return (
                 <Tooltip key={ind.key}>
                   <TooltipTrigger asChild>
@@ -258,12 +266,14 @@ export function ConnectionIndicators({ variant = "full" }: { variant?: "full" | 
                       className={`group inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[10px] font-medium transition-all hover:shadow-sm ${
                         isPlaceholder
                           ? "border-border/50 bg-muted/30 text-muted-foreground/60"
-                          : ind.connected
+                          : isYellow
+                            ? "border-amber-300/70 bg-amber-50 text-amber-800 hover:bg-amber-100 dark:border-amber-800 dark:bg-amber-950/50 dark:text-amber-300"
+                            : ind.connected
                             ? "border-emerald-300/70 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 dark:border-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300"
                             : "border-rose-300/70 bg-rose-50 text-rose-800 hover:bg-rose-100 dark:border-rose-800 dark:bg-rose-950/50 dark:text-rose-300"
                       }`}
                       onClick={() => openTile("settings")}
-                      aria-label={`${label}: ${ind.connected ? "برقرار" : "قطع"} — برای مدیریت به تنظیمات عمومی بروید`}
+                      aria-label={`${label}: ${isYellow ? "متصل با تأخیر" : ind.connected ? "برقرار" : "قطع"} — برای مدیریت به تنظیمات عمومی بروید`}
                     >
                       {isPlaceholder ? (
                         <Loader2 className="w-2.5 h-2.5 animate-spin" aria-hidden />
@@ -274,7 +284,7 @@ export function ConnectionIndicators({ variant = "full" }: { variant?: "full" | 
                       )}
                       {label || "…"}
                       {!isPlaceholder && (
-                        <span className={`inline-block w-1.5 h-1.5 rounded-full ${ind.connected ? "bg-emerald-500 animate-pulse" : "bg-rose-500"}`} aria-hidden />
+                        <span className={`inline-block w-1.5 h-1.5 rounded-full ${isYellow ? "bg-amber-500 animate-pulse" : ind.connected ? "bg-emerald-500 animate-pulse" : "bg-rose-500"}`} aria-hidden />
                       )}
                     </button>
                   </TooltipTrigger>
