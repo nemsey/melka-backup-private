@@ -72,6 +72,21 @@
  *   stats_sleep تکه‌ای (هیچ خواب بلندی آمار را خاموش نمی‌کند) + گارد BASHPID
  *   (کارگران fork نسخهٔ کهنهٔ شمارنده‌ها را بازنویسی نمی‌کنند) + فیلدهای pid/
  *   restarts در stats.json + status.sh با سن انسانی/حکم سلامت (فعال ✓ / کهنه ⚠).
+ *
+ * نسل T = DIR-MKT-PUBLIC-004 (دستور مالک ۲۰۲۶-۱۲-۲۰ · «داده‌های ضروری ملکا را از
+ *   منابع عمومی ملکتون استخراج کن و در این راستا کدنصب رله ترموکس را بروزرسانی کن»):
+ *   دو ستون —
+ *   (۱) کلاس مهلت اختصاصی ملکتون (MKT_TIMEOUT=150ث): سایت عمومی melketun.com
+ *       و CRM melketun.app از شبکهٔ موبایل ایران به‌طور واقعی ۲۵–۱۲۰ث پاسخ
+ *       می‌دهند (شاهد RelayQueue ۱۴۰۵/۰۹/۲۹: صفحهٔ فهرست ۵۵۷KB → exec ۵۶–۱۲۰ث).
+ *       پیش از نسل T این آیتم‌ها کلاس «سنگین» ۵۰ث می‌گرفتند → curl در ۵۰ث قطع
+ *       می‌شد + تلاش دوم ۵ث دیگر = هر صفحه دو برابر پهنای‌باند و زمان می‌بلعید.
+ *       is_mkt_host() این دو میزبان را پیش از کلاس‌های عمومی می‌گیرد.
+ *   (۲) انتقال فشرده (--compressed): curl هدر Accept-Encoding: gzip, deflate
+ *       می‌فرستد و پاسخ را پیش از نوشتن باز می‌کند — صفحهٔ HTML فهرست ۵۵۷KB به
+ *       ~۶۰KB می‌رسد (~۱۰ برابر اقتصاد دیتای موبایل مالک در خزش کامل ۲۱۳صفحه‌ای
+ *       چهار فهرست). قرارداد نتیجه (bodyB64 = HTML بازشده) بدون تغییر می‌ماند.
+ *   نسل‌های قدیمی این دو را ندارند؛ نسل T پس از نصب تازهٔ کدنصب فعال می‌شود.
  */
 
 export interface RelayScriptConfig {
@@ -113,6 +128,11 @@ export function buildRelayScript(cfg: RelayScriptConfig): string {
 # نسل S = DIR-RELAY-ULTRA-002 (۲۰۲۶-۱۱-۲۶): کانال آمار پایدار — نمای tmux
 #         همزمان در relay.log (tee) + کادنس ≤۳۰ث واقعی در همهٔ حالت‌ها
 #         (POLL_WAIT_S=25 + خواب تکه‌ای آماردار) + status.sh با حکم سلامت/تازگی.
+# نسل T = DIR-MKT-PUBLIC-004 (۲۰۲۶-۱۲-۲۰ · استخراج چهار فهرست از منابع عمومی
+#         ملکتون): کلاس مهلت اختصاصی MKT_TIMEOUT=150ث برای melketun.com/app
+#         (سایت از موبایل ۲۵–۱۲۰ث پاسخ می‌دهد؛ کلاس ۵۰ثی هر صفحه را هدر می‌داد)
+#         + انتقال فشرده --compressed (صفحهٔ فهرست ۵۵۷KB ← ~۶۰KB؛ ~۱۰ برابر
+#         اقتصاد دیتای موبایل مالک در خزش کامل).
 # ============================================================
 set -u
 
@@ -184,6 +204,11 @@ WD_SPAWNED=0                         # ۱ = نگهبان مستقل راه اف�
 LIGHT_TIMEOUT=15                    # مسیر تعاملی (OTP) — پاسخ چندثانیه‌ای
 LIST_TIMEOUT=25                     # نسل N: صفحات فهرست چهارگانه/سینک اصلی (~۲-۸ث واقعی + حاشیه)
 HEAVY_TIMEOUT=50                    # غنی‌سازی/جزئیات سنگین — داخل بودجهٔ سرور
+# نسل T = DIR-MKT-PUBLIC-004 (۲۰۲۶-۱۲-۲۰): کلاس مهلت تازهٔ ملکتون — سایت عمومی
+# melketun.com از شبکهٔ موبایل ایران به‌طور واقعی ۲۵–۱۲۰ث پاسخ می‌دهد (شاهد
+# RelayQueue 1405/09/29: /adverts/Tabriz?page=1 → exec 56–120ث). کلاس سنگین ۵۰ث
+# هر صفحهٔ ملکتون را با قطع در ۵۰ث + تلاش دوم هدر می‌داد؛ مهلت اختصاصی حذفش می‌کند.
+MKT_TIMEOUT=150                     # ملکتون (melketun.com + melketun.app) — سایت کند بومی
 TIMEOUT_RETRY_DELAY=5               # فاصلهٔ تلاش دوم برای خطای ۲۸ (تایم‌اوت)
 
 # ── نسل N: بی‌توقف — تلاش تطبیقی احراز (401/403 نهایی) و سرپرایز ──
@@ -348,6 +373,16 @@ is_registration() {
 is_list() {
   case "$1" in
     *"/requests/list"*|*"/properties/list"*|*"/realtors/list"*|*"/visits/list"*|*"/realtor-reports/"*|*"/trade-overviews/"*) return 0 ;;
+    *) return 1 ;;
+  esac
+}
+
+# نسل T (DIR-MKT-PUBLIC-004) — آیا آیتم ملکتون است؟ (سایت عمومی melketun.com یا
+# CRM ملکتون melketun.app — قلمرو قانون ۲۲). هر دو میزبان از شبکهٔ موبایل ایران
+# کند پاسخ می‌دهند (۲۵–۱۲۰ث شاهد دارد)؛ کلاس مهلت اختصاصی MKT_TIMEOUT می‌گیرند.
+is_mkt_host() {
+  case "$1" in
+    https://melketun.com/*|https://melketun.app/*) return 0 ;;
     *) return 1 ;;
   esac
 }
@@ -897,6 +932,9 @@ process_item() {
 
   if is_interactive "$RURL"; then
     local MAX_TIME="$LIGHT_TIMEOUT"
+  elif is_mkt_host "$RURL"; then
+    # نسل T (DIR-MKT-PUBLIC-004): ملکتون کلاس اختصاصی — سایت عمومی/CRM از موبایل ۲۵–۱۲۰ث
+    local MAX_TIME="$MKT_TIMEOUT"
   elif is_list "$RURL"; then
     local MAX_TIME="$LIST_TIMEOUT"
   else
@@ -909,7 +947,11 @@ process_item() {
   # اجرا می‌شود، نه اینجا: کارگرها fork هستند و متغیرهای حاکم در فرزند
   # از بین می‌روند (درس معماری bash). اینجا فقط اجرای خود درخواست است.
 
-  local ARGS=(-sS --max-time "$MAX_TIME" -D "$HDR" -o "$TMP" -w '%{http_code}' -X "$RMETHOD")
+  # نسل T (DIR-MKT-PUBLIC-004): --compressed — انتقال gzip/deflate؛ صفحهٔ HTML فهرست
+  # ملکتون خام ۵۵۷KB است؛ با فشرده‌سازی ~۱۰ برابر کوچک‌تر می‌شود (اقتصاد دیتای
+  # موبایل مالک در خزش ۲۱۳صفحه‌ای؛ curl خودش هدر Accept-Encoding را می‌فرستد و
+  # پاسخ را پیش از نوشتن در TMP باز می‌کند — قرارداد سرور بدون تغییر می‌ماند).
+  local ARGS=(-sS --compressed --max-time "$MAX_TIME" -D "$HDR" -o "$TMP" -w '%{http_code}' -X "$RMETHOD")
   [ -n "$AUTH" ] && ARGS+=(-H "Authorization: $AUTH")
   [ -n "$CT" ] && ARGS+=(-H "Content-Type: $CT")
   [ -n "$ACC" ] && ARGS+=(-H "Accept: $ACC")
@@ -1414,6 +1456,7 @@ log "قانون بی‌توقف: خطاهای شبکه/دروازه/احراز �
 log "برای ساعت‌ها کار بدون توقف: اندروید → تنظیمات → برنامه‌ها → Termux → باتری → «بدون محدودیت» + در Recentها قفل کنید."
 log "حمل‌ونقل: HTTP/1.1 · نردمان شبکه ۳۰/۶۰/۱۲۰/۳۰۰/۳۰۰ · دروازه 502/503/429/403: تاخیر تطبیقی \$GATEWAY_RETRY_DELAY تا \$GATEWAY_BACKOFF_MAXث (AIMD) · سقف \$RATE_MAX در دقیقه"
 log "نسل N: batch=\$BATCH · استخر \$MAX_WORKERS+\$EXPRESS_SLOTS کارگر · نتیجهٔ جریانی (موج‌به‌موج) · poll میان‌موجی هر \$EXPRESS_POLL_Sث · مهلت OTP=\$LIGHT_TIMEOUTث / فهرست=\$LIST_TIMEOUTث / سنگین=\$HEAVY_TIMEOUTث · رفع jq ARG_MAX (--rawfile + stdin)"
+log "نسل T (DIR-MKT-PUBLIC-004): مهلت ملکتون=\$MKT_TIMEOUTث (سایت عمومی/CRM کند بومی — شاهد: صفحهٔ فهرست ۵۶–۱۲۰ث از موبایل) · انتقال فشرده gzip/deflate (--compressed — صفحهٔ ۵۵۷KB ← ~۶۰KB) · پشتیبانی خزش استخراج عمومی چهار فهرست"
 log "لاگ دیباگ: ~/relay-debug.log (هدرها؛ مقدار امضا حذف می‌شود)"
 log "نسل Q: نگهبان \$MELKA_HOME/watchdog.sh · صف آفلاین \$OFFLINE_DB (نبود sqlite3 → failed-results.jsonl) · ضربان قلب هر ۳۰ث به /api/mobile-relay/heartbeat"
 log "احراز: X-Melka-Relay-Device + X-Melka-Timestamp + X-Melka-Signature"
