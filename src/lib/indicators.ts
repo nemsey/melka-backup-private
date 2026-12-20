@@ -53,7 +53,9 @@ export type IndicatorKey =
   // PN-087 — سه دپارتمان جهات (کلانشهر/رویال‌ملک/آذرملک)
   | "kalanshahrApi"
   | "royalmelkApi"
-  | "azarmelkApi";
+  | "azarmelkApi"
+  // DIR-MKT-CONNECTION-001 — دپارتمان پنجم: CRM ملکتون (MKT · melketun.app)
+  | "melketunApi";
 
 export interface IndicatorState {
   key: IndicatorKey;
@@ -157,6 +159,43 @@ async function probeGap(): Promise<ProbeCache> {
     detail: probe.httpStatus > 0 ? `سرور gap-api پاسخ می‌دهد (HTTP ${probe.httpStatus})` : "سرور gap-api.melketabriz.ir در دسترس نیست",
   };
   probeCache.set("gapApi", result);
+  return result;
+}
+
+// ═══════════════ DIR-MKT-CONNECTION-001 — سنجش کش‌شدهٔ CRM دپارتمان MKT (ملکتون) ═══════════════
+
+/**
+ * پایهٔ CRM ملکتون — هم‌ارزِ MKT_CRM_BASE در mkt-connector (ثابتِ محلیِ سبک:
+ * زنجیرهٔ import سنگینِ موتور دپارتمان به نشانگرهای اتصال کشیده نمی‌شود).
+ */
+const MKT_CRM_BASE = "https://melketun.app";
+
+/** CRM ملکتون — دسترسی صفحهٔ ورود (احیای الگوی PN-046؛ ورود واقعی یوزر/پسورد در خزانه ثبت می‌شود) */
+async function probeMelketunCrm(): Promise<ProbeCache> {
+  const hit = probeCache.get("melketunApi");
+  if (hit && Date.now() - hit.at < PROBE_TTL_MS) return hit;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), PROBE_TIMEOUT_MS);
+  let status = 0;
+  try {
+    const res = await fetch(`${MKT_CRM_BASE}/login`, {
+      redirect: "manual",
+      signal: controller.signal,
+      cache: "no-store",
+    });
+    status = res.status;
+  } catch {
+    status = 0;
+  } finally {
+    clearTimeout(timer);
+  }
+  const ok = status > 0 && status < 500;
+  const result: ProbeCache = {
+    at: Date.now(),
+    ok,
+    detail: ok ? `سرور CRM ملکتون پاسخ می‌دهد (HTTP ${status})` : "سرور CRM ملکتون (melketun.app) در دسترس نیست",
+  };
+  probeCache.set("melketunApi", result);
   return result;
 }
 
@@ -368,19 +407,32 @@ export async function computeIndicators(sessionHasArmToken: boolean, sessionArmU
   };
 
   // ۱۱-۱۳. PN-087 — API دپارتمان‌های جهات (کلانشهر/رویال‌ملک/آذرملک — موازی + کش ۶۰ث)
-  const jahatProbes = await Promise.all(
-    JAHAT_DEPARTMENT_KEYS.map(async (key) => {
-      const dept = getJahatDepartment(key);
-      const cache = await probeJahatCached(key).catch(() => ({ at: Date.now(), ok: false, detail: `API ${dept?.fa ?? key} در دسترس نیست` }));
-      return {
-        key: `${key}Api` as IndicatorKey,
-        label: `API ${dept?.fa ?? key}`,
-        connected: cache.ok,
-        detail: cache.detail,
-        checkedAt: new Date(cache.at).toISOString(),
-      } satisfies IndicatorState;
-    }),
-  );
+  // + ۱۴. DIR-MKT-CONNECTION-001 — CRM دپارتمان MKT (ملکتون) در همان دست موازی
+  const [jahatProbes, melketunCache] = await Promise.all([
+    Promise.all(
+      JAHAT_DEPARTMENT_KEYS.map(async (key) => {
+        const dept = getJahatDepartment(key);
+        const cache = await probeJahatCached(key).catch(() => ({ at: Date.now(), ok: false, detail: `API ${dept?.fa ?? key} در دسترس نیست` }));
+        return {
+          key: `${key}Api` as IndicatorKey,
+          label: `API ${dept?.fa ?? key}`,
+          connected: cache.ok,
+          detail: cache.detail,
+          checkedAt: new Date(cache.at).toISOString(),
+        } satisfies IndicatorState;
+      }),
+    ),
+    probeMelketunCrm().catch(() => ({ at: Date.now(), ok: false, detail: "سرور CRM ملکتون (melketun.app) در دسترس نیست" })),
+  ]);
 
-  return [armAccount, armApi, pmAccount, pmApi, melkPublicApi, gapApi, divarApi, divarAccount, instagramAccount, ...jahatProbes];
+  // ۱۴. CRM ملکتون — دپارتمان پنجم (اتصال داده‌ای MKT — melketun.app)
+  const melketunApi: IndicatorState = {
+    key: "melketunApi",
+    label: "CRM ملکتون",
+    connected: melketunCache.ok,
+    detail: melketunCache.detail,
+    checkedAt: new Date(melketunCache.at).toISOString(),
+  };
+
+  return [armAccount, armApi, pmAccount, pmApi, melkPublicApi, gapApi, divarApi, divarAccount, instagramAccount, ...jahatProbes, melketunApi];
 }

@@ -57,6 +57,23 @@ async function loadJsonl<T>(file: string): Promise<T[]> {
   return raw.split("\n").filter((l) => l.trim()).map((l) => JSON.parse(l) as T);
 }
 
+/**
+ * DIR-DIAG-DATA-003-LIVE — زمان آخرین اجرای زندهٔ حلقهٔ سرنوشت.
+ * loop-latest.json در «هر» اجرای دیمن بازنویسی می‌شود (شاهد زندهٔ تازگی داده)
+ * در حالی که predictions.jsonl/outcomes.jsonl شاهدِ یک‌بارهٔ نخستین اجراست و
+ * هرگز رشد نمی‌کند (دیمن §ماندگار) — پس سن داده از همین فایل سنجیده می‌شود.
+ */
+async function loadLatestLoopRanAt(): Promise<string | null> {
+  try {
+    const p = path.join(DATA_DIR, "loop-latest.json");
+    if (!existsSync(p)) return null;
+    const raw = JSON.parse(await readFile(p, "utf8")) as { ranAt?: string };
+    return raw.ranAt ?? null;
+  } catch {
+    return null;
+  }
+}
+
 /** P6545 — بارگذاری نگاشت کالیبراسیون تأییدشدهٔ شورا (غیاب = بدون کالیبراسیون) */
 async function loadCalibrationMap(): Promise<CalibrationMap | null> {
   try {
@@ -279,7 +296,15 @@ export async function runIntelligenceCoreCycle(opts: CoreCycleOptions = {}): Pro
   /* ═══ P10 — خودتشخخیصی روی snapshot واقعی ═══ */
   const worstGap = Math.max(...evaluation.metrics.calibration.filter((b) => b.count > 0).map((b) => Math.abs(b.observed - b.predicted)), 0);
   const newestOutcome = records.reduce((a, r) => (r.observedAt > a ? r.observedAt : a), "1970-01-01");
-  const dataAgeHours = Math.round((Date.now() - new Date(newestOutcome).getTime()) / 3600000);
+  // DIR-DIAG-DATA-003-LIVE (درس قطعی ۲۰۲۶-۱۲-۲۰): سن دادهٔ صادقانه از آخرین اجرای
+  // زندهٔ حلقهٔ سرنوشت سنجیده می‌شود (loop-latest.json — هر اجرای دیمن بازنویسی می‌شود)،
+  // نه از snapshot فریز‌شدهٔ نخستین اجرا (outcomes.jsonl — هرگز رشد نمی‌کند؛ خواندنش
+  // DIAG-DATA-003 را برای همیشه قرمز و پیشنهاد ترمیم کاذب در هر چرخه می‌ساخت).
+  // fallback: حلقهٔ زنده هنوز اجرا نشده → همان شاهد تاریخی.
+  const liveLoopRanAt = await loadLatestLoopRanAt();
+  const dataAgeHours = Math.round(
+    (Date.now() - new Date(liveLoopRanAt ?? newestOutcome).getTime()) / 3600000,
+  );
   // PN-010/BLOCK 1 — ریشهٔ دومِ قرمزی DIAG-DATA-005: سرور standalone با process.chdir
   // به ‎.next/standalone می‌رود (پوشهٔ backups آن در بیلد حذف می‌شود) → شمارش همیشه صفر.
   // قرارداد یکسان با قلاب خوددرمانی instrumentation: ریشهٔ مخزن با MELKA_REPO_DIR لنگر می‌شود.

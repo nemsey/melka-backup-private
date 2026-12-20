@@ -23,7 +23,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
-import { Loader2, RefreshCcw, Wifi, WifiOff, Server, Landmark, Moon } from "lucide-react";
+import { Loader2, RefreshCcw, Wifi, WifiOff, Server, Landmark, Moon, Globe } from "lucide-react";
 import { api, ApiClientError } from "@/lib/client/api";
 import { faDateTime, faNumber } from "@/lib/format";
 // PN-031 (شورا-ن۰۳۷): راه‌اندازی رلهٔ موبایل ایرانی (Poco F3) — زیرساخت مسیریابی
@@ -68,6 +68,27 @@ interface ConnectionInfo {
   relay?: { mode: string; active: boolean };
 }
 
+/** نشانگر اتصال سبک — خروجی /api/indicators (همان منبع نوار خانه) */
+interface IndicatorLite {
+  key: string;
+  label: string;
+  connected: boolean;
+  detail: string;
+  checkedAt: string;
+}
+
+/**
+ * DIR-MKT-CONNECTION-001 — پنج دپارتمان اکوسیستم ملکا و کلید نشانگر هر یک
+ * (MTB = سامانهٔ عمومی ملک تبریز · KSH/RLM/AZM = API پلتفرم جهات · MKT = CRM ملکتون)
+ */
+const DEPARTMENT_INDICATORS: ReadonlyArray<{ key: string; short: string; fa: string }> = [
+  { key: "melkPublicApi", short: "MTB", fa: "سامانهٔ عمومی ملک تبریز" },
+  { key: "kalanshahrApi", short: "KSH", fa: "کلانشهر" },
+  { key: "royalmelkApi", short: "RLM", fa: "رویال‌ملک" },
+  { key: "azarmelkApi", short: "AZM", fa: "آذرملک" },
+  { key: "melketunApi", short: "MKT", fa: "ملکتون (CRM)" },
+];
+
 function faDigitsLocal(n: string | number): string {
   return String(n).replace(/\d/g, (d) => "۰۱۲۳۴۵۶۷۸۹"[Number(d)]);
 }
@@ -76,6 +97,17 @@ export function MelkTabrizConnectionSection() {
   const { toast } = useToast();
   const [conn, setConn] = useState<ConnectionInfo | null>(null);
   const [testing, setTesting] = useState(false);
+  /** DIR-MKT-CONNECTION-001 — نشانگرهای اتصال دپارتمان‌ها (همان منبع نوار خانه) */
+  const [deptInds, setDeptInds] = useState<IndicatorLite[] | null>(null);
+
+  const loadDeptIndicators = useCallback(async () => {
+    try {
+      const res = await api<{ ok: boolean; indicators: IndicatorLite[] }>("/api/indicators", { timeoutMs: 15_000 });
+      setDeptInds(res.indicators);
+    } catch {
+      // بی‌صدا — نوار خانه خودش هر ۶۰ ثانیه تازه می‌کند و حقیقت را نشان می‌دهد
+    }
+  }, []);
 
   const testConnection = useCallback(async () => {
     setTesting(true);
@@ -83,6 +115,7 @@ export function MelkTabrizConnectionSection() {
       // PN-029 — live=1: پروب واقعی فقط از دکمهٔ مالک (اقدام آگاهانه)
       const res = await api<ConnectionInfo>("/api/connection/status?live=1");
       setConn(res);
+      void loadDeptIndicators();
       const armDbUp = res.status.services?.find((s) => s.service === "ARM_API")?.databaseUp;
       toast({
         title: res.status.ok ? (armDbUp ? "اتصال واقعی برقرار است" : "سرور پاسخ می‌دهد؛ پایگاه داده قطع است") : "اتصال برقرار نیست",
@@ -95,28 +128,79 @@ export function MelkTabrizConnectionSection() {
     } finally {
       setTesting(false);
     }
-  }, [toast]);
+  }, [toast, loadDeptIndicators]);
 
   useEffect(() => {
     // بارگذاری اولیهٔ بی‌صدای وضعیت (بدون توست)
     api<ConnectionInfo>("/api/connection/status")
       .then((res) => setConn(res))
       .catch(() => undefined);
-  }, []);
+    // DIR-MKT-CONNECTION-001 — وضعیت اتصال پنج دپارتمان (بی‌صدا)
+    void loadDeptIndicators();
+  }, [loadDeptIndicators]);
+
+  const deptByKey = new Map((deptInds ?? []).map((d) => [d.key, d]));
 
   return (
     <Card id="settings-melk-tabriz" className="border-sec-settings-200">
       <CardHeader>
         <CardTitle className="text-base flex items-center gap-2">
-          <Landmark className="w-5 h-5 text-sec-settings-700" aria-hidden /> اتصال به MTB
+          <Landmark className="w-5 h-5 text-sec-settings-700" aria-hidden /> اتصال به دپارتمان‌ها
         </CardTitle>
         <CardDescription>
-          وضعیت زندهٔ سرویس‌های MTB (ARM · PM · سامانه عمومی) — سینک داده‌ها کاملاً خودکار در پس‌زمینهٔ Worker اکوسیستم
+          وضعیت زندهٔ اتصال پنج دپارتمان اکوسیستم ملکا (MTB · KSH · RLM · AZM · MKT) + سرویس‌های تخصصی MTB (ARM · PM · سامانه عمومی) — سینک داده‌ها کاملاً خودکار در پس‌زمینهٔ Worker اکوسیستم
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-5">
+        {/* ========== ۰) وضعیت اتصال پنج دپارتمان — DIR-MKT-CONNECTION-001 ========== */}
+        <section className="rounded-xl border p-4 space-y-3" aria-label="وضعیت اتصال دپارتمان‌ها" data-testid="departments-connection-grid">
+          <header className="space-y-0.5">
+            <h4 className="text-sm font-bold flex items-center gap-2">
+              <Globe className="w-4 h-4 text-primary" aria-hidden /> اتصال دپارتمان‌ها
+            </h4>
+            <p className="text-xs text-muted-foreground leading-relaxed">
+              دسترسی زندهٔ سرور به سامانهٔ هر دپارتمان — همان منبع نوار وضعیت اتصال صفحهٔ خانه (تازه‌سازی هر ۶۰ ثانیه).
+            </p>
+          </header>
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
+            {DEPARTMENT_INDICATORS.map((d) => {
+              const ind = deptByKey.get(d.key);
+              const connected = ind?.connected === true;
+              const pending = !ind;
+              return (
+                <div
+                  key={d.key}
+                  className={`rounded-lg border p-2.5 space-y-1 ${
+                    pending
+                      ? "bg-muted/30"
+                      : connected
+                        ? "bg-emerald-50/70 dark:bg-emerald-950/30"
+                        : "bg-rose-50/70 dark:bg-rose-950/30"
+                  }`}
+                  data-testid={`dept-connection-${d.short}`}
+                  title={ind ? `${d.fa} — ${ind.detail} (آخرین بررسی: ${faDateTime(ind.checkedAt)})` : d.fa}
+                >
+                  <div className="flex items-center justify-between gap-1">
+                    <span className="font-bold text-sm" dir="ltr">{d.short}</span>
+                    {pending ? (
+                      <Loader2 className="w-3.5 h-3.5 animate-spin text-muted-foreground" aria-hidden />
+                    ) : connected ? (
+                      <Wifi className="w-3.5 h-3.5 text-emerald-600" aria-hidden />
+                    ) : (
+                      <WifiOff className="w-3.5 h-3.5 text-rose-600" aria-hidden />
+                    )}
+                  </div>
+                  <p className="text-[10px] leading-4 text-muted-foreground truncate" dir="rtl">
+                    {pending ? "در حال بررسی…" : connected ? "برقرار" : "قطع"}
+                  </p>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+
         {/* ========== ۱) وضعیت اتصال‌ها — شفافیت خالص (بدون هیچ فرم/سینک دستی) ========== */}
-        <section className="rounded-xl border p-4 space-y-3" aria-label="وضعیت اتصال به سامانه‌های MTB" id="settings-connection-hub">
+        <section className="rounded-xl border p-4 space-y-3" aria-label="وضعیت اتصال به ملک تبریز (سرویس‌های MTB)" id="settings-connection-hub">
           <header className="space-y-0.5">
             <h4 className="text-sm font-bold flex items-center gap-2">
               <Server className="w-4 h-4 text-primary" aria-hidden /> وضعیت سرویس‌ها

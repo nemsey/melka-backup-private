@@ -7,8 +7,9 @@
  * سبز = برقرار | قرمز = قطع — با تازه‌سازی خودکار هر ۶۰ ثانیه
  * ۱. حساب شخصی ARM  ۲. API ARM  ۳. حساب شخصی PM  ۴. API PM
  * ۵. سامانه عمومی ملک تبریز  ۶. API GAP
- * ۷. CRM ملکتون (ورود واقعی یوزر/پسورد — PN-046)  ۸. سایت عمومی ملکتون (PN-046)
- * ۹. API دیوار  ۱۰. حساب شخصی دیوار  ۱۱. حساب اینستاگرام
+ * ۷. API دیوار  ۸. حساب شخصی دیوار  ۹. حساب اینستاگرام
+ * + دپارتمان‌های جهات (PN-087): KSH · RLM · AZM
+ * + دپارتمان پنجم MKT — CRM ملکتون (DIR-MKT-CONNECTION-001)
  *
  * جلسهٔ ۰۳۳ (دستور مالک): چراغ «حساب GAP» حذف شد (بخش اتصال GAP هم از تنظیمات حذف شد).
  *
@@ -50,6 +51,8 @@ const LABELS_FA: Record<string, string> = {
   kalanshahrApi: "اتصال به API دپارتمان KSH",
   royalmelkApi: "اتصال به API دپارتمان RLM",
   azarmelkApi: "اتصال به API دپارتمان AZM",
+  // DIR-MKT-CONNECTION-001 — دپارتمان پنجم: CRM ملکتون
+  melketunApi: "اتصال به CRM دپارتمان MKT (ملکتون)",
 };
 
 /** برچسب کوتاه برای حالت فشردهٔ کاشی‌ها — DIR-SYNERGY-MASTER (اولاً): حروف اختصاری */
@@ -67,10 +70,12 @@ const LABELS_SHORT_FA: Record<string, string> = {
   kalanshahrApi: "KSH",
   royalmelkApi: "RLM",
   azarmelkApi: "AZM",
+  // DIR-MKT-CONNECTION-001 — اختصار دپارتمان پنجم (هم‌تراز سه دپارتمان جهات)
+  melketunApi: "MKT",
 };
 
-/** ترتیب مالک: سامانه‌های ملک تبریز اول، سپس دیوار و اینستاگرام، سپس دپارتمان‌های جهات (PN-087) */
-const ORDER = ["armAccount", "armApi", "pmAccount", "pmApi", "melkPublicApi", "gapApi", "divarApi", "divarAccount", "instagramAccount", "kalanshahrApi", "royalmelkApi", "azarmelkApi"];
+/** ترتیب مالک: سامانه‌های ملک تبریز اول، سپس دیوار و اینستاگرام، سپس دپارتمان‌های جهات (PN-087) و MKT (DIR-MKT-CONNECTION-001) */
+const ORDER = ["armAccount", "armApi", "pmAccount", "pmApi", "melkPublicApi", "gapApi", "divarApi", "divarAccount", "instagramAccount", "kalanshahrApi", "royalmelkApi", "azarmelkApi", "melketunApi"];
 const TOTAL = ORDER.length;
 
 export function ConnectionIndicators({ variant = "full" }: { variant?: "full" | "compact" }) {
