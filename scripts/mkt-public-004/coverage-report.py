@@ -62,12 +62,25 @@ now["m4"] = {
     "withMobile": one("SELECT COUNT(*) FROM ExpertRecord WHERE tenantId='melketun' AND mobile IS NOT NULL"),
     "fromPublic004": one("SELECT COUNT(*) FROM ExpertRecord WHERE tenantId='melketun' AND sourceRunId='mkt-public-004'"),
 }
-# ── شمارنده‌های دیمن ──
+# ── شمارنده‌های دیمن (از پروندهٔ پیشرفت — منبع حقیقت، نه وضعیتِ یک اجرا) ──
 crawl = {}
+pages_ok = set()
 try:
+    with open("/home/z/my-project/download/mkt-public-004/crawl-progress.jsonl") as f:
+        for line in f:
+            if not line.strip():
+                continue
+            try:
+                j = json.loads(line)
+                if j.get("ok"):
+                    pages_ok.add(j["page"])
+            except Exception:
+                continue
     crawl = json.load(open("/home/z/my-project/download/mkt-public-004/crawl-status.json"))
 except Exception:
     pass
+crawl["pagesDoneUnique"] = len(pages_ok)
+crawl["lastPageDone"] = max(pages_ok) if pages_ok else 0
 # ── شاهدهای AuditLog ──
 audit_pages = one("SELECT COUNT(*) FROM AuditLog WHERE action='DIR_MKT_PUBLIC_004_PAGE'")
 audit_total = one("SELECT COUNT(*) FROM AuditLog WHERE action LIKE 'DIR_MKT_PUBLIC_004%'")
@@ -77,7 +90,7 @@ report = {
     "directive": "DIR-MKT-PUBLIC-004",
     "before": BEFORE,
     "after": now,
-    "crawl": {k: crawl.get(k) for k in ("pagesOk", "pagesFail", "lastPage", "m1Created", "m1Updated", "m2Created", "m4Created", "m3Candidates", "statuses", "finished", "fatal")},
+    "crawl": {k: crawl.get(k) for k in ("pagesDoneUnique", "lastPageDone", "pagesOk", "pagesFail", "m1Created", "m1Updated", "m2Created", "m4Created", "m3Candidates", "statuses", "finished", "fatal")},
     "auditWitnesses": {"pages": audit_pages, "total": audit_total},
 }
 with open(OUT, "w") as f:
@@ -92,6 +105,6 @@ print(f"M3 معاملات  : {BEFORE['m3']['total']} ← {now['m3']['total']} (�
 print(f"M4 کارشناس  : {BEFORE['m4']['total']} ← {now['m4']['total']} (با موبایل: {now['m4']['withMobile']})")
 print()
 cr = report["crawl"]
-print(f"دیمن: صفحات {cr.get('pagesOk', 0)} موفق · {cr.get('pagesFail', 0)} ناموفق · آخرین صفحه {cr.get('lastPage', 0)} · تمام‌شده: {cr.get('finished')}")
+print(f"دیمن: {cr.get('pagesDoneUnique', 0)} صفحهٔ یکتا موفق (تا صفحهٔ {cr.get('lastPageDone', 0)} از ۲۱۳) · شاهد AuditLog صفحه: {audit_pages}")
 print(f"شاهدهای AuditLog: {audit_pages} صفحه + {audit_total} کل")
 print(f"گزارش: {OUT}")
