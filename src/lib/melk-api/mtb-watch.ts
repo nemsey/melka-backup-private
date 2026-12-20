@@ -175,3 +175,31 @@ export function readMtbWatchWitness(): (MtbWatchReport & { at: string }) | null 
     return null;
   }
 }
+
+/**
+ * نمای کامل برای روت API (PN-012 بند ۱.۳ — مرز Repository: صفر db.* در روت‌ها؛
+ * کل دسترسی DB اینجا در لایهٔ سرویس انجام می‌شود).
+ */
+export async function mtbWatchStatus(): Promise<{
+  live: { at: string; tiles: MtbTileStatus[]; allGreen: boolean; verdict: MtbWatchReport["verdict"] };
+  witness: (MtbWatchReport & { at: string }) | null;
+  runsDone: number;
+  totalRuns: number;
+  retired: boolean;
+  jobStatus: string | null;
+}> {
+  const { db } = await import("@/lib/db");
+  const live = await computeMtbWatch(db);
+  const witness = readMtbWatchWitness();
+  const stateRow = await db.syncJobState.findUnique({ where: { jobId: MTB_WATCH_JOB_ID } }).catch(() => null);
+  let runsDone = 0;
+  let retired = false;
+  if (stateRow?.detailJson) {
+    try {
+      const d = JSON.parse(stateRow.detailJson) as { runsDone?: number; retired?: boolean };
+      runsDone = typeof d.runsDone === "number" ? d.runsDone : 0;
+      retired = Boolean(d.retired);
+    } catch { /* صادقانه صفر */ }
+  }
+  return { live, witness, runsDone, totalRuns: MTB_WATCH_TOTAL_RUNS, retired, jobStatus: stateRow?.status ?? null };
+}

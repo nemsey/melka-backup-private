@@ -1,0 +1,24 @@
+{
+  "base": "http://127.0.0.1:3000",
+  "buildId": "ddcd31e-20261220-0758",
+  "ranAt": "2026-12-20T08:10:00Z",
+  "method": "agent-browser (DOM accessibility-tree + screenshots)",
+  "checks": {
+    "login": "اکوسیستم هوشمند ملک ایران (ملکا)",
+    "home_mkt_chip": "MKT: قطع — رلهٔ Termux آفلاین (آخرین نبض ~۳۵ دقیقه پیش) — صادقانه قرمز؛ منطق جدید «رله+آخرین سینک» فعال است (پیش از این همیشه قرمزِ کاذب از پروب مستقیم TLS-reset بود؛ اکنون پیام علت واقعی می‌دهد)",
+    "settings_dept_grid": [
+      "dept-connection-MTB: قطع",
+      "dept-connection-KSH: برقرار",
+      "dept-connection-RLM: قطع",
+      "dept-connection-AZM: برقرار",
+      "dept-connection-MKT: قطع (رلهٔ Termux آفلاین — صادقانه)"
+    ],
+    "mtb_watch_line": "پایش ۲۴ساعتهٔ سینک MTB: M1 تازه · M2 کهنه/خطا · M3 کهنه/خطا · M4 تازه — اجرای ۱ از ۴",
+    "screenshots": [
+      "witness/ui-home-mkt-red.png",
+      "witness/ui-settings-mtb-watch.png",
+      "witness/ui-settings-full.png"
+    ]
+  },
+  "ok": true
+}

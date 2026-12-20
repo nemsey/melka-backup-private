@@ -319,9 +319,9 @@ describe("PN-019/فاز۸ · Shadow Mode + Worker", () => {
     expect(src).toContain("MELK_DECISION_SHADOW_INTERVAL_H ?? 6");
   });
 
-  test("Worker پس از PN-087 + DIR-ETERNAL-RESILIENCE + DIR-HYPER-RESILIENCE-002: ۳۰ کار (۲۸ قبلی + sync-reconciler + cold-archive)", async () => {
+  test("Worker پس از PN-087 + DIR-ETERNAL-RESILIENCE + DIR-HYPER-RESILIENCE-002 + DIR-MKT-EXTRACT-GO-003: ۳۱ کار (۳۰ قبلی + mtb-watch-24h)", async () => {
     const { WORKER_JOB_IDS } = await import("@/core/runtime/jobs");
-    expect(Object.keys(WORKER_JOB_IDS)).toHaveLength(30); // PN-041-R: ۲۲ · PN-051: +lcpp ×۲ · PN-083: +experts · DIR-PN080-001: +relay-queue-janitor · PN-087: +departments · DIR-ETERNAL-RESILIENCE: +session-renewal · DIR-HYPER-RESILIENCE-002: +sync-reconciler +cold-archive
+    expect(Object.keys(WORKER_JOB_IDS)).toHaveLength(31); // PN-041-R: ۲۲ · PN-051: +lcpp ×۲ · PN-083: +experts · DIR-PN080-001: +relay-queue-janitor · PN-087: +departments · DIR-ETERNAL-RESILIENCE: +session-renewal · DIR-HYPER-RESILIENCE-002: +sync-reconciler +cold-archive · DIR-MKT-EXTRACT-GO-003: +mtb-watch-24h (فاز ۷ — پایش ۲۴ساعتهٔ MTB · خودبازنشست)
     expect(WORKER_JOB_IDS.memoryConsolidation).toBe("memory-consolidation");
     expect(WORKER_JOB_IDS.ipLog).toBe("ip-log");
     expect(WORKER_JOB_IDS.headGuard).toBe("head-guard");
@@ -331,6 +331,7 @@ describe("PN-019/فاز۸ · Shadow Mode + Worker", () => {
     expect(WORKER_JOB_IDS.lcppWatch).toBe("lcpp-watch"); // PN-051 · فرمان ۷ — بروزرسانی دستی ≤۶۰ث
     expect(WORKER_JOB_IDS.expertsCycle).toBe("experts-cycle"); // PN-083 — چرخهٔ خودکار M4 مشاوران
     expect(WORKER_JOB_IDS.relayQueueJanitor).toBe("relay-queue-janitor"); // DIR-PN080-001 — مهار بادکنک RelayQueue
+    expect(WORKER_JOB_IDS.mtbWatch24h).toBe("mtb-watch-24h"); // DIR-MKT-EXTRACT-GO-003 · فاز ۷ — پایش ۲۴ساعتهٔ سینک MTB
     expect(WORKER_JOB_IDS.departmentsCycle).toBe("departments-cycle"); // PN-087 — دپارتمان‌های جهات
     expect(WORKER_JOB_IDS.sessionRenewalCycle).toBe("session-renewal-cycle"); // DIR-ETERNAL-RESILIENCE-PROTOCOL (فاز ۲) — چرخهٔ خودکار تمدید نشست
     expect(WORKER_JOB_IDS.syncReconciler).toBe("sync-reconciler"); // DIR-HYPER-RESILIENCE-002 — بازپخش نامه‌های مرده + تطبیق آینه
