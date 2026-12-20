@@ -360,6 +360,7 @@ async function main() {
   console.log(`صفحات انجام‌شدهٔ قبلی: ${done.size} · شروع از صفحهٔ نخست ناتمام`);
 
   await audit("DIR_MKT_PUBLIC_004_CRAWL_START", { resumedPages: done.size, sourceRun: SOURCE_RUN });
+  let consecutiveFails = 0; // شمارندهٔ درون‌اجرایی — خطوط قدیمی پرونده شمرده نمی‌شوند (درس توقف زودهنگام ۱۲:۳۷)
 
   for (let page = 1; page <= MAX_PAGES; page++) {
     if (done.has(page)) continue;
@@ -435,14 +436,15 @@ async function main() {
       if (lastPage && page >= lastPage) { console.log(`آخرین صفحه (${lastPage}) — خزش کامل شد`); break; }
     } else {
       st.pagesFail++;
+      consecutiveFails++;
       safeAppend(PROGRESS, JSON.stringify({ page, ok: false, status: res.status, error: (res.networkError ?? "").slice(0, 120), duration_ms: durationMs }) + "\n");
       console.error(`صفحه ${page} ✗ HTTP ${res.status} (${res.networkError ?? "?"}) پس از ${Math.round(durationMs / 1000)}ث`);
       await audit("DIR_MKT_PUBLIC_004_PAGE_FAIL", { endpoint: `GET /adverts/Tabriz?page=${page}`, status: res.status, row_count: 0, duration_ms: durationMs, error: (res.networkError ?? "").slice(0, 160) });
-      // سه شکست پیاپی در انتها = توقف صادقانه
-      let tail: Array<{ ok?: boolean }> = [];
-      try { tail = readFileSync(PROGRESS, "utf8").trim().split("\n").slice(-3).map((l) => JSON.parse(l)); } catch { /* */ }
-      if (tail.length === 3 && tail.every((t) => !t.ok)) { console.error("سه شکست پیاپی — توقف دیمن"); break; }
+      // سه شکست پیاپی در همین اجرا = توقف صادقانه (نه خطوط قدیمی پرونده)
+      if (consecutiveFails >= 3) { console.error("سه شکست پیاپی در این اجرا — توقف دیمن (ازدواج‌پذیر)"); break; }
     }
+    // موفقیت = صفر شدن شمارندهٔ شکست
+    if (rows.length > 0) consecutiveFails = 0;
     st.finished = page >= MAX_PAGES;
     safeWrite(STATUS, JSON.stringify({ ...st, lastWrite: new Date().toISOString() }, null, 1));
     await sleep(LIST_DELAY_MS); // قانون ۱۳
