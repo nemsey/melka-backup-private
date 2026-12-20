@@ -38,8 +38,9 @@ PARK=".build-parking"
 
 # ─── خوددرمانی وابستگی‌ها: اگر next غایب است (حذف ناقص قبلی)، نصب تازه ───
 if [ ! -x node_modules/.bin/next ]; then
-  echo "[parking] node_modules ناقص است (next غایب) — bun install تازه…"
+  echo "[parking] node_modules ناقص است (next غایب) — bun install تازه (با پاکسازی کشِ احتمالاً خراب — DIR-BUNHEAL-001)…"
   rm -rf node_modules
+  rm -rf "$HOME/.bun/install/cache"
   bun install
 fi
 
