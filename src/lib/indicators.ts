@@ -193,7 +193,9 @@ async function probeMelketunCrm(): Promise<ProbeCache> {
   const result: ProbeCache = {
     at: Date.now(),
     ok,
-    detail: ok ? `سرور CRM ملکتون پاسخ می‌دهد (HTTP ${status})` : "سرور CRM ملکتون (melketun.app) در دسترس نیست",
+    detail: ok
+      ? `سرور CRM ملکتون پاسخ می‌دهد (HTTP ${status})`
+      : "سرور CRM ملکتون (melketun.app) از این سرور در دسترس نیست (میزبان ایرانی — مسیر دادهٔ طراحی‌شده: رلهٔ ترموکس)",
   };
   probeCache.set("melketunApi", result);
   return result;
@@ -422,7 +424,7 @@ export async function computeIndicators(sessionHasArmToken: boolean, sessionArmU
         } satisfies IndicatorState;
       }),
     ),
-    probeMelketunCrm().catch(() => ({ at: Date.now(), ok: false, detail: "سرور CRM ملکتون (melketun.app) در دسترس نیست" })),
+    probeMelketunCrm().catch(() => ({ at: Date.now(), ok: false, detail: "سرور CRM ملکتون (melketun.app) از این سرور در دسترس نیست (میزبان ایرانی — مسیر دادهٔ طراحی‌شده: رلهٔ ترموکس)" })),
   ]);
 
   // ۱۴. CRM ملکتون — دپارتمان پنجم (اتصال داده‌ای MKT — melketun.app)
