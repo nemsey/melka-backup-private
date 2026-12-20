@@ -1,0 +1,79 @@
+{
+  "at": "2026-12-20T06:16:50.123Z",
+  "base": "http://127.0.0.1:3000",
+  "login": {
+    "ok": true,
+    "http": 200
+  },
+  "indicators": {
+    "ok": true,
+    "count": 13,
+    "keys": [
+      "armAccount",
+      "armApi",
+      "pmAccount",
+      "pmApi",
+      "melkPublicApi",
+      "gapApi",
+      "divarApi",
+      "divarAccount",
+      "instagramAccount",
+      "kalanshahrApi",
+      "royalmelkApi",
+      "azarmelkApi",
+      "melketunApi"
+    ],
+    "melketunApi": {
+      "key": "melketunApi",
+      "label": "CRM ملکتون",
+      "connected": false,
+      "detail": "سرور CRM ملکتون (melketun.app) در دسترس نیست",
+      "checkedAt": "2026-12-20T06:16:51.546Z"
+    },
+    "departmentFive": [
+      {
+        "key": "melkPublicApi",
+        "connected": false,
+        "detail": "API عمومی سامانه MTB (melketabriz.com) در دسترس نیست"
+      },
+      {
+        "key": "kalanshahrApi",
+        "connected": true,
+        "detail": "API KSH پاسخ می‌دهد (HTTP 200)"
+      },
+      {
+        "key": "royalmelkApi",
+        "connected": true,
+        "detail": "API RLM پاسخ می‌دهد (HTTP 200)"
+      },
+      {
+        "key": "azarmelkApi",
+        "connected": true,
+        "detail": "API AZM پاسخ می‌دهد (HTTP 200)"
+      },
+      {
+        "key": "melketunApi",
+        "connected": false,
+        "detail": "سرور CRM ملکتون (melketun.app) در دسترس نیست"
+      }
+    ]
+  },
+  "brain": {
+    "ok": true,
+    "ranAt": "2026-12-20T06:16:51.556Z",
+    "tier": 3,
+    "tierBasis": {
+      "linkedOutcomes": 5456,
+      "distinctPeriods": 2
+    },
+    "diagData003": {
+      "id": "DIAG-DATA-003",
+      "name": "تازگی داده",
+      "status": "pass",
+      "details": "آخرین داده 0 ساعت پیش"
+    },
+    "dataFreshProblems": [],
+    "p11Proposals": [],
+    "p11Data003Count": 0
+  }
+}
