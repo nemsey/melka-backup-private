@@ -67,7 +67,8 @@ import {
   requestStatusLabel,
   type RequestStateKey,
 } from "@/lib/request-status";
-import { TABRIZ_BRANCHES, BRANCH_UNSET } from "@/lib/branches";
+// DIR-MKT-EXPERT-BRANCH-PURGE-001 (گام سوم مالک) — فیلتر شعبه: شعب MTB + MKT (ستون شعبهٔ فهرست ادغامی هر دو را دارد)
+import { LISTING_BRANCH_FILTERS, BRANCH_UNSET } from "@/lib/branches";
 // PN-087 (دپارتمان‌های چهارگانه) — رجیستری دپارتمان‌ها: ستون + فیلتر «دپارتمان»
 import { TENANT_KEYS, TENANT_FA, TENANT_CHIP_CLASS, TENANT_DB_VALUES, tenantFaToKey, tenantFullLabel, type TenantKey } from "@/lib/tenants";
 import { AreasFileCell } from "./AreasFileCell";
@@ -743,7 +744,9 @@ export function ArmRequestsPage({ settings, onSettingsChange: _osc, userRole, on
               </FilterGroup>
 
               {/* شعبه — PN-011 ثالثاً: فیلتر چندانتخابی چیپی (همانند دسته‌بندی — دستور مالک)
-                  PN-046/گام اول-۱ — شعبه‌های چهارگانهٔ تبریز برای ملکتون کاربرد ندارند؛ پنهان */}
+                  DIR-MKT-EXPERT-BRANCH-PURGE-001 (گام سوم مالک): رجیستری شعب = MTB (ارتش ·
+                  باغلارباغی · ملکی تبریزی · هتل مرمر) + MKT (آسمان تبریز · رضانژاد تبریز) —
+                  تفکیک دپارتمانی در روت؛ شعبهٔ MTB هرگز برای رکورد MKT حل نمی‌شود */}
               {(
               <FilterGroup
                 label="شعبهٔ ثبت‌کننده (چندانتخابی)"
@@ -764,7 +767,7 @@ export function ArmRequestsPage({ settings, onSettingsChange: _osc, userRole, on
                 }
               >
                 <div className="flex flex-wrap gap-1.5" id="arm-request-branches-filter">
-                  {TABRIZ_BRANCHES.map((b) => (
+                  {LISTING_BRANCH_FILTERS.map((b) => (
                     <FilterChip
                       key={b}
                       label={b}

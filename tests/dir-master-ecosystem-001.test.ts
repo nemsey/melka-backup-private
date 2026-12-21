@@ -62,14 +62,16 @@ describe("DIR-MASTER-ECOSYSTEM-ORCHESTRATOR · اولاً — موبایل کا�
     expect(LISTINGS_ROUTE).toContain("buildExpertMobileIndex");
     expect(LISTINGS_ROUTE).toContain("listExpertProfiles({})");
     // DIR-MKT-EXPERT-RESOLVE-001 — موبایل روی نام حل‌شدهٔ کارشناس (شناسهٔ خام MKT → نام)
-    expect(LISTINGS_ROUTE).toContain("expertMobileFor(mobileIndex, expertName)");
+    // DIR-MKT-EXPERT-BRANCH-PURGE-001 — شاخص تفکیک‌شده بر پایهٔ tenant (هم‌نامی ≠ هم‌شخص)
+    expect(LISTINGS_ROUTE).toContain("expertMobileFor(mobileIndexOf(tenantKey), expertName)");
     expect(LISTINGS_ROUTE).not.toContain("mobileByExpert.get(r.realtorName)");
   });
 
   test("۱-۳) روت فهرست درخواست (M2) — همان شاخص مشترک (منبع یگانهٔ منطق)", () => {
     expect(REQUESTS_ROUTE).toContain("buildExpertMobileIndex");
     // DIR-MKT-EXPERT-RESOLVE-001 — همان شاخص، روی نام حل‌شدهٔ کارشناس MKT
-    expect(REQUESTS_ROUTE).toContain("expertMobileFor(mobileIndex, expertName)");
+    // DIR-MKT-EXPERT-BRANCH-PURGE-001 — شاخص تفکیک‌شده بر پایهٔ tenant (هم‌نامی ≠ هم‌شخص)
+    expect(REQUESTS_ROUTE).toContain("expertMobileFor(mobileIndexOf(tenantKey), expertName)");
     expect(REQUESTS_ROUTE).not.toContain("mobileByExpert.get(r.actorName)");
   });
 

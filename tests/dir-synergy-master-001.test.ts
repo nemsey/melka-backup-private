@@ -53,7 +53,9 @@ describe("DIR-SYNERGY-MASTER · اولاً — حروف اختصاری (MTB/KSH/
   });
 
   test("۱-۳) فیلترهای فهرست‌های چهارگانه — راهنمای فیلتر دپارتمان اختصاری", () => {
-    for (const page of [M1_PAGE, M2_PAGE, M3_PAGE, M4_PAGE]) {
+    // DIR-M3-MTB-ONLY-001 (گام اول مالک): کاشی معاملات فقط MTB — فیلتر دپارتمان ندارد؛
+    // راهنمای اختصار فقط برای فهرست‌های ادغامی M1/M2/M4 معنا دارد.
+    for (const page of [M1_PAGE, M2_PAGE, M4_PAGE]) {
       expect(page).toContain("(MTB · KSH · RLM · AZM · MKT)");
       expect(page).not.toContain("(ملک تبریز · کلانشهر · رویال ملک · آذرملک)");
     }

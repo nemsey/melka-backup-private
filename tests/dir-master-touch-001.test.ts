@@ -46,10 +46,14 @@ describe("DIR-MASTER-TOUCH · اولاً — اختصار ملک تبریز TBM 
   });
 
   test("۱-۲) کاشی‌های چهارگانه — هیچ TBM خام نمانده؛ MTB همه‌جا", () => {
-    for (const page of [M1_PAGE, M2_PAGE, M3_PAGE, M4_PAGE]) {
+    // DIR-M3-MTB-ONLY-001 (گام اول مالک ۱۴۰۵/۱۰/۰۱): کاشی معاملات فقط MTB است و
+    // فیلتر/راهنمای پنج‌دپارتمانی ندارد — M3 از این گارد مستثنا و جداگانه سنجه می‌شود.
+    for (const page of [M1_PAGE, M2_PAGE, M4_PAGE]) {
       expect(page).toContain("MTB · KSH · RLM · AZM");
       expect(page).not.toContain("TBM ·");
     }
+    expect(M3_PAGE).not.toContain("TBM ·");
+    expect(M3_PAGE).toContain('params.set("department", "tabriz")'); // سنجاق MTB
     const chrome = read("src/components/tiles/FourListsTileChrome.tsx");
     expect(chrome).toContain("(MTB · KSH · RLM · AZM · MKT — ستون «دپارتمان»)");
     expect(chrome).not.toContain("TBM ·");

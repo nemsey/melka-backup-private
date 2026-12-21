@@ -94,7 +94,7 @@ describe("DIR-MKT-EXPERT-RESOLVE-001 · ۳) نگاشت M1/M2 با پل (ریشه
     expect(JSON.stringify(p.detailsJson)).toContain("19x166");
   });
 
-  test("۳-ب: M1 — شناسهٔ حل‌نشده → آژانس خوانا، نه عدد خام", () => {
+  test("۳-ب: M1 — شناسهٔ حل‌نشده → null صادقانه، نه نام آژانس (گام دوم مالک)", () => {
     const p = mktFilingToProperty(
       {
         id: "71x1", code: "ME8499", saleType: "فروش", fileType: "آپارتمان",
@@ -102,7 +102,9 @@ describe("DIR-MKT-EXPERT-RESOLVE-001 · ۳) نگاشت M1/M2 با پل (ریشه
       },
       "run-1", null, bridge,
     );
-    expect(p.ownerName).toBe("آسمان تبریز");
+    // DIR-MKT-EXPERT-BRANCH-PURGE-001 — نام آژانس هرگز جانشین نام کارشناس نمی‌شود:
+    // شاهد مالک ME۸۳۲۹ (رضانژاد تبریز در ستون کارشناس) — «ثبت نشده در سامانه» صادقانه.
+    expect(p.ownerName).toBeNull();
   });
 
   test("۳-ج: M1 — نام واقعی در assignedUser (سایت عمومی) دست‌نخورده می‌ماند", () => {
@@ -124,7 +126,7 @@ describe("DIR-MKT-EXPERT-RESOLVE-001 · ۳) نگاشت M1/M2 با پل (ریشه
       },
       "run-1", null, undefined,
     );
-    expect(p.ownerName).toBe("آسمان تبریز"); // جانشین خوانا — نه 19x166
+    expect(p.ownerName).toBeNull(); // null صادقانه — نه 19x166 و نه نام آژانس
   });
 
   test("۳-هـ: M2 — actorName حل‌شده + actorCode خام (بذر پل سینک‌های بعدی)", () => {
@@ -140,7 +142,7 @@ describe("DIR-MKT-EXPERT-RESOLVE-001 · ۳) نگاشت M1/M2 با پل (ریشه
     expect(r.actorCode).toBe("19x638"); // شناسهٔ خام محفوظ — بذر پل
   });
 
-  test("۳-و: M2 — شناسهٔ حل‌نشده → جانشین صادقانه، نه عدد خام", () => {
+  test("۳-و: M2 — شناسهٔ حل‌نشده → null صادقانه، نه جانشین سیستمی", () => {
     const r = mktPotentialToRequest(
       {
         id: "13x2", code: "POT4470", potentialName: "خرید", customerType: "خرید",
@@ -148,7 +150,8 @@ describe("DIR-MKT-EXPERT-RESOLVE-001 · ۳) نگاشت M1/M2 با پل (ریشه
       },
       "run-1", bridge,
     );
-    expect(r.actorName).toBe("هماهنگ‌سازی MKT");
+    // DIR-MKT-EXPERT-BRANCH-PURGE-001 — جانشین «هماهنگ‌سازی MKT» حذف شد (گام دوم مالک)
+    expect(r.actorName).toBeNull();
     expect(r.actorCode).toBe("19x999");
   });
 });

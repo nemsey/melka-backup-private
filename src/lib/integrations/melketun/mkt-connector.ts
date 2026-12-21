@@ -40,7 +40,6 @@ import type { PropertyBulkInput, ArmRequestBulkRow } from "@/core/repositories/i
 // DIR-MKT-EXPERT-RESOLVE-001 — حل شناسهٔ خام vtiger کارشناس (19xNNN → نام واقعی):
 // برگِ خالص (بدون چرخه) — پل محلی M2 (actorCode→actorName) بدون تماس شبکه‌ای
 import {
-  isVtigerUserId,
   resolveMktSpecialistName,
   buildMktSpecialistBridge,
   type MktSpecialistBridge,
@@ -435,13 +434,13 @@ export function mktFilingToProperty(
     syncStage: "ALL_DONE",
     title: f.name?.trim() || [saleType, fileType, area && `در ${area}`].filter(Boolean).join(" ") || null,
     status: f.status?.trim() || null,
-    // DIR-MKT-EXPERT-RESOLVE-001 — کارشناسِ واگذارشده (فایلر): نام حل‌شده از پل محلی؛
-    // شناسهٔ خام (19xNNN) هرگز نام نیست → آژانس خوانا یا null («ثبت نشده در سامانه»).
+    // DIR-MKT-EXPERT-RESOLVE-001 + DIR-MKT-EXPERT-BRANCH-PURGE-001 (گام دوم مالک):
+    // کارشناسِ واگذارشده (فایلر): فقط نام حل‌شده از پل محلی؛ شناسهٔ خام (19xNNN)
+    // هرگز نام نیست و از این پس نام آژانس (مثل «رضانژاد تبریز» — شاهد ME۸۳۲۹) نیز
+    // جانشین نمی‌شود → null صادقانه («ثبت نشده در سامانه» — قانون ۱۶).
     // شناسهٔ خام برای زنجیرهٔ شواهد در detailsJson (کارشناس مسئول) محفوظ می‌ماند.
     // ستون «کارشناس» M1 (الگوی دپارتمان‌های جهات)
-    ownerName:
-      resolveMktSpecialistName(specialistBridge, f.assignedUser) ??
-      (isVtigerUserId(f.assignedUser) ? (agency || null) : f.assignedUser?.trim() || agency || null),
+    ownerName: resolveMktSpecialistName(specialistBridge, f.assignedUser) ?? null,
     // مالک واقعی — فقط منابع خصوصی CRM (درس PN-056: فهرست عمومی = فایلر، نه مالک)
     rawOwnerName: String(f.privateOwnerName ?? ownerEnrich?.owner_name ?? "").trim() || null,
     ownerMobile: String(f.privateOwnerPhone ?? ownerEnrich?.owner_phone ?? "").replace(/\D/g, "") || null,
@@ -493,14 +492,12 @@ export function mktPotentialToRequest(
     priceTo: priceVal,
     urgent: null,
     status: p.status?.trim() || "فعال",
-    // DIR-MKT-EXPERT-RESOLVE-001 — actorCode خام می‌ماند (بذر پل)؛ actorName = نام حل‌شده.
-    // شناسهٔ خام (19xNNN) هرگز نام نیست → آژانس خوانا یا جانشین صادقانه.
+    // DIR-MKT-EXPERT-RESOLVE-001 + DIR-MKT-EXPERT-BRANCH-PURGE-001 (گام دوم مالک):
+    // actorCode خام می‌ماند (بذر پل)؛ actorName فقط نام حل‌شده — شناسهٔ خام و نام
+    // آژانس/حساب سیستمی (مثل «شعبه رضانژاد» — شاهد POT۴۳۸۷) هرگز جانشین نام
+    // کارشناس نمی‌شوند → null صادقانه. سینک بعدی با پل تازه خودکار پر می‌کند.
     actorCode: p.assignedUser ?? "melketun-sync",
-    actorName:
-      resolveMktSpecialistName(specialistBridge, p.assignedUser) ??
-      (isVtigerUserId(p.assignedUser)
-        ? p.agency?.trim() || "هماهنگ‌سازی MKT"
-        : p.assignedUser?.trim() || p.agency?.trim() || "هماهنگ‌سازی MKT"),
+    actorName: resolveMktSpecialistName(specialistBridge, p.assignedUser) ?? null,
     createdAt: parseMktJalali(p.createdTime),
     extractedAt: new Date(),
     extractionBatchId: runId,

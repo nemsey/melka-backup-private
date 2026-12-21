@@ -32,7 +32,8 @@ describe("گام اول-اولاً — موبایل کارشناس زیر نام
     const route = read("src/app/api/crm/arm-catalog/listings/route.ts");
     expect(route).toContain("buildExpertMobileIndex");
     // DIR-MKT-EXPERT-RESOLVE-001 — نام پیش از تطبیق موبایل حل می‌شود (شناسهٔ خام MKT → نام)
-    expect(route).toContain("expertMobileFor(mobileIndex, expertName)");
+    // DIR-MKT-EXPERT-BRANCH-PURGE-001 — شاخص تفکیک‌شده بر پایهٔ tenant (هم‌نامی ≠ هم‌شخص)
+    expect(route).toContain("expertMobileFor(mobileIndexOf(tenantKey), expertName)");
     expect(route).toContain("resolveMktSpecialistName(mktBridge, r.realtorName)");
     expect(route).toContain("listExpertProfiles({})");
     expect(route).not.toContain("mobileByExpert.get(r.realtorName)");
@@ -41,7 +42,8 @@ describe("گام اول-اولاً — موبایل کارشناس زیر نام
     const route = read("src/app/api/crm/arm-catalog/requests/route.ts");
     expect(route).toContain("buildExpertMobileIndex");
     // DIR-MKT-EXPERT-RESOLVE-001 — همان شاخص، روی نام حل‌شدهٔ کارشناس MKT
-    expect(route).toContain("expertMobileFor(mobileIndex, expertName)");
+    // DIR-MKT-EXPERT-BRANCH-PURGE-001 — شاخص تفکیک‌شده بر پایهٔ tenant (هم‌نامی ≠ هم‌شخص)
+    expect(route).toContain("expertMobileFor(mobileIndexOf(tenantKey), expertName)");
     expect(route).toContain("resolveMktSpecialistName(mktBridge, r.actorName)");
     expect(route).not.toContain("mobileByExpert.get(r.actorName)");
   });

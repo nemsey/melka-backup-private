@@ -31,6 +31,8 @@ import type { PrismaClient } from "@prisma/client";
 import { db as defaultDb } from "@/lib/db";
 // برگِ خالص — بدون واردات از کانکتور (چرخهٔ واردات ممنوع): مقدار tenant عین رجیستری یگانه
 import { TENANT_DB_VALUES } from "@/lib/tenants";
+// DIR-MKT-EXPERT-BRANCH-PURGE-001 (گام دوم مالک) — رجیستری شعب MKT (نام آژانس ≠ نام کارشناس)
+import { isMktBranch } from "@/lib/branches";
 
 /** آیا مقدار، شناسهٔ خام vtiger است؟ (19x617 · 617 — نه نام انسانی) */
 export function isVtigerUserId(raw: string | null | undefined): boolean {
@@ -38,6 +40,68 @@ export function isVtigerUserId(raw: string | null | undefined): boolean {
   const s = raw.trim();
   if (s === "") return false;
   return /^\d+x\d+$/.test(s) || /^\d{1,6}$/.test(s);
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+ * DIR-MKT-EXPERT-BRANCH-PURGE-001 (گام دوم مالک ۱۴۰۵/۱۰/۰۱) — مقادیر غیر-انسانی
+ * ---------------------------------------------------------------------------
+ * شواهد زندهٔ DB (مالک: «نام شعبه به‌جای نام و موبایل کارشناس درج شده»):
+ *   · M1 ownerName = نام آژانس (آسمان تبریز ×۲۱۶۴ · رضانژاد تبریز ×۸۵۴ · 17 شهریور ×۱)
+ *   · M2 actorName = «شعبه ×…» ×۱۹ · حساب سیستمی (کنترل کیفیت داده ×۱۱۰۶ · مدیر CRM ×۳۳۸)
+ *     · نام آژانس ×۵۶
+ * این‌ها هرگز «کارشناس» نیستند — ستون کارشناس فقط نام انسانی + موبایل می‌پذیرد.
+ * ═══════════════════════════════════════════════════════════════════════════ */
+
+/** حساب‌های سیستمی CRM ملکتون — نام انسانی نیستند (شاهد زندهٔ توزیع actorName) */
+export const MKT_SYSTEM_ACTORS: readonly string[] = [
+  "کنترل کیفیت داده",
+  "مدیر CRM",
+  "هماهنگ‌سازی MKT",
+] as const;
+
+/** آیا مقدار، نام آژانس/شعبهٔ MKT است (نه نام کارشناس)؟ — «شعبه ×…» + رجیستری شعب */
+export function isMktAgencyActor(raw: string | null | undefined): boolean {
+  const s = (raw ?? "").trim();
+  if (!s) return false;
+  if (s.startsWith("شعبه")) return true; // «شعبه رضانژاد» — حساب شعبه‌ای CRM
+  return isMktBranch(s) || (s === "17 شهریور تبریز");
+}
+
+/** آیا مقدار هرگز نام کارشناس نیست؟ (شناسهٔ خام · آژانس/شعبه · حساب سیستمی) */
+export function isMktNonPersonActor(raw: string | null | undefined): boolean {
+  return isVtigerUserId(raw) || isMktAgencyActor(raw) || MKT_SYSTEM_ACTORS.includes((raw ?? "").trim() as never);
+}
+
+/** استخراج شناسهٔ خام «کارشناس مسئول» از detailsJson آگهی M1 ملکتون
+ *  (قالب ردیف‌ها: [{label:"کارشناس مسئول", value:"19x617"}, …] — زنجیرهٔ شواهد) */
+export function parseMktSpecialistIdFromDetailsJson(detailsJson: string | null | undefined): string | null {
+  if (!detailsJson) return null;
+  try {
+    const parsed = JSON.parse(detailsJson) as unknown;
+    if (!Array.isArray(parsed)) return null;
+    for (const d of parsed) {
+      if (d && typeof d === "object" && (d as { label?: unknown }).label === "کارشناس مسئول") {
+        const v = String((d as { value?: unknown }).value ?? "").trim();
+        return v || null;
+      }
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
+
+/** استخراج شناسهٔ خام assignedUser از inputsJson درخواست M2 ملکتون
+ *  (قالب: {"assignedUser":"19x617", …} — دادهٔ خام CRM) */
+export function parseMktAssignedUserFromInputsJson(inputsJson: string | null | undefined): string | null {
+  if (!inputsJson) return null;
+  try {
+    const parsed = JSON.parse(inputsJson) as { assignedUser?: unknown };
+    const v = String(parsed?.assignedUser ?? "").trim();
+    return v || null;
+  } catch {
+    return null;
+  }
 }
 
 /** سطر خام پل M2 — (actorCode, actorName) از RequestRecord ملکتون */
@@ -62,7 +126,8 @@ export function buildMktSpecialistBridgeFromRows(rows: MktBridgeSourceRow[]): Mk
     if (!code || !name) continue;
     if (!isVtigerUserId(code)) continue;
     if (isVtigerUserId(name)) continue; // ردیف حل‌نشده — خودشناسه، پل نمی‌سازد
-    if (name === "هماهنگ‌سازی MKT") continue; // مقدار جانشین کانکتور، نام نیست
+    if (MKT_SYSTEM_ACTORS.includes(name as never)) continue; // حساب سیستمی، نام نیست
+    if (isMktAgencyActor(name)) continue; // نام آژانس/شعبه، نام کارشناس نیست
     if (!bridge.has(code)) bridge.set(code, name);
   }
   return bridge;
@@ -91,12 +156,31 @@ export async function buildMktSpecialistBridge(dbParam: PrismaClient | null = nu
  *   · شناسهٔ vtiger + در پل → نام واقعی
  *   · شناسهٔ vtiger + حل‌نشده → null (صداقت — «ثبت نشده در سامانه»، نه عدد خام)
  *   · نام واقعی (نه شناسه) → عیناً برمی‌گردد (بدون تغییر)
+ * DIR-MKT-EXPERT-BRANCH-PURGE-001 (گام دوم مالک):
+ *   · مقدار غیر-انسانی (آژانس/شعبه/سیستمی) هرگز نام نیست → حل از fallbackId،
+ *     وگرنه null («ثبت نشده در سامانه») — پیش از این نام آژانس (مثل «رضانژاد
+ *     تبریز» در ME۸۳۲۹) عین ستون «کارشناس» می‌نشست.
+ * @param fallbackId شناسهٔ خام vtiger زیرین (detailsJson «کارشناس مسئول» M1 ·
+ *        inputsJson.assignedUser M2) — فقط وقتی مقدار اصلی غیر-انسانی است آزموده می‌شود.
  */
-export function resolveMktSpecialistName(bridge: MktSpecialistBridge | null | undefined, raw: string | null | undefined): string | null {
-  if (!raw) return null;
+export function resolveMktSpecialistName(
+  bridge: MktSpecialistBridge | null | undefined,
+  raw: string | null | undefined,
+  fallbackId?: string | null,
+): string | null {
+  if (!raw) return resolveViaBridge(bridge, fallbackId);
   const s = raw.trim();
-  if (s === "") return null;
-  if (!isVtigerUserId(s)) return s; // نام واقعی است — دست‌نخورده
-  if (!bridge) return null;
+  if (s === "") return resolveViaBridge(bridge, fallbackId);
+  if (isVtigerUserId(s)) return bridge?.get(s) ?? resolveViaBridge(bridge, fallbackId);
+  if (isMktAgencyActor(s) || MKT_SYSTEM_ACTORS.includes(s as never)) {
+    return resolveViaBridge(bridge, fallbackId);
+  }
+  return s; // نام واقعی است — دست‌نخورده
+}
+
+/** حل از شناسهٔ جایگزین — فقط مقدار انسانیِ پذیرفتنی برمی‌گرداند */
+function resolveViaBridge(bridge: MktSpecialistBridge | null | undefined, id?: string | null): string | null {
+  const s = (id ?? "").trim();
+  if (!s || !bridge || !isVtigerUserId(s)) return null;
   return bridge.get(s) ?? null;
 }

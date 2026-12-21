@@ -33,10 +33,12 @@ import { normalizeFilterInput } from "@/lib/normalize-input";
  *  PN-079 — ارتقای ۲۵٬۰۰۰ → ۴۰٬۰۰۰ (عین property.repository — رفع KPI سقف‌خورده) */
 const LIST_SCAN_CAP = 40_000;
 
-/** PN-083 (بند ۱-۳ · ۱۴۰۵/۰۹/۱۷) — ستون‌های مردهٔ نمایش M2 (سنجش rg زنده = صفر استفاده) */
+/** PN-083 (بند ۱-۳ · ۱۴۰۵/۰۹/۱۷) — ستون‌های مردهٔ نمایش M2 (سنجش rg زنده = صفر استفاده)
+ *  DIR-MKT-EXPERT-BRANCH-PURGE-001 (گام سوم مالک) — armBranchTitle از حذف‌شده‌ها برگشت:
+ *  fallback شعبهٔ رکوردهای MKT است (آژانس خود رکورد وقتی کارشناس شعبهٔ ثبت‌شده ندارد). */
 const M2_UI_DROP_COLUMNS: ReadonlySet<string> = new Set([
   "stateName", "cityName", "platform", "customerDescription", "ownerNote",
-  "deposit", "confirmSms", "notifyMe", "changeable", "armBranchTitle",
+  "deposit", "confirmSms", "notifyMe", "changeable",
   "depositBudget", "rentBudget", "userPaymentMethodName", "userSeriousityName",
   "luxury", "occasion", "updatedAt", "extractedAt",
 ]);

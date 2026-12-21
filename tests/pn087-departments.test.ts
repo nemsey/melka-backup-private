@@ -230,11 +230,13 @@ describe("PN-087 · ستون «دپارتمان» + فیلتر در چهار ف�
     expect(M2_PAGE).toContain('params.append("department", d)');
   });
 
-  test("۵-پ) M3: سرستون دپارتمان + چیپ فیلتر + سلول", () => {
-    expect(M3_PAGE).toContain(">دپارتمان</TableHead>");
-    expect(M3_PAGE).toContain('id="m3-departments-filter"');
-    expect(M3_PAGE).toContain("data-department-cell");
-    expect(M3_PAGE).toContain('params.append("department", d)');
+  test("۵-پ) M3: کاشی معاملات فقط MTB — سنجاق department=tabriz و حذف ستون/فیلتر دپارتمان (DIR-M3-MTB-ONLY-001)", () => {
+    // گام اولِ دستور مالک ۱۴۰۵/۱۰/۰۱: «کاشی معاملات فقط مختص به MTB باشد» —
+    // فیلتر و ستون «دپارتمان» از کاشی حذف شد؛ واکشی همیشه department=tabriz دارد.
+    expect(M3_PAGE).toContain('params.set("department", "tabriz")');
+    expect(M3_PAGE).not.toContain('id="m3-departments-filter"');
+    expect(M3_PAGE).not.toContain("data-department-cell");
+    expect(M3_PAGE).not.toContain("params.append(\"department\", d)");
   });
 
   test("۵-ت) M4: سرستون دپارتمان + چیپ فیلتر + سلول", () => {

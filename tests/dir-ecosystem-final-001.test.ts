@@ -386,7 +386,8 @@ describe("DIR-ECOSYSTEM-FINAL · دستور سوم — واکشی سشن + شک�
     const requestsRoute = read("src/app/api/crm/arm-catalog/requests/route.ts");
     expect(requestsRoute).toContain("buildExpertMobileIndex");
     // DIR-MKT-EXPERT-RESOLVE-001 — همان شاخص PM، روی نام حل‌شدهٔ کارشناس MKT
-    expect(requestsRoute).toContain("expertMobileFor(mobileIndex, expertName)");
+    // DIR-MKT-EXPERT-BRANCH-PURGE-001 — شاخص تفکیک‌شده بر پایهٔ tenant (شعبه/موبایل MTB هرگز روی MKT)
+    expect(requestsRoute).toContain("expertMobileFor(mobileIndexOf(tenantKey), expertName)");
     expect(TABRIZ_NODE).toContain("syncExpertRegistry");
     // تنظیمات وضعیت — ردیف MTB با «دریافت N آگهی» (شمار صادقانه)
     expect(SYNC_STATUS).toContain('key: "tabriz"');

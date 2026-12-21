@@ -30,10 +30,12 @@ import { normalizeFilterInput } from "@/lib/normalize-input";
  *  آمار KPI را به ۲۵٬۰۰۰ سنجاق کرده بود و ردیف‌های قدیمی‌تر از فهرست حذف می‌کرد. */
 const LIST_SCAN_CAP = 40_000;
 
-/** PN-083 (بند ۱-۳) — ستون‌های مردهٔ نمایش در نمای «ui» واکشی نمی‌شوند (سنجش rg زنده = صفر استفاده) */
+/** PN-083 (بند ۱-۳) — ستون‌های مردهٔ نمایش در نمای «ui» واکشی نمی‌شوند (سنجش rg زنده = صفر استفاده)
+ *  DIR-MKT-EXPERT-BRANCH-PURGE-001 (گام سوم مالک) — armBranchTitle از حذف‌شده‌ها برگشت:
+ *  fallback شعبهٔ رکوردهای MKT است (آژانس خود رکورد وقتی کارشناس شعبهٔ ثبت‌شده ندارد). */
 const M1_UI_DROP_COLUMNS: ReadonlySet<string> = new Set([
   "imageCount", "addedToDivar", "addedToInsta", "isReposted", "isTarget",
-  "armBranchTitle", "stateName", "cityName", "ownerNote", "updatedAt", "extractedAt",
+  "stateName", "cityName", "ownerNote", "updatedAt", "extractedAt",
 ]);
 
 /** ستون‌های کوئری خام نمای کامل (پیش‌فرض — عین رفتار قبل) */
