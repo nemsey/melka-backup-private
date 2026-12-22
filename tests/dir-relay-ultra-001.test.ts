@@ -71,7 +71,8 @@ describe("DIR-RELAY-ULTRA-001 · گام اول — آمار زندهٔ دریا�
   });
 
   test("شمارش ارسال درخواست در تخلیهٔ نتیجه (drain_spool)", () => {
-    expect(coreCode).toContain("BATCHES=$((BATCHES+1))\n    MSG_SENT=$(( MSG_SENT + ${totaln:-0} ))");
+    expect(coreCode).toContain("BATCHES=$((BATCHES+1))\n      MSG_SENT=$(( MSG_SENT + ${totaln:-0} ))");
+    // نسل U (فاز ۳): شمارنده‌ها درون حلقهٔ بسته‌بندی ۲۰تایی هستند
     expect(coreCode).toContain('log "جریان نتیجه: ${totaln:-0} مورد → ${errn:-0} خطا (مجموع: دریافت $MSG_RECV · ارسال $MSG_SENT');
   });
 
@@ -145,6 +146,8 @@ describe("DIR-RELAY-ULTRA-001 · آزمون رفتاری تابع stats_line ت�
       "MSG_RECV=5; MSG_SENT=4; SERVED=2; ERRORS=1; BATCHES=2; LOOPS=11",
       "LAST_STATS=0; RELAY_START_TS=$(( $(date +%s) - 7325 ))",
       "ARM_RATE_CURRENT=45; ARM_CONC=8; URL_IDX=1; BOOST_MODE=0; STEALTH=1",
+      "WS_BRIDGE=0; WS_HB_FILE=/nonexistent; CACHE_HIT=0; CACHE_MISS=0",
+      "cache_flush_counters() { :; }",
       "log() { echo \"[\$(date '+%H:%M:%S')] \$*\"; }",
       fn,
       "stats_line",

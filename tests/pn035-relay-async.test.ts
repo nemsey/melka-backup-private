@@ -21,7 +21,7 @@
 import { describe, test, expect, beforeAll, afterAll } from "bun:test";
 import { execSync } from "node:child_process";
 import { createHmac, createHash } from "node:crypto";
-import { gunzipSync } from "node:zlib";
+import { gunzipSync, brotliDecompressSync } from "node:zlib";
 import { readFileSync, writeFileSync, unlinkSync, existsSync, mkdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { buildRelayScript, buildInstallCommand } from "../src/lib/melk-api/relay-script";
@@ -62,12 +62,15 @@ describe("PN-035 · A) اسکریپت نسل J — ساختار", () => {
     expect(script).toContain("[.request]");
   });
 
-  test("A-4) نتیجهٔ دسته‌ای — ادغام jq از stdin (PN-036: رفع ARG_MAX) + POST جریانی از انبار (نسل N)", () => {
+  test("A-4) نتیجهٔ دسته‌ای — ادغام jq از stdin (PN-036) + POST جریانی از انبار (نسل N) + بسته‌های ۲۰تایی (نسل U · DIR-RELAY-WEBSOCKET-001 فاز ۳)", () => {
     expect(script).toContain("jq -sc '.'");
     expect(script).toContain('post_results "$payload"');
-    // نسل N: drain_spool — cat فایل‌های انبار → jq از stdin (نه آرگومان خط فرمان)
-    expect(script).toContain("payload=$(printf '%s\\n' \"$files\" | xargs cat 2>/dev/null | jq -sc");
+    // نسل N→U: drain_spool — cat فایل‌های انبار → jq از stdin، در بسته‌های ۲۰تایی
+    expect(script).toContain("head -n \"$RESULTS_BATCH_MAX\"");
+    expect(script).toContain("payload=$(printf '%s\\n' \"$batch_files\" | xargs cat 2>/dev/null | jq -sc");
     expect(script).toContain('| xargs rm -f 2>/dev/null'); // عکسبندی فهرست — حذف دقیقاً همان فایل‌های پست‌شده
+    expect(script).toContain('RESULTS_BATCH_MAX=20');
+    expect(script).toContain('"/api/mobile-relay/results-batch"'); // مسیر بسته‌ای با کشف خودکار
   });
 
   test("A-5) پایداری نتیجه — retry×۳ + backoff + ذخیرهٔ محلی + TTL + بازپخش (فاز ۲)", () => {
@@ -239,8 +242,11 @@ describe("PN-035 · B) اجرای واقعی اسکریپت نسل J در برا
   };
 
   const runScript = () => {
+    // نسل U (فاز ۶): MELKA_HARNESS=1 → بدون نگهبان مستقل → صفر زامبی بین‌تستی
+    // (ریشهٔ ناپایداری بین‌اجرایی: نگهبانِ تست قبل، هسته را دوباره بالا می‌آورد و
+    //  لاگ/رکوردهای تست جاری را آلوده می‌کرد — مستند در سرفصل B همین فایل)
     scriptProc = Bun.spawn(["bash", "-c", `exec bash ${SCRIPT_PATH} > ${LOG} 2>&1`], {
-      env: { ...process.env, HOME: HOME_DIR },
+      env: { ...process.env, HOME: HOME_DIR, MELKA_HARNESS: "1" },
       cwd: REPO,
       stdout: "ignore",
       stderr: "ignore",
@@ -320,7 +326,14 @@ describe("PN-035 · B) اجرای واقعی اسکریپت نسل J در برا
       for (const r of readRecords().filter((x) => x.kind === "result")) {
         try {
           const w = Buffer.from(r.body_b64, "base64");
-          const text = r.headers["content-encoding"] === "gzip" ? gunzipSync(w).toString("utf8") : w.toString("utf8");
+          // نسل U (فاز ۲): سیم br/gzip/خام — عین سرور باز می‌کند
+          const enc = r.headers["content-encoding"];
+          const text =
+            enc === "gzip"
+              ? gunzipSync(w).toString("utf8")
+              : enc === "br"
+                ? brotliDecompressSync(w).toString("utf8")
+                : w.toString("utf8");
           for (const item of JSON.parse(text) as Array<{ id?: string }>) if (item.id) ids.add(item.id);
         } catch {
           /* پست ناقص/در حال نوشتن — چرخهٔ بعد */
@@ -346,7 +359,13 @@ describe("PN-035 · B) اجرای واقعی اسکریپت نسل J در برا
 
     const decode = (r: (typeof results)[number]): Array<{ id: string; error?: string }> => {
       const w = Buffer.from(r.body_b64, "base64");
-      const text = r.headers["content-encoding"] === "gzip" ? gunzipSync(w).toString("utf8") : w.toString("utf8");
+      const enc = r.headers["content-encoding"];
+      const text =
+        enc === "gzip"
+          ? gunzipSync(w).toString("utf8")
+          : enc === "br"
+            ? brotliDecompressSync(w).toString("utf8")
+            : w.toString("utf8");
       return JSON.parse(text) as Array<{ id: string; error?: string }>;
     };
     const all = results.flatMap(decode);
@@ -357,7 +376,7 @@ describe("PN-035 · B) اجرای واقعی اسکریپت نسل J در برا
     // مسیر gzip فعال بود برای پست‌های بزرگ (بدنهٔ سیم > ۱KB)
     for (const res of results) {
       if (Buffer.from(res.body_b64, "base64").length > 1024) {
-        expect(res.headers["content-encoding"]).toBe("gzip");
+        expect(["gzip", "br"]).toContain(res.headers["content-encoding"]); // نسل U: br ترجیحی · gzip عقبه
         // امضای گوشی روی «همان بایت‌های فشردهٔ سیم» — قرارداد فاز ۶
         const wire = Buffer.from(res.body_b64, "base64");
         const digest = createHash("sha256").update(wire).digest("hex");

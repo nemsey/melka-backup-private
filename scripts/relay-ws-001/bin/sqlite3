@@ -1,0 +1,41 @@
+#!/usr/bin/env bun
+/**
+ * bin/sqlite3 — شیم CLI برای هارنس آزمون (DIR-RELAY-WEBSOCKET-001 · فاز ۶)
+ * ---------------------------------------------------------------------------
+ * سندباکس CI بستهٔ sqlite3 CLI ندارد؛ اسکریپت رلهٔ production دقیقاً «sqlite3»
+ * را صدا می‌زند (قرارداد CLI ترموکس). این شیم همان قرارداد را با bun:sqlite
+ * پیاده می‌کند — فقط برای تست/E2E در PATH قرار می‌گیرد، نه در گوشی مالک.
+ *
+ * پشتیبانی: [-separator X] <db> <SQL> — SELECT/PRAGMA خروجی ردیف‌ها (جداکننده) ·
+ * بقیه exec. خروج ۱ روی خطا (عین CLI واقعی).
+ */
+const args = process.argv.slice(2);
+let separator = "|";
+const rest: string[] = [];
+for (let i = 0; i < args.length; i++) {
+  if (args[i] === "-separator") {
+    separator = args[i + 1] ?? "|";
+    i++;
+    continue;
+  }
+  rest.push(args[i]);
+}
+const dbPath = rest[0];
+const sql = rest.slice(1).join(" ");
+if (!dbPath || !sql) process.exit(1);
+try {
+  const { Database } = require("bun:sqlite");
+  const db = new Database(dbPath, { create: true });
+  const head = sql.trim().replace(/^\(.*?\)\s*/, "").toUpperCase();
+  if (head.startsWith("SELECT") || head.startsWith("PRAGMA")) {
+    const rows = db.prepare(sql).all() as Record<string, unknown>[];
+    for (const r of rows) {
+      console.log(Object.values(r).join(separator));
+    }
+  } else {
+    db.exec(sql);
+  }
+  db.close();
+} catch {
+  process.exit(1);
+}

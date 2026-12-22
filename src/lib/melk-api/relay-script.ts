@@ -87,6 +87,29 @@
  *       ~۶۰KB می‌رسد (~۱۰ برابر اقتصاد دیتای موبایل مالک در خزش کامل ۲۱۳صفحه‌ای
  *       چهار فهرست). قرارداد نتیجه (bodyB64 = HTML بازشده) بدون تغییر می‌ماند.
  *   نسل‌های قدیمی این دو را ندارند؛ نسل T پس از نصب تازهٔ کدنصب فعال می‌شود.
+ *
+ *
+ * نسل U = DIR-RELAY-WEBSOCKET-001 (دستور شورا ۲۰۲۶-۱۲-۲۲ · «بازطراحی پروتکل —
+ *   نه سرویس جدید» · هدف: کاهش ۱۰ تا ۵۰ برابری زمان انتقال):
+ *   فاز ۱ — جایگزینی Polling با WebSocket: پل Node صفر-وابستگی (ws-bridge.js —
+ *       RFC6455 بومی) همیشه متصل به ws(s)://SERVER/relay/ws می‌ماند؛ سرور کارهای
+ *       آماده را در همان کانال Push می‌کند (گروه‌های ۵تایی + کنترل جریان اعتباری
+ *       ready). قطع پل = fallback خودکار به مسیر poll نسل‌های قبل (پایداری حفظ).
+ *       AuditLog: relay:websocket:{state}:{reconnect_count}.
+ *   فاز ۲ — فشرده‌سازی Brotli: نتایج پیش از ارسال با brotli سطح ۵..۸ فشرده
+ *       می‌شوند (Content-Encoding: br · سرور خودکار باز می‌کند · عقبه: gzip نسل
+ *       قبل · خام) — ~۷۰-۸۰٪ کاهش حجم سیم.
+ *   فاز ۳ — Batching: نتایج در بسته‌های ۲۰تایی جمع و یک‌جا به
+ *       POST /api/mobile-relay/results-batch (مستعار /relay/results-batch)
+ *       می‌روند — رفت‌وبرگشت از N به N/20 (کشف اندپوینت با آزمون؛ سرورهای نسل ≤T
+ *       به /result عقبه می‌روند).
+ *   فاز ۴ — موازی‌سازی: ۵ درخواست هم‌زمان به API ایرانی با تأخیر توزیع‌شده
+ *       (کارگر i×۳۰۰ms بعد از قبلی) + احترام کامل به حاکم نرخ/WAF نسل P.
+ *   فاز ۵ (P1) — کش محلی TTL: پاسخ‌های GET در sqlite بومی گوشین ۵ دقیقه کش
+ *       می‌شوند — درخواست تکراری بدون تماس با منبع جواب می‌گیرد.
+ *       AuditLog: relay:cache:hit/miss (از هدر بسته‌ها + پیام‌های hb پل).
+ *   نسل‌های سرور قدیمی: همهٔ فاز‌ها با عقبهٔ صادقانه کار می‌کنند — پل وصل نشد
+ *       → poll؛ results-batch نبود → /result؛ brotli نبود → gzip؛ کش نبود → دورخورد.
  */
 
 export interface RelayScriptConfig {
@@ -133,6 +156,12 @@ export function buildRelayScript(cfg: RelayScriptConfig): string {
 #         (سایت از موبایل ۲۵–۱۲۰ث پاسخ می‌دهد؛ کلاس ۵۰ثی هر صفحه را هدر می‌داد)
 #         + انتقال فشرده --compressed (صفحهٔ فهرست ۵۵۷KB ← ~۶۰KB؛ ~۱۰ برابر
 #         اقتصاد دیتای موبایل مالک در خزش کامل).
+# نسل U = DIR-RELAY-WEBSOCKET-001 (شورا ۲۰۲۶-۱۲-۲۲ · «کندی رله را با بازطراحی
+#         پروتکل حل کن — نه سرویس جدید»): پل WebSocket صفر-وابستگی
+#         (ws-bridge.js · RFC6455 بومی) همیشه متصل به /relay/ws — کارها Push
+#         می‌شوند (گروه ۵تایی + اعتبار جریان) · قطع پل = poll عقبه ·
+#         Brotli سطح ۶ (عقبه gzip/خام) · بسته‌های ۲۰تایی به results-batch ·
+#         موازی‌سازی ۵راههٔ ملکتون با پلکان ۳۰۰ms · کش TTL ۳۰۰ث sqlite.
 # ============================================================
 set -u
 
@@ -162,7 +191,7 @@ EXPRESS_POLL_S=5                    # فاصلهٔ poll میان‌موجی (ب�
 EXPRESS_POLL_S_BOOST=2              # نسل O: فاصلهٔ poll میان‌موجی در «حالت تمام‌ظرفیت» کاشی تغییرات
 BOOST_MODE=0                        # نسل O: ۱ = حالت تمام‌ظرفیت (پرچم boost سرور) · ۰ = عادی
 EXPRESS_POLL_BATCH=12               # اندازهٔ برداشت poll میان‌موجی
-FLUSH_MIN=48                        # فلش جریان نتیجه وقتی انبار پر شد…
+FLUSH_MIN=20                        # نسل U (فاز ۳): یک بستهٔ ۲۰تایی کامل = فلش فوری
 FLUSH_AGE_S=4                       # …یا قدیمی‌ترین نتیجهٔ ارسال‌نشده ۴ث شد
 FLUSH_BYTES=6000000                 # …یا حجم انبار از ۶MB گذشت (سقف سرور ۱۶MB)
 
@@ -211,6 +240,36 @@ HEAVY_TIMEOUT=50                    # غنی‌سازی/جزئیات سنگین 
 MKT_TIMEOUT=150                     # ملکتون (melketun.com + melketun.app) — سایت کند بومی
 TIMEOUT_RETRY_DELAY=5               # فاصلهٔ تلاش دوم برای خطای ۲۸ (تایم‌اوت)
 
+# ── نسل U (DIR-RELAY-WEBSOCKET-001 · شورا ۲۰۲۶-۱۲-۲۲ · «بازطراحی پروتکل، نه سرویس جدید») ──
+# هدف: کاهش ۱۰ تا ۵۰ برابری زمان انتقال — پنج ستون پروتکلی:
+WS_BRIDGE=1                         # فاز ۱: پل WS (خاموشی: MELKA_WS=disabled → poll عقبه)
+[ "\${MELKA_WS:-enabled}" = "disabled" ] && WS_BRIDGE=0
+WS_MAINT_POLL_S=25                  # فاز ۱: poll سبک نگهداشت حین اتصال پل (پرچم‌ها + شکار فرصت‌طلبانه)
+WS_HB_FRESH_S=35                   # فاز ۱: تازگی ضربان پل — کهنه‌تر = قطع = سقوط به poll کامل
+BROTLI_Q=6                          # فاز ۲: سطح Brotli (۵..۸ عین دستور) — عقبه: gzip، سپس خام
+RESULTS_BATCH_MAX=20               # فاز ۳: بسته‌های ۲۰تایی به results-batch (N → N/20 رفت‌وبرگشت)
+MKT_PARALLEL=5                     # فاز ۴: سقف هم‌زمانی میزبان‌های ملکتون — ۵ درخواست هم‌زمان
+CACHE_TTL_S=300                    # فاز ۵ (P1): عمر کش محلی GET عمومی ملکتون — ۵ دقیقه
+# مسیرهای نسل U — زیر پوشهٔ نصب
+WS_BRIDGE_PID_FILE="\$MELKA_HOME/ws-bridge.pid"
+WS_JOBS_DIR="\$MELKA_HOME/ws-jobs"
+WS_HB_FILE="\$MELKA_HOME/ws-heartbeat"
+WS_BRIDGE_LOG="\$MELKA_HOME/ws-bridge.log"
+CACHE_DB="\$MELKA_HOME/relay-cache.db"
+CACHE_EVENTS="\$MELKA_HOME/cache-events"
+CACHE_COUNTERS="\$MELKA_HOME/cache-counters.json"
+BATCH_MODE_FILE="\$MELKA_HOME/batch-endpoint-mode"
+CACHE_HIT=0                          # فاز ۵: شمار کش‌خورده (تجمیع والد — کارگران fork هستند)
+CACHE_MISS=0                         # فاز ۵: شمار کش‌نخورده
+LAST_WS_MAINT_POLL=0                 # فاز ۱: زمان آخرین poll نگهداشت
+LAST_WS_RESPAWN=0                   # فاز ۱: مهار بازآید پل (هر ≥۳۰ث یک‌بار)
+WS_IDLE=0                            # فاز ۱: شمار حلقه‌های بیکاری پل (ضربان نمایشی هر ~۶۰ث)
+NODE_BIN=""                          # فاز ۱: مسیر node (در راه‌اندازی پر می‌شود)
+# ── قلاب‌های هارنس آزمون (پیش‌فرض خاموش — تولیدِ production دست‌نخورده می‌ماند) ──
+MELKA_HARNESS="\${MELKA_HARNESS:-0}"
+MELKA_HARNESS_HOSTS="\${MELKA_HARNESS_HOSTS:-}"       # پیشوندهای URL آزمون E2E (جدا با |)
+MELKA_HARNESS_INSECURE="\${MELKA_HARNESS_INSECURE:-0}"  # فقط میزبان محلی آزمون (curl -k)
+
 # ── نسل N: بی‌توقف — تلاش تطبیقی احراز (401/403 نهایی) و سرپرایز ──
 AUTH_RETRY_BASE=30                  # نخستین مکث پس از رد احراز
 AUTH_RETRY_MAX=300                  # سقف مکث (۵ دقیقه)
@@ -226,7 +285,7 @@ ARM_RATE_MAX=60                     # سقف تماس ARM در دقیقه — ح
 ARM_RATE_MAX_BOOST=120              # سقف تماس ARM در دقیقه — حالت تمام‌ظرفیت
 ARM_RATE_MIN=15                     # کف نرخ ARM پس از تشدید بن
 ARM_RATE_CURRENT=60                 # نرخ جاری (تطبیقی — با سلامت بازمی‌گردد)
-ARM_CONC=6                          # همزمانی جاری ARM (تطبیقی: شروع محافظه‌کار)
+ARM_CONC=5                          # نسل U (فاز ۴): ۵ درخواست هم‌زمان — خط پایهٔ حاکم تطبیقی (۲..۱۶ نسل P پابرجا)
 ARM_CONC_MAX=16                     # سقف همزمانی ARM در سلامت کامل
 ARM_CONC_MIN=2                      # کف همزمانی (حتی در جنگ با WAF دوتایی می‌ماند)
 ARM_WAF_COOLDOWN_UNTIL=0            # زمان پایان قطع فعلی ARM (epoch ثانیه)
@@ -399,14 +458,15 @@ stats_line() {
   # نسل S: فقط پوستهٔ اصلی می‌نویسد — کارگرانِ fork (BASHPID ≠ $$) نسخهٔ کهنهٔ
   # شمارنده‌ها را روی stats.json بازنویسی نکنند؛ خواب تکه‌ای داخل کارگران هم بی‌ضرر است.
   [ "\$BASHPID" != "\$\$" ] && return 0
+  cache_flush_counters
   local now up
   now=\$(date +%s)
   [ \$(( now - LAST_STATS )) -lt \$STATS_EVERY_S ] && return 0
   LAST_STATS=\$now
   up=\$(( now - RELAY_START_TS )); [ "\$up" -lt 0 ] && up=0
-  log "📊 آمار: دریافت \$MSG_RECV پیام · ارسال \$MSG_SENT درخواست · تحویل \$SERVED نتیجه · خطا \$ERRORS · \$BATCHES دسته · چرخه \$LOOPS · آنلاین \$(printf '%02d:%02d' \$(( up / 3600 )) \$(( (up % 3600) / 60 ))) · حاکم ARM: نرخ \$ARM_RATE_CURRENT/دقیقه · همزمانی \$ARM_CONC · مسیر \$( [ \$URL_IDX -eq 0 ] && echo اصلی || echo جایگزین )"
-  printf '{"ts":%s,"startTs":%s,"recv":%s,"sent":%s,"served":%s,"errors":%s,"batches":%s,"loops":%s,"rate":%s,"conc":%s,"boost":%s,"stealth":%s,"pid":%s,"restarts":%s}\\n' \\
-    "\$now" "\$RELAY_START_TS" "\$MSG_RECV" "\$MSG_SENT" "\$SERVED" "\$ERRORS" "\$BATCHES" "\$LOOPS" "\$ARM_RATE_CURRENT" "\$ARM_CONC" "\$BOOST_MODE" "\$STEALTH" "\$\$" "\${SUP_RESTARTS:-0}" > "\$STATS_FILE.tmp" 2>/dev/null && mv -f "\$STATS_FILE.tmp" "\$STATS_FILE" 2>/dev/null || true
+  log "📊 آمار: دریافت \$MSG_RECV پیام · ارسال \$MSG_SENT درخواست · تحویل \$SERVED نتیجه · خطا \$ERRORS · \$BATCHES دسته · چرخه \$LOOPS · کش \$CACHE_HIT/\$CACHE_MISS · آنلاین \$(printf '%02d:%02d' \$(( up / 3600 )) \$(( (up % 3600) / 60 ))) · حاکم ARM: نرخ \$ARM_RATE_CURRENT/دقیقه · همزمانی \$ARM_CONC · مسیر \$( [ \$URL_IDX -eq 0 ] && echo اصلی || echo جایگزین ) · بستر \$( [ \$WS_BRIDGE -eq 1 ] && ws_alive && echo پل-WS || echo poll )"
+  printf '{"ts":%s,"startTs":%s,"recv":%s,"sent":%s,"served":%s,"errors":%s,"batches":%s,"loops":%s,"rate":%s,"conc":%s,"boost":%s,"stealth":%s,"pid":%s,"restarts":%s,"ws":%s,"cacheHit":%s,"cacheMiss":%s}\\n' \\
+    "\$now" "\$RELAY_START_TS" "\$MSG_RECV" "\$MSG_SENT" "\$SERVED" "\$ERRORS" "\$BATCHES" "\$LOOPS" "\$ARM_RATE_CURRENT" "\$ARM_CONC" "\$BOOST_MODE" "\$STEALTH" "\$\$" "\${SUP_RESTARTS:-0}" "\$( [ \$WS_BRIDGE -eq 1 ] && ws_alive && printf 1 || printf 0 )" "\$CACHE_HIT" "\$CACHE_MISS" > "\$STATS_FILE.tmp" 2>/dev/null && mv -f "\$STATS_FILE.tmp" "\$STATS_FILE" 2>/dev/null || true
   # نسل S: pid/بازآید در بقا آمار (حکم سلامت status.sh) + چرخش relay.log
   relay_log_rotate
   return 0
@@ -467,6 +527,15 @@ fi
 # نبودش فاجعه نیست (پشتیبان jsonl نسل‌های قبل برقرار است) و هرگز نصب را نمی‌شکند.
 if ! need_cmd sqlite3 && need_cmd pkg; then
   pkg install -y sqlite >/dev/null 2>&1 || true
+fi
+
+# نسل U (DIR-RELAY-WEBSOCKET-001): brotli (فاز ۲) + node برای پل WS (فاز ۱) —
+# بهترین‌تلاش؛ نبود هرکدام = عقبهٔ صادقانه (gzip / poll) — نصب هرگز نمی‌شکند.
+if ! need_cmd brotli && need_cmd pkg; then
+  pkg install -y brotli >/dev/null 2>&1 || true
+fi
+if { ! need_cmd node && ! need_cmd nodejs; } && need_cmd pkg; then
+  pkg install -y nodejs-lts >/dev/null 2>&1 || true
 fi
 
 # ── PN-031-G: وارسی پیکربندی — مقادیر احراز باید نان‌خالی باشند ──
@@ -530,6 +599,13 @@ relay_exit() {
       termux-wake-unlock 2>/dev/null
       log "🔓 Wake Lock آزاد شد."
   fi
+  # نسل U (فاز ۱): پل WS همراه هسته خاموش می‌شود (تک‌چرخهٔ عمر)
+  if [ -f "\$WS_BRIDGE_PID_FILE" ]; then
+    local _wp
+    _wp=\$(cat "\$WS_BRIDGE_PID_FILE" 2>/dev/null)
+    case "\$_wp" in ""|*[!0-9]*) ;; *) kill "\$_wp" 2>/dev/null || true ;; esac
+    rm -f "\$WS_BRIDGE_PID_FILE" 2>/dev/null || true
+  fi
   return 0
 }
 trap relay_exit EXIT
@@ -552,6 +628,8 @@ sync_clock() {
   SERVER_EPOCH=\$(date -d "$T" +%s 2>/dev/null) || return 1
   LOCAL_EPOCH=\$(date +%s)
   CLOCK_OFFSET=\$(( (SERVER_EPOCH - LOCAL_EPOCH) * 1000 ))
+  # نسل U (فاز ۱): پل WS همین آفست را می‌خواند (امضای خود را با آن می‌سازد)
+  printf '%s' "\$CLOCK_OFFSET" > "\$MELKA_HOME/clock-offset" 2>/dev/null || true
   if [ \${CLOCK_OFFSET#-} -gt 60000 ]; then
     log "هشدار: ساعت این گوشی حدود \$(( CLOCK_OFFSET / 60000 )) دقیقه با سرور اختلاف دارد — امضا با ساعت سرور اصلاح می‌شود"
   fi
@@ -612,14 +690,16 @@ signed_curl() {
   LAST_HTTP_CODE="\${raw##*\$'\\n'}"
   LAST_HTTP_CODE="\${LAST_HTTP_CODE//[!0-9]/}"
   [ -z "$LAST_HTTP_CODE" ] && LAST_HTTP_CODE=0
+  # نسل U (فاز ۳): کد در فایل نیز می‌نشاند — کشف اندپوینت از دل جای‌گذاری فرمان (subshell)
+  printf '%s' "$LAST_HTTP_CODE" > "\${MELKA_HOME:-\$HOME}/last-http-code" 2>/dev/null || true
   printf '%s' "\${raw%\$'\\n'*}"
   return $rc
 }
 
 # ── PN-035 (فاز ۶): امضای بدنهٔ فایلی (gzip) — امضا روی بایت‌های فشردهٔ سیم ──
 signed_curl_file() {
-  # $1 = مسیر روت · $2 = فایل بدنه (بایت خام) · $3 = Content-Encoding (مثلاً gzip)
-  local path="$1" file="$2" enc="$3"
+  # $1 = مسیر روت · $2 = فایل بدنه (بایت خام) · $3 = Content-Encoding (مثلاً gzip) · $4.. = آرگومانهای curl اضافی
+  local path="$1" file="$2" enc="$3"; shift 3
   local ts digest sig
   ts=\$(( \$(date +%s%3N) + CLOCK_OFFSET ))
   digest=\$(sha256hex < "$file")
@@ -631,34 +711,296 @@ signed_curl_file() {
   rate_gate
   local enc_args=()
   [ -n "$enc" ] && enc_args=(-H "Content-Encoding: $enc")
-  curl --http1.1 -A "$UA" -sS -v --max-time 60 "\$(cur_url)$path" \\
+  # نسل U (فاز ۳): کد وضعیت با -w به انتهای خروجی می‌چسبد (عین signed_curl) —
+  # کشف اندپوینت بسته‌ای به آن نیاز دارد؛ بدنه بدون خط کد چاپ می‌شود.
+  # $4.. = آرگومانهای curl اضافی (مثلاً هدر X-Melka-Cache-Stats فاز ۵)
+  local raw rc
+  raw=\$(curl --http1.1 -A "$UA" -sS -v --max-time 90 "\$(cur_url)$path" \\
     -X POST -H "Content-Type: application/json" "\${enc_args[@]+"\${enc_args[@]}"}" --data-binary @"$file" \\
+    "\$@" \\
     -H "X-Melka-Relay-Device: $DEVICE_ID" \\
     -H "X-Melka-Timestamp: $ts" \\
     -H "X-Melka-Signature: $sig" \\
-    2> >(sed -u 's/^\\(> *X-Melka-Signature: \\).*/\\1<redacted>/; s/^\\(< *X-Melka-Signature: \\).*/\\1<redacted>/' >> "$RELAY_DEBUG" 2>/dev/null)
-  local rc=$?
+    -w '\n%{http_code}' \\
+    2> >(sed -u 's/^\\(> *X-Melka-Signature: \\).*/\\1<redacted>/; s/^\\(< *X-Melka-Signature: \\).*/\\1<redacted>/' >> "$RELAY_DEBUG" 2>/dev/null))
+  rc=$?
   debug_rotate
+  LAST_HTTP_CODE="\${raw##*\$'\n'}"
+  LAST_HTTP_CODE="\${LAST_HTTP_CODE//[!0-9]/}"
+  [ -z "$LAST_HTTP_CODE" ] && LAST_HTTP_CODE=0
+  # نسل U (فاز ۳): کد در فایل نیز می‌نشاند — کشف اندپوینت از دل جای‌گذاری فرمان (subshell)
+  printf '%s' "$LAST_HTTP_CODE" > "\${MELKA_HOME:-\$HOME}/last-http-code" 2>/dev/null || true
+  printf '%s' "\${raw%\$'\n'*}"
   return $rc
 }
 
-# ── PN-035 (فاز ۶): ارسال یک بدنهٔ نتیجه — gzip اگر > آستانه ──
-submit_batch_raw() {
-  # $1 = رشتهٔ JSON آرایهٔ نتیجه‌ها → خروجی: پاسخ سرور روی stdout
-  local payload="$1"
-  if [ "\${#payload}" -gt "$GZIP_THRESHOLD" ] && need_cmd gzip; then
-    local gz; gz=\$(mktemp)
-    if printf '%s' "$payload" | gzip -c > "$gz" 2>/dev/null; then
-      signed_curl_file "/api/mobile-relay/result" "$gz" "gzip"
-      local rc=$?
-      rm -f "$gz"
-      return $rc
-    fi
-    rm -f "$gz"
-    log "gzip ناموفق — ارسال فشرده نشده"
+# ── نسل U (فاز ۳): کشف اندپوینت نتیجه — حالت در «فایل» می‌ماند (post_results
+# درون جای‌گذاری فرمان اجرا می‌شود؛ متغیرِ حافظهٔ فرایند والد را نمی‌بیند) ──
+batch_endpoint_mode() {
+  # خروجی: batch | single | unknown
+  local m=""
+  [ -f "\$BATCH_MODE_FILE" ] && m=\$(cat "\$BATCH_MODE_FILE" 2>/dev/null)
+  case "\$m" in batch|single) printf '%s' "\$m" ;; *) printf 'unknown' ;; esac
+}
+
+# ── نسل U (فاز ۲+۳): ارسال بدنهٔ فایل‌شده — Content-Encoding: br → gzip → خام ·
+# مسیر: POST /api/mobile-relay/results-batch (کشف با آزمون) → عقبهٔ /result ──
+post_result_body() {
+  # $1 = فایل بدنه (بایت خام سیم) · $2 = Content-Encoding · $3 = آمار کش (اختیاری)
+  local file="$1" enc="$2" cachestat="\${3:-}"
+  local mode rc out1 code1 cs_args=()
+  [ -n "\$cachestat" ] && cs_args=(-H "X-Melka-Cache-Stats: \$cachestat")
+  mode=\$(batch_endpoint_mode)
+  if [ "\$mode" = "single" ]; then
+    signed_curl_file "/api/mobile-relay/result" "\$file" "\$enc" \${cs_args[@]+"\${cs_args[@]}"}
+    return \$?
   fi
-  signed_curl "/api/mobile-relay/result" "$payload" \\
-    -X POST -H "Content-Type: application/json" --data-binary "$payload"
+  # کد وضعیت با خط آخر stdout سفر می‌کند (signed_curl_file در جای‌گذاری فرمان است)
+  out1=\$(signed_curl_file "/api/mobile-relay/results-batch" "\$file" "\$enc" \${cs_args[@]+"\${cs_args[@]}"})
+  rc=\$?
+  # کد وضعیت از فایل (پایدار در برابر subshell — نسل U فاز ۳)
+  code1=\$(cat "\${MELKA_HOME:-\$HOME}/last-http-code" 2>/dev/null)
+  case "\$code1" in ""|*[!0-9]*) code1=0 ;; esac
+  if [ "\$rc" -eq 0 ] && { [ "\$code1" = "404" ] || [ "\$code1" = "405" ] || [ "\$code1" = "415" ]; }; then
+    printf 'single' > "\$BATCH_MODE_FILE" 2>/dev/null || true
+    log "اندپوینت بسته‌ای روی این سرور نیست (HTTP \$code1) — بازگشت پایدار به /result (عقبهٔ سرور نسل ≤T)" >&2 # نسل U: لاگ به stderr — این تابع در جای‌گذاری فرمان اجرا می‌شود و stdoutِ پاسخ است
+    signed_curl_file "/api/mobile-relay/result" "\$file" "\$enc" \${cs_args[@]+"\${cs_args[@]}"}
+    return \$?
+  fi
+  if [ "\$rc" -eq 0 ] && [ "\$code1" = "200" ]; then
+    printf 'batch' > "\$BATCH_MODE_FILE" 2>/dev/null || true
+  fi
+  printf '%s' "\$out1"
+  return "\$rc"
+}
+
+# ── نسل U (فاز ۳): ارسال بدنهٔ کوچک (زیر آستانهٔ فشرده‌سازی) بدون فایل واسطه ──
+post_result_json() {
+  # $1 = رشتهٔ JSON · $2 = آمار کش (اختیاری)
+  # کشف با آزمون: بدنهٔ تلاش نخست هرگز به پاسخ نهایی نمی‌چسبد (یک بدنه = یک حکم)
+  local payload="$1" cachestat="\${2:-}"
+  local mode rc out1 code1 cs_args=()
+  [ -n "\$cachestat" ] && cs_args=(-H "X-Melka-Cache-Stats: \$cachestat")
+  mode=\$(batch_endpoint_mode)
+  if [ "\$mode" = "single" ]; then
+    signed_curl "/api/mobile-relay/result" "\$payload" -X POST -H "Content-Type: application/json" \${cs_args[@]+"\${cs_args[@]}"} --data-binary "\$payload"
+    return \$?
+  fi
+  out1=\$(signed_curl "/api/mobile-relay/results-batch" "\$payload" -X POST -H "Content-Type: application/json" \${cs_args[@]+"\${cs_args[@]}"} --data-binary "\$payload")
+  rc=\$?
+  # کد وضعیت از فایل (پایدار در برابر subshell — نسل U فاز ۳)
+  code1=\$(cat "\${MELKA_HOME:-\$HOME}/last-http-code" 2>/dev/null)
+  case "\$code1" in ""|*[!0-9]*) code1=0 ;; esac
+  if [ "\$rc" -eq 0 ] && { [ "\$code1" = "404" ] || [ "\$code1" = "405" ] || [ "\$code1" = "415" ]; }; then
+    printf 'single' > "\$BATCH_MODE_FILE" 2>/dev/null || true
+    log "اندپوینت بسته‌ای روی این سرور نیست (HTTP \$code1) — بازگشت پایدار به /result (عقبهٔ سرور نسل ≤T)" >&2 # نسل U: لاگ به stderr — این تابع در جای‌گذاری فرمان اجرا می‌شود و stdoutِ پاسخ است
+    signed_curl "/api/mobile-relay/result" "\$payload" -X POST -H "Content-Type: application/json" --data-binary "\$payload"
+    return \$?
+  fi
+  if [ "\$rc" -eq 0 ] && [ "\$code1" = "200" ]; then
+    printf 'batch' > "\$BATCH_MODE_FILE" 2>/dev/null || true
+  fi
+  printf '%s' "\$out1"
+  return "\$rc"
+}
+
+# ── نسل U (فاز ۲): فشرده‌سازی سیم — Brotli سطح ۵..۸ → gzip → خام (عین دستور) ──
+submit_batch_raw() {
+  # $1 = رشتهٔ JSON آرایهٔ نتیجه‌ها · $2 = آمار کش (اختیاری: "hit=N, miss=M")
+  local payload="$1" cachestat="\${2:-}" f rc
+  if [ "\${#payload}" -gt "$GZIP_THRESHOLD" ]; then
+    if need_cmd brotli; then
+      f=\$(mktemp)
+      if printf '%s' "$payload" | brotli -q "$BROTLI_Q" -c > "$f" 2>/dev/null && [ -s "$f" ]; then
+        post_result_body "$f" "br" "$cachestat"
+        rc=\$?
+        rm -f "$f"
+        return $rc
+      fi
+      rm -f "$f"
+      log "فشرده‌سازی Brotli ناموفق — تلاش با gzip (عقبه)" >&2 # نسل U: لاگ به stderr — این تابع در جای‌گذاری فرمان اجرا می‌شود و stdoutِ پاسخ است
+    fi
+    if need_cmd gzip; then
+      f=\$(mktemp)
+      if printf '%s' "$payload" | gzip -c > "$f" 2>/dev/null; then
+        post_result_body "$f" "gzip" "$cachestat"
+        rc=\$?
+        rm -f "$f"
+        return $rc
+      fi
+      rm -f "$f"
+      log "gzip ناموفق — ارسال فشرده‌نشده" >&2 # نسل U: لاگ به stderr — این تابع در جای‌گذاری فرمان اجرا می‌شود و stdoutِ پاسخ است
+    fi
+  fi
+  post_result_json "$payload" "$cachestat"
+}
+
+# ═══ نسل U (فاز ۵ · P1): کش محلی TTL — پاسخ‌های GET عمومی ملکتون ═══
+# درخواست تکراری در بازهٔ ۵ دقیقه بدون تماس با منبع جواب می‌گیرد.
+# نبود sqlite3 = دورخورد صادقانه (عقبهٔ کامل)؛ نشست‌دار/احرازدار هرگز کش نمی‌شود.
+cache_ready() { [ -n "\$CACHE_DB" ] && need_cmd sqlite3; }
+cache_init() {
+  cache_ready || return 1
+  sqlite3 "\$CACHE_DB" 'CREATE TABLE IF NOT EXISTS cache (key TEXT PRIMARY KEY, val TEXT NOT NULL, ts INTEGER NOT NULL)' >/dev/null 2>&1
+}
+cache_get() {
+  # $1 = کلید (URL) → خروجی: 0 = کش‌خورد (CACHE_VAL_* پر می‌شوند) · 1 = کش‌نخورد
+  CACHE_VAL_HTTP=""; CACHE_VAL_CT=""; CACHE_VAL_B64=""
+  { cache_ready && [ -f "\$CACHE_DB" ]; } || return 1
+  local key esc now row
+  key="\$1"; now=\$(date +%s)
+  esc=\$(printf '%s' "\$key" | sed "s/'/''/g")
+  row=\$(sqlite3 "\$CACHE_DB" "SELECT val FROM cache WHERE key='\$esc' AND ts >= \$(( now - CACHE_TTL_S )) LIMIT 1" 2>/dev/null)
+  [ -z "\$row" ] && return 1
+  CACHE_VAL_HTTP=\$(printf '%s' "\$row" | jq -r '.httpStatus // 0' 2>/dev/null)
+  CACHE_VAL_CT=\$(printf '%s' "\$row" | jq -r '.contentType // ""' 2>/dev/null)
+  CACHE_VAL_B64=\$(printf '%s' "\$row" | jq -r '.bodyB64 // ""' 2>/dev/null)
+  [ -n "\$CACHE_VAL_B64" ] || return 1
+  return 0
+}
+cache_put() {
+  # $1 = کلید · $2 = مقدار JSON ({httpStatus, contentType, bodyB64})
+  cache_ready || return 0
+  local key="\$1" val="\$2" esc vesc now
+  esc=\$(printf '%s' "\$key" | sed "s/'/''/g")
+  vesc=\$(printf '%s' "\$val" | sed "s/'/''/g")
+  now=\$(date +%s)
+  sqlite3 "\$CACHE_DB" "INSERT OR REPLACE INTO cache(key,val,ts) VALUES('\$esc','\$vesc',\$now)" >/dev/null 2>&1 || true
+  # خانه‌تکانی سبک: ردیف‌های دوبار-منقضی را می‌برد
+  sqlite3 "\$CACHE_DB" "DELETE FROM cache WHERE ts < \$(( now - 2 * CACHE_TTL_S ))" >/dev/null 2>&1 || true
+}
+cache_flush_counters() {
+  # تجمیع رویدادهای کش کارگران (fork) در شمارندهٔ والد + فایل پل/هدر (فاز ۵)
+  [ "\$BASHPID" != "\$\$" ] && return 0
+  if [ -s "\$CACHE_EVENTS" ]; then
+    local h m
+    h=\$(grep -c '^hit' "\$CACHE_EVENTS" 2>/dev/null); [ -z "\$h" ] && h=0
+    m=\$(grep -c '^miss' "\$CACHE_EVENTS" 2>/dev/null); [ -z "\$m" ] && m=0
+    : > "\$CACHE_EVENTS" 2>/dev/null || true
+    CACHE_HIT=\$(( CACHE_HIT + h ))
+    CACHE_MISS=\$(( CACHE_MISS + m ))
+  fi
+  printf '{"hit":%s,"miss":%s}\\n' "\$CACHE_HIT" "\$CACHE_MISS" > "\$CACHE_COUNTERS.tmp" 2>/dev/null && mv -f "\$CACHE_COUNTERS.tmp" "\$CACHE_COUNTERS" 2>/dev/null || true
+  return 0
+}
+
+# ═══ نسل U (فاز ۱): پل WebSocket — Push به‌جای Poll · عقبهٔ کامل به مسیر poll ═══
+ws_alive() {
+  [ "\$WS_BRIDGE" -eq 1 ] || return 1
+  [ -f "\$WS_HB_FILE" ] || return 1
+  local hb now
+  hb=\$(cat "\$WS_HB_FILE" 2>/dev/null)
+  case "\$hb" in ""|*[!0-9]*) return 1 ;; esac
+  now=\$(date +%s)
+  [ \$(( now - hb )) -le "\$WS_HB_FRESH_S" ]
+}
+ws_bridge_pid_alive() {
+  local pid=""
+  [ -f "\$WS_BRIDGE_PID_FILE" ] && pid=\$(cat "\$WS_BRIDGE_PID_FILE" 2>/dev/null)
+  case "\$pid" in ""|*[!0-9]*) return 1 ;; esac
+  kill -0 "\$pid" 2>/dev/null
+}
+ws_collect_jobs() {
+  # برداشت اتمی آیتم‌های Push شده — خروجی: JSON آرایه (خالی = [])
+  # حذف فایل پیش از پردازش امن است: آیتمِ گم‌شده با TTL سرور بازمی‌گردد (عین poll)
+  local f first=1 tmp
+  tmp=\$(mktemp)
+  printf '[' > "\$tmp"
+  for f in "\$WS_JOBS_DIR"/*.json; do
+    [ -f "\$f" ] || continue
+    if [ \$first -eq 1 ]; then first=0; else printf ',' >> "\$tmp"; fi
+    cat "\$f" >> "\$tmp"
+    rm -f "\$f" 2>/dev/null || true
+  done
+  printf ']' >> "\$tmp"
+  cat "\$tmp"
+  rm -f "\$tmp"
+}
+spawn_ws_bridge() {
+  [ "\$WS_BRIDGE" -eq 1 ] || return 0
+  ws_bridge_pid_alive && return 0
+  [ -n "\$NODE_BIN" ] || return 0
+  local wsu
+  case "\$SERVER_URL" in
+    https://*) wsu="wss://\${SERVER_URL#https://}/relay/ws" ;;
+    http://*)  wsu="ws://\${SERVER_URL#http://}/relay/ws" ;;
+    *) return 0 ;;
+  esac
+  mkdir -p "\$WS_JOBS_DIR" 2>/dev/null || true
+  MELKA_WS_URL="\$wsu" MELKA_WS_DEVICE="\$DEVICE_ID" MELKA_WS_SECRET="\$DEVICE_SECRET" \\
+  MELKA_WS_JOBS="\$WS_JOBS_DIR" MELKA_WS_HB="\$WS_HB_FILE" MELKA_WS_COUNTERS="\$CACHE_COUNTERS" \\
+  MELKA_WS_OFFSET="\$MELKA_HOME/clock-offset" \\
+    nohup "\$NODE_BIN" "\$MELKA_HOME/ws-bridge.js" >> "\$WS_BRIDGE_LOG" 2>&1 &
+  printf '%s\\n' "\$!" > "\$WS_BRIDGE_PID_FILE" 2>/dev/null || true
+  log "🔌 پل WebSocket راه افتاد (فاز ۱): \$wsu — کارها همان‌جا Push می‌شوند؛ قطع پل = بازگشت خودکار به poll"
+}
+
+# ── نسل U: پرچم‌های سرور از پاسخ poll (نسل O/Q) — استخراج مشترک دو مسیر ──
+apply_poll_flags() {
+  # $1 = رشتهٔ JSON پاسخ poll
+  local RESP="\$1" BOOST_SEEN MNOTE ST_EN ST_RATE ST_JIT
+  BOOST_SEEN=\$(printf '%s' "\$RESP" | jq -r '.boost // false' 2>/dev/null)
+  if [ "\$BOOST_SEEN" = "true" ] && [ "\$BOOST_MODE" -eq 0 ]; then
+    BOOST_MODE=1
+    log "⚡ حالت تمام‌ظرفیت کاشی تغییرات فعال شد — تمام ظرفیت این گوشی به ایجاد/تغییر کدآگهی و کد درخواست اختصاص یافت (poll میان‌موجی ۲ث)"
+  elif [ "\$BOOST_SEEN" != "true" ] && [ "\$BOOST_MODE" -eq 1 ]; then
+    BOOST_MODE=0
+    log "حالت تمام‌ظرفیت کاشی تغییرات پایان یافت — بازگشت به سلوک عادی رله"
+  fi
+  MNOTE=\$(printf '%s' "\$RESP" | jq -r '.manifest.note // empty' 2>/dev/null)
+  if [ -n "\$MNOTE" ] && [ "\$MNOTE" != "\$LAST_MANIFEST" ]; then
+    LAST_MANIFEST="\$MNOTE"
+    log "📋 \$MNOTE"
+  fi
+  ST_EN=\$(printf '%s' "\$RESP" | jq -r '.stealth.enabled // false' 2>/dev/null)
+  if [ "\$ST_EN" = "true" ]; then
+    ST_RATE=\$(printf '%s' "\$RESP" | jq -r '.stealth.ratePerMin // 20' 2>/dev/null)
+    ST_JIT=\$(printf '%s' "\$RESP" | jq -r '.stealth.jitterPct // 20' 2>/dev/null)
+    case "\$ST_RATE" in ""|*[!0-9]*) ST_RATE=20 ;; esac
+    case "\$ST_JIT" in ""|*[!0-9]*) ST_JIT=20 ;; esac
+    if [ "\$STEALTH" -ne 1 ]; then
+      log "🕶 حالت مخفی‌کاری فعال شد (دستور سرور): نرخ ARM انسانی \$ST_RATE/دقیقه + جیتار ±\$ST_JIT٪ — در حالت تمام‌ظرفیت تسلیم می‌شود"
+    fi
+    STEALTH=1
+    STEALTH_RATE=\$ST_RATE
+    STEALTH_JITTER=\$ST_JIT
+  elif [ "\$STEALTH" -eq 1 ]; then
+    STEALTH=0
+    log "حالت مخفی‌کاری خاموش شد (سرور) — نرخ به حاکم تطبیقی ARM بازگشت"
+  fi
+  return 0
+}
+
+# ── نسل U (فاز ۱): poll سبک نگهداشت — wait=0 · batch=1 (پرچم‌ها + شکار فرصت‌طلبانه) ──
+light_poll() {
+  # خروجی: آیتم‌های JSONL روی stdout (خالی = هیچ)
+  local BODY RESP_F RESP
+  BODY="{\\"wait\\":0,\\"batch\\":1}"
+  RESP_F=\$(mktemp)
+  MELKA_CURL_TIMEOUT=15 signed_curl "/api/mobile-relay/poll" "\$BODY" \\
+    -X POST -H "Content-Type: application/json" --data-binary "\$BODY" > "\$RESP_F" 2>/dev/null || { rm -f "\$RESP_F"; return 0; }
+  if [ -s "\$RESP_F" ]; then
+    RESP=\$(cat "\$RESP_F")
+    if printf '%s' "\$RESP" | jq -e '.ok == true' >/dev/null 2>&1; then
+      apply_poll_flags "\$RESP"
+      jq -c '(.items // [(.request // empty)])[]' "\$RESP_F" 2>/dev/null || true
+    fi
+  fi
+  rm -f "\$RESP_F"
+  return 0
+}
+
+# ── نسل U (فاز ۴): شمار نشانگرهای پروازِ ملکتون (با جاروی نشانگرهای مرده) ──
+mkt_inflight() {
+  local d="\${1:-}" m p n=0
+  [ -d "\$d" ] || { printf '0'; return 0; }
+  for m in "\$d"/.mkt.*; do
+    [ -e "\$m" ] || continue
+    p="\${m##*.mkt.}"
+    kill -0 "\$p" 2>/dev/null || { rm -f "\$m" 2>/dev/null; continue; }
+    n=\$((n+1))
+  done
+  printf '%s' "\$n"
 }
 
 # ── PN-035 (فاز ۲): ارسال نتیجه با پایداری — ۳ تلاش + backoff + ذخیرهٔ محلی ──
@@ -668,12 +1010,12 @@ post_results() {
   # خروجی (PN-036 جلسهٔ ۰۵۸ — ریشهٔ شکایت ۴ مالک: بازپخش بی‌پایان):
   #   0 = پذیرش سرور · 1 = شکست گذرا (ذخیره‌شده محلی) · 2 = رد قطعی سرور
   #   (نه retry و نه ذخیره — بازپخش در چرخه‌های بعد هم رخ نمی‌دهد)
-  local payload="$1" nostore="\${2:-}" attempt=0 delay out rc
+  local payload="$1" nostore="\${2:-}" cachestat="\${3:-}" attempt=0 delay out rc
   POST_SEEN=""; POST_ACKED=""; POST_REJ=""
   while [ $attempt -lt $RESULT_ATTEMPTS ]; do
     attempt=\$((attempt+1))
     out=""; rc=0
-    out=\$(submit_batch_raw "$payload") || rc=$?
+    out=\$(submit_batch_raw "$payload" "$cachestat") || rc=$?
     # ۱) پذیرش — سرور ok گفت؛ نسل Q (بخش ج-۳ · ACK ردیفی): حکم هر نتیجهٔ دسته
     # در .results[] است — فقط ردیف‌های دیده‌شده از انبارها حذف می‌شوند (مانع
     # سردرگمی ریست سرور). قرارداد قدیمی (بدون .results) = کل بسته حکم گرفت.
@@ -891,21 +1233,30 @@ process_item() {
       ;;
   esac
 
-  # ── دفاع دولایه ۱: whitelist میزبان (فقط https و فقط *.melketabriz.ir) ──
+  # ── دفاع دولایه ۱: whitelist میزبان (فقط https و فقط *.melketabriz.ir + ملکتون) ──
+  local ALLOWED=0
   case "$RURL" in
-    https://*.melketabriz.ir/*) ;;
+    https://*.melketabriz.ir/*) ALLOWED=1 ;;
     https://melketun.app/*)
       sleep 3
+      ALLOWED=1
       ;;
     https://melketun.com/*)
       sleep 2
-      ;;
-    *)
-      log "رد درخواست غیرمجاز (مقصد خارج از قلمرو ملکا)"
-      jq -nc --arg id "$RID" --arg err "host not allowed" '{id:\$id,error:\$err}' > "$outf"
-      return 0
+      ALLOWED=1
       ;;
   esac
+  # هارنس آزمون (نسل U · فاز ۶): میزبان‌های محلی E2E — در تولید همیشه خالی
+  if [ "$ALLOWED" -ne 1 ] && [ -n "$MELKA_HARNESS_HOSTS" ]; then
+    case "$RURL" in
+      $MELKA_HARNESS_HOSTS) ALLOWED=1 ;;
+    esac
+  fi
+  if [ "$ALLOWED" -ne 1 ]; then
+    log "رد درخواست غیرمجاز (مقصد خارج از قلمرو ملکا)"
+    jq -nc --arg id "$RID" --arg err "host not allowed" '{id:\$id,error:\$err}' > "$outf"
+    return 0
+  fi
 
   # ── دفاع دولایه ۲: وارسی امضای سرور پیش از اجرا ──
   BDIG=\$(printf '%s' "$RBODY" | sha256hex)
@@ -930,6 +1281,19 @@ process_item() {
   XIN=\$(printf '%s' "$item" | jq -r '.headers["x-inertia"] // empty')
   RUA=\$(printf '%s' "$item" | jq -r '.headers["user-agent"] // empty')
 
+  # ── نسل U (فاز ۵ · P1): کش محلی TTL — GET عمومی ملکتون، بدون نشست/احراز ──
+  # درخواست تکراری در بازهٔ ۵ دقیقه بدون تماس با منبع جواب می‌گیرد.
+  local CACHE_THIS=0
+  if [ "$RMETHOD" = "GET" ] && is_mkt_host "$RURL" && [ -z "$CK" ] && [ -z "$AUTH" ]; then
+    if cache_get "$RURL"; then
+      jq -nc --arg id "$RID" --argjson code "\${CACHE_VAL_HTTP:-0}" --arg ct "\${CACHE_VAL_CT:-}" --arg b64 "\${CACHE_VAL_B64}" '{id:\$id,httpStatus:\$code,contentType:\$ct,bodyB64:\$b64}' > "$outf"
+      printf 'hit\n' >> "$CACHE_EVENTS" 2>/dev/null || true
+      return 0
+    fi
+    printf 'miss\n' >> "$CACHE_EVENTS" 2>/dev/null || true
+    CACHE_THIS=1
+  fi
+
   if is_interactive "$RURL"; then
     local MAX_TIME="$LIGHT_TIMEOUT"
   elif is_mkt_host "$RURL"; then
@@ -952,6 +1316,7 @@ process_item() {
   # موبایل مالک در خزش ۲۱۳صفحه‌ای؛ curl خودش هدر Accept-Encoding را می‌فرستد و
   # پاسخ را پیش از نوشتن در TMP باز می‌کند — قرارداد سرور بدون تغییر می‌ماند).
   local ARGS=(-sS --compressed --max-time "$MAX_TIME" -D "$HDR" -o "$TMP" -w '%{http_code}' -X "$RMETHOD")
+  [ "$MELKA_HARNESS_INSECURE" = "1" ] && ARGS+=(-k)   # هارنس آزمون (نسل U · فاز ۶) — فقط میزبان محلی
   [ -n "$AUTH" ] && ARGS+=(-H "Authorization: $AUTH")
   [ -n "$CT" ] && ARGS+=(-H "Content-Type: $CT")
   [ -n "$ACC" ] && ARGS+=(-H "Accept: $ACC")
@@ -1018,6 +1383,12 @@ process_item() {
       jq -nc --arg id "$RID" --argjson code "\${CODE:-0}" --arg ct "$CTYPE" --rawfile b64 "$B64F" '{id:\$id,httpStatus:\$code,contentType:\$ct,bodyB64:\$b64}' > "$outf"
     fi
     rm -f "$SCF" 2>/dev/null || true
+    # نسل U (فاز ۵): انبار پاسخ — فقط GET عمومی ملکتون بدون Set-Cookie نشست
+    if [ "\${CACHE_THIS:-0}" = "1" ] && [ "\${SC_LEN:-0}" -le 8 ]; then
+      local CVJ
+      CVJ=\$(jq -nc --argjson code "\${CODE:-0}" --arg ct "$CTYPE" --rawfile b64 "$B64F" '{httpStatus:\$code,contentType:\$ct,bodyB64:\$b64}')
+      cache_put "$RURL" "$CVJ"
+    fi
   fi
   rm -f "$TMP" "$HDR" "$B64F"
 }
@@ -1029,11 +1400,15 @@ process_item() {
 process_item_spool() {
   # $1 = آبجکت JSON آیتم · $2 = پوشهٔ انبار نتیجه‌ها
   local item="$1" sdir="$2"
-  local outf final
+  local outf final murl
+  # نسل U (فاز ۴): نشانگر پرواز ملکتون — والد سقف MKT_PARALLEL را می‌سنجد
+  murl=\$(printf '%s' "$item" | jq -r '.url // empty' 2>/dev/null)
+  is_mkt_host "$murl" && { touch "$sdir/.mkt.\$BASHPID" 2>/dev/null || true; }
   outf=\$(mktemp "$sdir/.tmp.XXXXXX")
   process_item "$item" "$outf"
   final="$sdir/\$(date +%s%3N)-\$\$.json"
   mv -f "$outf" "$final" 2>/dev/null || rm -f "$outf"
+  rm -f "$sdir/.mkt.\$BASHPID" 2>/dev/null || true
 }
 
 # ── نسل N: تخلیهٔ جریانی انبار — نتیجه‌ها موج‌به‌موج به سرور می‌رسند ──
@@ -1059,25 +1434,36 @@ drain_spool() {
       return 0
     fi
   fi
-  payload=\$(printf '%s\\n' "\$files" | xargs cat 2>/dev/null | jq -sc '.' 2>/dev/null)
-  if [ -n "$payload" ] && [ "$payload" != "[]" ] && [ "$payload" != "null" ]; then
-    post_results "$payload"
-    rc=$?
-    totaln=\$(printf '%s' "$payload" | jq 'length' 2>/dev/null)
-    errn=\$(printf '%s' "$payload" | jq '[.[] | select(.error != null and .error != "")] | length' 2>/dev/null)
-    SERVED=\$(( SERVED + \${totaln:-0} - \${errn:-0} ))
-    ERRORS=\$(( ERRORS + \${errn:-0} ))
-    BATCHES=\$((BATCHES+1))
-    MSG_SENT=\$(( MSG_SENT + \${totaln:-0} ))
-    log "جریان نتیجه: \${totaln:-0} مورد → \${errn:-0} خطا (مجموع: دریافت \$MSG_RECV · ارسال \$MSG_SENT · تحویل \$SERVED · خطا \$ERRORS / \$BATCHES دسته)"
-    # نسل P: پاسخ‌های سالم ARM در والد شمرده می‌شوند — فرزندان state ندارند؛
-    # بازگشت تدریجی نرخ/همزمانی (هر ۱۰ سالم: +۱۵ نرخ · +۱ همزمانی)
-    OKN=\$(printf '%s' "$payload" | jq '[.[] | select((.httpStatus // 0) >= 200 and (.httpStatus // 0) < 300)] | length' 2>/dev/null)
-    _ok_i=0
-    while [ "\$_ok_i" -lt "\${OKN:-0}" ]; do arm_healthy; _ok_i=\$((_ok_i+1)); done
-  fi
-  # حذف دقیقاً همان فایل‌هایی که در payload بودند — نه یک بایت بیشتر
-  printf '%s\\n' "\$files" | xargs rm -f 2>/dev/null
+  # نسل U (فاز ۳): بسته‌های $RESULTS_BATCH_MAXتایی (۲۰) — رفت‌وبرگشت از N به N/20.
+  # در حالت عادی یک بسته در هر تیک (جریان موج‌به‌موج)؛ در force همه تا پایان.
+  local batch_files
+  while :; do
+    batch_files=\$(printf '%s\\n' "\$files" | head -n "$RESULTS_BATCH_MAX" | grep -v '^$')
+    [ -z "$batch_files" ] && break
+    payload=\$(printf '%s\\n' "$batch_files" | xargs cat 2>/dev/null | jq -sc '.' 2>/dev/null)
+    if [ -n "$payload" ] && [ "$payload" != "[]" ] && [ "$payload" != "null" ]; then
+      cache_flush_counters
+      post_results "$payload" "" "hit=$CACHE_HIT, miss=$CACHE_MISS"
+      rc=$?
+      totaln=\$(printf '%s' "$payload" | jq 'length' 2>/dev/null)
+      errn=\$(printf '%s' "$payload" | jq '[.[] | select(.error != null and .error != "")] | length' 2>/dev/null)
+      SERVED=\$(( SERVED + \${totaln:-0} - \${errn:-0} ))
+      ERRORS=\$(( ERRORS + \${errn:-0} ))
+      BATCHES=\$((BATCHES+1))
+      MSG_SENT=\$(( MSG_SENT + \${totaln:-0} ))
+      log "جریان نتیجه: \${totaln:-0} مورد → \${errn:-0} خطا (مجموع: دریافت \$MSG_RECV · ارسال \$MSG_SENT · تحویل \$SERVED · خطا \$ERRORS / \$BATCHES دسته · کش \$CACHE_HIT/\$CACHE_MISS)"
+      # نسل P: پاسخ‌های سالم ARM در والد شمرده می‌شوند — فرزندان state ندارند؛
+      # بازگشت تدریجی نرخ/همزمانی (هر ۱۰ سالم: +۱۵ نرخ · +۱ همزمانی)
+      OKN=\$(printf '%s' "$payload" | jq '[.[] | select((.httpStatus // 0) >= 200 and (.httpStatus // 0) < 300)] | length' 2>/dev/null)
+      _ok_i=0
+      while [ "$_ok_i" -lt "\${OKN:-0}" ]; do arm_healthy; _ok_i=\$((_ok_i+1)); done
+    fi
+    # حذف دقیقاً همان فایل‌هایی که در payload بودند — نه یک بایت بیشتر
+    printf '%s\\n' "\$batch_files" | xargs rm -f 2>/dev/null
+    files=\$(printf '%s\\n' "\$files" | tail -n +\$(( RESULTS_BATCH_MAX + 1 )))
+    [ -z "$files" ] && break
+    [ "$force" != "force" ] && break
+  done
   LAST_FLUSH=\$(date +%s)
 }
 
@@ -1150,12 +1536,29 @@ process_set() {
       # نسل P: گیت نرخ ARM در والد — کارگران fork هستند؛ اینجا زنجیرهٔ نرخ
       # واحد و معتبر است (جدا از گیت سرور؛ تعاملی/OTP معاف).
       IURL=\$(printf '%s' "$ITEM" | jq -r '.url // empty' 2>/dev/null)
+      # نسل U (فاز ۴): سقف هم‌زمانی میزبان‌های ملکتون — MKT_PARALLEL هم‌زمان
+      if is_mkt_host "$IURL"; then
+        while [ "\$(mkt_inflight "$SPOOL_DIR")" -ge "$MKT_PARALLEL" ]; do
+          sleep 0.3
+          drain_spool "$SPOOL_DIR"
+          consume_waf_marker "$SPOOL_DIR"
+        done
+      fi
       arm_rate_gate "$IURL"
       process_item_spool "$ITEM" "$SPOOL_DIR" &
+      # نسل U (فاز ۴): تأخیر توزیع‌شده — کارگر بعدی ~۳۰۰ms بعد از قبلی (نه شلیک هم‌زمان)
+      sleep 0.3
     done
     BUSY=\$(active_jobs)
     drain_spool "$SPOOL_DIR"
     consume_waf_marker "$SPOOL_DIR"
+    # نسل U (فاز ۱): برداشت بی‌درنگ از پل در حین اجرا — بدون مانع موج (wave barrier)
+    if [ "$WS_BRIDGE" -eq 1 ] && ws_alive; then
+      WS_ITEMS=\$(ws_collect_jobs)
+      if [ -n "$WS_ITEMS" ] && [ "$WS_ITEMS" != "[]" ]; then
+        printf '%s' "$WS_ITEMS" | jq -c '.[]' >> "$QUEUE" 2>/dev/null || true
+      fi
+    fi
     if [ "$BUSY" -eq 0 ] && [ ! -s "$QUEUE" ]; then
       break
     fi
@@ -1163,7 +1566,9 @@ process_set() {
     NOW=\$(date +%s)
     # نسل O: در حالت تمام‌ظرفیت (کاشی تغییرات) فاصلهٔ poll میان‌موجی ۵ث ← ۲ث
     EP_NOW=\$(( BOOST_MODE == 1 ? EXPRESS_POLL_S_BOOST : EXPRESS_POLL_S ))
-    if [ \$(( NOW - LAST_EXPRESS )) -ge "\$EP_NOW" ] && [ "\$(active_jobs)" -lt "$ARM_CONC" ]; then
+    if [ "$WS_BRIDGE" -eq 1 ] && ws_alive; then
+      : # نسل U (فاز ۱): پل زنده است — آیتم تازه از مسیر Push می‌آید (بدون HTTP اضافه)
+    elif [ \$(( NOW - LAST_EXPRESS )) -ge "$EP_NOW" ] && [ "\$(active_jobs)" -lt "$ARM_CONC" ]; then
       LAST_EXPRESS=$NOW
       express_poll_items >> "$QUEUE" 2>/dev/null || true
     fi
@@ -1223,21 +1628,71 @@ relay_main() {
     if [ \$((LOOPS % 10)) -eq 0 ]; then
       log "زنده — چرخهٔ \$LOOPS · مسیر \$( [ $URL_IDX -eq 0 ] && echo اصلی || echo جایگزین ) · دریافت \$MSG_RECV / ارسال \$MSG_SENT / تحویل \$SERVED · خطا \$ERRORS / \$BATCHES دسته · حاکم ARM: نرخ \$ARM_RATE_CURRENT/دقیقه · همزمانی \$ARM_CONC · بن‌های پیاپی \$ARM_WAF_STREAK"
     fi
-    # ── نسل Q (بخش ج-۱ · ضربان پشتیبان): اگر نگهبان مستقل راه نیفتاد (نه tmux و
-    # نه fork)، خود حلقهٔ اصلی هر چرخه (~≥۵۰ث) یک ضربان امضاشده می‌فرستد — سرور
-    # با پنجرهٔ سه-ضربان (۹۰ث) «زنده» قضاوت می‌کند؛ هزینه: ~۱ تماس در هر چرخه.
-    if [ "\$WD_SPAWNED" -ne 1 ]; then
-      BEAT_BODY="{\"alive\":true,\"restarts\":\$SUP_RESTARTS}"
-      signed_curl "/api/mobile-relay/heartbeat" "\$BEAT_BODY" \
-        -X POST -H "Content-Type: application/json" --data-binary "\$BEAT_BODY" >/dev/null 2>&1 || true
-    fi
-
     # ── نسل P (DIR-RELAY-ARMFENCE-001): حین قطع بن ARM، poll نزن ──
     # poll = برداشتن آیتم جدید از صف سرور؛ اگر نتوانیم اجرایش کنیم، TTL ۳۰۰ث
     # سرور می‌سوزدش و کاشی ۵۰۲ می‌گیرد. پس تا پایان بن صبر می‌کنیم (با ضربان)
     # — سپس با نرخ/همزمانی بازیابی‌شده ادامه می‌دهیم. سرور در همین حین از
     # مسیر مستقیم (سرور خودش) هر چه تواند می‌کند — صف رله فقط مسیر تقویتی است.
     arm_wait_cooldown
+    # ── نسل U (فاز ۱): مسیر پل WebSocket — Push به‌جای Poll ──
+    if [ "\$WS_BRIDGE" -eq 1 ]; then
+      if ! ws_alive; then
+        # پل قطع است — بازآید مهارشده (هر ≥۳۰ث یک‌بار)
+        NOWU=\$(date +%s)
+        if [ \$(( NOWU - LAST_WS_RESPAWN )) -ge 30 ]; then
+          LAST_WS_RESPAWN=\$NOWU
+          if ! ws_bridge_pid_alive; then
+            spawn_ws_bridge
+          elif [ -f "\$WS_HB_FILE" ] && [ \$(( NOWU - \$(cat "\$WS_HB_FILE" 2>/dev/null || printf '0') )) -gt 60 ]; then
+            log "پل WS زنده اما بی‌ضربان (>۶۰ث) — بازآید اجباری"
+            kill "\$(cat "\$WS_BRIDGE_PID_FILE" 2>/dev/null)" 2>/dev/null || true
+            spawn_ws_bridge
+          fi
+        fi
+      fi
+      if ws_alive; then
+        ITEMS_JSON=\$(ws_collect_jobs)
+        if [ -n "\$ITEMS_JSON" ] && [ "\$ITEMS_JSON" != "[]" ]; then
+          process_set "\$ITEMS_JSON"
+        else
+          # بیکاری پل — ضربان نمایشی هر ~۶۰ث + poll سبک نگهداشت هر ≥۲۵ث
+          WS_IDLE=\$(( WS_IDLE + 1 ))
+          if [ \$(( WS_IDLE % 75 )) -eq 1 ]; then
+            log "زنده (پل WS متصل · Push) — چرخهٔ \$LOOPS · دریافت \$MSG_RECV / ارسال \$MSG_SENT / تحویل \$SERVED · خطا \$ERRORS / \$BATCHES دسته · کش \$CACHE_HIT/\$CACHE_MISS · حاکم ARM: نرخ \$ARM_RATE_CURRENT/دقیقه · همزمانی \$ARM_CONC"
+          fi
+          NOWU=\$(date +%s)
+          if [ \$(( NOWU - LAST_WS_MAINT_POLL )) -ge "\$WS_MAINT_POLL_S" ]; then
+            LAST_WS_MAINT_POLL=\$NOWU
+            if [ "\$WD_SPAWNED" -ne 1 ]; then
+              BEAT_BODY="{\"alive\":true,\"restarts\":\$SUP_RESTARTS}"
+              signed_curl "/api/mobile-relay/heartbeat" "\$BEAT_BODY" \\
+                -X POST -H "Content-Type: application/json" --data-binary "\$BEAT_BODY" >/dev/null 2>&1 || true
+            fi
+            MTMP=\$(mktemp)
+            light_poll > "\$MTMP" 2>/dev/null || true
+            if [ -s "\$MTMP" ]; then
+              MITEMS=\$(jq -sc '.' "\$MTMP" 2>/dev/null)
+              if [ -n "\$MITEMS" ] && [ "\$MITEMS" != "[]" ]; then
+                process_set "\$MITEMS"
+              fi
+            fi
+            rm -f "\$MTMP"
+          fi
+          sleep 0.8
+          continue
+        fi
+        continue
+      fi
+      # پل قطع — سقوط شفاف به مسیر poll کامل (عقبهٔ پایدار فاز ۱)
+    fi
+
+    # ── نسل Q (بخش ج-۱ · ضربان پشتیبان): فقط در مسیر poll — در مسیر پل، نگهداشت خودش می‌زند ──
+    if [ "\$WD_SPAWNED" -ne 1 ]; then
+      BEAT_BODY="{\"alive\":true,\"restarts\":\$SUP_RESTARTS}"
+      signed_curl "/api/mobile-relay/heartbeat" "\$BEAT_BODY" \\
+        -X POST -H "Content-Type: application/json" --data-binary "\$BEAT_BODY" >/dev/null 2>&1 || true
+    fi
+
 
     # ── فاز ۵: poll دسته‌ای — تا \$BATCH آیتم در هر تماس ──
     BODY="{\\"wait\\":$POLL_WAIT_S,\\"batch\\":$BATCH}"
@@ -1383,44 +1838,9 @@ relay_main() {
       CONNECT_OK=1
       log "✓ اتصال تأیید شد — رلهٔ ملکا فعال است (مسیر \$( [ $URL_IDX -eq 0 ] && echo اصلی || echo جایگزین ))"
     fi
-    # ── نسل O (DIR-CHANGES-TILE-001): پرچم boost — «حالت تمام‌ظرفیت» کاشی تغییرات ──
-    # سرور وقتی کاشی تغییرات فعال است boost=true برمی‌گرداند: poll میان‌موجی
-    # تندتر (۲ث) + بنر یک‌بارهٔ اختصاص ظرفیت؛ پایان حالت هم با همین پرچم اعلام می‌شود.
-    BOOST_SEEN=\$(printf '%s' "$RESP" | jq -r '.boost // false' 2>/dev/null)
-    if [ "\$BOOST_SEEN" = "true" ] && [ "\$BOOST_MODE" -eq 0 ]; then
-      BOOST_MODE=1
-      log "⚡ حالت تمام‌ظرفیت کاشی تغییرات فعال شد — تمام ظرفیت این گوشی به ایجاد/تغییر کدآگهی و کد درخواست اختصاص یافت (poll میان‌موجی ۲ث)"
-    elif [ "\$BOOST_SEEN" != "true" ] && [ "\$BOOST_MODE" -eq 1 ]; then
-      BOOST_MODE=0
-      log "حالت تمام‌ظرفیت کاشی تغییرات پایان یافت — بازگشت به سلوک عادی رله"
-    fi
-    # ── نسل Q (بخش ج-۲ · مانیفست کار): مغز (فهرست‌ها) به دست‌ها می‌گوید در
-    # کدام لایه است — بنر «دستور کار جاری» فقط هنگام تغییر چاپ می‌شود (صرفاً
-    # اطلاعات؛ دستور اجرایی همیشه آیتم امضاشدهٔ صف است — رله تصمیم‌گیر نیست).
-    MNOTE=\$(printf '%s' "\$RESP" | jq -r '.manifest.note // empty' 2>/dev/null)
-    if [ -n "\$MNOTE" ] && [ "\$MNOTE" != "\$LAST_MANIFEST" ]; then
-      LAST_MANIFEST="\$MNOTE"
-      log "📋 \$MNOTE"
-    fi
-    # ── نسل Q (بخش ج-۴ · مخفی‌کاری): پروفایل سرور نرخ انسانی ARM را می‌گوید
-    # (مثلاً ۲۰/دقیقه = هر ~۳ث) + جیتار درصدی — ترافیک شبیه کاربر انسانی.
-    # در حالت تمام‌ظرفیت تسلیم می‌شود (ظرفیت مقدم است — طرح دستور مالک).
-    ST_EN=\$(printf '%s' "\$RESP" | jq -r '.stealth.enabled // false' 2>/dev/null)
-    if [ "\$ST_EN" = "true" ]; then
-      ST_RATE=\$(printf '%s' "\$RESP" | jq -r '.stealth.ratePerMin // 20' 2>/dev/null)
-      ST_JIT=\$(printf '%s' "\$RESP" | jq -r '.stealth.jitterPct // 20' 2>/dev/null)
-      case "\$ST_RATE" in ""|*[!0-9]*) ST_RATE=20 ;; esac
-      case "\$ST_JIT" in ""|*[!0-9]*) ST_JIT=20 ;; esac
-      if [ "\$STEALTH" -ne 1 ]; then
-        log "🕶 حالت مخفی‌کاری فعال شد (دستور سرور): نرخ ARM انسانی \$ST_RATE/دقیقه + جیتار ±\$ST_JIT٪ — در حالت تمام‌ظرفیت تسلیم می‌شود"
-      fi
-      STEALTH=1
-      STEALTH_RATE=\$ST_RATE
-      STEALTH_JITTER=\$ST_JIT
-    elif [ "\$STEALTH" -eq 1 ]; then
-      STEALTH=0
-      log "حالت مخفی‌کاری خاموش شد (سرور) — نرخ به حاکم تطبیقی ARM بازگشت"
-    fi
+    # ── نسل U: پرچم‌های سرور (boost · manifest · stealth) — استخراج مشترک دو مسیر ──
+    apply_poll_flags "\$RESP"
+    
     N_ITEMS=\$(printf '%s' "$RESP" | jq '.items | length' 2>/dev/null)
     if [ -z "$N_ITEMS" ] || [ "$N_ITEMS" = "0" ] || [ "$N_ITEMS" = "null" ]; then
       ITEMS_JSON=\$(printf '%s' "$RESP" | jq -c '[.request] // []' 2>/dev/null)
@@ -1457,6 +1877,7 @@ log "برای ساعت‌ها کار بدون توقف: اندروید → تن�
 log "حمل‌ونقل: HTTP/1.1 · نردمان شبکه ۳۰/۶۰/۱۲۰/۳۰۰/۳۰۰ · دروازه 502/503/429/403: تاخیر تطبیقی \$GATEWAY_RETRY_DELAY تا \$GATEWAY_BACKOFF_MAXث (AIMD) · سقف \$RATE_MAX در دقیقه"
 log "نسل N: batch=\$BATCH · استخر \$MAX_WORKERS+\$EXPRESS_SLOTS کارگر · نتیجهٔ جریانی (موج‌به‌موج) · poll میان‌موجی هر \$EXPRESS_POLL_Sث · مهلت OTP=\$LIGHT_TIMEOUTث / فهرست=\$LIST_TIMEOUTث / سنگین=\$HEAVY_TIMEOUTث · رفع jq ARG_MAX (--rawfile + stdin)"
 log "نسل T (DIR-MKT-PUBLIC-004): مهلت ملکتون=\$MKT_TIMEOUTث (سایت عمومی/CRM کند بومی — شاهد: صفحهٔ فهرست ۵۶–۱۲۰ث از موبایل) · انتقال فشرده gzip/deflate (--compressed — صفحهٔ ۵۵۷KB ← ~۶۰KB) · پشتیبانی خزش استخراج عمومی چهار فهرست"
+log "نسل U (DIR-RELAY-WEBSOCKET-001 · شورا ۲۰۲۶-۱۲-۲۲): پل WS به /relay/ws (Push · گروه ۵تایی · عقبهٔ poll) · Brotli سطح \$BROTLI_Q · بسته‌های \$RESULTS_BATCH_MAXتایی به results-batch · موازی‌سازی \$MKT_PARALLELراهه + پلکان ۳۰۰ms · کش TTL \$CACHE_TTL_Sث — AuditLog: relay:websocket:{state} · relay:cache:hit/miss"
 log "لاگ دیباگ: ~/relay-debug.log (هدرها؛ مقدار امضا حذف می‌شود)"
 log "نسل Q: نگهبان \$MELKA_HOME/watchdog.sh · صف آفلاین \$OFFLINE_DB (نبود sqlite3 → failed-results.jsonl) · ضربان قلب هر ۳۰ث به /api/mobile-relay/heartbeat"
 log "احراز: X-Melka-Relay-Device + X-Melka-Timestamp + X-Melka-Signature"
@@ -1478,6 +1899,275 @@ if [ -f "\$0" ] && [ "\$0" != "\$MELKA_HOME/core-relay.sh" ]; then
   cp -f "\$0" "\$MELKA_HOME/core-relay.sh" 2>/dev/null || true
 fi
 printf '%s\\n' "\$\$" > "\$RELAY_PID_FILE" 2>/dev/null || true
+
+# ═══════ نسل U (DIR-RELAY-WEBSOCKET-001 · شورا ۲۰۲۶-۱۲-۲۲): راه‌اندازی پروتکل ═══════
+# آماده‌سازی زیرساخت پل و کش (فاز ۱+۵) + تشخیص Node + تولید ws-bridge.js
+mkdir -p "\$WS_JOBS_DIR" 2>/dev/null || true
+: > "\$CACHE_EVENTS" 2>/dev/null || true
+printf '{"hit":0,"miss":0}\\n' > "\$CACHE_COUNTERS" 2>/dev/null || true
+printf 'unknown' > "\$BATCH_MODE_FILE" 2>/dev/null || true
+cache_init 2>/dev/null || true
+NODE_BIN=""
+command -v node >/dev/null 2>&1 && NODE_BIN=\$(command -v node)
+if [ -z "\$NODE_BIN" ] && command -v nodejs >/dev/null 2>&1; then NODE_BIN=\$(command -v nodejs); fi
+if [ -z "\$NODE_BIN" ] && [ "\$MELKA_HARNESS" != "1" ] && need_cmd pkg; then
+  log "پل WS: Node یافت نشد — بهترین‌تلاش برای نصب nodejs-lts (شکست = ادامه با poll عقبه)"
+  pkg install -y nodejs-lts >/dev/null 2>&1 || true
+  command -v node >/dev/null 2>&1 && NODE_BIN=\$(command -v node)
+fi
+if [ -z "\$NODE_BIN" ]; then
+  WS_BRIDGE=0
+fi
+if [ "\$WS_BRIDGE" -eq 1 ] && [ -n "\$NODE_BIN" ]; then
+  cat > "\$MELKA_HOME/ws-bridge.js" <<'WSB_EOF'
+#!/usr/bin/env node
+// ws-bridge.js — نسل U (DIR-RELAY-WEBSOCKET-001 · فاز ۱ · شورا ۲۰۲۶-۱۲-۲۲)
+// پل WebSocket رلهٔ ملکا — صفر-وابستگی (node:http/https + node:crypto):
+// RFC 6455 بومی (ماسک اجباری فریم کلاینت · پینگ/پونگ · تکه‌تکه‌شدگی · کلوز).
+// همیشه متصل به ws(s)://SERVER/relay/ws می‌ماند؛ سرور کارهای آماده را همان‌جا
+// Push می‌کند و این پل هر آیتم را اتمی در ws-jobs/ می‌نویسد — اجرای واقعی
+// (curl/امضای مقصد) با هستهٔ bash است؛ پل فقط توزیع‌کننده است (صفر auto_execute).
+// قطع پل = هسته به مسیر poll برمی‌گردد (عقبهٔ پایدار) + اتصال مجدد با backoff.
+'use strict';
+var http = require('http');
+var https = require('https');
+var crypto = require('crypto');
+var fs = require('fs');
+var path = require('path');
+
+var WS_URL = process.env.MELKA_WS_URL || '';
+var DEVICE = process.env.MELKA_WS_DEVICE || '';
+var SECRET = process.env.MELKA_WS_SECRET || '';
+var JOBS_DIR = process.env.MELKA_WS_JOBS || path.join(__dirname, 'ws-jobs');
+var HB_FILE = process.env.MELKA_WS_HB || path.join(__dirname, 'ws-heartbeat');
+var COUNTERS_FILE = process.env.MELKA_WS_COUNTERS || path.join(__dirname, 'cache-counters.json');
+var OFFSET_FILE = process.env.MELKA_WS_OFFSET || path.join(__dirname, 'clock-offset');
+var HB_TOUCH_S = parseInt(process.env.MELKA_WS_HB_TOUCH_S || '10', 10) || 10; // ضربان فایل — هسته تازگی ≤۳۵ث می‌سنجد
+var HB_MSG_S = parseInt(process.env.MELKA_WS_HB_MSG_S || '20', 10) || 20;   // پیام hb به سرور (شمارنده‌ها + شمار اتصال‌مجدد)
+var READY_POLL_MS = 300;  // وارسی خالی‌بودن صف برای re-arm اعتبار (سرور با credit مهار می‌کند)
+var PING_S = 20;          // پینگ خودمان (زنده‌نگه‌داشتن NAT)
+var BACKOFF_MIN_MS = 2000;
+var BACKOFF_MAX_MS = 60000;
+var READY_CREDIT = 10;    // هم‌ارز RELAY_WS_INITIAL_CREDIT سرور (دو گروه ۵تایی)
+
+var reconnectCount = 0;
+var jobFileCounter = 0; // یکتایی نام فایل آیتم — دو Push در یک میلی‌ثانیه هم هرگز هم‌نام نمی‌شوند
+var backoffMs = BACKOFF_MIN_MS;
+var socket = null;
+var buffer = Buffer.alloc(0);
+var fragments = [];
+var fragOpcode = 0;
+var closedByUs = false;
+var lastReadyAt = 0;
+
+function log2() {
+  try { console.log('[ws-bridge] ' + Array.prototype.slice.call(arguments).join(' ')); } catch (e) {}
+}
+function hmacHex(msg) { return crypto.createHmac('sha256', SECRET).update(msg, 'utf8').digest('hex'); }
+function sha256Hex(s) { return crypto.createHash('sha256').update(s, 'utf8').digest('hex'); }
+function clockOffsetMs() {
+  try {
+    var v = parseInt(String(fs.readFileSync(OFFSET_FILE, 'utf8')).trim(), 10);
+    if (isFinite(v)) return v;
+  } catch (e) {}
+  return 0;
+}
+function touchHb() {
+  try {
+    var t = String(Math.floor(Date.now() / 1000));
+    fs.writeFileSync(HB_FILE + '.tmp', t);
+    fs.renameSync(HB_FILE + '.tmp', HB_FILE);
+  } catch (e) {}
+}
+function readCounters() {
+  try {
+    var j = JSON.parse(fs.readFileSync(COUNTERS_FILE, 'utf8'));
+    return { hit: Math.max(0, j.hit | 0), miss: Math.max(0, j.miss | 0) };
+  } catch (e) { return { hit: 0, miss: 0 }; }
+}
+function pendingJobs() {
+  // فقط آیتم‌های خود پل (نام‌گذاری «ts-pid-n.json») — فایل‌های جانبی پوشه هرگز
+  // آیتم پنداشته نمی‌شوند (دفاع عمقی در برابر سکونت هم‌پوشه‌ای فایل‌های دیگر)
+  try {
+    return fs.readdirSync(JOBS_DIR).filter(function (f) { return /^\d+-\d+-\d+\.json$/.test(f); }).length;
+  } catch (e) { return 0; }
+}
+
+// ── RFC 6455: فریم کلاینت (ماسک اجباری) ──
+function encodeFrame(opcode, payload) {
+  var mask = crypto.randomBytes(4);
+  var len = payload.length;
+  var header;
+  if (len < 126) { header = Buffer.alloc(2); header[1] = 0x80 | len; }
+  else if (len < 65536) { header = Buffer.alloc(4); header[1] = 0x80 | 126; header.writeUInt16BE(len, 2); }
+  else { header = Buffer.alloc(10); header[1] = 0x80 | 127; header.writeBigUInt64BE(BigInt(len), 2); }
+  header[0] = 0x80 | opcode;
+  var masked = Buffer.alloc(len);
+  for (var i = 0; i < len; i++) masked[i] = payload[i] ^ mask[i & 3];
+  return Buffer.concat([header, mask, masked]);
+}
+function sendText(text) {
+  if (!socket) return false;
+  try { socket.write(encodeFrame(0x1, Buffer.from(text, 'utf8'))); return true; } catch (e) { return false; }
+}
+function sendPong(payload) {
+  if (!socket) return;
+  try { socket.write(encodeFrame(0xa, payload)); } catch (e) {}
+}
+function sendPing() {
+  if (!socket) return;
+  try { socket.write(encodeFrame(0x9, Buffer.alloc(4))); } catch (e) {}
+}
+
+// ── رمزگشایی فریم‌های سرور (بدون ماسک — مجاز سمت سرور) ──
+function decodeFrames(buf, onFrame) {
+  for (;;) {
+    if (buf.length < 2) break;
+    var fin = (buf[0] & 0x80) !== 0;
+    var opcode = buf[0] & 0x0f;
+    var len = buf[1] & 0x7f;
+    var off = 2;
+    if (len === 126) { if (buf.length < 4) break; len = buf.readUInt16BE(2); off = 4; }
+    else if (len === 127) { if (buf.length < 10) break; len = Number(buf.readBigUInt64BE(2)); off = 10; }
+    if (len > 1048576) throw new Error('frame too large');
+    if (buf.length < off + len) break;
+    var payload = buf.subarray(off, off + len);
+    buf = buf.subarray(off + len);
+    onFrame(opcode, fin, payload);
+  }
+  return buf;
+}
+
+function handleText(text) {
+  var msg;
+  try { msg = JSON.parse(text); } catch (e) { return; }
+  if (!msg || typeof msg !== 'object') return;
+  if (msg.type === 'jobs' && Array.isArray(msg.items)) {
+    // Push سرور — هر آیتم اتمی در ws-jobs/ (tmp + rename؛ هسته موج‌به‌موج مصرف می‌کند)
+    for (var i = 0; i < msg.items.length; i++) {
+      try {
+        var name = String(Date.now()) + '-' + String(process.pid) + '-' + String(jobFileCounter++) + '.json';
+        fs.writeFileSync(JOBS_DIR + '/' + name + '.tmp', JSON.stringify(msg.items[i]));
+        fs.renameSync(JOBS_DIR + '/' + name + '.tmp', JOBS_DIR + '/' + name);
+      } catch (e) { log2('نوشتن آیتم Push ناموفق'); }
+    }
+    return;
+  }
+  if (msg.type === 'hello') { log2('متصل شد · proto', msg.proto, '· group', msg.group, '· credit', msg.credit); return; }
+  // ناشناخته — سازگاری عقبه (نسل‌های آینده فیلد تازه می‌فرستند)
+}
+
+function scheduleReconnect(reason) {
+  if (closedByUs) return;
+  if (socket) { try { socket.destroy(); } catch (e) {} }
+  socket = null;
+  reconnectCount += 1;
+  var wait = backoffMs;
+  backoffMs = Math.min(backoffMs * 2, BACKOFF_MAX_MS);
+  log2('قطع (' + reason + ') — اتصال‌مجدد شمارهٔ ' + reconnectCount + ' در ' + String(wait) + 'ms (هسته روی مسیر poll است)');
+  setTimeout(connect, wait);
+}
+
+function connect() {
+  if (!WS_URL || !DEVICE || !SECRET) { log2('پیکربندی ناقص — پل غیرفعال'); return; }
+  var u;
+  try { u = new URL(WS_URL); } catch (e) { log2('WS_URL نامعتبر'); return; }
+  var mod = u.protocol === 'wss:' ? https : http;
+  // امضا — همان قرارداد PN-030/031 با بدنهٔ خالی (مسیر WS بدنهٔ HTTP ندارد)
+  var ts = Date.now() + clockOffsetMs();
+  var sig = hmacHex('POST' + String.fromCharCode(10) + '/relay/ws' + String.fromCharCode(10) + sha256Hex('') + String.fromCharCode(10) + String(ts));
+  var key = crypto.randomBytes(16).toString('base64');
+  var req = mod.request({
+    hostname: u.hostname,
+    port: u.port || (u.protocol === 'wss:' ? 443 : 80),
+    path: u.pathname + (u.search || ''),
+    headers: {
+      'Connection': 'Upgrade',
+      'Upgrade': 'websocket',
+      'Sec-WebSocket-Key': key,
+      'Sec-WebSocket-Version': '13',
+      'X-Melka-Relay-Device': DEVICE,
+      'X-Melka-Timestamp': String(ts),
+      'X-Melka-Signature': sig
+    }
+  }, function (res) {
+    res.resume();
+    res.on('end', function () { scheduleReconnect('HTTP ' + String(res.statusCode)); });
+  });
+  req.on('upgrade', function (res, sock, head) {
+    socket = sock;
+    buffer = head && head.length ? Buffer.from(head) : Buffer.alloc(0);
+    backoffMs = BACKOFF_MIN_MS; // اتصال موفق — بازگشت آرام نردمان
+    log2('WebSocket متصل شد (نسل U · push فعال · گروه ۵تایی)');
+    socket.setNoDelay(true);
+    socket.on('data', function (chunk) {
+      buffer = buffer.length ? Buffer.concat([buffer, chunk]) : chunk;
+      try {
+        buffer = decodeFrames(buffer, function (opcode, fin, payload) {
+          if (opcode === 0x8) { try { socket.end(); } catch (e) {} scheduleReconnect('کلوز سرور'); return; }
+          if (opcode === 0x9) { sendPong(payload); return; }  // پینگ سرور → پونگ ماسک‌شده
+          if (opcode === 0xa) return; // پونگ سرور
+          if (opcode === 0x1 || opcode === 0x2) {
+            if (fin) handleText(payload.toString('utf8'));
+            else { fragments = [payload]; fragOpcode = opcode; }
+            return;
+          }
+          if (opcode === 0x0) {
+            fragments.push(payload);
+            if (fin && fragments.length) {
+              var whole = Buffer.concat(fragments);
+              fragments = [];
+              if (fragOpcode === 0x1) handleText(whole.toString('utf8'));
+            }
+          }
+        });
+      } catch (e) { scheduleReconnect('فریم نامعتبر'); }
+    });
+    socket.on('error', function () { scheduleReconnect('خطای سوکت'); });
+    socket.on('close', function () { scheduleReconnect('بسته‌شدن'); });
+    touchHb();
+    sendText(JSON.stringify({ type: 'ready', credit: READY_CREDIT }));
+  });
+  req.on('error', function (e) { scheduleReconnect('خطای اتصال: ' + String(e && e.code)); });
+  req.end();
+}
+
+// ── حلقه‌های پس‌زمینه ──
+// ضربان فایل فقط با اتصالِ برقرار — پلِ قطع‌شده هرگز «زنده» جلوه نمی‌کند
+// (هسته پس از WS_HB_FRESH_S ثانیه بی‌ضربان به مسیر poll سقوط می‌کند)
+setInterval(function () { if (socket) touchHb(); }, HB_TOUCH_S * 1000);
+setInterval(function () {
+  if (!socket) return;
+  var c = readCounters();
+  // AuditLog فاز ۱/۵ سمت سرور: relay:websocket:{state}:{reconnect_count} + cache
+  sendText(JSON.stringify({ type: 'hb', reconnectCount: reconnectCount, cacheHit: c.hit, cacheMiss: c.miss }));
+}, HB_MSG_S * 1000);
+setInterval(function () {
+  if (!socket) return;
+  // کنترل جریان اعتباری: صف خالی = ظرفیت آزاد = ready تازه (سرور تا سقف اعتبار Push می‌کند)
+  if (pendingJobs() === 0) {
+    var now = Date.now();
+    if (now - lastReadyAt >= 300) { // re-arm سریع — backpressure واقعی سمت سرور است (credit)
+      lastReadyAt = now;
+      sendText(JSON.stringify({ type: 'ready', credit: READY_CREDIT }));
+    }
+  }
+}, READY_POLL_MS);
+setInterval(function () { if (socket) sendPing(); }, PING_S * 1000);
+
+process.on('SIGTERM', function () { closedByUs = true; if (socket) { try { socket.end(); } catch (e) {} } process.exit(0); });
+process.on('SIGINT', function () { closedByUs = true; if (socket) { try { socket.end(); } catch (e) {} } process.exit(0); });
+
+log2('پل رلهٔ ملکا آغاز شد (نسل U · فاز ۱ · DIR-RELAY-WEBSOCKET-001) — ' + WS_URL);
+connect(); // ضربان فایل فقط با اتصالِ برقرار (پل قطع = هسته پس از ۳۵ث به poll سقوط می‌کند)
+WSB_EOF
+  chmod 700 "\$MELKA_HOME/ws-bridge.js" 2>/dev/null || true
+  spawn_ws_bridge
+  log "نسل U (شورا · «کندی رله را با بازطراحی پروتکل حل کن — نه سرویس جدید»): پل WS فعال (Push گروه ۵تایی · عقبهٔ poll) · Brotli سطح \$BROTLI_Q (عقبه gzip/خام) · بسته‌های \$RESULTS_BATCH_MAXتایی (کشف خودکار) · موازی‌سازی \$MKT_PARALLELراههٔ ملکتون + پلکان ۳۰۰ms · کش TTL \$CACHE_TTL_Sث"
+else
+  log "نسل U: پل WS خاموش (Node در دسترس نیست) — مسیر poll نسل‌های قبل (عقبهٔ صادقانه)؛ Brotli/بسته‌بندی/کش پابرجا"
+fi
+
 
 # ── DIR-RELAY-ULTRA-001 (گام اول · رابعاً): ابزار status.sh — آمار در هر لحظه ──
 # مالک بدون اتصال tmux با «bash ~/melka-relay/status.sh» آمار دریافت/ارسال +
@@ -1631,7 +2321,10 @@ WD_EOF
     WD_SPAWNED=1
   fi
 }
-spawn_watchdog
+# نسل U (فاز ۶): در هارنس آزمون بدون نگهبان (پروسهٔ واحد قابل اندازه‌گیری)
+if [ "\$MELKA_HARNESS" != "1" ]; then
+  spawn_watchdog
+fi
 if [ "\$WD_SPAWNED" -eq 1 ]; then
   log "🐶 نگهبان مستقل رله راه افتاد (نسل Q): وارسی ۱۵ث + بازآید خودکار + ضربان قلب ۳۰ث — دو سشن مستقل (tmux ls)"
 else
@@ -1728,6 +2421,13 @@ if [ "\$deps_ok" != "1" ]; then
     deps_ok=1
   fi
 fi
+
+# نسل U (DIR-RELAY-WEBSOCKET-001): پل WS (Node) + Brotli — بهترین‌تلاش؛
+# نبود هرکدام = عقبهٔ صادقانه (poll / gzip) — نصب هرگز نمی‌شکند.
+command -v node >/dev/null 2>&1 || pkg install -y nodejs-lts >/dev/null 2>&1 || true
+command -v brotli >/dev/null 2>&1 || pkg install -y brotli >/dev/null 2>&1 || true
+command -v node >/dev/null 2>&1 && echo 'نسل U: Node برای پل WebSocket آماده است ✓' || echo 'نسل U: Node نصب نشد — رله با مسیر poll کار می‌کند (عقبه)'
+command -v brotli >/dev/null 2>&1 && echo 'نسل U: Brotli آماده است ✓ (فشرده‌سازی سطح ۶)' || echo 'نسل U: Brotli نصب نشد — gzip/خام استفاده می‌شود (عقبه)'
 if [ "\$deps_ok" != "1" ]; then
   echo "خطا در نصب وابستگی‌ها! Termux را ببندید، دوباره باز کنید و همین دستور را دوباره بزنید."
   exit 1
@@ -1885,6 +2585,7 @@ if [ "\$ok" = "1" ] && head -n 1 "\$HOME/melka-relay/core-relay.sh" | grep -q '^
   echo "دانلود هستهٔ رله کامل شد ✓ — راه‌اندازی دو-سشنی (هسته + نگهبان)…"
   start_relay_core "\$HOME/melka-relay/core-relay.sh"
   echo "مقاوم به ۴۰۳/۴۲۰/۴۲۳/۴۰۲/۲۸/۵۰۲ و ریست سرور (میراث نسل P · حاکم تطبیقی ARM پابرجا)."
+  echo "نسل U (شورا · DIR-RELAY-WEBSOCKET-001): پل WebSocket + Push گروه ۵تایی · Brotli · بسته‌های ۲۰تایی · موازی‌سازی ۵راهه با پلکان ۳۰۰ms · کش ۵ دقیقه‌ای."
   echo "برای ساعت‌ها کار بی‌وقفه: اندروید → برنامه‌ها → Termux → باتری → «بدون محدودیت» + قفل در Recentها."
 else
   echo "نصب کامل نشد (آخرین وضعیت: HTTP \$last_code). سرور احتمالاً هنوز در حال رستاخیز است —"

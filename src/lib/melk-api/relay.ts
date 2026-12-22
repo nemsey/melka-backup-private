@@ -714,6 +714,9 @@ export async function enqueueRelayRequest(params: {
       priority: Math.max(0, Math.min(params.priority ?? 0, 10)),
     },
   });
+  // DIR-RELAY-WEBSOCKET-001 (فاز ۱) — اعلان بی‌درنگ گیت‌وی WS: به‌محض آماده‌بودن
+  // کار، push می‌شود (بدون انتظار برای poll). قلاب سراسری = صفر import چرخه‌ای.
+  (globalThis as { __melkaRelayWsNotify?: () => void }).__melkaRelayWsNotify?.();
   return { id: item.id, fingerprint, attached: false };
 }
 
@@ -790,6 +793,8 @@ export async function enqueueMktRelayRequest(params: {
       priority: Math.max(0, Math.min(params.priority ?? 0, 10)),
     },
   });
+  // DIR-RELAY-WEBSOCKET-001 (فاز ۱) — همان اعلان push بی‌درنگ
+  (globalThis as { __melkaRelayWsNotify?: () => void }).__melkaRelayWsNotify?.();
   return { id: item.id, fingerprint, attached: false };
 }
 
@@ -1164,8 +1169,18 @@ export async function relayOverview(): Promise<{
     db.relayQueue.count({ where: { status: "failed", completedAt: { gte: dayAgo } } }),
     db.relayQueue.count({ where: { status: "expired", completedAt: { gte: dayAgo } } }),
   ]);
+  // DIR-RELAY-WEBSOCKET-001 — وضعیت گیت‌وی WS در نمای رله (صفر محتوا · فقط شمارنده).
+  // best-effort: نبود گیت‌وی (تست/محیط قدیم) هرگز نمای رله را نمی‌شکند.
+  let ws: ReturnType<typeof import("./relay-ws").relayWsStats> | null = null;
+  try {
+    const { relayWsStats } = await import("./relay-ws");
+    ws = relayWsStats();
+  } catch {
+    ws = null;
+  }
   return {
     ...relayConfigStatus(),
+    ws,
     devices: devices.map((d) => ({
       deviceId: d.deviceId,
       label: d.label,

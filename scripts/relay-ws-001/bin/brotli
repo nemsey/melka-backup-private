@@ -1,0 +1,24 @@
+#!/usr/bin/env bun
+/**
+ * bin/brotli — شیم CLI برای هارنس آزمون (DIR-RELAY-WEBSOCKET-001 · فاز ۲/۶)
+ * ---------------------------------------------------------------------------
+ * سندباکس بستهٔ brotli CLI ندارد؛ اسکریپت رله «brotli -q N -c» را صدا می‌زند
+ * (قرارداد CLI ترموکس). این شیم با node:zlib همان قرارداد را پیاده می‌کند.
+ * پشتیبانی: -q <level> -c · stdin → stdout.
+ */
+const args = process.argv.slice(2);
+let quality = 6;
+for (let i = 0; i < args.length; i++) {
+  if (args[i] === "-q") {
+    quality = Math.max(1, Math.min(11, parseInt(args[i + 1] ?? "6", 10) || 6));
+    i++;
+  }
+}
+const fs = require("node:fs");
+const zlib = require("node:zlib");
+const input = fs.readFileSync(0);
+process.stdout.write(
+  zlib.brotliCompressSync(input, {
+    params: { [zlib.constants.BROTLI_PARAM_QUALITY]: quality },
+  })
+);

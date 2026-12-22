@@ -97,7 +97,9 @@ describe("DIR-RELAY-ULTRA-002 · RC-B — کادنس آمار (ریشهٔ «هر
   });
 
   test("بقا آمار: فیلدهای pid و restarts (ورودی حکم سلامت status.sh)", () => {
-    expect(coreCode).toContain('"pid":%s,"restarts":%s}');
+    expect(coreCode).toContain('"pid":%s,"restarts":%s');
+    // نسل U (فاز ۵/۱): فیلدهای ws/cacheHit/cacheMiss پس از restarts
+    expect(coreCode).toContain('"restarts":%s,"ws":%s,"cacheHit":%s,"cacheMiss":%s}');
     expect(coreCode).toContain('"${SUP_RESTARTS:-0}"');
   });
 });
@@ -150,6 +152,8 @@ describe("DIR-RELAY-ULTRA-002 · آزمون رفتاری توابع تولیدی
       "MSG_RECV=5; MSG_SENT=4; SERVED=2; ERRORS=1; BATCHES=2; LOOPS=11",
       "LAST_STATS=0; RELAY_START_TS=$(( $(date +%s) - 7325 ))",
       "ARM_RATE_CURRENT=45; ARM_CONC=8; URL_IDX=1; BOOST_MODE=0; STEALTH=1",
+      "WS_BRIDGE=0; WS_HB_FILE=/nonexistent; CACHE_HIT=0; CACHE_MISS=0",
+      "cache_flush_counters() { :; }",
       "RELAY_LOG=\"\"; SUP_RESTARTS=2",
       "log() { echo \"[\$(date '+%H:%M:%S')] \$*\"; }",
       fn,
@@ -192,6 +196,8 @@ describe("DIR-RELAY-ULTRA-002 · آزمون رفتاری توابع تولیدی
       "MSG_RECV=0; MSG_SENT=0; SERVED=0; ERRORS=0; BATCHES=0; LOOPS=1",
       `RELAY_START_TS=$(date +%s)`,
       "ARM_RATE_CURRENT=60; ARM_CONC=6; URL_IDX=0; BOOST_MODE=0; STEALTH=0",
+      "WS_BRIDGE=0; WS_HB_FILE=/nonexistent; CACHE_HIT=0; CACHE_MISS=0",
+      "cache_flush_counters() { :; }",
       "RELAY_LOG=\"\"",
       "log() { echo \"📊 آمار: دریافت \$MSG_RECV\"; }",
       fnStats, fnRotate, fnSleep,

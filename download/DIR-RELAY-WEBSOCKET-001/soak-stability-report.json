@@ -1,0 +1,20 @@
+{
+  "directive": "DIR-RELAY-WEBSOCKET-001",
+  "phase": "فاز ۶ — تست پایداری (فشرده‌شده در زمان)",
+  "generatedAt": "2026-12-22T13:02:11.005Z",
+  "scenario": {
+    "items": 60,
+    "cutIntervalMs": 8000,
+    "wallMs": 22630,
+    "note": "سرور آزمون هر CUT_MS یک‌بار همهٔ اتصال‌های WebSocket را بدخواهانه می‌بُرد؛ پل باید خودکار دوباره وصل شود و هیچ آیتمی گم نشود. اجرای کامل ۲۴ ساعت روی گوشی مالک (نصب نسل U) انجام می‌شود."
+  },
+  "results": {
+    "totalPushed": 12,
+    "uniqueResults": 60,
+    "lostResults": 0,
+    "duplicates": 0,
+    "wsCuts": 2,
+    "bridgeReconnects": 2,
+    "verdict": "PASS — صفر آیتم گم‌شده · هر قطع بازیابی شد"
+  }
+}
