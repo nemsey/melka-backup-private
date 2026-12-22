@@ -1959,6 +1959,16 @@ var fragments = [];
 var fragOpcode = 0;
 var closedByUs = false;
 var lastReadyAt = 0;
+// ── سخت‌سازی دروازه (دیاگ DIR-RELAY-WEBSOCKET-001 · ۲۰۲۶-۱۲-۲۲): امضای دروازهٔ بی-WS ──
+// شاهد زندهٔ دیاگ: دروازهٔ عمومیِ پلتفرم upgrade را «می‌پذیرد» اما فریم‌های
+// داده را عبور نمی‌دهد (اولین فریم سرور گم می‌شود؛ دومین فریم کلاینت = قطع فوری).
+// بدون این سخت‌سازی، پل در حلقهٔ ۲ثانیه‌ای بی‌پایان می‌چرخید و لاگ گوشی را
+// «توقف/آفلاین» جلوه می‌داد — در حالی که هستهٔ رله سالم روی مسیر long-poll کار می‌کرد.
+var NOFRAME_STREAK = 0;            // اتصال‌های پیاپیِ «upgrade اما بدون هیچ فریم سرور»
+var NOFRAME_MAX = 3;               // سه‌گانه = امضای قطعی دروازهٔ بدون WebSocket
+var COOLDOWN_FILE = process.env.MELKA_WS_COOLDOWN || path.join(__dirname, 'ws-cooldown-until');
+var COOLDOWN_MS = 30 * 60 * 1000;  // سی دقیقه استراحت — سپس یک آزمون دوبارهٔ صادقانه
+var gotServerFrame = false;        // این اتصال فریمی از سرور گرفت؟ (تأیید مسیر داده)
 
 function log2() {
   try { console.log('[ws-bridge] ' + Array.prototype.slice.call(arguments).join(' ')); } catch (e) {}
@@ -2042,6 +2052,11 @@ function handleText(text) {
   var msg;
   try { msg = JSON.parse(text); } catch (e) { return; }
   if (!msg || typeof msg !== 'object') return;
+  // نخستین پیام معتبر سرور = مسیر داده تأیید شد: نردمان آرام + شمارندهٔ دروازه صفر + رفع خنک‌سازی
+  gotServerFrame = true;
+  if (NOFRAME_STREAK !== 0) NOFRAME_STREAK = 0;
+  if (backoffMs !== BACKOFF_MIN_MS) backoffMs = BACKOFF_MIN_MS;
+  try { fs.unlinkSync(COOLDOWN_FILE); } catch (e) {}
   if (msg.type === 'jobs' && Array.isArray(msg.items)) {
     // Push سرور — هر آیتم اتمی در ws-jobs/ (tmp + rename؛ هسته موج‌به‌موج مصرف می‌کند)
     for (var i = 0; i < msg.items.length; i++) {
@@ -2062,6 +2077,21 @@ function scheduleReconnect(reason) {
   if (socket) { try { socket.destroy(); } catch (e) {} }
   socket = null;
   reconnectCount += 1;
+  // امضای دروازهٔ بی-WS: upgrade پذیرفته شد اما سرور هیچ فریمی نرساند (حتی hello).
+  // سه‌گانهٔ پیاپی = مسیر WS در این شبکه پذیرفته نمی‌شود → خنک‌سازی صادقانه.
+  if (!gotServerFrame) NOFRAME_STREAK += 1; else NOFRAME_STREAK = 0;
+  gotServerFrame = false;
+  if (NOFRAME_STREAK >= NOFRAME_MAX) {
+    NOFRAME_STREAK = 0;
+    var untilMs = Date.now() + COOLDOWN_MS;
+    try {
+      fs.writeFileSync(COOLDOWN_FILE + '.tmp', String(Math.ceil(untilMs / 1000)));
+      fs.renameSync(COOLDOWN_FILE + '.tmp', COOLDOWN_FILE);
+    } catch (e) {}
+    log2('🛑 ' + NOFRAME_MAX + ' اتصال پیاپی بدون حتی یک فریم سرور — این دروازهٔ شبکه از WebSocket عبور نمی‌دهد (شاهد دیاگ DIR-RELAY-WEBSOCKET-001). مسیر long-poll کاملاً فعال است و هیچ داده‌ای نمی‌سوزد؛ آزمون دوبارهٔ WS تا ' + Math.round(COOLDOWN_MS / 60000) + ' دقیقهٔ دیگر.');
+    setTimeout(connect, COOLDOWN_MS);
+    return;
+  }
   var wait = backoffMs;
   backoffMs = Math.min(backoffMs * 2, BACKOFF_MAX_MS);
   log2('قطع (' + reason + ') — اتصال‌مجدد شمارهٔ ' + reconnectCount + ' در ' + String(wait) + 'ms (هسته روی مسیر poll است)');
@@ -2070,6 +2100,14 @@ function scheduleReconnect(reason) {
 
 function connect() {
   if (!WS_URL || !DEVICE || !SECRET) { log2('پیکربندی ناقص — پل غیرفعال'); return; }
+  // خنک‌سازی فعال؟ — دروازهٔ بی-WS تشخیص داده شده؛ تا پایان مهلت تلاش نمی‌کنیم
+  try {
+    var cdUntil = parseInt(String(fs.readFileSync(COOLDOWN_FILE, 'utf8')).trim(), 10);
+    if (isFinite(cdUntil) && cdUntil * 1000 > Date.now()) {
+      setTimeout(connect, cdUntil * 1000 - Date.now() + 1500);
+      return;
+    }
+  } catch (e) {} /* فایل نیست — خنک‌سازی نیست */
   var u;
   try { u = new URL(WS_URL); } catch (e) { log2('WS_URL نامعتبر'); return; }
   var mod = u.protocol === 'wss:' ? https : http;
@@ -2097,7 +2135,8 @@ function connect() {
   req.on('upgrade', function (res, sock, head) {
     socket = sock;
     buffer = head && head.length ? Buffer.from(head) : Buffer.alloc(0);
-    backoffMs = BACKOFF_MIN_MS; // اتصال موفق — بازگشت آرام نردمان
+    gotServerFrame = false; // تا نخستین فریم سرور، اتصال «تأییدنشده» است (دروازهٔ بی-WS هم 101 می‌دهد اما فریم نمی‌دهد)
+    // نردمان فقط با «فریم سرور» برمی‌گردد (handleText) — upgrade تنها صداقت ندارد (دیاگ ۲۰۲۶-۱۲-۲۲)
     log2('WebSocket متصل شد (نسل U · push فعال · گروه ۵تایی)');
     socket.setNoDelay(true);
     socket.on('data', function (chunk) {
