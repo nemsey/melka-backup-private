@@ -336,7 +336,7 @@ describe("PN-030 · E) پیکربندی env + ترتیب کاشی‌های دا�
     expect(typeof env._comment).toBe("string");
   });
 
-  test("E-3 → DIR-FF-TILE-003 → DIR-TILES-DELETE-001: ترتیب هشت کاشی هوم — فایل‌یابی، آگهی، درخواست، مدیریت مشتری، معاملات، کارشناسان، تغییرات، تنظیمات", async () => {
+  test("E-3 → DIR-FF-TILE-003 → DIR-TILES-PURGE-CUST-001: ترتیب هفت کاشی هوم — فایل‌یابی، آگهی، درخواست، معاملات، کارشناسان، تغییرات، تنظیمات", async () => {
     const { tileRegistry } = await import("@/core/tiles/tile-registry");
     // M6/M7 حذف شدند؛ ظرف حذف شد؛ مغز ملکا در تنظیمات ادغام شد؛ فایل‌یابی بازسازی شد
     expect(tileRegistry.get("market-index")).toBeUndefined();
@@ -352,12 +352,13 @@ describe("PN-030 · E) پیکربندی env + ترتیب کاشی‌های دا�
       "file-finder",             // ۱ فایل‌یابی (بازسازی — DIR-FF-TILE-003)
       "arm-listings",            // ۲ آگهی
       "arm-requests",            // ۳ درخواست
-      "customer-mgmt",           // ۴ مدیریت مشتری (DIR-CUST-LOG-001 — چهارم، عین دسترسی سریع مالک)
-      "transactions-contracts",  // ۵ معاملات
-      "experts",                 // ۶ کارشناسان
-      "changes",                 // ۷ تغییرات
-      "settings",                // ۸ تنظیمات (مغز ملکا در آن ادغام شد)
+      "transactions-contracts",  // ۴ معاملات
+      "experts",                 // ۵ کارشناسان
+      "changes",                 // ۶ تغییرات
+      "settings",                // ۷ تنظیمات (مغز ملکا در آن ادغام شد)
     ]);
+    // DIR-TILES-PURGE-CUST-001 (گام اول مالک ۱۴۰۵/۱۰/۰۴ — حذف فراکامل): کاشی «مدیریت مشتری» حذف شد
+    expect(tileRegistry.get("customer-mgmt")).toBeUndefined();
     // ترتیب عددی هم عین فهرست مالک است
     expect(tileRegistry.get("file-finder")!.order).toBe(1);    // DIR-FF-TILE-003: فایل‌یابی اول
     expect(tileRegistry.get("changes")!.order).toBe(7);        // DIR-FF-TILE-003: تغییرات هفتم

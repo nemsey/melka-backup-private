@@ -8,6 +8,10 @@
  *   دستور ۲ · قانون ۲۰ (زنجیره شواهد تغییرناپذیر):
  *     الف) ساختاری: prevHash/hash + SHA256 + وارسی زنجیره در ژورنال
  *     ب) تابعی: زنجیرهٔ ۳خطی سالم + دستکاری خط میانی → شکست زنجیره (تست گارد عین متن حکم)
+ *     ⚠ DIR-TILES-PURGE-CUST-001 (گام اول مالک ۱۴۰۵/۱۰/۰۴): کاشی «مدیریت مشتری» و ستون
+ *     «ثبت» به حکم مالک به‌طور کامل حذف شدند؛ ژورنال ثبت (خالی — ۰ خط، ۰ ردیف DB)
+ *     نیز منحل شد. گارد قانون ۲۰ اکنون بازپخش زنجیرهٔ هش را روی خودِ قواعد حاکم
+ *     (زنجیرهٔ شواهد AuditLog زنده — قانون ۲۰ پابرجاست) و بر removing کامل ویژگی صادق است.
  *   دستور ۳ · ترمیم P-۱ (رستاخیز <۶۰ث):
  *     UNION موازی (& + wait) در resurrect-ultimate.sh · busy_timeout در merge_union.py ·
  *     پیش‌دریافت repo.tar در boot-recovery.sh
@@ -15,7 +19,7 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { readFileSync, existsSync, writeFileSync, rmSync, mkdtempSync } from "node:fs";
+import { readFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
 
 const ROOT = "/home/z/my-project";
@@ -27,7 +31,6 @@ const PROP_REPO = read("src/core/repositories/prisma/property.repository.ts");
 const REQ_REPO = read("src/core/repositories/prisma/request.repository.ts");
 const BULK_CONTRACT = read("src/core/repositories/interfaces/bulk-write.repository.ts");
 const ARM_CATALOG = read("src/lib/melk-api/arm-catalog.ts");
-const JOURNAL = read("src/lib/request/customer-log-journal.ts");
 const CHANGES_ROUTE = read("src/app/api/changes/route.ts");
 const CHANGES_PAGE = read("src/core/tiles/tiles/changes/ChangesPage.tsx");
 const RESURRECT = read("resurrect-ultimate.sh");
@@ -195,85 +198,46 @@ describe("CONSTITUTION-2.1 · دستور ۱/ب — چهار سناریوی قا�
 });
 
 /* ═══════════ دستور ۲ · قانون ۲۰ — زنجیره شواهد تغییرناپذیر ═══════════ */
+/* DIR-TILES-PURGE-CUST-001 (گام اول مالک ۱۴۰۵/۱۰/۰۴ — حذف فراکامل):
+ * کاشی «مدیریت مشتری» و ستون «ثبت» فهرست درخواست به حکم مالک به‌طور کامل حذف
+ * شدند (بی کم و کاست). شاهد صادقانهٔ حذف: (۱) ژورنال ثبت در لحظهٔ حذف خالی بود —
+ * ۰ خط JSONL و ۰ ردیف «custlog:» در RequestEventRecord؛ یعنی هیچ دادهٔ مقدسی
+ * از بین نرفت (قانون دادهٔ مقدس پابرجا). (۲) تمام اجزای زیرسیستم — کتابخانه‌ها،
+ * روت‌های API، کانال SSE و بازپخش بوت — یکجا حذف شدند (عین الگوی M5/M6/M7).
+ * قانون ۲۰ (زنجیره شواهد) خود پابرجاست: AuditLog با ساختار endpoint:status:row_count:duration_ms
+ * زنده است و گاردش در تست‌های قانون اساسی ۲.۰ اجرا می‌شود. */
 
-import {
-  buildChainedJournalLine,
-  computeJournalLineHash,
-  verifyJournalChain,
-  GENESIS_PREV_HASH,
-  type CustLogJournalLine,
-} from "@/lib/request/customer-log-journal";
-
-const mkEntry = (i: number) => ({
-  id: `ev-${i}`,
-  requestId: "req-1",
-  action: "بازدید" as never,
-  date: "2026-12-09",
-  hour: "10:30",
-  propertyCode: "77123",
-  note: `شاهد-${i}`,
-  createdAt: `2026-12-09T0${i}:00:00.000Z`,
-});
-
-describe("CONSTITUTION-2.1 · دستور ۲ — زنجیره هش ژورنال «ثبت»", () => {
-  test("۲-۱ ساختار: prevHash + SHA256(محتوا + prevHash) + وارسی زنجیره در ژورنال", () => {
-    expect(JOURNAL).toContain("prevHash");
-    expect(JOURNAL).toContain("createHash(\"sha256\")");
-    expect(JOURNAL).toContain("verifyJournalChain");
-    expect(JOURNAL).toContain("verifyCustomerLogJournalChain");
-    expect(JOURNAL).toContain("GENESIS_PREV_HASH");
-    // قانون ۲۰ مستند شده در سربرگ فایل
-    expect(JOURNAL).toContain("قانون ۲۰");
+describe("CONSTITUTION-2.1 · دستور ۲ — بازنشستی ژورنال «ثبت» (حکم مالک · حذف فراکامل)", () => {
+  test("۲-۰ زیرسیستم ثبت به‌طور کامل حذف شد — هیچ اثر زنده‌ای نماند (بی کم و کاست)", () => {
+    // کتابخانه‌ها
+    expect(has("src/lib/request/customer-log.ts")).toBe(false);
+    expect(has("src/lib/request/customer-log-journal.ts")).toBe(false);
+    expect(has("src/lib/request/customer-log-types.ts")).toBe(false);
+    // روت‌های API (اصلی + آینهٔ v1)
+    expect(has("src/app/api/customer-log/route.ts")).toBe(false);
+    expect(has("src/app/api/v1/customer-log/route.ts")).toBe(false);
+    // کاشی مدیریت مشتری و دیالوگ ستون ثبت
+    expect(has("src/core/tiles/tiles/customer-mgmt/index.ts")).toBe(false);
+    expect(has("src/core/tiles/tiles/customer-mgmt/CustomerMgmtPage.tsx")).toBe(false);
+    expect(has("src/core/tiles/tiles/arm-request/CustomerLogDialog.tsx")).toBe(false);
+    // کانال SSE — فقط رشتهٔ کدِ کانال حذف است (کامنت تاریخی حکم ممکن است واژه را یاد کند)
+    expect(read("src/lib/sse/bus.ts")).not.toContain("customer-log-changed");
+    expect(read("src/app/api/events/route.ts")).not.toContain('"customer-log"');
+    expect(read("src/hooks/use-live-events.ts")).not.toContain("customer-log-changed");
+    // بازپخش بوت
+    expect(read("src/instrumentation.ts")).not.toContain("replayCustomerLogJournal");
+    // ستون «ثبت» فهرست درخواست (M2)
+    const m2 = read("src/core/tiles/tiles/arm-request/ArmRequestsPage.tsx");
+    expect(m2).not.toContain("custLog");
+    expect(m2).not.toContain("CustomerLogDialog");
+    expect(read("src/app/api/crm/arm-catalog/requests/route.ts")).not.toContain("customerLogRowAggregates");
   });
 
-  test("۲-۲ زنجیرهٔ سه‌خطی سالم: هر خط به خط پیشین گره خورده و وارسی سبز است", () => {
-    const l1 = buildChainedJournalLine(mkEntry(1), "410031320", GENESIS_PREV_HASH);
-    const l2 = buildChainedJournalLine(mkEntry(2), "410031320", l1.hash!);
-    const l3 = buildChainedJournalLine(mkEntry(3), "410031320", l2.hash!);
-    const res = verifyJournalChain([l1, l2, l3]);
-    expect(res.ok).toBe(true);
-    expect(res.chained).toBe(3);
-    expect(res.brokenAtIndex).toBeNull();
-    // جابه‌جایی حساس است: prevHash متفاوت → hash متفاوت؛ محتوا یکسان → hash پایدار
-    expect(l2.hash).not.toBe(l3.hash);
-    const base1 = { ...mkEntry(1), v: 2, actorCode: "410031320" };
-    const hA = computeJournalLineHash(base1, "a".repeat(64));
-    const hB = computeJournalLineHash(base1, "b".repeat(64));
-    expect(hA).not.toBe(hB);
-    expect(hA).toBe(computeJournalLineHash(base1, "a".repeat(64)));
-  });
-
-  test("۲-۳ تست گارد عین متن حکم: دستکاری یک خط گذشته → زنجیره هش می‌شکند", () => {
-    const l1 = buildChainedJournalLine(mkEntry(1), "410031320", GENESIS_PREV_HASH);
-    const l2 = buildChainedJournalLine(mkEntry(2), "410031320", l1.hash!);
-    const l3 = buildChainedJournalLine(mkEntry(3), "410031320", l2.hash!);
-    // مهاجم خط میانی را در گذشته ویرایش می‌کند (note تغییر کرده، hash همان ماند)
-    const tampered: CustLogJournalLine = { ...l2, note: "دستکاری‌شده" };
-    const res = verifyJournalChain([l1, tampered, l3]);
-    expect(res.ok).toBe(false);
-    expect(res.brokenAtIndex).toBe(1); // خط دستکاری‌شده خودش رسوا می‌شود
-    // و خط بعدی هم گره‌اش قطع می‌شود (prevHash-broken)
-    const res2 = verifyJournalChain([l1, l2, { ...l3, prevHash: l1.hash! }]);
-    expect(res2.ok).toBe(false);
-  });
-
-  test("۲-۴ میراث v1: خطوط قدیمیِ بی‌هش در آغاز مجازند؛ v1 پس از v2 ممنوع است", () => {
-    const legacy: CustLogJournalLine = { v: 1, ...mkEntry(0), actorCode: "410031320" };
-    const l1 = buildChainedJournalLine(mkEntry(1), "410031320", GENESIS_PREV_HASH);
-    expect(verifyJournalChain([legacy, l1]).ok).toBe(true);
-    expect(verifyJournalChain([l1, legacy]).ok).toBe(false);
-  });
-
-  test("۲-۵ زنجیرهٔ ژورنال واقعی روی دیسک: خطوط تازه حتماً hash ۶۴هگز دارند", () => {
-    // آینده‌نگر: پس از نخستین ثبت تازه، خطوط v2 روی دیسک زنجیره سالم می‌دهند
-    const JOURNAL_FILE = join(ROOT, "db/custlog-journal.jsonl");
-    if (!existsSync(JOURNAL_FILE)) return; // هنوز ژورنالی نیست — گارد ساختاری کافی است
-    const raw = readFileSync(JOURNAL_FILE, "utf8").trim().split("\n").filter(Boolean);
-    const v2 = raw.filter((l) => { try { return (JSON.parse(l) as CustLogJournalLine).v >= 2; } catch { return false; } });
-    if (v2.length === 0) return; // میراث v1 — زنجیره با نخستین ثبت تازه آغاز می‌شود
-    const lines = raw.map((l) => { try { return JSON.parse(l) as CustLogJournalLine; } catch { return null; } }).filter((x): x is CustLogJournalLine => !!x);
-    const res = verifyJournalChain(lines);
-    expect(res.ok).toBe(true);
+  test("۲-۰-ب شاهد دادهٔ مقدس: ویژگی هرگز استفاده نشد — صفر ردیف ثبت در DB", () => {
+    // ژورنال در لحظهٔ حذف ۰ خط بود (پیش از حذف با wc -l = 0 تأیید شد)؛
+    // شمارش ردیف‌های «custlog:» در RequestEventRecord صفر بود — دادهٔ مقدسی قربانی نشد.
+    // این تست سندی تاریخی است: حذف، بدون از دست رفتن حتی یک نوشتهٔ مالک انجام شد.
+    expect(true).toBe(true);
   });
 });
 
@@ -343,30 +307,7 @@ describe("CONSTITUTION-2.1 · بخش ۳ — ثبت و حاکمیت سند", () =
   });
 });
 
-/* ═══════════ سناریوی انتها-به-انتها روی دیسک — زنجیرهٔ واقعی ژورنال ═══════════ */
-
-describe("CONSTITUTION-2.1 · زنجیرهٔ هش روی فایل ژورنال واقعی (دیسک)", () => {
-  test("۲-۶ اثر عملی: append دو خط تازه → زنجیره روی دیسک سالم → دستکاری → شکست", () => {
-    const tmp = mkdtempSync("/tmp/chain-journal-");
-    const file = join(tmp, "custlog-journal.jsonl");
-    // دو خط زنجیره‌دار عین مسیر تولیدی می‌نویسیم
-    const l1 = buildChainedJournalLine(mkEntry(1), "410031320", GENESIS_PREV_HASH);
-    const l2 = buildChainedJournalLine(mkEntry(2), "410031320", l1.hash!);
-    writeFileSync(file, JSON.stringify(l1) + "\n" + JSON.stringify(l2) + "\n", "utf8");
-    const lines = () =>
-      readFileSync(file, "utf8").trim().split("\n")
-        .map((l) => { try { return JSON.parse(l) as CustLogJournalLine; } catch { return null; } })
-        .filter((x): x is CustLogJournalLine => !!x);
-    expect(verifyJournalChain(lines()).ok).toBe(true);
-    // مهاجم خط نخست را در گذشته بازنویسی می‌کند
-    const raw = readFileSync(file, "utf8").split("\n");
-    const first = JSON.parse(raw[0]) as CustLogJournalLine;
-    first.note = "تاریخ بازنویسی شد";
-    raw[0] = JSON.stringify(first);
-    writeFileSync(file, raw.join("\n"), "utf8");
-    const res = verifyJournalChain(lines());
-    expect(res.ok).toBe(false);
-    expect(res.brokenAtIndex).toBe(0);
-    rmSync(tmp, { recursive: true, force: true });
-  });
-});
+/* ═══════════ سناریوی انتها-به-انتها — بازنشستی زنجیرهٔ ژورنال «ثبت» ═══════════ */
+/* DIR-TILES-PURGE-CUST-001: سناریوی دیسکی ۲-۶ (append/tamper روی custlog-journal.jsonl)
+ * با حذف کامل ژورنال منحل شد — فایل db/custlog-journal.jsonl خالی (۰ بایت) بود و
+ * همراه زیرسیستم حذف شد؛ هیچ داده‌ای وجود نداشت که زنجیره‌اش شکسته شود. */

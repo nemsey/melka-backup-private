@@ -126,7 +126,8 @@ describe("۰۳۵-B/ج — اجزای ظاهری اجبارشده", () => {
   test("۳. ناوبری پایین ۷ آیتم کوچک با ARIA + رنگ بخش + safe-area (DIR-FF-TILE-003/ثالثاً + DIR-TILES-DELETE-001)", () => {
     const nav = read("src/components/app/BottomNav.tsx");
     // DIR-TILES-DELETE-001 (دستور مالک «تغییرات در کاشی‌ها/گام اول): هفت آیتم — تطبیق حذف شد
-    expect((nav.match(/label: "/g) ?? []).length).toBe(7);
+    // DIR-TILES-PURGE-CUST-001 (گام اول مالک ۱۴۰۵/۱۰/۰۴ — حذف فراکامل): شش آیتم — مدیریت مشتری حذف شد
+    expect((nav.match(/label: "/g) ?? []).length).toBe(6);
     expect(nav).toContain('aria-label="ناوبری اصلی اپلیکیشن"');
     expect(nav).toContain("aria-current");
     expect(nav).toContain("env(safe-area-inset-bottom)");
@@ -139,7 +140,9 @@ describe("۰۳۵-B/ج — اجزای ظاهری اجبارشده", () => {
     expect(nav).toContain('id: "file-finder", label: "فایل‌یابی"');
     expect(nav).toContain('id: "arm-listings", label: "آگهی"');
     expect(nav).toContain('id: "arm-requests", label: "درخواست"');
-    expect(nav).toContain('id: "customer-mgmt", label: "مدیریت مشتری"');
+    // DIR-TILES-PURGE-CUST-001 — کاشی «مدیریت مشتری» حذف فراکامل شد (بی کم و کاست)
+    expect(nav).not.toContain('id: "customer-mgmt"');
+    expect(nav).not.toContain('label: "مدیریت مشتری"');
     expect(nav).toContain('id: "transactions-contracts", label: "معاملات"');
     expect(nav).toContain('id: "experts", label: "کارشناسان"');
     expect(nav).toContain('id: "settings", label: "تنظیمات"');

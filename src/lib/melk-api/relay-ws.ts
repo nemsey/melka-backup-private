@@ -496,7 +496,9 @@ function handleUpgrade(req: IncomingMessage, socket: Duplex): void {
     socket.on("data", (c: Buffer) => onData(conn, c));
     socket.on("error", () => closeConn(conn, 1011));
     socket.on("close", () => closeConn(conn, 1006));
-    socket.setNoDelay(true);
+    // رویداد upgrade همیشه net.Socket زندهٔ TCP می‌دهد؛ تایپ پایه Duplex است —
+    // cast موضعی برای setNoDelay (بهبود تأخیر Nagle) — شتاب‌دهی پایدار تایپ‌سیف.
+    (socket as import("node:net").Socket).setNoDelay(true);
     // اتصال WS موفق = حضور زندهٔ دستگاه (عین poll) + سوختن نهایی کد بخشنده
     await noteRelayPollSeen(auth.deviceId).catch(() => undefined);
     await markRelayEnrollCompleted(auth.deviceId).catch(() => undefined);

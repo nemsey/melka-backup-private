@@ -161,17 +161,18 @@ describe("PN-020 §ب — M2: رنگی سه ستون + سال بدون کاما 
     expect(M2_SRC).not.toMatch(/faNumber\(r\.buildYear(From|To)\)/);
   });
 
-  test("ب-۶) [DIR-CUST-LOG-002] تاریخ ثبت آخرین ستون داده‌ای + اطلاعات ماقبل آخر؛ ثبت عادی بین قیمت و مناطق؛ بدون یادداشت", () => {
+  test("ب-۶) [DIR-TILES-PURGE-CUST-001] تاریخ ثبت آخرین ستون داده‌ای + اطلاعات ماقبل آخر؛ ستون «ثبت» حذف فراکامل شد؛ بدون یادداشت", () => {
     // سرستون‌ها (تک-tenant — PN-059): «اطلاعات» آخرین ستون؛ «یادداشت» حذف شد
-    // DIR-CUST-LOG-002 (دستور مالک ۱۴۰۵/۰۹/۱۵): «ثبت» = ستون عادی مابین «قیمت» و «مناطق»
+    // DIR-TILES-PURGE-CUST-001 (گام اول مالک ۱۴۰۵/۱۰/۰۴ — حذف فراکامل بی کم و کاست):
+    // ستون «ثبت» به‌طور کامل از فهرست حذف شد — قیمت اکنون مستقیماً پیش از مناطق است.
     {
       const headers = heads(M2_SRC, "tabriz");
       expect(headers.length).toBeGreaterThan(10);
       expect(headers[headers.length - 1]).toBe("اطلاعات");
       expect(headers[headers.length - 2]).toBe("تاریخ ثبت");
       expect(headers).not.toContain("یادداشت");
-      expect(headers.indexOf("ثبت")).toBe(headers.indexOf("قیمت") + 1);
-      expect(headers.indexOf("مناطق")).toBe(headers.indexOf("ثبت") + 1);
+      expect(headers).not.toContain("ثبت"); // ستون ثبت حذف شد — بی کم و کاست
+      expect(headers.indexOf("مناطق")).toBe(headers.indexOf("قیمت") + 1); // مناطق بلافاصله پس از قیمت
     }
   });
 

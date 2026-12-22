@@ -35,10 +35,9 @@ import "@/core/tiles/tiles/experts";
 // دادهٔ مشتریان و ماژول‌های تحلیلی در پایگاه/کتابخانه ماندگارند (قانون دادهٔ مقدس)
 import "@/core/tiles/tiles/arm-listing";
 import "@/core/tiles/tiles/arm-request";
-// DIR-CUST-LOG-001 (گام دوم-ثانیاً · دستور مالک) — کاشی هوشمند مدیریت مشتری:
-// تجمیع ثبت‌های ستون «ثبت» فهرست درخواست (خط زمانی شمسی هر کددرخواست + دو کارت
-// اطلاعات) — در دسترسی سریع چهارم، پس از درخواست (اصلاح ثانیاً).
-import "@/core/tiles/tiles/customer-mgmt";
+// DIR-TILES-PURGE-CUST-001 (گام اول مالک ۱۴۰۵/۱۰/۰۴): کاشی «مدیریت مشتری» و ستون «ثبت»
+// فهرست درخواست به‌طور کامل حذف شدند (حذف تمام آثار — عین الگوی M5/M6/M7).
+// ژورنال بقا خالی بود و صفر ردیف ثبت در DB وجود داشت — هیچ دادهٔ مقدسی حذف نشد (قانون دادهٔ مقدس).
 import "@/core/tiles/tiles/settings";
 // DIR-FF-TILE-003 (دستور مالک ۱۴۰۵/۰۸/۳۰) — کاشی «تغییرات»: ایجاد و انجام
 // تغییرات در کدآگهی و کد درخواست سامانه ARM طبق نظر مالک (شناخت ۰۹۹) +
@@ -52,8 +51,8 @@ export { transactionsContractsTile } from "@/core/tiles/tiles/transactions-contr
 export { expertsTile } from "@/core/tiles/tiles/experts";
 export { armListingTile } from "@/core/tiles/tiles/arm-listing";
 export { armRequestTile } from "@/core/tiles/tiles/arm-request";
-// DIR-CUST-LOG-001 — صادرات کاشی «مدیریت مشتری»
-export { customerMgmtTile } from "@/core/tiles/tiles/customer-mgmt";
+// DIR-TILES-PURGE-CUST-001 — صادرات کاشی «مدیریت مشتری» حذف شد (customerMgmtTile —
+// حذف تمام آثار؛ الگوی M5/M6/M7: داده/موتور ماندگار، فقط کاشی و تنظیماتش حذف)
 // DIR-TILES-DELETE-001 — صادرات کاشی «تطبیق» حذف شد (smartMatchingTile — حذف نما؛
 // الگوی M5/M6/M7: داده/موتور ماندگار، فقط کاشی و تنظیماتش حذف)
 export { settingsTile } from "@/core/tiles/tiles/settings";

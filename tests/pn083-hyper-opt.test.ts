@@ -27,7 +27,6 @@ const SSE_BUS = "src/lib/sse/bus.ts";
 const SSE_ROUTE = "src/app/api/events/route.ts";
 const SSE_HOOK = "src/hooks/use-live-events.ts";
 const CHANGES_PAGE = "src/core/tiles/tiles/changes/ChangesPage.tsx";
-const CUSTMGMT_PAGE = "src/core/tiles/tiles/customer-mgmt/CustomerMgmtPage.tsx";
 const EXPERTS_PAGE = "src/core/tiles/tiles/experts/ExpertsPage.tsx";
 const QUERY_PROVIDER = "src/components/app/QueryProvider.tsx";
 const MIGRATION_DIR = "prisma/migrations/20261207_pn083_hyper_opt_composite_indexes";
@@ -144,17 +143,17 @@ describe("PN-083 §۴ — پروتکل تغییرات زنده (SSE)", () => {
     expect(route).toContain('"token"'); // احراز هویت EventSource
     expect(route).toContain("x-accel-buffering"); // پروکسی بافر نمی‌گیرد
     expect(route).toContain("changes-status");
-    expect(route).toContain("customer-log-changed");
+    // DIR-TILES-PURGE-CUST-001 (گام اول مالک ۱۴۰۵/۱۰/۰۴ — حذف فراکامل): رویداد
+    // «customer-log-changed» و کانال customer-log حذف شدند — کاشی و ستون ثبت منحل‌اند.
   });
 
-  test("۴-۲) ناشرها: POST customer-log و نشست تمام‌ظرفیت رویداد می‌رانند", () => {
-    const custLog = read("src/app/api/customer-log/route.ts");
-    expect(custLog).toContain('publishSse("customer-log-changed"');
+  test("۴-۲) ناشرها: نشست تمام‌ظرفیت رویداد می‌راند (روت customer-log حذف شد)", () => {
+    // DIR-TILES-PURGE-CUST-001: ناشر POST customer-log به‌طور کامل حذف شد (حذف فراکامل)
     const session = read("src/app/api/changes/session/route.ts");
     expect(session).toContain('publishSse("changes-status"');
   });
 
-  test("۴-۳) هوک مشترک + سیم‌کشی دو کاشی (تغییرات و مدیریت مشتری)", () => {
+  test("۴-۳) هوک مشترک + سیم‌کشی کاشی تغییرات (مدیریت مشتری حذف شد)", () => {
     expect(existsSync(SSE_HOOK)).toBe(true);
     const hook = read(SSE_HOOK);
     expect(hook).toContain("EventSource");
@@ -163,8 +162,7 @@ describe("PN-083 §۴ — پروتکل تغییرات زنده (SSE)", () => {
     const changes = read(CHANGES_PAGE);
     expect(changes).toContain('useLiveEvents(["changes"]');
     expect(changes).toContain("if (sseAlive.current) return"); // نبض فقط در مرگ SSE
-    const custmgmt = read(CUSTMGMT_PAGE);
-    expect(custmgmt).toContain('useLiveEvents(["customer-log"]');
+    // DIR-TILES-PURGE-CUST-001: سیم‌کشی کاشی مدیریت مشتری (کانال customer-log) حذف شد
   });
 
   test("۴-۴) مانیفست api-versioning با روت تازه هم‌خوان (۱۲۵)", () => {

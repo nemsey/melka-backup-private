@@ -50,12 +50,12 @@ describe("P6530 §۰ — نام و ترتیب کاشی‌ها", () => {
     await import("@/core/tiles/bootstrap");
   });
 
-  test("۰-۱) صفحه هوم — دقیقاً هشت کاشی با نام‌ها و ترتیب الزامی مالک (DIR-FF-TILE-003 + DIR-TILES-DELETE-001)", async () => {
+  test("۰-۱) صفحه هوم — دقیقاً هفت کاشی با نام‌ها و ترتیب الزامی مالک (DIR-FF-TILE-003 + DIR-TILES-DELETE-001 + DIR-TILES-PURGE-CUST-001)", async () => {
     const { tileRegistry } = await import("@/core/tiles/tile-registry");
     const roots = tileRegistry.listRoot("OWNER");
     expect(roots.map((t) => t.title)).toEqual([
-      "فایل یابی", "آگهی", "درخواست", "مدیریت مشتری", "معاملات", "کارشناسان", "تغییرات", "تنظیمات",
-    ]); // DIR-TILES-DELETE-001 (دستور مالک — «تغییرات در کاشی‌ها»/گام اول): کاشی «تطبیق» حذف نما شد — داده/موتور مقدس
+      "فایل یابی", "آگهی", "درخواست", "معاملات", "کارشناسان", "تغییرات", "تنظیمات",
+    ]); // DIR-TILES-PURGE-CUST-001 (گام اول مالک ۱۴۰۵/۱۰/۰۴): کاشی «مدیریت مشتری» حذف فراکامل شد
   });
 
   test("۰-۲) نمای مشاور همان ترتیب هوم را دارد (تنظیمات/داشبورد عمومی‌اند)", async () => {
@@ -66,17 +66,17 @@ describe("P6530 §۰ — نام و ترتیب کاشی‌ها", () => {
     expect(consultantRoots).toEqual(ownerRoots.filter((t) => t !== "تغییرات"));
   });
 
-  // DIR-FF-TILE-003 + DIR-TILES-DELETE-001: هشت ریشه؛ مغز ملکا در تنظیمات ادغام و تطبیق حذف شد
-  test("۰-۳) هشت ریشه به ترتیب ثابت؛ هیچ ظرفی زنده نیست (DIR-FF-TILE-003 + DIR-TILES-DELETE-001)", async () => {
+  // DIR-FF-TILE-003 + DIR-TILES-DELETE-001 + DIR-TILES-PURGE-CUST-001: هفت ریشه؛ مغز ملکا در تنظیمات ادغام و تطبیق و مدیریت مشتری حذف شد
+  test("۰-۳) هفت ریشه به ترتیب ثابت؛ هیچ ظرفی زنده نیست (DIR-FF-TILE-003 + DIR-TILES-DELETE-001 + DIR-TILES-PURGE-CUST-001)", async () => {
     const { tileRegistry } = await import("@/core/tiles/tile-registry");
     expect(tileRegistry.listChildren("tenant-dashboards", "OWNER")).toEqual([]); // PN-086: ظرف منحل
     const roots = tileRegistry.listRoot("OWNER");
     expect(roots.map((t) => t.id)).toEqual([
-      "file-finder", "arm-listings", "arm-requests", "customer-mgmt", "transactions-contracts", "experts",
+      "file-finder", "arm-listings", "arm-requests", "transactions-contracts", "experts",
       "changes", "settings",
     ]);
-    // DIR-CUST-LOG-001 — مدیریت مشتری با order 3.5 چهارم است (پس از درخواست، پیش از معاملات)
-    expect(roots.map((t) => t.order)).toEqual([1, 2, 3, 3.5, 4, 5, 7, 8]);
+    // DIR-TILES-PURGE-CUST-001 — «مدیریت مشتری» (order 3.5) حذف شد؛ ترتیب دیگر بدون ۳.۵ است
+    expect(roots.map((t) => t.order)).toEqual([1, 2, 3, 4, 5, 7, 8]);
     for (const t of roots) expect(t.container).toBeUndefined();
   });
 

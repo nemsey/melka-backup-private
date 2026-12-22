@@ -4,7 +4,7 @@
  * پروتکل تغییرات زنده (Real-Time via SSE):
  *   · سرور با یک کانال سبک Server-Sent Events هر تغییر را به مرورگر Push می‌کند —
  *     به‌جای Polling سنگین هر ۱۵ ثانیه از هر کلاینت.
- *   · گذرگاه درون‌فرایندی: ناشرها (POST customer-log · نشست تمام‌ظرفیت · تیک رله)
+ *   · گذرگاه درون‌فرایندی: ناشرها (نشست تمام‌ظرفیت · تیک رله)
  *     رویداد می‌فرستند؛ روت /api/events آن را به مشترک‌های زنده می‌راند.
  *   · مشترک‌ها در همان فرایند Web ساندباکس‌اند (روت‌های API همان فرایند‌اند) —
  *     رویدادهای فرایند Worker از طریق «چرخ‌چرخانِ وضعیت مشترک» در همان روت پوشش
@@ -13,7 +13,7 @@
  * قانون خط قرمز: صفر تغییر در ساختار کاشی — SSE فقط «کانال تازه‌سازی» است.
  */
 
-export type SseEventName = "changes-status" | "customer-log-changed" | "relay-tick";
+export type SseEventName = "changes-status" | "relay-tick";
 
 export interface SseEvent {
   name: SseEventName;

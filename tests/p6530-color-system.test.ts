@@ -206,7 +206,7 @@ describe("گام صفر — نظام رنگ ۱۳ بخش (قاعده ۶)", () => 
       "arm-requests": "m2",
       "transactions-contracts": "m3",
       experts: "m4",
-      "customer-mgmt": "mgmt",
+      // DIR-TILES-PURGE-CUST-001: کاشی «مدیریت مشتری» حذف شد — رنگ mgmt در نظام رنگ ماندگار
       changes: "ai",
       settings: "settings",
     };

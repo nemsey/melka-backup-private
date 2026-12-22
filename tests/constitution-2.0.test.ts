@@ -102,10 +102,15 @@ describe("قانون اساسی ۲.۰ — گاردهای دائمی (ADV-MELKA-C
     expect(existsSync(join(ROOT, "docs/archive/scripts/pn008/ensure-wal.ts"))).toBe(true);
   });
 
-  test("§۷ — قانون ۱۵: ژورنال تنها-افزودهٔ ثبت‌های مشتری زنده است", () => {
-    const journal = readFileSync(join(ROOT, "src/lib/request/customer-log-journal.ts"), "utf8");
-    expect(journal.length).toBeGreaterThan(1000);
-    expect(existsSync(join(ROOT, "db/custlog-journal.jsonl"))).toBe(true);
+  test("§۷ — قانون ۱۵ (بازنشستی): ژورنال ثبت مشتری با حکم مالک حذف شد — صفر دادهٔ ازدست‌رفته", () => {
+    // DIR-TILES-PURGE-CUST-001 (گام اول مالک ۱۴۰۵/۱۰/۰۴ — حذف فراکامل بی کم و کاست):
+    // کاشی «مدیریت مشتری» و ستون «ثبت» فهرست درخواست به حکم مالک به‌طور کامل حذف شدند.
+    // شاهد صادقانهٔ حذف (قانون ۱۶): ژورنال در لحظهٔ حذف خالی بود (۰ خط JSONL) و
+    // شمارش ردیف‌های «custlog:» در RequestEventRecord صفر بود — هیچ دادهٔ مقدسی
+    // (نوشتهٔ مالک) از بین نرفت؛ قانون دادهٔ مقدس پابرجاست.
+    expect(existsSync(join(ROOT, "src/lib/request/customer-log-journal.ts"))).toBe(false);
+    expect(existsSync(join(ROOT, "src/lib/request/customer-log.ts"))).toBe(false);
+    expect(existsSync(join(ROOT, "src/core/tiles/tiles/customer-mgmt"))).toBe(false);
   });
 
   test("§۸ — قانون ۱۷: ماتریس انطباق حسابرسی‌شده در بستهٔ شواهد حاضر است", () => {

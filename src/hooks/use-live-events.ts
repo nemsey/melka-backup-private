@@ -44,7 +44,7 @@ export function useLiveEvents(channels: string[], opts: LiveEventsOptions): void
       }
       optsRef.current.onEvent(ev.type, data);
     };
-    for (const name of ["ready", "changes-status", "customer-log-changed", "relay-tick"]) {
+    for (const name of ["ready", "changes-status", "relay-tick"]) {
       es.addEventListener(name, dispatch as EventListener);
     }
     es.onopen = () => {
