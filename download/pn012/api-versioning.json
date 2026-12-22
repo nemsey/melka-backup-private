@@ -1,9 +1,9 @@
 {
   "schema": "melka-pn012-api-versioning",
-  "generatedAt": "2026-12-11T09:13:30.837Z",
+  "generatedAt": "2026-12-22T21:01:39.712Z",
   "policy": "v1 = مسیر نسخه‌دار (re-export سبک) · مسیر قدیمی = alias زنده · صفر تغییر رفتار",
   "note": "بازتولید پس از حذف فراکامل DIR-OWNER-MOBILE-001 (owner-discovery) و افزودن PN-084 (credentials · owner-extraction)",
-  "totalRoutes": 129,
+  "totalRoutes": 127,
   "created": 1,
   "routes": [
     {
@@ -283,10 +283,6 @@
       "v1": "/api/v1/crm/transactions/sync"
     },
     {
-      "aliasOf": "/api/customer-log",
-      "v1": "/api/v1/customer-log"
-    },
-    {
       "aliasOf": "/api/divar/ads",
       "v1": "/api/v1/divar/ads"
     },
@@ -367,10 +363,6 @@
       "v1": "/api/v1/info/[tenant]/[type]/[code]"
     },
     {
-      "aliasOf": "/api/instagram/connection",
-      "v1": "/api/v1/instagram/connection"
-    },
-    {
       "aliasOf": "/api/intelligence/blackboard",
       "v1": "/api/v1/intelligence/blackboard"
     },
@@ -385,10 +377,6 @@
     {
       "aliasOf": "/api/listings/[id]",
       "v1": "/api/v1/listings/[id]"
-    },
-    {
-      "aliasOf": "/api/listings/[id]/instagram",
-      "v1": "/api/v1/listings/[id]/instagram"
     },
     {
       "aliasOf": "/api/listings/[id]/transfer-crm",
@@ -433,6 +421,10 @@
     {
       "aliasOf": "/api/mobile-relay/result",
       "v1": "/api/v1/mobile-relay/result"
+    },
+    {
+      "aliasOf": "/api/mobile-relay/results-batch",
+      "v1": "/api/v1/mobile-relay/results-batch"
     },
     {
       "aliasOf": "/api/mtb-watch",

@@ -4,9 +4,9 @@
  * روت‌های هدف:
  *   ۱) POST /api/connection/reset
  *   ۲) POST /api/pm/connection
- *   ۳) POST /api/instagram/connection
+ *   ۳) [DIR-IG-PURGE-001] روت اینستاگرام حذف شد
  *   ۴) POST /api/divar/scan
- *   ۵) POST /api/listings/[id]/instagram
+ *   ۵) [DIR-IG-PURGE-001] روت اینستاگرام حذف شد
  *   (+) POST /api/divar/connection — یکسان‌سازی با گارد استاندارد
  * پوشش:
  *  A) نقش CONSULTANT → 403 استاندارد (code=FORBIDDEN) روی همه روت‌ها
@@ -65,28 +65,11 @@ const ROUTES: { name: string; url: string; importPath: string; ownerHitsLogic: (
     },
   },
   {
-    name: "POST /api/instagram/connection",
-    url: "http://localhost/api/instagram/connection",
-    importPath: "@/app/api/instagram/connection/route",
-    ownerHitsLogic: async (res) => {
-      expect(res.status).toBe(400); // action نامعتبر
-    },
-  },
-  {
     name: "POST /api/divar/connection",
     url: "http://localhost/api/divar/connection",
     importPath: "@/app/api/divar/connection/route",
     ownerHitsLogic: async (res) => {
       expect(res.status).toBe(400); // action نامعتبر
-    },
-  },
-  {
-    name: "POST /api/listings/[id]/instagram",
-    url: "http://localhost/api/listings/test-id/instagram",
-    importPath: "@/app/api/listings/[id]/instagram/route",
-    ownerHitsLogic: async (res) => {
-      // OWNER عبور می‌کند؛ فایل test-id وجود ندارد → 404 (نه 403)
-      expect(res.status).toBe(404);
     },
   },
 ];
@@ -131,14 +114,13 @@ describe("HOTFIX-03 — OWNER-gate روت‌های حساس", () => {
       orderBy: { createdAt: "desc" },
       take: 10,
     });
-    expect(denials.length).toBeGreaterThanOrEqual(5);
+    // DIR-IG-PURGE-001 — دو روت اینستاگرام حذف شدند → ۳ روت گارددار باقی (5→3)
+    expect(denials.length).toBeGreaterThanOrEqual(3);
     const routes = denials.map((d) => d.detail ?? "");
     for (const expected of [
       "POST /api/connection/reset",
       "POST /api/pm/connection",
-      "POST /api/instagram/connection",
       "POST /api/divar/connection",
-      "POST /api/listings/[id]/instagram",
     ]) {
       expect(routes.some((x) => x.includes(expected))).toBe(true);
     }

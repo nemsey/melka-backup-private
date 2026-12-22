@@ -28,7 +28,7 @@ export type {
   SupplyDemandUpsertInput,
 } from "./market.repository";
 export type { CustomerRepository, EventArmSyncUpdate } from "./customer.repository";
-export type { ListingRepository, ListingCrmTransferUpdate, ListingInstagramPublicationUpdate } from "./listing.repository";
+export type { ListingRepository, ListingCrmTransferUpdate } from "./listing.repository"; // DIR-IG-PURGE-001 — Instagram حذف
 export type { AgentMemoryRepository } from "./agent-memory.repository";
 export type { PolicyRepository } from "./policy.repository";
 export type { PredictionRepository } from "./prediction.repository";

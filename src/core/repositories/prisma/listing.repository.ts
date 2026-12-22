@@ -3,10 +3,7 @@
  */
 import type { Prisma } from "@prisma/client";
 import type {
-  InstagramConnectionDTO,
-  InstagramPostLogDTO,
   ListingCrmTransferUpdate,
-  ListingInstagramPublicationUpdate,
   ListingDTO,
   ListingRepository,
   ListingScopeQuery,
@@ -28,13 +25,7 @@ export class PrismaListingRepository implements ScopedListingRepository {
     return this.client.listingRecord.findMany({ orderBy: { createdAt: "desc" }, take });
   }
 
-  async listRecentPostLogs(take: number): Promise<InstagramPostLogDTO[]> {
-    return this.client.instagramPostLog.findMany({ orderBy: { createdAt: "desc" }, take });
-  }
-
-  async getInstagramConnection(): Promise<InstagramConnectionDTO | null> {
-    return this.client.instagramConnection.findFirst();
-  }
+  // DIR-IG-PURGE-001 — listRecentPostLogs/getInstagramConnection/updateInstagramPublication حذف فراکامل شدند
 
   async findById(id: string): Promise<ListingDTO | null> {
     return this.client.listingRecord.findUnique({ where: { id } });
@@ -49,18 +40,6 @@ export class PrismaListingRepository implements ScopedListingRepository {
         armPropertyId: data.armPropertyId,
         crmTransferredAt: data.crmTransferredAt,
         crmTransferJson: data.crmTransferJson,
-      },
-    });
-  }
-
-  async updateInstagramPublication(id: string, data: ListingInstagramPublicationUpdate): Promise<void> {
-    // عین update قدیم روت listings/[id]/instagram
-    await this.client.listingRecord.update({
-      where: { id },
-      data: {
-        instagramPublishedAt: data.instagramPublishedAt,
-        instagramMediaId: data.instagramMediaId,
-        instagramPostJson: data.instagramPostJson,
       },
     });
   }

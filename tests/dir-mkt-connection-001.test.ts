@@ -38,13 +38,18 @@ describe("DIR-MKT-CONNECTION-001 · گام ۲ — چراغ MKT در نوار و�
   test("۲-ب) سنجش MKT در همان دستِ موازی دپارتمان‌ها (سقف تأخیر روت رشد نمی‌کند)", () => {
     expect(INDICATORS).toContain("computeMktStatus().catch(");
     expect(INDICATORS).toContain('key: "melketunApi"');
-    expect(INDICATORS).toContain("...jahatProbes, melketunApi]");
+    // DIR-ASH-CONNECTION-001 — ASH در همان دست موازی، قبل از MKT در خروجی
+    expect(INDICATORS).toContain("...jahatProbes, ashyanehApi, melketunApi]");
   });
 
   test("۲-پ) برچسب کامل + اختصار + ترتیب در UI (خانه + نوار فشردهٔ کاشی‌ها)", () => {
     expect(CONN_UI).toContain('melketunApi: "اتصال به CRM دپارتمان MKT (ملکتون)"');
     expect(CONN_UI).toContain('melketunApi: "MKT"');
-    expect(CONN_UI).toContain('"azarmelkApi", "melketunApi"');
+    // DIR-ASH-CONNECTION-001 — ASH قبل از MKT · DIR-IG-PURGE-001 — اینستاگرام حذف
+    expect(CONN_UI).toContain('"azarmelkApi", "ashyanehApi", "melketunApi"');
+    expect(CONN_UI).not.toContain("instagramAccount");
+    expect(CONN_UI).toContain('ashyanehApi: "اتصال به سایت دپارتمان ASH (آشیانه)"');
+    expect(CONN_UI).toContain('ashyanehApi: "ASH"');
   });
 });
 

@@ -2,16 +2,15 @@
  * کمکی‌های مشترک مسیرهای API کاشی آگهی
  */
 
-import type { ListingRecord } from "@prisma/client";
-import { toListingRow, priceEvaluationLabel, seriousnessLabel, desirabilityLabel, sellReasonLabel } from "./types";
+import { toListingRow, priceEvaluationLabel, seriousnessLabel, desirabilityLabel, sellReasonLabel, type ListingRecordDTO } from "./types";
 
-/** ردیف UI امن — هرگز throw نمی‌کند */
-export function toListingRowSafe(rec: ListingRecord): ReturnType<typeof toListingRow> {
+/** ردیف UI امن — هرگز throw نمی‌کند (DIR-IG-PURGE-001: پارامتر ساختاری — DTO بدون فیلدهای اینستاگرام هم پذیرفته می‌شود) */
+export function toListingRowSafe(rec: ListingRecordDTO): ReturnType<typeof toListingRow> {
   return toListingRow(rec);
 }
 
 /** برچسب‌های فارسی گام ۵ برای پیش‌نمایش انتقال */
-export function stepFiveLabels(rec: ListingRecord): {
+export function stepFiveLabels(rec: ListingRecordDTO): {
   priceEvaluation: string;
   desirabilityLevel: string;
   userSeriousness: string;

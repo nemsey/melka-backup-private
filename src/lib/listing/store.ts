@@ -342,8 +342,8 @@ export async function listListings(
     fromDivar: rows.filter((r) => r.source === "divar").length,
     drafts: rows.filter((r) => r.completeness.some((c) => !c.done)).length,
     crmTransferred: rows.filter((r) => r.crmTransferredAt).length,
-    instagramPublished: rows.filter((r) => r.instagramPublishedAt).length,
-    pendingBoth: rows.filter((r) => !r.crmTransferredAt && !r.instagramPublishedAt && r.completeness.every((c) => c.done)).length,
+    // DIR-IG-PURGE-001 — instagramPublished حذف؛ «در انتظار اقدام» = فایل کاملِ منتقل‌نشده به CRM
+    pendingBoth: rows.filter((r) => !r.crmTransferredAt && r.completeness.every((c) => c.done)).length,
   };
   return { rows, stats };
 }
@@ -354,7 +354,6 @@ export interface ListingStats {
   fromDivar: number;
   drafts: number;
   crmTransferred: number;
-  instagramPublished: number;
   pendingBoth: number;
 }
 
@@ -369,7 +368,8 @@ export async function archiveListing(id: string): Promise<ListingRecord | null> 
 }
 
 /** پیش‌نمایش کامل‌بودن ۵ گام (برای دیالوگ انتقال) */
-export function listingReadiness(rec: ListingRecord): { steps: { step: number; label: string; done: boolean }[]; allDone: boolean } {
+// DIR-IG-PURGE-001 — پارامتر ساختاری (نه Prisma ListingRecord) تا DTO پاک‌شدهٔ بدون فیلدهای اینستاگرام هم پذیرفته شود
+export function listingReadiness(rec: Parameters<typeof computeCompleteness>[0]): { steps: { step: number; label: string; done: boolean }[]; allDone: boolean } {
   const steps = computeCompleteness(rec).map((c) => ({ step: c.step, label: c.label, done: c.done }));
   return { steps, allDone: steps.every((s) => s.done) };
 }

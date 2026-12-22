@@ -1,15 +1,15 @@
 "use client";
 
 /**
- * کارت فایل آگهی — شماره‌دار، با دو کلید انتقال (CRM / اینستاگرام) و جزییات
+ * کارت فایل آگهی — شماره‌دار، با کلید انتقال CRM و جزییات
+ * (DIR-IG-PURGE-001 — کلید «انتقال به اینستاگرام» حذف فراکامل شد · ۲۰۲۶-۱۲-۲۳)
  */
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Building2, MapPin, Send, Instagram, FileText, UploadCloud, CheckCircle2, UserRound, Loader2 } from "lucide-react";
-import { faNumber } from "@/lib/format";
+import { Building2, MapPin, FileText, UploadCloud, CheckCircle2, UserRound, Loader2 } from "lucide-react";
+import { faNumber, faPriceText, extractPriceToman } from "@/lib/format";
 import type { ListingRow } from "@/lib/listing/types";
-import { faPriceText, extractPriceToman } from "@/lib/instagram/content";
 
 export function ListingCard({
   listing,
@@ -17,7 +17,6 @@ export function ListingCard({
   armToken,
   onDetails,
   onTransferCrm,
-  onInstagram,
   busy,
 }: {
   listing: ListingRow;
@@ -25,14 +24,12 @@ export function ListingCard({
   armToken: boolean;
   onDetails: () => void;
   onTransferCrm: () => void;
-  onInstagram: () => void;
   busy: string | null;
 }) {
   const price = extractPriceToman(listing.inputs);
   const doneSteps = listing.completeness.filter((c) => c.done).length;
   const allDone = doneSteps === 5;
   const crmDone = Boolean(listing.crmTransferredAt);
-  const igDone = Boolean(listing.instagramPublishedAt);
 
   return (
     <article
@@ -61,11 +58,6 @@ export function ListingCard({
           {crmDone && (
             <Badge className="text-[10px] gap-1 bg-teal-100 text-teal-800 dark:bg-teal-950 dark:text-teal-300">
               <CheckCircle2 className="w-3 h-3" aria-hidden /> منتقل به آرم
-            </Badge>
-          )}
-          {igDone && (
-            <Badge className="text-[10px] gap-1 bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300">
-              <Instagram className="w-3 h-3" aria-hidden /> منتشر در اینستاگرام
             </Badge>
           )}
           {listing.isUrgent && <Badge className="text-[10px] bg-amber-500 text-amber-950">فوری</Badge>}
@@ -125,11 +117,11 @@ export function ListingCard({
         </div>
       </div>
 
-      {/* دو کلید انتقال */}
-      <div className="grid grid-cols-2 gap-2 pt-1">
+      {/* کلید انتقال CRM (DIR-IG-PURGE-001 — کلید اینستاگرام حذف شد) */}
+      <div className="pt-1">
         <Button
           size="sm"
-          className="gap-1.5 h-9 text-xs bg-gradient-to-l from-teal-600 to-cyan-500 hover:from-teal-700 hover:to-cyan-600 text-white shadow"
+          className="gap-1.5 h-9 text-xs w-full bg-gradient-to-l from-teal-600 to-cyan-500 hover:from-teal-700 hover:to-cyan-600 text-white shadow"
           onClick={onTransferCrm}
           disabled={!allDone || crmDone || busy === listing.id}
           aria-label="انتقال به سامانه CRM MTB"
@@ -137,23 +129,9 @@ export function ListingCard({
           {busy === listing.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden /> : <UploadCloud className="w-3.5 h-3.5" aria-hidden />}
           {crmDone ? "منتقل شد" : "انتقال به CRM"}
         </Button>
-        <Button
-          size="sm"
-          variant="outline"
-          className="gap-1.5 h-9 text-xs border-rose-300 text-rose-700 dark:border-rose-800 dark:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-950/40"
-          onClick={onInstagram}
-          disabled={!listing.images.length && !listing.videos.length}
-          aria-label="انتقال محتوا به اینستاگرام"
-        >
-          <Send className="w-3.5 h-3.5" aria-hidden />
-          {igDone ? "انتشار مجدد" : "انتقال به اینستاگرام"}
-        </Button>
       </div>
       {!armToken && !crmDone && (
         <p className="text-[10px] text-muted-foreground leading-4">انتقال به CRM نیازمند ورود با «کد پرسنلی + پیامک» (توکن آرم) است.</p>
-      )}
-      {!listing.images.length && !listing.videos.length && (
-        <p className="text-[10px] text-muted-foreground leading-4">این فایل تصویر/ویدیو ندارد — برای انتشار اینستاگرام، نشانی تصویر را در دیالوگ انتشار وارد کنید.</p>
       )}
     </article>
   );

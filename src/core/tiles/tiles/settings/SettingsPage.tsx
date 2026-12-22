@@ -35,7 +35,8 @@ import { DepartmentsSection } from "./DepartmentsSection";
 import { DirectRouteSection } from "./DirectRouteSection";
 // PN-059 (دستور مالک ۱۴۰۵/۰۸/۱۱): بخش «اتصال به ملکتون» حذف شد (حذف کامل ملکتون)
 import { DivarConnectionSection } from "./DivarConnectionSection";
-import { InstagramConnectionSection } from "./InstagramConnectionSection";
+// DIR-IG-PURGE-001 (دستور مالک ۲۰۲۶-۱۲-۲۳ · گام اول): بخش «اتصال به اینستاگرام» حذف فراکامل شد
+// (فایل InstagramConnectionSection.tsx حذف + نشانگر وضعیت اتصال + روت‌های API + lib/instagram).
 import { BrainStatusSection } from "./BrainStatusSection";
 // DIR-TILES-DELETE-001 — فقط کارهای پس‌زمینه (هشدار فرصت تطبیق حذف شد — دستور مالک)
 import { OpportunityJobsSection } from "./OpportunityJobsSection";
@@ -77,13 +78,10 @@ export function SettingsPage({ onBack }: TilePageProps) {
       {/* ۲ — اتصال به دیوار */}
       <DivarConnectionSection />
 
-      {/* ۳ — اتصال به اینستاگرام */}
-      <InstagramConnectionSection />
-
-      {/* ۴ — مغز هوشمند و یادگیر ملکا */}
+      {/* ۳ — مغز هوشمند و یادگیر ملکا (DIR-IG-PURGE-001: بخش پیشین «۳ — اتصال به اینستاگرام» حذف فراکامل) */}
       <BrainStatusSection />
 
-      {/* ۵ — کارهای پس‌زمینه (پایدار در برابر ری‌استارت) — DIR-TILES-DELETE-001: کارت هشدار فرصت حذف شد */}
+      {/* ۴ — کارهای پس‌زمینه (پایدار در برابر ری‌استارت) — DIR-TILES-DELETE-001: کارت هشدار فرصت حذف شد */}
       <OpportunityJobsSection />
 
       {/* DIR-SETTINGS-INSIGHTS-001 (اولاً · دستور مالک ۲۰۲۶-۱۲-۱۳): بخش‌های

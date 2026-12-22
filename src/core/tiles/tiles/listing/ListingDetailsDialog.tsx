@@ -13,7 +13,7 @@ import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
-import { Loader2, User, MapPin, FileText, ImagePlus, PenLine, Save, CheckCircle2, XCircle, UploadCloud, Instagram as IgIcon } from "lucide-react";
+import { Loader2, User, MapPin, FileText, ImagePlus, PenLine, Save, CheckCircle2, XCircle, UploadCloud } from "lucide-react";
 import { api, ApiClientError } from "@/lib/client/api";
 import { faDateTime, faNumber } from "@/lib/format";
 import { formatToman } from "@/lib/divar/parse";
@@ -300,10 +300,7 @@ export function ListingDetailsDialog({
               CRM (سامانه آرم): {listing.crmTransferredAt ? `منتقل‌شده — ${faDateTime(listing.crmTransferredAt)}` : "منتقل نشده"}
               {listing.armPropertyId && <span dir="ltr" className="font-mono text-[10px]">({listing.armPropertyId.slice(0, 14)}…)</span>}
             </p>
-            <p className="flex items-center gap-1.5">
-              {listing.instagramPublishedAt ? <CheckCircle2 className="w-3.5 h-3.5 text-teal-600 dark:text-teal-400" aria-hidden /> : <IgIcon className="w-3.5 h-3.5 text-muted-foreground" aria-hidden />}
-              اینستاگرام: {listing.instagramPublishedAt ? `منتشرشده — ${faDateTime(listing.instagramPublishedAt)}` : "منتشر نشده"}
-            </p>
+            {/* DIR-IG-PURGE-001 — سطر «اینستاگرام» حذف فراکامل شد (۲۰۲۶-۱۲-۲۳) */}
             <p className="text-[10px] text-muted-foreground">ثبت: {faDateTime(listing.createdAt)} — آخرین تغییر: {faDateTime(listing.updatedAt)}</p>
           </section>
         </div>
