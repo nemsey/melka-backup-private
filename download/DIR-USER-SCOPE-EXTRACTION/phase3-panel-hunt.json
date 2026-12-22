@@ -1,0 +1,364 @@
+{
+  "directive": "DIR-USER-SCOPE-EXTRACTION · فاز ۳ — شکار Playwright پنل کاربری (P0)",
+  "at": "2026-12-16T10:36:48.445Z",
+  "law20": "هر صفحه و هر شکار در AuditLog (action=USER_SCOPE_PANEL_HUNT) ثبت شد",
+  "pagesOpened": 21,
+  "systems": [
+    {
+      "system": "kalanshahr",
+      "panelHost": "https://panel.kalanshahr.com",
+      "sessionInjected": true,
+      "pagesOpened": 7,
+      "authBounced": 7,
+      "pagesWithData": 0,
+      "contactHits": 0,
+      "error": null
+    },
+    {
+      "system": "royalmelk",
+      "panelHost": "https://panel.royalmelk.com",
+      "sessionInjected": true,
+      "pagesOpened": 7,
+      "authBounced": 7,
+      "pagesWithData": 0,
+      "contactHits": 0,
+      "error": null
+    },
+    {
+      "system": "azarmelk",
+      "panelHost": "https://azarmelk.com",
+      "sessionInjected": true,
+      "pagesOpened": 7,
+      "authBounced": 0,
+      "pagesWithData": 2,
+      "contactHits": 3,
+      "error": null
+    }
+  ],
+  "full": [
+    {
+      "system": "kalanshahr",
+      "panelHost": "https://panel.kalanshahr.com",
+      "sessionInjected": true,
+      "pages": [
+        {
+          "path": "/",
+          "label": "ورودی پنل",
+          "finalUrl": "https://panel.kalanshahr.com/auth/login?callbackUrl=/dashboard",
+          "title": "کلانشهر",
+          "httpStatus": 200,
+          "dataEndpoints": [],
+          "contactHits": 0,
+          "screenshot": "DIR-USER-SCOPE-EXTRACTION/phase3-screens/kalanshahr_.png",
+          "bouncedToLogin": true
+        },
+        {
+          "path": "/dashboard",
+          "label": "داشبورد",
+          "finalUrl": "https://panel.kalanshahr.com/auth/login?callbackUrl=/dashboard",
+          "title": "کلانشهر",
+          "httpStatus": 200,
+          "dataEndpoints": [],
+          "contactHits": 0,
+          "screenshot": "DIR-USER-SCOPE-EXTRACTION/phase3-screens/kalanshahr_dashboard.png",
+          "bouncedToLogin": true
+        },
+        {
+          "path": "/files",
+          "label": "آگهی‌های من / فایل‌ها",
+          "finalUrl": "https://panel.kalanshahr.com/auth/login?callbackUrl=/files",
+          "title": "کلانشهر",
+          "httpStatus": 200,
+          "dataEndpoints": [],
+          "contactHits": 0,
+          "screenshot": "DIR-USER-SCOPE-EXTRACTION/phase3-screens/kalanshahr_files.png",
+          "bouncedToLogin": true
+        },
+        {
+          "path": "/requests",
+          "label": "درخواست‌های من",
+          "finalUrl": "https://panel.kalanshahr.com/auth/login?callbackUrl=/requests",
+          "title": "کلانشهر",
+          "httpStatus": 200,
+          "dataEndpoints": [],
+          "contactHits": 0,
+          "screenshot": "DIR-USER-SCOPE-EXTRACTION/phase3-screens/kalanshahr_requests.png",
+          "bouncedToLogin": true
+        },
+        {
+          "path": "/favorites",
+          "label": "علاقه‌مندی‌ها",
+          "finalUrl": "https://panel.kalanshahr.com/auth/login?callbackUrl=/favorites",
+          "title": "کلانشهر",
+          "httpStatus": 200,
+          "dataEndpoints": [],
+          "contactHits": 0,
+          "screenshot": "DIR-USER-SCOPE-EXTRACTION/phase3-screens/kalanshahr_favorites.png",
+          "bouncedToLogin": true
+        },
+        {
+          "path": "/customers",
+          "label": "مشتریان/مشاوران من",
+          "finalUrl": "https://panel.kalanshahr.com/auth/login?callbackUrl=/customers",
+          "title": "کلانشهر",
+          "httpStatus": 200,
+          "dataEndpoints": [],
+          "contactHits": 0,
+          "screenshot": "DIR-USER-SCOPE-EXTRACTION/phase3-screens/kalanshahr_customers.png",
+          "bouncedToLogin": true
+        },
+        {
+          "path": "/profile",
+          "label": "پروفایل کاربری",
+          "finalUrl": "https://panel.kalanshahr.com/auth/login?callbackUrl=/profile",
+          "title": "کلانشهر",
+          "httpStatus": 200,
+          "dataEndpoints": [],
+          "contactHits": 0,
+          "screenshot": "DIR-USER-SCOPE-EXTRACTION/phase3-screens/kalanshahr_profile.png",
+          "bouncedToLogin": true
+        }
+      ],
+      "capturedRequests": [],
+      "localStorageAfter": {
+        "accessToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJwaG9uZU51bWJlciI6IjA5MTQ4NDEyNTgzIiwiaWF0IjoxNzk3NDEyOTAzLCJleHAiOjE3OTc3MTI5MDN9.zU1h14fXi94z-2OsWHq2XGpPfenHGXTU3InTHmBgU68",
+        "__malak_connect": "{\"phone\":\"09148412583\",\"connectedAt\":\"2026-12-16T09:21:43.586Z\"}",
+        "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJwaG9uZU51bWJlciI6IjA5MTQ4NDEyNTgzIiwiaWF0IjoxNzk3NDEyOTAzLCJleHAiOjE3OTc3MTI5MDN9.zU1h14fXi94z-2OsWHq2XGpPfenHGXTU3InTHmBgU68"
+      },
+      "error": null
+    },
+    {
+      "system": "royalmelk",
+      "panelHost": "https://panel.royalmelk.com",
+      "sessionInjected": true,
+      "pages": [
+        {
+          "path": "/",
+          "label": "ورودی پنل",
+          "finalUrl": "https://panel.royalmelk.com/auth/login?callbackUrl=/dashboard",
+          "title": "رویال ملک",
+          "httpStatus": 200,
+          "dataEndpoints": [],
+          "contactHits": 0,
+          "screenshot": "DIR-USER-SCOPE-EXTRACTION/phase3-screens/royalmelk_.png",
+          "bouncedToLogin": true
+        },
+        {
+          "path": "/dashboard",
+          "label": "داشبورد",
+          "finalUrl": "https://panel.royalmelk.com/auth/login?callbackUrl=/dashboard",
+          "title": "رویال ملک",
+          "httpStatus": 200,
+          "dataEndpoints": [],
+          "contactHits": 0,
+          "screenshot": "DIR-USER-SCOPE-EXTRACTION/phase3-screens/royalmelk_dashboard.png",
+          "bouncedToLogin": true
+        },
+        {
+          "path": "/files",
+          "label": "آگهی‌های من / فایل‌ها",
+          "finalUrl": "https://panel.royalmelk.com/auth/login?callbackUrl=/files",
+          "title": "رویال ملک",
+          "httpStatus": 200,
+          "dataEndpoints": [],
+          "contactHits": 0,
+          "screenshot": "DIR-USER-SCOPE-EXTRACTION/phase3-screens/royalmelk_files.png",
+          "bouncedToLogin": true
+        },
+        {
+          "path": "/requests",
+          "label": "درخواست‌های من",
+          "finalUrl": "https://panel.royalmelk.com/auth/login?callbackUrl=/requests",
+          "title": "رویال ملک",
+          "httpStatus": 200,
+          "dataEndpoints": [],
+          "contactHits": 0,
+          "screenshot": "DIR-USER-SCOPE-EXTRACTION/phase3-screens/royalmelk_requests.png",
+          "bouncedToLogin": true
+        },
+        {
+          "path": "/favorites",
+          "label": "علاقه‌مندی‌ها",
+          "finalUrl": "https://panel.royalmelk.com/auth/login?callbackUrl=/favorites",
+          "title": "رویال ملک",
+          "httpStatus": 200,
+          "dataEndpoints": [],
+          "contactHits": 0,
+          "screenshot": "DIR-USER-SCOPE-EXTRACTION/phase3-screens/royalmelk_favorites.png",
+          "bouncedToLogin": true
+        },
+        {
+          "path": "/customers",
+          "label": "مشتریان/مشاوران من",
+          "finalUrl": "https://panel.royalmelk.com/auth/login?callbackUrl=/customers",
+          "title": "رویال ملک",
+          "httpStatus": 200,
+          "dataEndpoints": [],
+          "contactHits": 0,
+          "screenshot": "DIR-USER-SCOPE-EXTRACTION/phase3-screens/royalmelk_customers.png",
+          "bouncedToLogin": true
+        },
+        {
+          "path": "/profile",
+          "label": "پروفایل کاربری",
+          "finalUrl": "https://panel.royalmelk.com/auth/login?callbackUrl=/profile",
+          "title": "رویال ملک",
+          "httpStatus": 200,
+          "dataEndpoints": [],
+          "contactHits": 0,
+          "screenshot": "DIR-USER-SCOPE-EXTRACTION/phase3-screens/royalmelk_profile.png",
+          "bouncedToLogin": true
+        }
+      ],
+      "capturedRequests": [],
+      "localStorageAfter": {
+        "accessToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJwaG9uZU51bWJlciI6IjA5MTQ4NDEyNTgzIiwiaWF0IjoxNzk3NDEyOTIzLCJleHAiOjE3OTc3MTI5MjN9.QLz3OqjPrQIYZ2IqTB3XjXGZCVIkxYfLVyJ5CSgI2lI",
+        "__malak_connect": "{\"phone\":\"09148412583\",\"connectedAt\":\"2026-12-16T09:22:03.652Z\"}",
+        "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJwaG9uZU51bWJlciI6IjA5MTQ4NDEyNTgzIiwiaWF0IjoxNzk3NDEyOTIzLCJleHAiOjE3OTc3MTI5MjN9.QLz3OqjPrQIYZ2IqTB3XjXGZCVIkxYfLVyJ5CSgI2lI"
+      },
+      "error": null
+    },
+    {
+      "system": "azarmelk",
+      "panelHost": "https://azarmelk.com",
+      "sessionInjected": true,
+      "pages": [
+        {
+          "path": "/",
+          "label": "خانهٔ سایت",
+          "finalUrl": "https://azarmelk.com/",
+          "title": "خرید و فروش | آذرملک",
+          "httpStatus": 200,
+          "dataEndpoints": [
+            "api.azarmelk.com/api/v1/client/iam/auth/userGetInfo",
+            "api.azarmelk.com/api/v1/admin/category/getList",
+            "api.azarmelk.com/api/v1/client/estate/getList"
+          ],
+          "contactHits": 2,
+          "screenshot": "DIR-USER-SCOPE-EXTRACTION/phase3-screens/azarmelk_.png",
+          "bouncedToLogin": false
+        },
+        {
+          "path": "/user-panel",
+          "label": "پنل کاربری",
+          "finalUrl": "https://azarmelk.com/user-panel",
+          "title": "پنل کاربری | آذرملک",
+          "httpStatus": 200,
+          "dataEndpoints": [
+            "api.azarmelk.com/api/v1/client/iam/auth/userGetInfo",
+            "api.azarmelk.com/api/v1/admin/notification/getList"
+          ],
+          "contactHits": 1,
+          "screenshot": "DIR-USER-SCOPE-EXTRACTION/phase3-screens/azarmelk_user-panel.png",
+          "bouncedToLogin": false
+        },
+        {
+          "path": "/user-panel/requests",
+          "label": "درخواست‌های من",
+          "finalUrl": "https://azarmelk.com/user-panel/requests",
+          "title": "آذرملک",
+          "httpStatus": 404,
+          "dataEndpoints": [],
+          "contactHits": 0,
+          "screenshot": "DIR-USER-SCOPE-EXTRACTION/phase3-screens/azarmelk_user-panel_requests.png",
+          "bouncedToLogin": false
+        },
+        {
+          "path": "/user-panel/requests/buy",
+          "label": "درخواست خرید",
+          "finalUrl": "https://azarmelk.com/user-panel/requests/buy",
+          "title": "آذرملک",
+          "httpStatus": 404,
+          "dataEndpoints": [],
+          "contactHits": 0,
+          "screenshot": "DIR-USER-SCOPE-EXTRACTION/phase3-screens/azarmelk_user-panel_requests_buy.png",
+          "bouncedToLogin": false
+        },
+        {
+          "path": "/user-panel/requests/sell",
+          "label": "درخواست فروش",
+          "finalUrl": "https://azarmelk.com/user-panel/requests/sell",
+          "title": "آذرملک",
+          "httpStatus": null,
+          "dataEndpoints": [],
+          "contactHits": 0,
+          "screenshot": "DIR-USER-SCOPE-EXTRACTION/phase3-screens/azarmelk_user-panel_requests_sell.png",
+          "bouncedToLogin": false
+        },
+        {
+          "path": "/user-panel/favorites",
+          "label": "علاقه‌مندی‌ها",
+          "finalUrl": "https://azarmelk.com/user-panel/favorites",
+          "title": "آذرملک",
+          "httpStatus": null,
+          "dataEndpoints": [],
+          "contactHits": 0,
+          "screenshot": "DIR-USER-SCOPE-EXTRACTION/phase3-screens/azarmelk_user-panel_favorites.png",
+          "bouncedToLogin": false
+        },
+        {
+          "path": "/advisors",
+          "label": "مشاوران",
+          "finalUrl": "https://azarmelk.com/advisors",
+          "title": "آذرملک",
+          "httpStatus": null,
+          "dataEndpoints": [],
+          "contactHits": 0,
+          "screenshot": "DIR-USER-SCOPE-EXTRACTION/phase3-screens/azarmelk_advisors.png",
+          "bouncedToLogin": false
+        }
+      ],
+      "capturedRequests": [
+        {
+          "page": "/ (خانهٔ سایت)",
+          "url": "api.azarmelk.com/api/v1/client/iam/auth/userGetInfo",
+          "status": 200,
+          "hasContact": true,
+          "sample": "{\"data\":{\"id\":\"87864e93-4398-4c2c-8062-9308311793f8\",\"phoneNumber\":\"09148412583\",\"firstName\":\"سیدنعمت اله \",\"lastName\":\"سیدی\",\"address\":\"\",\"fixPhoneNumber\":\"\",\"education\":\"\",\"birthdate\":\"\",\"accessPerm"
+        },
+        {
+          "page": "/ (خانهٔ سایت)",
+          "url": "api.azarmelk.com/api/v1/admin/category/getList",
+          "status": 200,
+          "hasContact": false,
+          "sample": ""
+        },
+        {
+          "page": "/ (خانهٔ سایت)",
+          "url": "api.azarmelk.com/api/v1/client/estate/getList?DealType=FOR_SALE&limit=6&status=PUBLISH&page=1",
+          "status": 200,
+          "hasContact": false,
+          "sample": ""
+        },
+        {
+          "page": "/ (خانهٔ سایت)",
+          "url": "api.azarmelk.com/api/v1/client/iam/auth/userGetInfo",
+          "status": 200,
+          "hasContact": true,
+          "sample": "{\"data\":{\"id\":\"87864e93-4398-4c2c-8062-9308311793f8\",\"phoneNumber\":\"09148412583\",\"firstName\":\"سیدنعمت اله \",\"lastName\":\"سیدی\",\"address\":\"\",\"fixPhoneNumber\":\"\",\"education\":\"\",\"birthdate\":\"\",\"accessPerm"
+        },
+        {
+          "page": "/user-panel (پنل کاربری)",
+          "url": "api.azarmelk.com/api/v1/client/iam/auth/userGetInfo",
+          "status": 200,
+          "hasContact": true,
+          "sample": "{\"data\":{\"id\":\"87864e93-4398-4c2c-8062-9308311793f8\",\"phoneNumber\":\"09148412583\",\"firstName\":\"سیدنعمت اله \",\"lastName\":\"سیدی\",\"address\":\"\",\"fixPhoneNumber\":\"\",\"education\":\"\",\"birthdate\":\"\",\"accessPerm"
+        },
+        {
+          "page": "/user-panel (پنل کاربری)",
+          "url": "api.azarmelk.com/api/v1/admin/notification/getList?limit=10&page=1",
+          "status": 200,
+          "hasContact": false,
+          "sample": ""
+        }
+      ],
+      "localStorageAfter": {
+        "accessToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiI4Nzg2NGU5My00Mzk4LTRjMmMtODA2Mi05MzA4MzExNzkzZjgiLCJhY2Nlc3NQZXJtcyI6WyJVU0VSIl0sImlhdCI6MTc5NzQxMjk0MiwiZXhwIjoxNzk3ODMyOTQyfQ.6VaBEA5xhimzbFndA3xExBRQI99zCU18GCQ6jjxrAb4",
+        "__malak_connect": "{\"phone\":\"09148412583\",\"connectedAt\":\"2026-12-16T09:22:22.527Z\"}",
+        "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiI4Nzg2NGU5My00Mzk4LTRjMmMtODA2Mi05MzA4MzExNzkzZjgiLCJhY2Nlc3NQZXJtcyI6WyJVU0VSIl0sImlhdCI6MTc5NzQxMjk0MiwiZXhwIjoxNzk3ODMyOTQyfQ.6VaBEA5xhimzbFndA3xExBRQI99zCU18GCQ6jjxrAb4",
+        "refreshToken": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiI4Nzg2NGU5My00Mzk4LTRjMmMtODA2Mi05MzA4MzExNzkzZjgiLCJhY2Nlc3NQZXJtcyI6WyJVU0VSIl0sImlhdCI6MTc5NzQxMjk0MiwiZXhwIjoxNzk4MDEyOTQyfQ.AFTZzl8B5IVGlicV5Amd72Q3iKJpBCKll-nB6nkR_gU"
+      },
+      "error": null
+    }
+  ]
+}

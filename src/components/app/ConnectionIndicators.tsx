@@ -7,8 +7,9 @@
  * سبز = برقرار | قرمز = قطع — با تازه‌سازی خودکار هر ۶۰ ثانیه
  * ۱. حساب شخصی ARM  ۲. API ARM  ۳. حساب شخصی PM  ۴. API PM
  * ۵. سامانه عمومی ملک تبریز  ۶. API GAP
- * ۷. CRM ملکتون (ورود واقعی یوزر/پسورد — PN-046)  ۸. سایت عمومی ملکتون (PN-046)
- * ۹. API دیوار  ۱۰. حساب شخصی دیوار  ۱۱. حساب اینستاگرام
+ * ۷. API دیوار  ۸. حساب شخصی دیوار  ۹. حساب اینستاگرام
+ * + دپارتمان‌های جهات (PN-087): KSH · RLM · AZM
+ * + دپارتمان پنجم MKT — CRM ملکتون (DIR-MKT-CONNECTION-001)
  *
  * جلسهٔ ۰۳۳ (دستور مالک): چراغ «حساب GAP» حذف شد (بخش اتصال GAP هم از تنظیمات حذف شد).
  *
@@ -34,22 +35,26 @@ interface IndicatorState {
   connected: boolean;
   detail: string;
   checkedAt: string;
+  /** DIR-MKT-EXTRACT-GO-003 · فاز ۱ — سطح سه‌گانه (چراغ MKT: زرد = متصل با تأخیر) */
+  level?: "green" | "yellow" | "red";
 }
 
 const LABELS_FA: Record<string, string> = {
-  armAccount: "اتصال به حساب شخصی سامانه arm",
-  armApi: "اتصال به api سامانه arm",
-  pmAccount: "اتصال به حساب شخصی سامانه pm",
-  pmApi: "اتصال به api سامانه pm",
-  melkPublicApi: "اتصال به سامانه عمومی ملک تبریز",
-  gapApi: "اتصال به api سامانه gap",
-  divarApi: "اتصال به api دیوار",
+  armAccount: "اتصال به حساب شخصی ARM",
+  armApi: "اتصال به API سامانه ARM",
+  pmAccount: "اتصال به حساب شخصی PM",
+  pmApi: "اتصال به API سامانه PM",
+  melkPublicApi: "اتصال به سامانه عمومی ملک تبریز (MTB)",
+  gapApi: "اتصال به API سامانه GAP",
+  divarApi: "اتصال به API دیوار",
   divarAccount: "اتصال به حساب شخصی دیوار",
   instagramAccount: "اتصال به حساب اینستاگرام",
   // PN-087 (دپارتمان‌های جهات) — سه سامانه دپارتمانی جدید
-  kalanshahrApi: "اتصال به api دپارتمان کلانشهر",
-  royalmelkApi: "اتصال به api دپارتمان رویال ملک",
-  azarmelkApi: "اتصال به api دپارتمان آذرملک",
+  kalanshahrApi: "اتصال به API دپارتمان KSH",
+  royalmelkApi: "اتصال به API دپارتمان RLM",
+  azarmelkApi: "اتصال به API دپارتمان AZM",
+  // DIR-MKT-CONNECTION-001 — دپارتمان پنجم: CRM ملکتون
+  melketunApi: "اتصال به CRM دپارتمان MKT (ملکتون)",
 };
 
 /** برچسب کوتاه برای حالت فشردهٔ کاشی‌ها — DIR-SYNERGY-MASTER (اولاً): حروف اختصاری */
@@ -58,7 +63,7 @@ const LABELS_SHORT_FA: Record<string, string> = {
   armApi: "API ARM",
   pmAccount: "حساب PM",
   pmApi: "API PM",
-  melkPublicApi: "سامانه عمومی ملک",
+  melkPublicApi: "سامانه عمومی MTB",
   gapApi: "API GAP",
   divarApi: "API دیوار",
   divarAccount: "حساب دیوار",
@@ -67,10 +72,12 @@ const LABELS_SHORT_FA: Record<string, string> = {
   kalanshahrApi: "KSH",
   royalmelkApi: "RLM",
   azarmelkApi: "AZM",
+  // DIR-MKT-CONNECTION-001 — اختصار دپارتمان پنجم (هم‌تراز سه دپارتمان جهات)
+  melketunApi: "MKT",
 };
 
-/** ترتیب مالک: سامانه‌های ملک تبریز اول، سپس دیوار و اینستاگرام، سپس دپارتمان‌های جهات (PN-087) */
-const ORDER = ["armAccount", "armApi", "pmAccount", "pmApi", "melkPublicApi", "gapApi", "divarApi", "divarAccount", "instagramAccount", "kalanshahrApi", "royalmelkApi", "azarmelkApi"];
+/** ترتیب مالک: سامانه‌های ملک تبریز اول، سپس دیوار و اینستاگرام، سپس دپارتمان‌های جهات (PN-087) و MKT (DIR-MKT-CONNECTION-001) */
+const ORDER = ["armAccount", "armApi", "pmAccount", "pmApi", "melkPublicApi", "gapApi", "divarApi", "divarAccount", "instagramAccount", "kalanshahrApi", "royalmelkApi", "azarmelkApi", "melketunApi"];
 const TOTAL = ORDER.length;
 
 export function ConnectionIndicators({ variant = "full" }: { variant?: "full" | "compact" }) {
@@ -163,18 +170,22 @@ export function ConnectionIndicators({ variant = "full" }: { variant?: "full" | 
           <div className="flex flex-wrap gap-1">
             {(indicators ?? []).map((ind) => {
               const label = LABELS_SHORT_FA[ind.key] ?? ind.label;
+              // DIR-MKT-EXTRACT-GO-003 · فاز ۱ — حالت زرد: متصل اما با تأخیر/هشدار (کهربایی)
+              const isYellow = ind.level === "yellow";
               return (
                 <Tooltip key={ind.key}>
                   <TooltipTrigger asChild>
                     <button
                       type="button"
                       className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-medium transition-all ${
-                        ind.connected
+                        isYellow
+                          ? "border-amber-300/70 bg-amber-50 text-amber-800 hover:bg-amber-100 dark:border-amber-800 dark:bg-amber-950/50 dark:text-amber-300"
+                          : ind.connected
                           ? "border-emerald-300/70 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 dark:border-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300"
                           : "border-rose-300/70 bg-rose-50 text-rose-800 hover:bg-rose-100 dark:border-rose-800 dark:bg-rose-950/50 dark:text-rose-300"
                       }`}
                       onClick={() => openTile("settings")}
-                      aria-label={`${label}: ${ind.connected ? "برقرار" : "قطع"} — برای مدیریت به تنظیمات عمومی بروید`}
+                      aria-label={`${label}: ${isYellow ? "متصل با تأخیر" : ind.connected ? "برقرار" : "قطع"} — برای مدیریت به تنظیمات عمومی بروید`}
                     >
                       {ind.connected ? <Wifi className="w-2.5 h-2.5" aria-hidden /> : <WifiOff className="w-2.5 h-2.5" aria-hidden />}
                       {label}
@@ -239,8 +250,14 @@ export function ConnectionIndicators({ variant = "full" }: { variant?: "full" | 
         <div className="flex flex-wrap gap-1.5">
           {(indicators ?? Array.from({ length: TOTAL }, (_, i) => ({ key: `ph-${i}`, label: "", connected: false, detail: "", checkedAt: "" }))).map(
             (ind) => {
-              const label = LABELS_FA[ind.key] ?? ind.label;
+              // DIR-SYNERGY-MASTER (گام تکمیلی · «اختصار در صفحهٔ خانه») — چیپ‌های
+              // صفحهٔ خانه نیز برچسب اختصاری می‌گیرند (عین نوار فشردهٔ کاشی‌ها)؛
+              // توضیح کامل در تولتیپ همان الگوی کارت‌های «توکن سامانه‌ها» است.
+              const label = LABELS_SHORT_FA[ind.key] ?? ind.label;
+              const fullLabel = LABELS_FA[ind.key] ?? ind.label;
               const isPlaceholder = ind.key.startsWith("ph-");
+              // DIR-MKT-EXTRACT-GO-003 · فاز ۱ — حالت زرد: متصل اما با تأخیر/هشدار (کهربایی)
+              const isYellow = ind.level === "yellow";
               return (
                 <Tooltip key={ind.key}>
                   <TooltipTrigger asChild>
@@ -249,12 +266,14 @@ export function ConnectionIndicators({ variant = "full" }: { variant?: "full" | 
                       className={`group inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[10px] font-medium transition-all hover:shadow-sm ${
                         isPlaceholder
                           ? "border-border/50 bg-muted/30 text-muted-foreground/60"
-                          : ind.connected
+                          : isYellow
+                            ? "border-amber-300/70 bg-amber-50 text-amber-800 hover:bg-amber-100 dark:border-amber-800 dark:bg-amber-950/50 dark:text-amber-300"
+                            : ind.connected
                             ? "border-emerald-300/70 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 dark:border-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300"
                             : "border-rose-300/70 bg-rose-50 text-rose-800 hover:bg-rose-100 dark:border-rose-800 dark:bg-rose-950/50 dark:text-rose-300"
                       }`}
                       onClick={() => openTile("settings")}
-                      aria-label={`${label}: ${ind.connected ? "برقرار" : "قطع"} — برای مدیریت به تنظیمات عمومی بروید`}
+                      aria-label={`${label}: ${isYellow ? "متصل با تأخیر" : ind.connected ? "برقرار" : "قطع"} — برای مدیریت به تنظیمات عمومی بروید`}
                     >
                       {isPlaceholder ? (
                         <Loader2 className="w-2.5 h-2.5 animate-spin" aria-hidden />
@@ -265,13 +284,13 @@ export function ConnectionIndicators({ variant = "full" }: { variant?: "full" | 
                       )}
                       {label || "…"}
                       {!isPlaceholder && (
-                        <span className={`inline-block w-1.5 h-1.5 rounded-full ${ind.connected ? "bg-emerald-500 animate-pulse" : "bg-rose-500"}`} aria-hidden />
+                        <span className={`inline-block w-1.5 h-1.5 rounded-full ${isYellow ? "bg-amber-500 animate-pulse" : ind.connected ? "bg-emerald-500 animate-pulse" : "bg-rose-500"}`} aria-hidden />
                       )}
                     </button>
                   </TooltipTrigger>
                   {!isPlaceholder && (
                     <TooltipContent side="bottom" className="max-w-64 text-right" dir="rtl">
-                      <p className="text-[11px] font-bold">{label}</p>
+                      <p className="text-[11px] font-bold">{fullLabel}</p>
                       <p className="text-[10px] leading-4 mt-0.5">{ind.detail}</p>
                       <p className="text-[9px] text-muted-foreground mt-1">آخرین بررسی: {faDateTime(ind.checkedAt)}</p>
                       <p className="text-[9px] text-muted-foreground mt-0.5">برای مدیریت اتصال، کلیک کنید — تنظیمات عمومی</p>

@@ -1,0 +1,804 @@
+[
+  {
+    "system": "kalanshahr",
+    "base": "https://api.kalanshahr.com",
+    "searchStatus": 200,
+    "searchRows": 3,
+    "rowKeys": [
+      "id",
+      "estateCode",
+      "title",
+      "description",
+      "approximateAddress",
+      "metrage",
+      "buildYear",
+      "floor",
+      "roomCount",
+      "unitCount",
+      "floorCount",
+      "floorUnitCount",
+      "parkingCount",
+      "totalPrice",
+      "rahnPrice",
+      "ejarePrice",
+      "metragePrice",
+      "direction",
+      "isExchangeable",
+      "exchangeDescription",
+      "files",
+      "createdAt",
+      "updatedAt",
+      "advisers",
+      "defaultImage",
+      "location",
+      "category",
+      "customFields"
+    ],
+    "contactFields": {
+      "advisers": "[{\"id\":\"406d5c25-9a5c-4b2e-adb3-f8332eae6308\",\"userCode\":1880,\"firstName\":\"توحید\",\"lastName\":\"نور آبادی\",\"avatar\":\"https",
+      "advisers.0.phoneNumber": "09145594271"
+    },
+    "sampleRow": {
+      "id": "2892e033-bc3b-40d7-82a0-2ea91e96a64a",
+      "estateCode": 1873,
+      "title": "فروش آپارتمان مسکونی 180 متر در حاج جبار نائب",
+      "description": "نورگیری،حیاط خلوت اختصاصی،اتاق خواب مستردار،خوش نقشه",
+      "approximateAddress": "جبارنائب",
+      "metrage": 180,
+      "buildYear": 1405,
+      "floor": "6",
+      "roomCount": 3,
+      "unitCount": null,
+      "floorCount": 6,
+      "floorUnitCount": 1,
+      "parkingCount": 1,
+      "totalPrice": "32000000000",
+      "rahnPrice": null,
+      "ejarePrice": null,
+      "metragePrice": "177777777",
+      "direction": [
+        "جنوبی"
+      ],
+      "isExchangeable": false,
+      "exchangeDescription": null,
+      "files": [
+        {
+          "url": "https://s3.ir-thr-at1.arvanstorage.ir/kalanshahr-bucket/uploads/53e5e14d-abd8-4c9c-b5e8-5e71034ee3b9.webp",
+          "isPoster": false
+        },
+        {
+          "url": "https://s3.ir-thr-at1.arvanstorage.ir/kalanshahr-bucket/uploads/b8bfcbb6-3db0-4e85-9544-a27b7d497a03.webp",
+          "isPoster": false
+        },
+        {
+          "url": "https://s3.ir-thr-at1.arvanstorage.ir/kalanshahr-bucket/uploads/a06ba0d6-4ad3-49b0-9109-5337b0121656.webp",
+          "isPoster": false
+        },
+        {
+          "url": "https://s3.ir-thr-at1.arvanstorage.ir/kalanshahr-bucket/uploads/ad95b2ca-db34-49d4-bd62-6ba8a21b653d.webp",
+          "isPoster": false
+        },
+        {
+          "url": "https://s3.ir-thr-at1.arvanstorage.ir/kalanshahr-bucket/uploads/52b8fe6a-8e1f-497b-9a77-65d502f008f5.webp",
+          "isPoster": false
+        },
+        {
+          "url": "https://s3.ir-thr-at1.arvanstorage.ir/kalanshahr-bucket/uploads/0276cdec-f972-45d0-bfd7-72319472bc6d.webp",
+          "isPoster": false
+        },
+        {
+          "url": "https://s3.ir-thr-at1.arvanstorage.ir/kalanshahr-bucket/uploads/73a23b72-4fb4-4ab2-a8ee-310c61583c3a.webp",
+          "isPoster": false
+        },
+        {
+          "url": "https://s3.ir-thr-at1.arvanstorage.ir/kalanshahr-bucket/uploads/610ad43e-af0e-4e1e-8c1a-6138de9a35ab.webp",
+          "isPoster": false
+        },
+        {
+          "url": "https://s3.ir-thr-at1.arvanstorage.ir/kalanshahr-bucket/uploads/d15d5dd6-3e56-4b77-b412-d38127e6db51.webp",
+          "isPoster": false
+        }
+      ],
+      "createdAt": "2026-12-16T17:03:03.475Z",
+      "updatedAt": "2026-12-16T17:03:51.068Z",
+      "advisers": [
+        {
+          "id": "406d5c25-9a5c-4b2e-adb3-f8332eae6308",
+          "userCode": 1880,
+          "firstName": "توحید",
+          "lastName": "نور آبادی",
+          "avatar": "https://s3.ir-thr-at1.arvanstorage.ir/kalanshahr-bucket/uploads/f3651d71-bb88-4450-8060-965208608061.webp",
+          "phoneNumber": "09145594271"
+        }
+      ],
+      "defaultImage": "https://s3.ir-thr-at1.arvanstorage.ir/kalanshahr-bucket/uploads/71561179-d3bc-4b15-aa1f-6cc8b154b6c4.webp",
+      "location": null,
+      "category": {
+        "id": "f8131510-5653-4595-9733-9594be12bdf1",
+        "name": "حاج جبار نائب",
+        "level": 3,
+        "dealType": "FOR_SALE",
+        "mainCategory": "RESIDENTIAL",
+        "isRegion": true,
+        "parents": [
+          {
+            "id": "9eda9af7-d7d9-4b85-9163-9f41dc2f38d6",
+            "name": "فروش",
+            "level": 0,
+            "dealType": "FOR_SALE",
+            "mainCategory": null,
+            "isRegion": false
+          },
+          {
+            "id": "49daee22-bbf7-4a6b-88b2-364d330ca47a",
+            "name": "مسکونی",
+            "level": 1,
+            "dealType": "FOR_SALE",
+            "mainCategory": "RESIDENTIAL",
+            "isRegion": false
+          },
+          {
+            "id": "9531b374-0f78-49fb-bd33-657ed59a406a",
+            "name": "آپارتمان",
+            "level": 2,
+            "dealType": "FOR_SALE",
+            "mainCategory": "RESIDENTIAL",
+            "isRegion": false
+          }
+        ]
+      },
+      "customFields": [
+        {
+          "propertyId": "e0d8e793-1f69-46b0-bba5-73fab9ed774f",
+          "value": true,
+          "property": {
+            "id": "e0d8e793-1f69-46b0-bba5-73fab9ed774f",
+            "name": "پارکینگ",
+            "key": "parking",
+            "type": "BOOLEAN",
+            "options": null,
+            "icon": "Car",
+            "group": null
+          }
+        },
+        {
+          "propertyId": "007b8103-8594-4d39-8003-38154b519ea1",
+          "value": true,
+          "property": {
+            "id": "007b8103-8594-4d39-8003-38154b519ea1",
+            "name": "بالکن",
+            "key": "balconyesno",
+            "type": "BOOLEAN",
+            "options": null,
+            "icon": null,
+            "group": {
+              "id": "13f2e0fa-cbbe-4ed0-a337-9bb32991b47e",
+              "name": "اطلاعات تخصصی"
+            }
+          }
+        },
+        {
+          "propertyId": "60973fa7-93c3-4701-a286-bf02f0dfe6c2",
+          "value": true,
+          "property": {
+            "id": "60973fa7-93c3-4701-a286-bf02f0dfe6c2",
+            "name": "آسانسور",
+            "key": "asansor",
+            "type": "BOOLEAN",
+            "options": null,
+            "icon": null,
+            "group": {
+              "id": "22776306-f4e3-4a1c-b3e5-e0f387aaa88e",
+              "name": "ویژگی ها و امکانات"
+            }
+          }
+        },
+        {
+          "propertyId": "d1134540-d15f-4d36-9410-50f0dd1fb856",
+          "value": "خالی میباشد",
+          "property": {
+            "id": "d1134540-d15f-4d36-9410-50f0dd1fb856",
+            "name": "وضعیت سکونت",
+            "key": "vaiatsokunat",
+            "type": "SELECT",
+            "options": {
+              "items": [
+                "مالک ساکن است",
+                "اجاره داده شده است",
+                "خالی میباشد"
+              ]
+            },
+            "icon": null,
+            "group": null
+          }
+        },
+        {
+          "propertyId": "44060d85-e30d-4ced-a38c-bccdecdf0125",
+          "value": true,
+          "property": {
+            "id": "44060d85-e30d-4ced-a38c-bccdecdf0125",
+            "name": "انباری",
+            "key": "anbariyesno",
+            "type": "BOOLEAN",
+            "options": null,
+            "icon": null,
+            "group": {
+              "id": "13f2e0fa-cbbe-4ed0-a337-9bb32991b47e",
+              "name": "اطلاعات تخصصی"
+            }
+          }
+        },
+        {
+          "propertyId": "601c66e9-8c78-425e-8872-1d2f449a3526",
+          "value": false,
+          "property": {
+            "id": "601c66e9-8c78-425e-8872-1d2f449a3526",
+            "name": "قسمت شیب دار",
+            "key": "shibyesno",
+            "type": "BOOLEAN",
+            "options": null,
+            "icon": null,
+            "group": {
+              "id": "13f2e0fa-cbbe-4ed0-a337-9bb32991b47e",
+              "name": "اطلاعات تخصصی"
+            }
+          }
+        },
+        {
+          "propertyId": "e6669281-075d-4070-8324-702d39369f61",
+          "value": false,
+          "property": {
+            "id": "e6669281-075d-4070-8324-702d39369f61",
+            "name": "بهارخواب",
+            "key": "baharkhab",
+            "type": "BOOLEAN",
+            "options": null,
+            "icon": null,
+            "group": {
+              "id": "13f2e0fa-cbbe-4ed0-a337-9bb32991b47e",
+              "name": "اطلاعات تخصصی"
+            }
+          }
+        },
+        {
+          "propertyId": "47e69a16-4cc6-4324-9630-636f3fb8e390",
+          "value": [
+            "سرامیک"
+          ],
+          "property": {
+            "id": "47e69a16-4cc6-4324-9630-636f3fb8e390",
+            "name": "جنس کف",
+            "key": "jensekaf",
+            "type": "MULTI_SELECT",
+            "options": {
+              "items": [
+                "سرامیک",
+                "پارکت",
+                "آماده به پارکت",
+                "موکت",
+                "سنگ",
+                "غیره"
+              ]
+            },
+            "icon": null,
+            "group": {
+              "id": "22776306-f4e3-4a1c-b3e5-e0f387aaa88e",
+              "name": "ویژگی ها و امکانات"
+            }
+          }
+        },
+        {
+          "propertyId": "276fa434-3987-49b5-a3e6-977d725bd66e",
+          "value": [
+            "نما رومی"
+          ],
+          "property": {
+            "id": "276fa434-3987-49b5-a3e6-977d725bd66e",
+            "name": "جنس نما",
+            "key": "jensenama",
+            "type": "MULTI_SELECT",
+            "options": {
+              "items": [
+                "سنگ",
+                "آجر",
+                "نما رومی",
+                "کامپوزیت",
+                "سیمانی",
+                "غیره"
+              ]
+            },
+            "icon": null,
+            "group": {
+              "id": "22776306-f4e3-4a1c-b3e5-e0f387aaa88e",
+              "name": "ویژگی ها و امکانات"
+            }
+          }
+        },
+        {
+          "propertyId": "350b069b-b628-4f1e-8ca6-89026792b20b",
+          "value": "اسکلت بتنی",
+          "property": {
+            "id": "350b069b-b628-4f1e-8ca6-89026792b20b",
+            "name": "نوع سازه",
+            "key": "noesaze",
+            "type": "SELECT",
+            "options": {
+              "items": [
+                "اسکلت بتنی",
+                "اسکلت فلزی",
+                "دیوار باربر",
+                "کلنگی"
+              ]
+            },
+            "icon": null,
+            "group": {
+              "id": "22776306-f4e3-4a1c-b3e5-e0f387aaa88e",
+              "name": "ویژگی ها و امکانات"
+            }
+          }
+        },
+        {
+          "propertyId": "f60d4b1c-3579-4956-b341-849b05ff8687",
+          "value": "بدون نصبیات",
+          "property": {
+            "id": "f60d4b1c-3579-4956-b341-849b05ff8687",
+            "name": "وضعیت نصبیات",
+            "key": "vaziatnasbiat",
+            "type": "SELECT",
+            "options": {
+              "items": [
+                "صفر کلیدنخورده",
+                "بدون نصبیات",
+                "با نصبیات"
+              ]
+            },
+            "icon": null,
+            "group": {
+              "id": "4fa5f812-026f-48a5-a1bd-5ae32a926a1a",
+              "name": "وضعیت نصبیات"
+            }
+          }
+        },
+        {
+          "propertyId": "6007eecb-eb12-411f-9e55-3163a91bb89f",
+          "value": [
+            "ایرانی و فرنگی"
+          ],
+          "property": {
+            "id": "6007eecb-eb12-411f-9e55-3163a91bb89f",
+            "name": "سرویس بهداشتی",
+            "key": "servicebehdashti",
+            "type": "MULTI_SELECT",
+            "options": {
+              "items": [
+                "ایرانی",
+                "فرنگی",
+                "ایرانی و فرنگی",
+                "ندارد"
+              ]
+            },
+            "icon": null,
+            "group": null
+          }
+        },
+        {
+          "propertyId": "730812c4-1636-4539-ad2c-ea656c519f2c",
+          "value": 1,
+          "property": {
+            "id": "730812c4-1636-4539-ad2c-ea656c519f2c",
+            "name": "تعداد سرویس بهداشتی",
+            "key": "tedadservicbehdashti",
+            "type": "NUMBER",
+            "options": null,
+            "icon": null,
+            "group": {
+              "id": "4fa5f812-026f-48a5-a1bd-5ae32a926a1a",
+              "name": "وضعیت نصبیات"
+            }
+          }
+        },
+        {
+          "propertyId": "b36113bb-a02c-4b4b-b3d3-0a2dd0d408c1",
+          "value": [
+            "سفید کاری"
+          ],
+          "property": {
+            "id": "b36113bb-a02c-4b4b-b3d3-0a2dd0d408c1",
+            "name": "وضعیت دیوارها",
+            "key": "vaziatdivarha",
+            "type": "MULTI_SELECT",
+            "options": {
+              "items": [
+                "نقاشی شده",
+                "کاغذ دیواری",
+                "سفید کاری"
+              ]
+            },
+            "icon": null,
+            "group": null
+          }
+        },
+        {
+          "propertyId": "0f771872-a8df-4ce5-baa7-2b5001ff2107",
+          "value": [
+            "ندارد"
+          ],
+          "property": {
+            "id": "0f771872-a8df-4ce5-baa7-2b5001ff2107",
+            "name": "سیستم گرمایش",
+            "key": "systemgharmayesh",
+            "type": "MULTI_SELECT",
+            "options": {
+              "items": [
+                "پکیج",
+                "بخاری",
+                "رادیات",
+                "داکت اسپلیت",
+                "موتورخانه",
+                "سیستم مرکزی",
+                "شومینه",
+                "کف گرمایش",
+                "ندارد"
+              ]
+            },
+            "icon": null,
+            "group": null
+          }
+        },
+        {
+          "propertyId": "51d88a28-77dd-4511-9ac2-85e9aa13344b",
+          "value": [
+            "حیاط",
+            "آسانسور",
+            "پارکینگ",
+            "درب ضد سرقت",
+            "آیفون تصویری",
+            "کرکره برقی",
+            "اتاق خواب مستر"
+          ],
+          "property": {
+            "id": "51d88a28-77dd-4511-9ac2-85e9aa13344b",
+            "name": "امکانات",
+            "key": "emkanat",
+            "type": "MULTI_SELECT",
+            "options": {
+              "items": [
+                "حیاط",
+                "پکیج",
+                "آسانسور",
+                "پارکینگ",
+                "پرده",
+                "لوستر",
+                "هود",
+                "گاز رومیزی",
+                "درب ضد سرقت",
+                "کمد دیواری",
+                "کابینت",
+                "آیفون تصویری",
+                "سالن اجتماعات",
+                "سیستم برق اضطراری",
+                "کرکره برقی",
+                "درب اتوماتیک پارکینگ",
+                "لابی",
+                "فضای سبز",
+                "نگهبانی",
+                "استخر",
+                "وان حمام",
+                "باشگاه",
+                "اتاق خواب مستر",
+                "سونا",
+                "مبلمان",
+                "آسانسور باربر",
+                "لاندری روم",
+                "کلوزت"
+              ]
+            },
+            "icon": null,
+            "group": null
+          }
+        }
+      ]
+    },
+    "advisorStatus": 200,
+    "advisorSample": {
+      "firstName": "فهیمه",
+      "lastName": "حاتمی",
+      "phoneNumber": "09141040934",
+      "bio": null,
+      "code": 70,
+      "avatar": null,
+      "files": {
+        "total": 110,
+        "FOR_SALE": 98,
+        "FOR_RENT": 1,
+        "PRE_SALE": 11,
+        "PARTICIPATION": 0
+      }
+    }
+  },
+  {
+    "system": "royalmelk",
+    "base": "https://api.royalmelk.com",
+    "searchStatus": 200,
+    "searchRows": 3,
+    "rowKeys": [
+      "id",
+      "estateCode",
+      "title",
+      "description",
+      "approximateAddress",
+      "metrage",
+      "buildYear",
+      "floor",
+      "roomCount",
+      "unitCount",
+      "floorCount",
+      "floorUnitCount",
+      "parkingCount",
+      "totalPrice",
+      "rahnPrice",
+      "ejarePrice",
+      "metragePrice",
+      "direction",
+      "isExchangeable",
+      "exchangeDescription",
+      "files",
+      "createdAt",
+      "updatedAt",
+      "advisers",
+      "defaultImage",
+      "location",
+      "category",
+      "customFields"
+    ],
+    "contactFields": {
+      "advisers": "[{\"id\":\"861af296-ee2b-4f1c-82c2-cdbf3cd78351\",\"userCode\":16,\"firstName\":\"فریبا\",\"lastName\":\"دیندار\",\"avatar\":null,\"phone",
+      "advisers.0.phoneNumber": "09051948971"
+    },
+    "sampleRow": {
+      "id": "b20291b6-e8a0-45fc-b5e0-ab41fdf2b52a",
+      "estateCode": 552,
+      "title": "فروش آپارتمان مسکونی 75 متر در ولی امر",
+      "description": null,
+      "approximateAddress": "ولی امر",
+      "metrage": 75,
+      "buildYear": 1391,
+      "floor": "۳",
+      "roomCount": null,
+      "unitCount": null,
+      "floorCount": null,
+      "floorUnitCount": 5,
+      "parkingCount": null,
+      "totalPrice": "10300000000",
+      "rahnPrice": null,
+      "ejarePrice": null,
+      "metragePrice": "137333333",
+      "direction": [],
+      "isExchangeable": false,
+      "exchangeDescription": null,
+      "files": [
+        {
+          "url": "https://s3.ir-thr-at1.arvanstorage.ir/royalmelk-bucket/uploads/1d2a2a50-e1b0-4385-8602-488d1e5d819b.webp",
+          "isPoster": false
+        },
+        {
+          "url": "https://s3.ir-thr-at1.arvanstorage.ir/royalmelk-bucket/uploads/f93377de-7986-4559-97f1-2d19a1609066.webp",
+          "isPoster": false
+        },
+        {
+          "url": "https://s3.ir-thr-at1.arvanstorage.ir/royalmelk-bucket/uploads/d29bf144-c4e6-4a68-88b1-7d038ea0c47e.webp",
+          "isPoster": false
+        },
+        {
+          "url": "https://s3.ir-thr-at1.arvanstorage.ir/royalmelk-bucket/uploads/62da253b-9534-4d86-9245-faf129a51e7f.webp",
+          "isPoster": false
+        },
+        {
+          "url": "https://s3.ir-thr-at1.arvanstorage.ir/royalmelk-bucket/uploads/72197eed-7448-4370-98ed-d89176f9cfd5.webp",
+          "isPoster": false
+        },
+        {
+          "url": "https://s3.ir-thr-at1.arvanstorage.ir/royalmelk-bucket/uploads/96436b29-be82-4559-9695-7c64bd691b4a.webp",
+          "isPoster": false
+        },
+        {
+          "url": "https://s3.ir-thr-at1.arvanstorage.ir/royalmelk-bucket/uploads/007f0a4b-0f4f-449c-94ee-a4538148c1d4.webp",
+          "isPoster": false
+        }
+      ],
+      "createdAt": "2026-12-16T13:17:25.886Z",
+      "updatedAt": "2026-12-16T13:17:35.900Z",
+      "advisers": [
+        {
+          "id": "861af296-ee2b-4f1c-82c2-cdbf3cd78351",
+          "userCode": 16,
+          "firstName": "فریبا",
+          "lastName": "دیندار",
+          "avatar": null,
+          "phoneNumber": "09051948971"
+        }
+      ],
+      "defaultImage": "https://s3.ir-thr-at1.arvanstorage.ir/royalmelk-bucket/uploads/4f7795ff-8c69-4260-b92f-99c8fa46c42e.webp",
+      "location": null,
+      "category": {
+        "id": "84ef80de-666e-4d08-aefa-5cbb9f5cf2ea",
+        "name": "ولی امر",
+        "level": 3,
+        "dealType": "FOR_SALE",
+        "mainCategory": "RESIDENTIAL",
+        "isRegion": true,
+        "parents": [
+          {
+            "id": "4fe48923-499a-4ac1-9856-7628a8674253",
+            "name": "فروش",
+            "level": 0,
+            "dealType": "FOR_SALE",
+            "mainCategory": null,
+            "isRegion": false
+          },
+          {
+            "id": "ad7ff811-95d6-4842-a9f8-dc4301f15eca",
+            "name": "مسکونی",
+            "level": 1,
+            "dealType": "FOR_SALE",
+            "mainCategory": "RESIDENTIAL",
+            "isRegion": false
+          },
+          {
+            "id": "8421c92d-eecb-4cef-a937-5195f95d1874",
+            "name": "آپارتمان",
+            "level": 2,
+            "dealType": "FOR_SALE",
+            "mainCategory": "RESIDENTIAL",
+            "isRegion": false
+          }
+        ]
+      },
+      "customFields": [
+        {
+          "propertyId": "95fa44fb-ed2e-426c-a369-98ffac0cf3c6",
+          "value": 75,
+          "property": {
+            "id": "95fa44fb-ed2e-426c-a369-98ffac0cf3c6",
+            "name": "متراژ",
+            "key": "eas",
+            "type": "NUMBER",
+            "options": null,
+            "icon": "ListOrdered",
+            "group": null
+          }
+        },
+        {
+          "propertyId": "b8df6823-a1e3-49a2-9118-b6f07fd6041c",
+          "value": true,
+          "property": {
+            "id": "b8df6823-a1e3-49a2-9118-b6f07fd6041c",
+            "name": "آسانسور",
+            "key": "test",
+            "type": "BOOLEAN",
+            "options": null,
+            "icon": "ArrowUp01",
+            "group": null
+          }
+        },
+        {
+          "propertyId": "27a58022-b43d-4b4b-b711-e01beefdf2b6",
+          "value": [
+            "قرار دادیی"
+          ],
+          "property": {
+            "id": "27a58022-b43d-4b4b-b711-e01beefdf2b6",
+            "name": "نوع سند",
+            "key": "arash",
+            "type": "MULTI_SELECT",
+            "options": {
+              "items": [
+                "ششدانگ",
+                "قولنامه ای",
+                "قرار دادیی",
+                "در دست اقدام"
+              ]
+            },
+            "icon": null,
+            "group": null
+          }
+        },
+        {
+          "propertyId": "eee6bd8e-7aa0-49ea-ad01-f2358eb8c4c8",
+          "value": [
+            "پارکینگ اختصاصی"
+          ],
+          "property": {
+            "id": "eee6bd8e-7aa0-49ea-ad01-f2358eb8c4c8",
+            "name": "پارکینگ",
+            "key": "rom",
+            "type": "MULTI_SELECT",
+            "options": {
+              "items": [
+                "پارکینگ اختصاصی",
+                "پارکینگ مزاحم",
+                "غیر مسقف",
+                "ندارد"
+              ]
+            },
+            "icon": null,
+            "group": null
+          }
+        },
+        {
+          "propertyId": "aa986414-1942-4c5e-8fa2-6a5ec073f17b",
+          "value": true,
+          "property": {
+            "id": "aa986414-1942-4c5e-8fa2-6a5ec073f17b",
+            "name": "بالکن",
+            "key": "wew",
+            "type": "BOOLEAN",
+            "options": null,
+            "icon": null,
+            "group": null
+          }
+        },
+        {
+          "propertyId": "fb9f98a0-d236-4a3d-a113-34456845262a",
+          "value": [
+            "پکیج رادیات"
+          ],
+          "property": {
+            "id": "fb9f98a0-d236-4a3d-a113-34456845262a",
+            "name": "سیستم گرمایش",
+            "key": "mmd",
+            "type": "MULTI_SELECT",
+            "options": {
+              "items": [
+                "پکیج رادیات",
+                "موتوخانه",
+                "گرمایش از کف",
+                "بخاری"
+              ]
+            },
+            "icon": null,
+            "group": null
+          }
+        },
+        {
+          "propertyId": "75381ddc-17d4-49a9-815b-9645ac612d36",
+          "value": [
+            "پارکت"
+          ],
+          "property": {
+            "id": "75381ddc-17d4-49a9-815b-9645ac612d36",
+            "name": "جنس کف",
+            "key": "aq",
+            "type": "MULTI_SELECT",
+            "options": {
+              "items": [
+                "آماده به پارکت",
+                "پارکت",
+                "سرامیک",
+                "موکت"
+              ]
+            },
+            "icon": null,
+            "group": null
+          }
+        }
+      ]
+    },
+    "advisorStatus": 200,
+    "advisorSample": {
+      "firstName": "فریبا",
+      "lastName": "دیندار",
+      "phoneNumber": "09051948971",
+      "bio": null,
+      "code": 16,
+      "avatar": null,
+      "files": {
+        "total": 57,
+        "FOR_SALE": 44,
+        "FOR_RENT": 13,
+        "PRE_SALE": 0,
+        "PARTICIPATION": 0
+      }
+    }
+  }
+]

@@ -74,7 +74,7 @@ function smartValue(v: string): string {
 }
 
 const BUSINESS_FA: Record<string, string> = {
-  tabriz: "مشاور املاک ملک تبریز",
+  tabriz: "مشاور املاک MTB",
 };
 
 export function InfoButton({ tenant = "tabriz", type, code }: InfoButtonProps) {

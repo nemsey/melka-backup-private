@@ -128,7 +128,7 @@ if [ -x "$REPO/scripts/disk-governor.sh" ]; then
 fi
 
 # قانون ۱۱: در هر شکستِ میانی، سرو از بیلد موجود ادامه می‌یابد
-trap 'rc=$?; if [ $rc -ne 0 ]; then echo "❌ [$(date -u +%FT%TZ)] رستاخیز ناکام ماند (rc=$rc) — سرو از بیلد موجود (قانون ۱۱)…"; rm -f "$REPO/.prod-stop"; bash "$REPO/scripts/start-prod.sh" >/dev/null 2>&1 || true; fi' EXIT
+trap 'rc=$?; if [ $rc -ne 0 ]; then echo "❌ [$(date -u +%FT%TZ)] رستاخیز ناکام ماند (rc=$rc) — سرو از بیلد موجود (قانون ۱۱)…"; rm -f "$REPO/.prod-stop"; mkdir -p "$REPO/upload/.runtime/pn056" 2>/dev/null || true; bash "$REPO/scripts/start-prod.sh" >>"$REPO/upload/.runtime/pn056/law11-start.log" 2>&1 || true; fi' EXIT  # DIR-BUNHEAL-001: خروجی قانون ۱۱ دیگر دور ریخته نمی‌شود — شاهدِ شکستِ سرو از بیلد موجود
 
 # ─── ۱) توقف فرایندهای قدیمی (درس OOM: بیلد هم‌زمان با سرور = مرگ) ───
 touch .prod-stop 2>/dev/null || true     # فلگ توقف تمیز نگهبان
@@ -470,7 +470,16 @@ fi
 if [ -n "$FAST_OK" ]; then
   echo "  ⚡ مسیر سریع (PN-055): بیلدِ موجود = HEAD $(git rev-parse --short HEAD) + قفل/اسکیما هم‌راستا — نصب/بیلد رد شد"
 else
-  bun install
+  # DIR-BUNHEAL-001 (درس قطعی ۲۰۲۶-۱۲-۲۰ ۰۵:۰۴): کشِ bun پس از کشته‌شدن ناگهانی
+  # فرایند می‌تواند تاربال نیمه‌نوشته (مثل @prisma/client) داشته باشد →
+  # «Fail extracting tarball» → کل رستاخیز می‌میرد و بیلدی برای قانون ۱۱ نمی‌ماند.
+  # درمان ریشه‌ای: در شکستِ نصب، node_modules + کش پاک و نصب تازه (ایدمپوتنت).
+  if ! bun install; then
+    echo "  ⚠️ bun install ناکام — پاکسازی node_modules + کشِ خراب bun و نصب تازه (DIR-BUNHEAL-001)…"
+    rm -rf "$REPO/node_modules"
+    rm -rf "$HOME/.bun/install/cache"
+    bun install
+  fi
   bunx prisma generate
   bunx prisma db push --accept-data-loss
   bun run build

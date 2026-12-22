@@ -1,0 +1,45 @@
+{
+  "directive": "DIR-USER-SCOPE-EXTRACTION · گام اول — پایداری توکن‌های «توکن سامانه‌ها» + کلید ریست مالک",
+  "at": "2026-12-16T09:53:30.520Z",
+  "rootCause": {
+    "problem": "توکن‌های سامانه‌ها پس از ثبت در تنظیمات، پایدار نمی‌ماندند",
+    "cause": "کلانشهر/رویال‌ملک در ورود فقط {token, accessToken} می‌دهند (بدون refreshToken)؛ storeDeptSession قفل expiresAt=+۵۰دقیقه می‌نوشت؛ vaultDirectSession با قفلِ ردیف (نه ادعای JWT) سشن را می‌کشت؛ کشف auth_required می‌شد؛ کارت UI به «منقضی» فلیپ می‌زد → چرخهٔ بی‌پایان اتصال مجدد",
+    "witness": "خزانهٔ زندهٔ ۲۰۲۶-12-16: توکن دسترسی کلانشهر تا ۲۰۲۶-12-19 20:41 معتبر بود اما ردیف ساعت ۱۰:۱۱ همان روز می‌مرد"
+  },
+  "fixes": {
+    "horizon": "افق سشن = بیشینهٔ انقضای واقعی توکن‌ها (access/refresh از JWT)؛ قفل ۵۰دقیقه‌ای حذف؛ توکن غیرJWT = افق ۲۴h محافظتی",
+    "gate": "دروازهٔ حیات vaultDirectSession و مسیر مرورگری = ادعای JWT زنده، نه expiresAt ردیف",
+    "selfHeal": "خودترمیمی ردیف خزانه: قفل کهنه به افق واقعی توکن تازه می‌شود (بدون تغییر بار رمزنگاری‌شده)",
+    "honesty": "۴۰۳=role_limited جدا از ۴۰۱=auth_required؛ کارت UI فقط با ردِ توکن «منقضی» می‌شود",
+    "resetKey": "action=reset در سرویس (خلوص روت P2-03) + دکمهٔ ریست روی هر کارت با تأیید"
+  },
+  "liveProof": {
+    "before": {
+      "kalanshahr_row_expires": "2026-12-16T10:11:43.586Z",
+      "royalmelk_row_expires": "2026-12-16T10:12:03.652Z",
+      "jwt_access_exp": "2026-12-19T20:41/42Z"
+    },
+    "afterSelfHeal": {
+      "kalanshahr_row_expires": "2026-12-19T20:41:43.000Z",
+      "royalmelk_row_expires": "2026-12-19T20:42:03.000Z",
+      "azarmelk_row_expires": "2026-12-23T08:02:22.000Z",
+      "method": "چرخهٔ کشف ۲۰۲۶-12-16 09:52 — بدون اتصال مجدد مالک"
+    }
+  },
+  "commits": [
+    "8a9e2c1 fix(DIR-USER-SCOPE-EXTRACTION گام اول)",
+    "800422a fix(build): حذف سیم‌لینک .next از ایندکس گیت",
+    "2e8514a chore(build): .gitignore"
+  ],
+  "buildBlockerRootCause": "کامیت b474f63 به‌اشتباه سیم‌لینک .next را track کرد → git archive در فضای کاری بیلد همان سیم‌لینک را می‌ساخت → inplace-guard بیلد رسمی را همان ثانیهٔ اول می‌بست (شاهد: ws-build-daemon exit=1 در 3s) → حلقهٔ reset-guard/build-stale. رفع: git rm --cached .next + گارد .gitignore",
+  "deployment": {
+    "buildId": "2e8514a-20261216-0950",
+    "verified": "live == disk == HEAD · chunk 200"
+  },
+  "tests": {
+    "newGuard": "tests/dir-user-scope-persist.test.ts (17 تست)",
+    "regression": "188/188 در ۹ سوئیت مرتبط",
+    "tsc": "صفر خطای تازه (دو خطای کهنهٔ .next/types پس از بیلد تازه رفع شد)"
+  },
+  "incident": "حادثهٔ reset-guard وسط کار: گارد بازنشانی Worker هر ۱۵ دقیقه با تشخیص BUILD-STALE درخت را git reset --hard می‌کرد و ۵ فایل ویرایش‌شده را پاک کرد (۲۰۹:38) — بازسازی کامل + دکترین «پارک اتمی هنگام ویرایش + کامیت/پوش بلافاصله پس از سبزشدن گاردها» اجرا شد"
+}

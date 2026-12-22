@@ -1,0 +1,19 @@
+{
+  "at": "2026-12-20T07:28:18.652Z",
+  "relayActive": true,
+  "activeDevice": {
+    "deviceId": "poco-f3-c96178",
+    "heartbeatAgeSec": 27
+  },
+  "melketunWhitelistProven": true,
+  "lastMktAppDone": {
+    "at": "2026-12-20T06:37:16.051Z",
+    "url": "https://melketun.app/specialists",
+    "http": 404
+  },
+  "lastMktSync": {
+    "status": "done",
+    "updatedAt": "2026-12-20T06:34:23.599Z",
+    "statsState": "auth_failed"
+  }
+}

@@ -1,0 +1,77 @@
+{
+ "generatedAt": "2026-12-20T21:02:17.354848",
+ "directive": "DIR-MKT-PUBLIC-004",
+ "before": {
+  "m1": {
+   "total": 5189,
+   "ownerMobile": 53,
+   "address": 773,
+   "gps": 0,
+   "publicUrl": 1264
+  },
+  "m2": {
+   "total": 4006,
+   "name": 570,
+   "mobile": 29
+  },
+  "m3": {
+   "total": 0
+  },
+  "m4": {
+   "total": 0
+  }
+ },
+ "after": {
+  "m1": {
+   "total": 5790,
+   "ownerName": 5790,
+   "ownerMobile": 1930,
+   "address": 790,
+   "gps": 1909,
+   "publicUrl": 2083,
+   "price": 5049,
+   "meterage": 5771,
+   "fromPublic004": 601
+  },
+  "m2": {
+   "total": 4008,
+   "publicSource": 13,
+   "name": 573,
+   "mobile": 32,
+   "budget": 2524,
+   "neighborhoods": 1196
+  },
+  "m3": {
+   "total": 288,
+   "fromPublic004": 288,
+   "publicCandidates": 288,
+   "publicPathVerdict": "منبع عمومی کشف شد: وضعیت ۴ سایت = «این ملک فروخته شده است» (شاهد خام status4-detail.html) — معاملهٔ تأییدشدهٔ سایت با تاریخ مشاهده (نه تاریخ معامله) و خریدار ناشناخته (قانون ۱۶)"
+  },
+  "m4": {
+   "total": 117,
+   "withMobile": 117,
+   "fromPublic004": 117
+  }
+ },
+ "crawl": {
+  "pagesDoneUnique": 191,
+  "lastPageDone": 203,
+  "pagesOk": 77,
+  "pagesFail": 15,
+  "m1Created": 26,
+  "m1Updated": 744,
+  "m2Created": 0,
+  "m4Created": 48,
+  "m3Candidates": 37,
+  "statuses": {
+   "1": 733,
+   "4": 37
+  },
+  "finished": true,
+  "fatal": ""
+ },
+ "auditWitnesses": {
+  "pages": 192,
+  "total": 242
+ }
+}

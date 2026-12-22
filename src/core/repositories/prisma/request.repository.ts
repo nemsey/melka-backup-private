@@ -33,10 +33,12 @@ import { normalizeFilterInput } from "@/lib/normalize-input";
  *  PN-079 — ارتقای ۲۵٬۰۰۰ → ۴۰٬۰۰۰ (عین property.repository — رفع KPI سقف‌خورده) */
 const LIST_SCAN_CAP = 40_000;
 
-/** PN-083 (بند ۱-۳ · ۱۴۰۵/۰۹/۱۷) — ستون‌های مردهٔ نمایش M2 (سنجش rg زنده = صفر استفاده) */
+/** PN-083 (بند ۱-۳ · ۱۴۰۵/۰۹/۱۷) — ستون‌های مردهٔ نمایش M2 (سنجش rg زنده = صفر استفاده)
+ *  DIR-MKT-EXPERT-BRANCH-PURGE-001 (گام سوم مالک) — armBranchTitle از حذف‌شده‌ها برگشت:
+ *  fallback شعبهٔ رکوردهای MKT است (آژانس خود رکورد وقتی کارشناس شعبهٔ ثبت‌شده ندارد). */
 const M2_UI_DROP_COLUMNS: ReadonlySet<string> = new Set([
   "stateName", "cityName", "platform", "customerDescription", "ownerNote",
-  "deposit", "confirmSms", "notifyMe", "changeable", "armBranchTitle",
+  "deposit", "confirmSms", "notifyMe", "changeable",
   "depositBudget", "rentBudget", "userPaymentMethodName", "userSeriousityName",
   "luxury", "occasion", "updatedAt", "extractedAt",
 ]);
@@ -267,7 +269,8 @@ export class PrismaRequestRepository implements RequestRepository {
     //   · tenantId موجود → رفتار پیشین (تبریز + source='arm')
     // منابع سینک: arm (تبریز) + کلیدهای سه دپارتمان جهات (درخواست‌های ثبت‌شده
     // توسط کارشناسان دپارتمان — نیازمند اعتبارنامه، رزرو پذیرایی آینده).
-    const SYNC_SOURCES = ["arm", "kalanshahr", "royalmelk", "azarmelk"];
+    // DIR-MKT-EXPAND-002 · گام سوم — + melketun (MKT — CRM اختصاصی Vtiger)
+    const SYNC_SOURCES = ["arm", "kalanshahr", "royalmelk", "azarmelk", "melketun"];
     const where: Prisma.RequestRecordWhereInput = {} as Prisma.RequestRecordWhereInput;
     if (filter.departmentIn && filter.departmentIn.length > 0) {
       where.tenantId = { in: filter.departmentIn };
@@ -660,7 +663,8 @@ export class PrismaRequestRepository implements RequestRepository {
    *  مناطق تکمیل‌شده = areaNamesJson تهی‌نشد؛ در SQLite با فیلتر JS سبک شمرده می‌شود
    *  (نمایش میدانی: JSON آرایه‌ای — groupBy SQL روی آن معنا ندارد). */
   async departmentRequestCatalogStats(dayStart: Date): Promise<DepartmentRequestCatalogStat[]> {
-    const SYNC_SOURCES = ["arm", "kalanshahr", "royalmelk", "azarmelk"];
+    // DIR-MKT-EXPAND-002 · گام سوم — + melketun (MKT — CRM اختصاصی Vtiger)
+    const SYNC_SOURCES = ["arm", "kalanshahr", "royalmelk", "azarmelk", "melketun"];
     const base = { source: { in: SYNC_SOURCES } } satisfies Prisma.RequestRecordWhereInput;
     const [totalRows, customerRows, todayRows, actorRows, areasRows] = await Promise.all([
       this.client.requestRecord.groupBy({ by: ["tenantId"], where: base, _count: { _all: true } }),

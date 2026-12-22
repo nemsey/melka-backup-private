@@ -90,7 +90,7 @@ export function SideFileCell({ requestCode, sideNames }: { requestCode: string; 
         open={open}
         onOpenChange={setOpen}
         title={`فایل جهات — درخواست کد ${faDigits(requestCode)}`}
-        description={`${faNumber(sides.length)} جهتِ مورد پذیرش متقاضی — عین دادهٔ سامانه ARM ملک تبریز (هر جهت با رنگ یکتای خود)`}
+        description={`${faNumber(sides.length)} جهتِ مورد پذیرش متقاضی — عین دادهٔ سامانه ARM MTB (هر جهت با رنگ یکتای خود)`}
       >
         {/* سند جهات — فهرست شماره‌دار رنگی با اسکرول داخلی (ردیف جدول را نمی‌کشد) */}
         <div

@@ -197,7 +197,7 @@ export function ContractFileDialog({
         <div ref={docRef} className="bg-white text-neutral-900 rounded-xl border p-6 text-[13px] leading-7" dir="rtl">
           {/* سربرگ */}
           <div className="text-center border-b-2 border-neutral-800 pb-3 mb-4">
-            <p className="text-lg font-bold">مشاور املاک ملک تبریز</p>
+            <p className="text-lg font-bold">مشاور املاک MTB</p>
             <p className="text-sm mt-1 font-semibold text-teal-800">
               {data.contractType ? `قرارداد ${data.contractType}` : "سند قرارداد معامله"}
               {data.contractHolo ? ` — شماره هولوگرام ${faDigits(data.contractHolo)}` : ""}
@@ -296,7 +296,7 @@ export function ContractFileDialog({
                 )}
               </div>
               <p className="text-[10.5px] text-neutral-600 mt-2 leading-5">
-                این شرایط عین فیلدهای ثبت‌شدهٔ «صورت‌وضعیت» معامله در سامانه ملک تبریز است (پرداخت‌های نقدی با تاریخ و شماره پیگیری، چک‌ها،
+                این شرایط عین فیلدهای ثبت‌شدهٔ «صورت‌وضعیت» معامله در سامانه MTB است (پرداخت‌های نقدی با تاریخ و شماره پیگیری، چک‌ها،
                 مبالغ جنبی/اداری/دنگ خدمات) — هیچ عددی ساخته یا تغییر نمی‌کند.
               </p>
             </div>
@@ -345,7 +345,7 @@ export function ContractFileDialog({
           <div className="mt-4 pt-2 border-t border-neutral-300 text-[10.5px] text-neutral-600 leading-5">
             <p className="flex items-center gap-1">
               <ShieldCheck className="w-3.5 h-3.5 text-teal-700" aria-hidden />
-              این سند از داده‌های واقعی ثبت‌شده در سامانه‌های ملک تبریز (ARM سامانه مدیریت آگهی و درخواست + کارگزاری‌های صادره) تولید شده است
+              این سند از داده‌های واقعی ثبت‌شده در سامانه‌های MTB (ARM سامانه مدیریت آگهی و درخواست + کارگزاری‌های صادره) تولید شده است
               {data.matchBy === "holo" ? " — تطبیق با قرارداد بر اساس شماره هولوگرام" : data.matchBy === "propertyCode" ? " — تطبیق با قرارداد بر اساس کد ملک" : data.matchBy === "requestCode" ? " — تطبیق با قرارداد بر اساس کد درخواست" : ""}
               {data.agency ? " · شامل بندهای کارگزاری مرتبط با ملک" : ""}
               {" · "}
@@ -358,7 +358,7 @@ export function ContractFileDialog({
         <div className="flex flex-wrap items-center gap-2">
           <Badge variant="outline" className="text-[10px] gap-1">
             <ShieldCheck className="w-3 h-3 text-teal-600" aria-hidden />
-            داده‌ها عین سامانه ملک تبریز — بدون تغییر (قانون دادهٔ مقدس)
+            داده‌ها عین سامانه MTB — بدون تغییر (قانون دادهٔ مقدس)
           </Badge>
           {data.contractType && (
             <Badge variant="outline" className="text-[10px]">نوع: {data.contractType}</Badge>
@@ -369,7 +369,7 @@ export function ContractFileDialog({
         </div>
         <Separator className="mt-1" />
         <p className="text-[11px] text-muted-foreground leading-relaxed">
-          تولید PDF با همان تکنیک خود سامانه ملک تبریز (چاپ اسناد از داده‌های ثبت‌شده). اگر مبلغ یا طرفین برای این معامله در سامانه ثبت
+          تولید PDF با همان تکنیک خود سامانه MTB (چاپ اسناد از داده‌های ثبت‌شده). اگر مبلغ یا طرفین برای این معامله در سامانه ثبت
           نشده باشد، ستون مربوطه با «—» نمایش داده می‌شود — هیچ داده‌ای جعل نمی‌گردد.
         </p>
       </DialogContent>

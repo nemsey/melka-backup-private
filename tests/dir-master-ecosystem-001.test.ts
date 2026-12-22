@@ -61,13 +61,17 @@ describe("DIR-MASTER-ECOSYSTEM-ORCHESTRATOR · اولاً — موبایل کا�
   test("۱-۲) روت فهرست آگهی (M1) — دو رجیستری ExpertRecord + ExpertProfile تغذیه می‌شوند", () => {
     expect(LISTINGS_ROUTE).toContain("buildExpertMobileIndex");
     expect(LISTINGS_ROUTE).toContain("listExpertProfiles({})");
-    expect(LISTINGS_ROUTE).toContain("expertMobileFor(mobileIndex, r.realtorName)");
+    // DIR-MKT-EXPERT-RESOLVE-001 — موبایل روی نام حل‌شدهٔ کارشناس (شناسهٔ خام MKT → نام)
+    // DIR-MKT-EXPERT-BRANCH-PURGE-001 — شاخص تفکیک‌شده بر پایهٔ tenant (هم‌نامی ≠ هم‌شخص)
+    expect(LISTINGS_ROUTE).toContain("expertMobileFor(mobileIndexOf(tenantKey), expertName)");
     expect(LISTINGS_ROUTE).not.toContain("mobileByExpert.get(r.realtorName)");
   });
 
   test("۱-۳) روت فهرست درخواست (M2) — همان شاخص مشترک (منبع یگانهٔ منطق)", () => {
     expect(REQUESTS_ROUTE).toContain("buildExpertMobileIndex");
-    expect(REQUESTS_ROUTE).toContain("expertMobileFor(mobileIndex, r.actorName)");
+    // DIR-MKT-EXPERT-RESOLVE-001 — همان شاخص، روی نام حل‌شدهٔ کارشناس MKT
+    // DIR-MKT-EXPERT-BRANCH-PURGE-001 — شاخص تفکیک‌شده بر پایهٔ tenant (هم‌نامی ≠ هم‌شخص)
+    expect(REQUESTS_ROUTE).toContain("expertMobileFor(mobileIndexOf(tenantKey), expertName)");
     expect(REQUESTS_ROUTE).not.toContain("mobileByExpert.get(r.actorName)");
   });
 
@@ -268,7 +272,7 @@ describe("DIR-MASTER-ECOSYSTEM-ORCHESTRATOR · ثانیاً/۲ — Mother Sessio
     );
     expect(res.ok).toBe(false);
     expect((res as { state: string }).state).toBe("session_expired");
-    expect((res as { detail: string }).detail).toContain("آذرملک");
+    expect((res as { detail: string }).detail).toContain("AZM"); // گام چهارم DIR-MKT-EXPAND-002: پیام با اختصار
   });
 });
 
@@ -288,9 +292,17 @@ describe("DIR-MASTER-ECOSYSTEM-ORCHESTRATOR · ثانیاً/۳ — ارکستر�
     expect(ENGINE).toContain("storeMotherSession(db, dept.key, headless.session)");
   });
 
-  test("۴-۳) سشن ردشده = پاک‌سازی خودکار خزانه + ادامه به مسیرهای بعدی", () => {
-    expect(ENGINE).toContain('browse.state === "session_expired"');
-    expect(ENGINE).toContain("clearMotherSession(db, dept.key)");
+  test("۴-۳) سشن ردشده = ادامه به مسیرهای بعدی — خزانه دیگر با حدس مرورگری پاک نمی‌شود (به‌روز DIR-TOKEN-EXTRACT-001)", () => {
+    // مسیر مرورگر سشن‌تزریق دیگر خزانه را با حدس هیوریستی پاک نمی‌کند (شاهد
+    // زنده: سشن معتبرِ تا ۳۰ روزهٔ کلانشهر با یک قضاوت اشتباه مرورگر پاک شده
+    // بود). وضعیت منقضی/ردشده صادقانه در UI «توکن سامانه‌ها» دیده می‌شود و
+    // پاک‌سازی فقط با ردِّ صریح REST/انقضای واقعی رخ می‌دهد.
+    expect(ENGINE).toContain("headless_unavailable / session_expired / session_invalid → ادامه به مسیرهای بعدی");
+    const browserBlock = ENGINE.slice(
+      ENGINE.indexOf("jahatHeadlessWithMotherSession(dept, stored)"),
+      ENGINE.indexOf("const cred = readDeptCredentials(dept.key);"),
+    );
+    expect(browserBlock).not.toContain("clearMotherSession");
   });
 
   test("۴-۴) جریان تحمل‌پذیر — دادهٔ شکارشده از تزریق سشن، حتی با REST ردشده ثبت می‌شود", () => {

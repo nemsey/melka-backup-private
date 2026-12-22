@@ -306,7 +306,7 @@ export class LocalRequestIntelligentAgent extends DomainIntelligentAgent {
  *  عین الگوی Market/Coverage — ماندگار برای دسترسی تاریخچهٔ یادگیری/گراف از مسیر API؛
  *  موتور تطبیق، وزن‌ها و ردّها در پایگاه/کتابخانه مقدس‌اند — قانون دادهٔ مقدس) */
 export class MatchingIntelligentAgent extends DomainIntelligentAgent {
-  readonly name = "ایجنت تطبیق هوشمند ملک تبریز";
+  readonly name = "ایجنت تطبیق هوشمند MTB";
   readonly tileId = "smart-matching";
   readonly insightDomains = ["smart-matching"] as const;
 
@@ -327,7 +327,7 @@ export class MatchingIntelligentAgent extends DomainIntelligentAgent {
 
 /** شاخص بازار M6 — چهار کاشی مدیریتی */
 export class MarketIntelligentAgent extends DomainIntelligentAgent {
-  readonly name = "ایجنت شاخص بازار ملک تبریز";
+  readonly name = "ایجنت شاخص بازار MTB";
   readonly tileId = "market-index";
   readonly insightDomains = ["market-index"] as const;
 
@@ -350,7 +350,7 @@ export class MarketIntelligentAgent extends DomainIntelligentAgent {
 
 /** پوشش اطلاعات M7 — چهار کاشی مدیریتی */
 export class CoverageIntelligentAgent extends DomainIntelligentAgent {
-  readonly name = "ایجنت پوشش اطلاعات ملک تبریز";
+  readonly name = "ایجنت پوشش اطلاعات MTB";
   readonly tileId = "data-coverage";
   readonly insightDomains = ["data-coverage"] as const;
 

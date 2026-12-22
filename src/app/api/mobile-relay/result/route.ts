@@ -34,6 +34,8 @@ interface ResultPayload {
   contentType?: string | null;
   bodyB64?: string | null;
   error?: string | null;
+  /** DIR-MKT-LIVE-EXTRACTION (فاز ۳) — خطوط خام Set-Cookie پاسخ (base64 · نشست ملکتون) */
+  setCookieB64?: string | null;
 }
 
 export async function POST(request: NextRequest) {
@@ -113,6 +115,7 @@ export async function POST(request: NextRequest) {
       contentType: one?.contentType ?? null,
       body,
       error: one?.error ?? null,
+      setCookieB64: typeof one?.setCookieB64 === "string" && one.setCookieB64.length > 0 ? one.setCookieB64 : null,
     });
     results.push({ id, ok: r.ok, status: r.status, error: r.ok ? undefined : r.error });
     if (r.ok) anyOk = true;

@@ -334,12 +334,12 @@ describe("PN-023-A · گراف علّی پایدار — CausalEdgeRecord", () =
     con.close();
   });
 
-  test("گ-۷) twin schema: توازن ۷۲=۷۲ (گارد postgres-compat — DIR-ECOSYSTEM-FINAL-ORCHESTRATOR: +۱ DepartmentRegistry)", async () => {
+  test("گ-۷) twin schema: توازن ۷۷=۷۷ (گارد postgres-compat — DIR-HYPER-RESILIENCE-002: +۵ فيوز/دفترکل/آب‌نشان/علامت‌نرم/نامه‌مرده)", async () => {
     const { readFileSync } = await import("node:fs");
     const models = (p: string) => [...readFileSync(p, "utf8").matchAll(/^model\s+(\w+)\s*\{/gm)].map((m) => m[1]);
     const sq = models("prisma/schema.prisma");
     const pg = models("prisma/schema.postgres.prisma");
-    expect(sq.length).toBe(72); // ۷۱ مدل پیشین (+۱ DepartmentSession) + ۱ DepartmentRegistry (DIR-ECOSYSTEM-FINAL-ORCHESTRATOR · رجیستری دینامیک دپارتمان‌ها)
+    expect(sq.length).toBe(77); // ۷۲ مدل پیشین + ۵ تازهٔ DIR-HYPER-RESILIENCE-002 (DepartmentCircuitBreaker · SyncLedger · DepartmentWatermark · DepartmentMissingMark · SyncDLQ)
     expect(new Set(pg)).toEqual(new Set(sq));
   });
 

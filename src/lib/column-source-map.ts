@@ -63,9 +63,9 @@ export const SOURCE_ENDPOINTS: Record<SourceLane, string> = {
   arm_list: "ARM: properties/list · requests/list · trade-overviews/list (صفحه‌بندی؛ خودِ فهرست — صفر هزینهٔ اضافه)",
   arm_details: "ARM: properties/details/{id} · requests/details/{id} (آدرس دقیق + مشخصات)",
   arm_owner: "ARM: properties/owner/{id} · requests/applicant/{id} (نام/موبایل مالک یا متقاضی)",
-  crm_private: "CRM قدیمی ملکتون: myFilings funnel (تاریخی — PN-059: مسیر حذف شد)",
-  crm_public: "CRM قدیمی ملکتون: filings module (تاریخی — PN-059: مسیر حذف شد)",
-  public_site: "melketabriz.com/apu — صفحات عمومی ملک تبریز (پوشش کدهای غایب از فهرست ARM)",
+  crm_private: "CRM قدیمی MKT: myFilings funnel (تاریخی — PN-059: مسیر حذف شد)",
+  crm_public: "CRM قدیمی MKT: filings module (تاریخی — PN-059: مسیر حذف شد)",
+  public_site: "melketabriz.com/apu — صفحات عمومی MTB (پوشش کدهای غایب از فهرست ARM)",
   title_nlp: "پارس عنوان آگهی (بدون فراخوانی شبکه — استخراج محلی)",
   tx_overview: "ARM: trade-overviews/list (ردیف فهرست صورت‌وضعیت — طرفین پایه)",
   tx_info: "ARM: trade-overviews/info/{id} (نوع/مبلغ/خریدار/فروشنده/مشاوران/وضعیت — ۱۰۰٪ ستون‌ها)",
@@ -281,7 +281,7 @@ export function endpointSelectionReport(generatedAt = new Date()): string {
 - **standard (P1)** → فاز B «Deep-Pass»: متادیتا · قیمت · نوع
 - **deep (P2)** → فاز B: تصاویر · جزئیات کامل
 
-${section("آگهی‌ها (PropertyRecord — M1 ملک‌تبریز · M7 ملکتون)", "property")}
+${section("آگهی‌ها (PropertyRecord — M1 ملک‌تبریز · M7 MKT)", "property")}
 ${section("درخواست‌ها (RequestRecord — M2 · M8)", "request")}
 ${section("معاملات (TransactionRecord + TransactionEnrichment — M9)", "transaction")}
 

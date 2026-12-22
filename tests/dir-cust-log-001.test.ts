@@ -175,7 +175,8 @@ describe("DIR-CUST-LOG-001 · گام دوم-ثانیاً — کاشی هوشمن
   test("۴-۳ دو کارت اطلاعاتی — کددرخواست (متقاضی+موبایل+قیمت از فهرست درخواست) و کدملک (مالک+موبایل+قیمت از فهرست آگهی)", () => {
     expect(TILE_PAGE).toContain("data-cust-mgmt-request-card");
     expect(TILE_PAGE).toContain("data-cust-mgmt-property-card");
-    expect(TILE_PAGE).toContain("کددرخواست {faDigits(g.info.requestCode");
+    // DIR-MKT-EXPAND-002 · گام اول — کدهای UUID-پایهٔ دپارتمانی فشرده نمایش می‌یابند (کد کامل در تولتیپ)
+    expect(TILE_PAGE).toContain("کددرخواست {isUuidRequestCode(g.info.requestCode) ? compactRequestCode(g.info.requestCode) : faDigits(g.info.requestCode");
     expect(TILE_PAGE).toContain("faAmountFull(g.info.priceFrom");
     expect(TILE_PAGE).toContain("faAmountFull(p.price");
   });

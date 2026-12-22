@@ -68,7 +68,7 @@ describe("CONSTITUTION-2.1 · دستور ۱/الف — ساختار دروازه
     expect(has("src/lib/changes/expert-updates.ts")).toBe(true);
     expect(CHANGES_ROUTE).toContain("expertUpdatesFeed");
     expect(CHANGES_ROUTE).toContain("expertUpdates");
-    expect(CHANGES_PAGE).toContain("بروزرسانی‌های اعمال‌شدهٔ کارشناسان ملک تبریز");
+    expect(CHANGES_PAGE).toContain("بروزرسانی‌های اعمال‌شدهٔ کارشناسان MTB");
     expect(CHANGES_PAGE).toContain("قانون ۱۹");
   });
 });

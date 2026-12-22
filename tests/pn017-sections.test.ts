@@ -98,7 +98,7 @@ describe("PN-017 · جابه‌جایی دو بخش تنظیمات (دستور �
 
   test("عنوان بخش شاهکار: «مدیریت کاربران ملک تبریز» + توضیح دپارتمان", () => {
     const src = readFileSync("src/core/tiles/tiles/settings/MelkTabrizUsersSection.tsx", "utf8");
-    expect(src).toContain("مدیریت کاربران ملک تبریز");
+    expect(src).toContain("مدیریت کاربران MTB");
     expect(src).toContain("شاهکار");
     expect(src).toContain("پرسنل ملک تبریز"); // تب دفترچهٔ PM
     expect(src).toContain("همگام‌سازی"); // تب سوم
@@ -123,7 +123,7 @@ describe("PN-017 · جابه‌جایی دو بخش تنظیمات (دستور �
 
   test("پیام راهنمای داشبورد به بخش تازه ارجاع می‌دهد", () => {
     const src = readFileSync("src/components/app/DashboardHome.tsx", "utf8");
-    expect(src).toContain("مدیریت کاربران ملک تبریز");
+    expect(src).toContain("مدیریت کاربران MTB");
     expect(src).not.toContain("← مدیریت کاربران»");
   });
 });

@@ -152,7 +152,7 @@ export async function POST(request: NextRequest) {
     return errorResponse(
       new MelkApiError(
         "PRECONDITION_FAILED",
-        "بروزرسانی معاملات از سامانه ملک تبریز نیاز به اتصال ARM دارد. از صفحه ورود با «کد پرسنلی + پیامک» وارد شوید یا در تنظیمات عمومی به ARM متصل شوید.",
+        "بروزرسانی معاملات از سامانه MTB نیاز به اتصال ARM دارد. از صفحه ورود با «کد پرسنلی + پیامک» وارد شوید یا در تنظیمات عمومی به ARM متصل شوید.",
         412,
         false
       )

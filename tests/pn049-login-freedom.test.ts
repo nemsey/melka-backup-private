@@ -90,10 +90,11 @@ describe("PN-049 · C) دادهٔ مقدس — شاهد یکپارچگی پس ا
       real.requestRecord.count(),
       real.requestRecord.count({ where: { tenantId: "melketun" } }),
     ]);
-    // PN-059 (دستور مالک ۱۴۰۵/۰۸/۱۱): دادهٔ ملکتون حذف شد — شمارش tenant ملکتون باید
-    // صفر باشد و کل تبریز دست‌نخورده بماند (کف = شاهد G6 منهای ردیف‌های ملکتون).
-    expect(propertyMelketun).toBe(0);
-    expect(requestMelketun).toBe(0);
+    // DIR-MKT-EXPAND-002 (دستور مالک ۱۴۰۵/۰۹/۲۶): MKT پنجمین دپارتمان زندهٔ اکوسیستم
+    // است — گارد صفرِ عصر PN-059 (حذف ملکتون) منسوخ شد؛ دادهٔ ملکتون موجود و مقدس است
+    // (شاهدهای زندهٔ DIR-MKT-PUBLIC-004: M1≈۵۸۰۰ · M2≈۴۰۰۰). کف کل تبریز دست‌نخورده.
+    expect(propertyMelketun).toBeGreaterThanOrEqual(5000);
+    expect(requestMelketun).toBeGreaterThanOrEqual(3000);
     expect(propertyTotal).toBeGreaterThanOrEqual(27800);
     expect(requestTotal).toBeGreaterThanOrEqual(25500);
   });

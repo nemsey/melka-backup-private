@@ -56,7 +56,7 @@ interface ExRow {
   personnelCode: string | null;
   fullName: string | null;
   mobile: string | null;
-  /** PN-087 — برچسب فارسی دپارتمان (ستون «دپارتمان» — فهرست ادغامی چهار دپارتمان) */
+  /** PN-087 — برچسب فارسی دپارتمان (ستون «دپارتمان» — فهرست ادغامی پنج دپارتمان) */
   department: string | null;
   roleTitle: string | null;
   branchTitle: string | null;
@@ -90,7 +90,7 @@ interface ExResponse {
   rows: ExRow[];
   total: number;
   filterOptions: { branches: string[]; employmentTypes: Array<{ value: number; label: string }>; managers: string[]; roles: string[]; cities: string[] };
-  /** ثانیاً — آمار بینش‌ها به تفکیک چهار دپارتمان (همیشه مستقل از فیلتر جاری) */
+  /** ثانیاً — آمار بینش‌ها به تفکیک پنج دپارتمان (همیشه مستقل از فیلتر جاری) */
   departmentStats?: ExDeptStat[];
   dataSource: DataSourceInfo & { coverage?: Record<string, string> };
 }
@@ -146,7 +146,7 @@ export function ExpertsPage({ settings, onSettingsChange: _osc, userRole: _role,
   const toggleChip = useCallback((k: keyof ChipFilters, v: string) => {
     setChips((prev) => ({ ...prev, [k]: prev[k].includes(v) ? prev[k].filter((x) => x !== v) : [...prev[k], v] }));
   }, []);
-  /** PN-087 — دپارتمان‌های انتخاب‌شدهٔ فیلتر چندانتخابی «دپارتمان» (خالی = همهٔ چهار دپارتمان) */
+  /** PN-087 — دپارتمان‌های انتخاب‌شدهٔ فیلتر چندانتخابی «دپارتمان» (خالی = همهٔ پنج دپارتمان) */
   const [selectedDepartments, setSelectedDepartments] = useState<TenantKey[]>([]);
   // PN-009 مرحله F — آکاردئون موبایل (پیش‌فرض بسته) · همیشه باز در دسکتاپ — الگوی مشترک M1/M2 (قانون ۶.۱)
   const [filtersOpen, setFiltersOpen] = useState(
@@ -179,7 +179,7 @@ export function ExpertsPage({ settings, onSettingsChange: _osc, userRole: _role,
     for (const a of chips.active) params.append("active", a);
     for (const m of chips.headManager) params.append("headManager", m);
     for (const c of chips.city) params.append("city", c);
-    // PN-087 — دپارتمان‌های چندانتخابی (چیپ): خالی = فهرست ادغامی هر چهار دپارتمان
+    // PN-087 — دپارتمان‌های چندانتخابی (چیپ): خالی = فهرست ادغامی هر پنج دپارتمان
     for (const d of selectedDepartments) params.append("department", d);
     params.set("limit", "5000");
     return api<ExResponse>(`/api/experts?${params.toString()}`);
@@ -256,7 +256,7 @@ export function ExpertsPage({ settings, onSettingsChange: _osc, userRole: _role,
     [rows]
   );
   // DIR-ETERNAL-RESILIENCE-PROTOCOL (ثانیاً — دستور مالک): آمار بینش‌های کاشی M4
-  // به تفکیک چهار دپارتمان — همان الگوی M1/M2 (departmentCatalogStats): چیپ‌ها
+  // به تفکیک پنج دپارتمان — همان الگوی M1/M2 (departmentCatalogStats): چیپ‌ها
   // همیشه از شمارش سمت سرور روی کل رجیستری می‌آیند و ارزش اصلی کارت وقتی
   // departmentStats حاضر است از جمع همان سطرهای سرور ساخته می‌شود (دامنهٔ
   // دپارتمان‌های انتخابی) — پایدار و هم‌ارز چیپ‌ها؛ غیبت stats = همان شمارش
@@ -335,7 +335,7 @@ export function ExpertsPage({ settings, onSettingsChange: _osc, userRole: _role,
 
       {/* شاخص‌ها — رنگ بخش M4 (فیروزه‌ای) · ملکتون M10: شاخص‌های مختص CRM (PN-047)
           · DIR-ETERNAL-RESILIENCE-PROTOCOL (ثانیاً — دستور مالک): آمار بینش‌ها به
-          تفکیک چهار دپارتمان (چیپ‌های تفکیکی + ارزش از شمارش سمت سرور — عین الگوی M1/M2) */}
+          تفکیک پنج دپارتمان (چیپ‌های تفکیکی + ارزش از شمارش سمت سرور — عین الگوی M1/M2) */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         <KpiCard label={"کل کارشناسان و کارکنان"} value={loading ? undefined : faNumber(total)} sub={loading ? undefined : "پرسنل ثبت‌شده — تفکیک دپارتمانی در چیپ‌ها"} icon={Users} iconWrapperClassName="bg-sec-m4-50" iconColorClassName="text-sec-m4-700" breakdown={loading || deptStats.length === 0 ? undefined : deptTotalBreakdown} />
         <KpiCard label={"دارای شعبه"} value={loading ? undefined : faNumber(withBranch)} sub={loading ? undefined : "پرسنل دارای شعبهٔ ثبت‌شده"} icon={Network} iconWrapperClassName="bg-sec-m4-50" iconColorClassName="text-sec-m4-700" breakdown={loading || deptStats.length === 0 ? undefined : deptBranchBreakdown} />
@@ -371,10 +371,10 @@ export function ExpertsPage({ settings, onSettingsChange: _osc, userRole: _role,
         {filtersOpen && (
         <CardContent className="p-4 pt-0 space-y-4">
           {/* PN-087 — دپارتمان (چندانتخابی چیپی — دستور مالک: «حتماً فیلتر ستون دپارتمان»):
-              خالی = فهرست ادغامی هر چهار دپارتمان (ملک تبریز + کلانشهر + رویال‌ملک + آذرملک) */}
+              خالی = فهرست ادغامی هر پنج دپارتمان (MTB + KSH + RLM + AZM + MKT) */}
           <FilterGroup
-            label="دپارتمان (چندانتخابی — خالی = هر چهار دپارتمان)"
-            hint={selectedDepartments.length > 0 ? `${faNumber(selectedDepartments.length)} دپارتمان انتخاب شده` : "فهرست ادغامی هر چهار دپارتمان (MTB · KSH · RLM · AZM)"}
+            label="دپارتمان (چندانتخابی — خالی = هر پنج دپارتمان)"
+            hint={selectedDepartments.length > 0 ? `${faNumber(selectedDepartments.length)} دپارتمان انتخاب شده` : "فهرست ادغامی هر پنج دپارتمان (MTB · KSH · RLM · AZM · MKT)"}
             action={
               selectedDepartments.length > 0 ? (
                 <Button

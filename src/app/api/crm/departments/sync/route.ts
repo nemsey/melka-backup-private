@@ -3,10 +3,11 @@
  * POST /api/crm/departments/sync — اجرای سینک (فقط OWNER)
  * ---------------------------------------------------------------------------
  * DIR-ECOSYSTEM-FINAL-ORCHESTRATOR: گره‌ها = رجیستری دینامیک
- * (MTB ملک تبریز + KSH/RLM/AZM جهات + دپارتمان‌های آیندهٔ ثبت‌شده در
+ * (MTB ملک تبریز + KSH/RLM/AZM جهات + MKT ملکتون + دپارتمان‌های آیندهٔ ثبت‌شده در
  * DepartmentRegistry). GET: شمار رکورد M1/M4/M2 هر گره + آخرین وضعیت سینک
- * (SyncJobState dept-*). POST: { department?: "tabriz|kalanshahr|royalmelk|azarmelk|all" }
+ * (SyncJobState dept-*). POST: { department?: "tabriz|kalanshahr|royalmelk|azarmelk|melketun|all" }
  *   · tabriz → چرخهٔ کشف گرهٔ ملک تبریز (واکشی/تزریق سشن مادر ARM/PM + شکار M1/M2)
+ *   · melketun → سینک کامل ملکتون (M1 filings + M2 potentials + M4 specialists — DIR-MKT-EXPAND-002)
  *   · all → سینک عمومی جهات + حلقهٔ دینامیک رجیستری (هر گرهٔ فعالِ موقل)
  *   · قفل بین‌فرایندی update:dept:<key> · وضعیت SyncJobState · قانون ۱۹/۲۰ در سطح ردیف.
  */
@@ -67,6 +68,15 @@ export async function POST(request: NextRequest) {
       return Response.json({ ok: true, stages: [stage] });
     }
 
+    // ── DIR-MKT-EXPAND-002 · گام سوم (نکتهٔ ۵) — سینک کامل ملکتون (MKT):
+    // M1 filings (+مالک خصوصی) · M2 potentials · M4 specialists — یک فرمان.
+    if (department === "melketun") {
+      const { runMktSync } = await import("@/lib/integrations/melketun/mkt-connector");
+      const stats = await runMktSync(db, { source: "manual" });
+      await audit("DEPARTMENTS_SYNC_RUN", guard.personnelCode, JSON.stringify({ dept: "melketun", state: stats.state, m1: stats.listingsWritten, m2: stats.requestWritten, m4: stats.expertsWritten }));
+      return Response.json({ ok: true, stages: [stats] });
+    }
+
     // «all» = سینک عمومی جهات + حلقهٔ دینامیک رجیستری (رجیستری‌محور — بدون هاردکد)
     if (department === "all") {
       const stages = await syncAllJahatDepartments(db, { source: "manual", deepRows });
@@ -80,7 +90,7 @@ export async function POST(request: NextRequest) {
     const dept = getJahatDepartment(department);
     if (!dept) {
       return errorResponse(
-        new MelkApiError("UNKNOWN", "دپارتمان نامعتبر است — مقدارهای مجاز: tabriz | kalanshahr | royalmelk | azarmelk | all", 400, false),
+        new MelkApiError("UNKNOWN", "دپارتمان نامعتبر است — مقدارهای مجاز: tabriz | kalanshahr | royalmelk | azarmelk | melketun | all", 400, false),
       );
     }
     const stage = await syncJahatDepartment(db, dept.key, { source: "manual", deepRows });

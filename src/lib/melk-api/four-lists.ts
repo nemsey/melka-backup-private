@@ -226,9 +226,11 @@ export async function runExpertsListUpdate(
   }
   if (!opts.pmToken) {
     // بی‌توکن هم صادق باش: وضعیت ثبت می‌شود تا تنظیمات/داشبورد دلیل را بگویند
+    // DIR-ARM-CHAIN-V2 — فرم‌های اتصال PM از تنظیمات حذف شده‌اند؛ مسیر زندهٔ
+    // توکن = ورود یک‌بار با «کد پرسنلی + پیامک» (زنجیرهٔ مادر یکپارچه).
     await upsertFourListState(db, "m4", {
       status: "failed",
-      detail: { source: opts.source, stage: "no-token", error: "توکن PM در دسترس نیست — اتصال پرسنلی تنظیمات عمومی برقرار نیست.", at: new Date().toISOString() },
+      detail: { source: opts.source, stage: "no-token", error: "توکن PM در دسترس نیست — یک‌بار با «کد پرسنلی + پیامک» وارد شوید تا زنجیرهٔ آرم/PM تازه شود؛ داده‌های موجود از آینهٔ محلی سرو می‌شود.", at: new Date().toISOString() },
     }).catch(() => undefined);
     return { ran: false, reason: "no-token" };
   }
@@ -244,6 +246,11 @@ export async function runExpertsListUpdate(
       const { syncExpertProfiles } = await import("@/lib/experts/profile-store");
       const stage = await syncExpertProfiles(opts.pmToken, { deepRows: opts.deepRows ?? 40 });
       const ok = !stage.registryError && !stage.countsError;
+      // DIR-ARM-CHAIN-V2 — کد/پیام خام انقضای نشست به پیام اقدام‌پذیر ترجمه می‌شود
+      const rawErr = stage.registryError ?? stage.countsError ?? null;
+      const honestErr = rawErr && (/منقضی|UNAUTHORIZED|OTP_INVALID|احراز/.test(rawErr))
+        ? "نشست سامانه آرم/PM منقضی شده است — یک‌بار با «کد پرسنلی + پیامک» وارد شوید؛ داده‌های موجود از آینهٔ محلی سرو می‌شود."
+        : rawErr;
       await upsertFourListState(db, "m4", {
         status: ok ? "done" : "failed",
         lastCompletedPage: 3,
@@ -252,7 +259,7 @@ export async function runExpertsListUpdate(
           source: opts.source, stage: "done", finishedAt: new Date().toISOString(),
           registryRows: stage.registryRows, deepEnriched: stage.deepEnriched,
           counts: stage.counts ? { sale: stage.counts.sale, rent: stage.counts.rent } : null,
-          error: stage.registryError ?? stage.countsError ?? null,
+          error: honestErr,
         },
       });
       return stage as unknown as Record<string, unknown>;
@@ -451,7 +458,16 @@ export async function readFourListsUnified(db: PrismaClient): Promise<FourListsU
     const source = (detail && (typeof detail.source === "string" ? detail.source : null)) as UpdateSource | null;
     const holder = await listLockHolder(db, id).catch(() => null);
     const lockHeldBy = holder && !holder.stale ? holder.instanceId : null;
-    const isRunning = st?.status === "running" || lockHeldBy !== null;
+    // DIR-ARM-CHAIN-V2 — گارد چسبیدن running: اگر وضعیت running است ولی نه قفلی
+    // زنده در دست است و نه در ۲۰ دقیقهٔ اخیر به‌روز شده، یعنی اجرایی بی‌نگهبان
+    // مانده (شاهد: list-m1 stage=enrich از ۰۴:۰۵ امروز که هرگز تمام نشد) —
+    // نمایش صادقانه «failed» با علت کهنه‌شدن، نه «در حال بروزرسانی» ابدی.
+    let staleRunning = false;
+    if (st?.status === "running" && lockHeldBy === null) {
+      const ageMs = st.updatedAt ? Date.now() - new Date(st.updatedAt).getTime() : Infinity;
+      if (ageMs > 20 * 60_000) staleRunning = true;
+    }
+    const isRunning = (st?.status === "running" && !staleRunning) || lockHeldBy !== null;
     if (isRunning) running = true;
 
     lists[id] = {
@@ -459,7 +475,7 @@ export async function readFourListsUnified(db: PrismaClient): Promise<FourListsU
       jobId: def.jobId,
       label: def.label,
       shortLabel: def.shortLabel,
-      status: (st?.status ?? "idle") as SyncJobStatus,
+      status: (staleRunning ? "failed" : (st?.status ?? "idle")) as SyncJobStatus,
       lcppPhase: def.lcppListId ? (lcpp.lists[def.lcppListId]?.phase ?? null) : null,
       progressPercent: st?.progressPercent ?? 0,
       source: source && source in SOURCE_LABELS ? source : null,
@@ -474,7 +490,9 @@ export async function readFourListsUnified(db: PrismaClient): Promise<FourListsU
       checkpoint: await readCheckpoint(id),
       lockHeldBy,
       stage: id === "m1" || id === "m2" ? await stageCoverage(db, id).catch(() => null) : null,
-      detail,
+      detail: staleRunning
+        ? { ...(detail ?? {}), error: "اجرای قبلی این فهرست بی‌نگهبان رها شد (فرایند اجراکننده از میان رفت) — چرخهٔ بعدی خودکار ادامه می‌دهد." }
+        : detail,
     };
   }
 

@@ -30,7 +30,7 @@ interface SlimRow {
 
 export class ArmRequestAgent extends BaseLearningAgent {
   readonly tileId = "arm-requests";
-  readonly name = "ایجنت درخواست ملک تبریز";
+  readonly name = "ایجنت درخواست MTB";
   readonly insightDomains = ["VOLUME", "TOP_EXPERTS", "COMPOSITION", "COVERAGE", "FRESHNESS"] as const;
 
   private readonly repo: RequestRepository;
@@ -61,7 +61,7 @@ export class ArmRequestAgent extends BaseLearningAgent {
     cards.push({
       key: "ar-volume",
       domain: "VOLUME",
-      title: "حجم کاتالوگ درخواست‌های ملک تبریز",
+      title: "حجم کاتالوگ درخواست‌های MTB",
       body: `کاتالوگ درخواست‌های سامانه ARM هم‌اکنون ${faNumber(total)} درخواست را در بر می‌گیرد؛ اطلاعات تماس درخواست‌دهنده (نام کامل و شماره موبایل) برای ${faNumber(complete)} درخواست (${faNumber(coveragePct)}٪) با زنجیرهٔ عین خود سامانه (requests/applicant) تکمیل شده و ${faNumber(pending)} درخواست در نوبت برش‌های بعدی است. نام خانوادگی درخواست‌دهنده از روز نخست برای همهٔ ردیف‌ها از خود فهرست ARM ثبت شده است.`,
       severity: "info",
       metrics: [
@@ -82,7 +82,7 @@ export class ArmRequestAgent extends BaseLearningAgent {
       cards.push({
         key: "ar-top-experts",
         domain: "TOP_EXPERTS",
-        title: "کارشناسان پردرخواست ملک تبریز (۱۰ نفر برتر)",
+        title: "کارشناسان پردرخواست MTB (۱۰ نفر برتر)",
         body: `در جدیدترین ${faNumber(rows.length)} درخواست، «${topActors[0][0]}» با ${faNumber(topActors[0][1])} ثبت در صدر است و پس از او ${topActors
           .slice(1, 10)
           .map(([n, c]) => `«${n}» (${faNumber(c)})`)
@@ -130,7 +130,7 @@ export class ArmRequestAgent extends BaseLearningAgent {
         { title: "دسته‌بندی", filled: sample.rows.filter((r) => r.tradeTypeName?.trim()).length, total: n, fillPath: "خود ردیف فهرست ARM (tradeType)" },
         { title: "وضعیت", filled: sample.rows.filter((r) => r.status?.trim()).length, total: n, fillPath: "فهرست ARM (currentStatus)" },
       ];
-      const covCard = buildCoverageInsight("درخواست ملک تبریز", "ar-list-coverage", covCols);
+      const covCard = buildCoverageInsight("درخواست MTB", "ar-list-coverage", covCols);
       if (covCard) cards.push(covCard);
     }
 

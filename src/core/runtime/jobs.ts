@@ -131,7 +131,10 @@ export const WORKER_JOB_IDS = {
   expertsCycle: "experts-cycle", // PN-083 — چرخهٔ خودکار فهرست مشاوران (M4 · هماهنگ‌ساز چهار فهرست)
   departmentsCycle: "departments-cycle", // PN-087 — چرخهٔ خودکار سینک دپارتمان‌های جهات (کلانشهر/رویال‌ملک/آذرملک)
   sessionRenewalCycle: "session-renewal-cycle", // DIR-ETERNAL-RESILIENCE-PROTOCOL (فاز ۲) — چرخهٔ خودکار تمدید نشست (هر ۴ ساعت)
+  syncReconciler: "sync-reconciler", // DIR-HYPER-RESILIENCE-002 (ارتقای ۴) — بازپخش نامه‌های مرده + حلقهٔ تطبیق آینه (هر ساعت)
+  coldArchive: "cold-archive", // DIR-HYPER-RESILIENCE-002 (ارتقای ۵) — اسنپ‌شات فشردهٔ Cold چهار کاشی + زنجیره هش (هر ۶ ساعت)
   relayQueueJanitor: "relay-queue-janitor", // DIR-PN080-001 — مهار بادکنک RelayQueue (ریشهٔ حادثهٔ شب ۲۰۲۶-۱۱-۲۰)
+  mtbWatch24h: "mtb-watch-24h", // DIR-MKT-EXTRACT-GO-003 · فاز ۷ — پایش ۲۴ ساعتهٔ سینک MTB (۴ اجرا · خودبازنشست)
 } as const;
 
 /** فاصله‌ها از همان env های قبلی دیمن‌ها خوانده می‌شوند — سلوک حفظ می‌شود */
@@ -551,7 +554,7 @@ export function buildWorkerJobs(db: PrismaClient): WorkerJobDef[] {
     const deptsIntervalMinutes = envInt("MELK_DEPARTMENTS_SYNC_INTERVAL_MINUTES", 360, 30);
     jobs.push({
       id: WORKER_JOB_IDS.departmentsCycle,
-      title: "سینک دپارتمان‌های اکوسیستم (رجیستری دینامیک MTB/KSH/RLM/AZM + دپارتمان‌های آینده · DIR-ECOSYSTEM-FINAL-ORCHESTRATOR)",
+      title: "سینک دپارتمان‌های اکوسیستم (رجیستری دینامیک MTB/KSH/RLM/AZM/MKT + دپارتمان‌های آینده · DIR-ECOSYSTEM-FINAL-ORCHESTRATOR + DIR-MKT-EXPAND-002)",
       intervalMs: deptsIntervalMinutes * 60_000,
       firstRunDelayMs: 5 * 60_000,
       run: async (database) => {
@@ -604,6 +607,50 @@ export function buildWorkerJobs(db: PrismaClient): WorkerJobDef[] {
       toDomain: (result) => {
         if (result && typeof result === "object") return result as Record<string, unknown>;
         return {};
+      },
+    });
+  }
+
+  // ── DIR-HYPER-RESILIENCE-002 (ارتقای ۴) — صف نامه‌های مرده و خود-ترمیمی ──
+  // هر ساعت: بازپخش SyncDLQ (دپارتمانِ فيوز-باز = deferred — هرگز بقیه را بلاک
+  // نمی‌کند) + حلقهٔ تطبیق COUNT آینه در برابر sourceTotal دفتر/آب‌نشان.
+  // کاملاً خاموش — صفر UI؛ خاموشی: MELK_SYNC_RECONCILER=disabled
+  if (process.env.MELK_SYNC_RECONCILER !== "disabled") {
+    jobs.push({
+      id: WORKER_JOB_IDS.syncReconciler,
+      title: "بازپخش نامه‌های مرده + حلقهٔ تطبیق آینه (DIR-HYPER-RESILIENCE-002 · ارتقای ۴)",
+      intervalMs: envInt("MELK_SYNC_RECONCILER_INTERVAL_MINUTES", 60, 15) * 60_000,
+      firstRunDelayMs: 10 * 60_000,
+      run: async (database) => {
+        const { runSyncReconciler } = await import("@/lib/integrations/jahat/dlq");
+        return runSyncReconciler(database) as unknown as Record<string, unknown>;
+      },
+      toDomain: (result) => {
+        if (result && typeof result === "object") return result as Record<string, unknown>;
+        return {};
+      },
+    });
+  }
+
+  // ── DIR-HYPER-RESILIENCE-002 (ارتقای ۵) — آرشیو Cold + زنجیره هش (PITR) ──
+  // هر ۶ ساعت: اسنپ‌شات فشردهٔ چهار کاشی در upload/.data/archive با SHA256 +
+  // manifest زنجیره‌دار — نگه‌داری ۷ نسل؛ بازیابی نقطه‌ای با pitr-query.py.
+  // کاملاً خاموش — صفر UI؛ خاموشی: MELK_COLD_ARCHIVE=disabled
+  if (process.env.MELK_COLD_ARCHIVE !== "disabled") {
+    jobs.push({
+      id: WORKER_JOB_IDS.coldArchive,
+      title: "آرشیو Cold چهار کاشی + زنجیرهٔ هش (DIR-HYPER-RESILIENCE-002 · ارتقای ۵ · PITR)",
+      intervalMs: envInt("MELK_COLD_ARCHIVE_INTERVAL_MINUTES", 360, 60) * 60_000,
+      firstRunDelayMs: 15 * 60_000,
+      run: async () => {
+        const r = await runShell(join(REPO_ROOT, "scripts/dir-hyper-resilience-002/cold-archive.sh"), [], 15 * 60_000);
+        if (r.code !== 0) throw new Error(`cold-archive exited ${r.code}: ${r.stderr.slice(0, 200)}`);
+        // شاهد JSON از فایل وضعیت (الگوی vacuum-sub-last.json)
+        let witness: Record<string, unknown> = {};
+        try {
+          witness = JSON.parse(readFileSync(join(REPO_ROOT, "upload/.runtime/cold-archive-last.json"), "utf8")) as Record<string, unknown>;
+        } catch { /* شاهد بهترین-تلاش */ }
+        return { code: r.code, witness };
       },
     });
   }
@@ -1082,6 +1129,27 @@ export function buildWorkerJobs(db: PrismaClient): WorkerJobDef[] {
           }
           return { verdict: "DEGRADED", consecutiveFailures: failures.count, error: msg };
         }
+      },
+      toDomain: (r) => {
+        if (r && typeof r === "object") return r as Record<string, unknown>;
+        return {};
+      },
+    });
+  }
+
+  // ── MTB Watch 24h → Worker (DIR-MKT-EXTRACT-GO-003 · فاز ۷ — تصمیم مصوب مالک) ──
+  // هر ۶ ساعت (۴ اجرا در ۲۴ ساعت): حکم چهار کاشی MTB (M1..M4) از SyncJobState
+  // + شاهد AuditLog (MTB_WATCH_OK / MTB_SYNC_STALE) + نمایش صادقانه در کارت تنظیمات.
+  // پس از ۴ اجرا خودش بازنشسته می‌شود (صدا اضافه نمی‌دهد — قانون ۵: صفر اجرای خودکارِ تصمیم کلان).
+  if (process.env.MELK_MTB_WATCH !== "disabled") {
+    jobs.push({
+      id: WORKER_JOB_IDS.mtbWatch24h,
+      title: "پایش ۲۴ ساعتهٔ سینک MTB — چهار کاشی (DIR-MKT-EXTRACT-GO-003/فاز ۷)",
+      intervalMs: 6 * 60 * 60_000,
+      firstRunDelayMs: 10 * 60_000, // نخستین اجرا همین حالا به‌صورت دستی انجام شده است
+      run: async (database) => {
+        const { runMtbWatchJob } = await import("@/lib/melk-api/mtb-watch");
+        return runMtbWatchJob(database);
       },
       toDomain: (r) => {
         if (r && typeof r === "object") return r as Record<string, unknown>;

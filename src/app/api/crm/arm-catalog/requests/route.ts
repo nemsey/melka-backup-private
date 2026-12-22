@@ -24,7 +24,7 @@
 import { NextRequest } from "next/server";
 import { MelkApiError } from "@/lib/melk-api/types";
 import { errorResponse, requireSessionAsync } from "@/lib/auth/guard";
-import { tenantDbValue, departmentDbValues, parseDepartmentParams } from "@/lib/tenants";
+import { tenantDbValue, departmentDbValues, parseDepartmentParams, tenantFaToKey, type TenantKey } from "@/lib/tenants";
 // PN-082 (فاز ۴-۲ · دستور مالک ۱۴۰۵/۰۹/۱۶) — کش ۶۰ثانیه‌ای KPI کل (unstable_cache)
 import { cachedKpi, cachedKpiServer, stableFilterKey } from "@/lib/http/kpi-cache";
 import { requireTileAccessFor } from "@/lib/access/personnel-access";
@@ -46,14 +46,17 @@ import {
   rollupRequestStatusCounts,
   RequestStateKeyValues,
 } from "@/lib/request-status";
-import { resolveExpertBranch, TABRIZ_BRANCHES, BRANCH_UNSET } from "@/lib/branches";
-import { readOwnerBranchMap, readPmBranchMap } from "@/lib/branch-store";
+import { resolveExpertBranch, TABRIZ_BRANCHES, BRANCH_UNSET, isMktBranch } from "@/lib/branches";
+import { readOwnerBranchMap, readPmBranchMap, readMktBranchMap } from "@/lib/branch-store";
 // DIR-CUST-LOG-001 — تجمع ثبت‌های ستون «ثبت» (شمار + آخرین) برای ستون ثبت فهرست درخواست
 import { customerLogRowAggregates } from "@/lib/request/customer-log";
 // DIR-EXPERT-PHONE-001 — رجیستری M4 کارشناسان هر چهار دپارتمان (منبع موبایل کارشناس)
 import { listExpertProfiles } from "@/lib/experts/profile-store";
 // DIR-MASTER-ECOSYSTEM-ORCHESTRATOR (اولاً) — شاخص مشترک موبایل کارشناس (تطبیق دقیق + نرمال‌شده)
 import { buildExpertMobileIndex, expertMobileFor } from "@/lib/experts/expert-mobile-index";
+// DIR-MKT-EXPERT-RESOLVE-001 — حل شناسهٔ خام vtiger کارشناس MKT (19xNNN → نام واقعی)
+// در ستون «کارشناس» M2 — پل محلی actorCode→actorName بدون تماس شبکه‌ای.
+import { buildMktSpecialistBridge, resolveMktSpecialistName } from "@/lib/integrations/melketun/mkt-specialist-resolver";
 // DIR-M2-DEPT-STATS-001 (اولاً/ثالثاً-ب) — آمار تفکیکی دپارتمان + مرز نیمه‌شب تهران
 import { tehranDayStartMs } from "@/lib/jalali";
 
@@ -199,39 +202,88 @@ export async function GET(request: NextRequest) {
     // DIR-EXPERT-PHONE-001 (ثانیاً · دستور مالک «شماره کارشناس زیر نام او در ستون کارشناس") —
     // موبایل کارشناس از دو رجیستری با تطبیق نام: ExpertRecord (PM تبریز) +
     // ExpertProfile (M4 هر چهار دپارتمان — منبع یگانهٔ موبایل کارشناسان دپارتمان‌ها).
-    const [ownerMap, experts, pmBranchMap, expertProfiles] = await Promise.all([
+    // DIR-MKT-EXPERT-BRANCH-PURGE-001 (گام‌های دوم و سوم مالک ۱۴۰۵/۱۰/۰۱) — تفکیک tenant:
+    // رجیستری‌ها هرگز بین دپارتمان‌ها مخلوط نمی‌شوند؛ شعبهٔ MKT از رجیستری M4 ملکتون
+    // می‌آید نه زنجیرهٔ PM تبریز (شاهد نشت زندهٔ کد POT۴۴۸۹: کارشناس هم‌نام «جواد فتحی»
+    // در تبریز شعبهٔ باغلارباغی داشت → روی رکورد MKT می‌نشست که در MKT چنین شعبه‌ای نیست).
+    const [ownerMap, experts, pmBranchMap, expertProfiles, mktBranchMap] = await Promise.all([
       readOwnerBranchMap().catch(() => ({} as Record<string, string>)),
       getExpertRepository()
         .findAll()
-        .catch(() => [] as Array<{ fullName: string; businessTitle: string | null; mobile: string | null }>),
-      // P6547 — شعبهٔ واقعی از سامانهٔ PM (personnelInfo.branchId.title — منبع اصلی)
+        .catch(() => [] as Array<{ fullName: string; businessTitle: string | null; mobile: string | null; tenantId: string | null }>),
+      // P6547 — شعبهٔ واقعی از سامانهٔ PM (personnelInfo.branchId.title) — فقط tenant تبریز
       readPmBranchMap().catch(() => ({} as Record<string, string>)),
       // DIR-EXPERT-PHONE-001 — رجیستری M4 (هر چهار دپارتمان) برای موبایل کارشناس
       listExpertProfiles({})
-        .then((r) => r.rows as Array<{ fullName: string | null; mobile: string | null }>)
-        .catch(() => [] as Array<{ fullName: string | null; mobile: string | null }>),
+        .then((r) => r.rows as Array<{ fullName: string | null; mobile: string | null; department: string | null }>)
+        .catch(() => [] as Array<{ fullName: string | null; mobile: string | null; department: string | null }>),
+      // DIR-MKT-EXPERT-BRANCH-PURGE-001 — شعبهٔ کارشناسان MKT از رجیستری M4 ملکتون
+      readMktBranchMap().catch(() => ({} as Record<string, string>)),
     ]);
+    // کسب‌وکار — فقط tenant تبریز (ورودی زنجیرهٔ تبریز)
     const businessByExpert = new Map<string, string | null>();
     for (const e of experts) {
+      if (e.tenantId !== "melk-tabriz") continue;
       businessByExpert.set(e.fullName, e.businessTitle);
     }
     // DIR-MASTER-ECOSYSTEM-ORCHESTRATOR (اولاً) — شاخص مشترک با M1 (فهرست آگهی): تطبیق دو-سطحی
-    // (دقیق + نرمال‌شدهٔ فاصله/ی/ک) روی همان دو رجیستری — منبع یگانهٔ منطق موبایل کارشناس.
-    const mobileIndex = buildExpertMobileIndex(
-      experts.map((e) => ({ fullName: e.fullName, mobile: e.mobile ?? null })),
-      expertProfiles,
-    );
-    const branchOf = (expertName: string | null): string =>
-      expertName
-        ? resolveExpertBranch(expertName, ownerMap, businessByExpert.get(expertName) ?? null, pmBranchMap).branch
-        : BRANCH_UNSET;
+    // (دقیق + نرمال‌شدهٔ فاصله/ی/ک) — اما تفکیک‌شده بر پایهٔ tenant (هم‌نامی ≠ هم‌شخص).
+    const tabrizExpertRows = experts
+      .filter((e) => e.tenantId === "melk-tabriz")
+      .map((e) => ({ fullName: e.fullName, mobile: e.mobile ?? null }));
+    const mktExpertRows = experts
+      .filter((e) => e.tenantId === "melketun")
+      .map((e) => ({ fullName: e.fullName, mobile: e.mobile ?? null }));
+    const profileRowsOf = (tenantKey: TenantKey) =>
+      expertProfiles
+        .filter((p) => tenantFaToKey(p.department) === tenantKey)
+        .map((p) => ({ fullName: p.fullName, mobile: p.mobile }));
+    const tabrizMobileIndex = buildExpertMobileIndex(tabrizExpertRows, profileRowsOf("tabriz"));
+    const mktMobileIndex = buildExpertMobileIndex(mktExpertRows, profileRowsOf("melketun"));
+    /** شاخص موبایل ردیف — بر پایهٔ دپارتمان خود رکورد (نه رجیستری مخلوط) */
+    const mobileIndexOf = (tenantKey: TenantKey | null): ReturnType<typeof buildExpertMobileIndex> =>
+      tenantKey === "melketun" ? mktMobileIndex : tabrizMobileIndex;
+    /** شعبهٔ ردیف — تفکیک دپارتمانی:
+     *  · tabriz: زنجیرهٔ تفکیک PM ← نقشهٔ مالک ← کسب‌وکار (عین پیشین)
+     *  · melketun: شعبهٔ کارشناس از رجیستری M4 ملکتون ← آژانس خود رکورد (اگر شعبهٔ معتبر MKT)
+     *  · سایر دپارتمان‌ها: رجیستری شعبه ندارند → «تعیین نشده» صادقانه (قانون ۱۶) */
+    const branchOfRow = (
+      expertName: string | null,
+      tenantKey: TenantKey | null,
+      recordAgency: string | null | undefined,
+    ): string => {
+      if (tenantKey === "melketun") {
+        const own = expertName ? mktBranchMap[expertName] : undefined;
+        if (own) return own;
+        if (isMktBranch(recordAgency)) return recordAgency as string;
+        return BRANCH_UNSET;
+      }
+      if (tenantKey === "tabriz") {
+        return expertName
+          ? resolveExpertBranch(expertName, ownerMap, businessByExpert.get(expertName) ?? null, pmBranchMap).branch
+          : BRANCH_UNSET;
+      }
+      return BRANCH_UNSET;
+    };
 
-    const rowsWithBranch = rows.map((r) => ({
-      ...r,
-      branch: branchOf(r.actorName),
-      // DIR-EXPERT-PHONE-001 — شمارهٔ کارشناس زیر نام او (ستون کارشناس — عین الگوی ستون متقاضی)
-      actorMobile: expertMobileFor(mobileIndex, r.actorName),
-    }));
+    // DIR-MKT-EXPERT-RESOLVE-001 — پل حل شناسهٔ vtiger کارشناس MKT (کش ۶۰ث · صفر تماس شبکه)
+    const mktBridge = await buildMktSpecialistBridge().catch(() => null);
+
+    const rowsWithBranch = rows.map((r) => {
+      const tenantKey = tenantFaToKey(r.department);
+      // DIR-MKT-EXPERT-RESOLVE-001 — نام واقعی کارشناس MKT (شناسهٔ خام هرگز نام نیست؛
+      // حل‌نشده = null → «—» صادقانه. نام‌های واقعی دیگر دپارتمان‌ها دست‌نخورده)
+      // DIR-MKT-EXPERT-BRANCH-PURGE-001 (گام دوم) — نام آژانس/شعبه/حساب سیستمی نیز هرگز
+      // نام کارشناس نیست (شاهد POT۴۳۸۷: «شعبه رضانژاد») → null؛ شعبه/موبایل از دپارتمان خود رکورد.
+      const expertName = mktBridge ? resolveMktSpecialistName(mktBridge, r.actorName) : r.actorName;
+      return {
+        ...r,
+        actorName: expertName,
+        // DIR-EXPERT-PHONE-001 — شمارهٔ کارشناس زیر نام او (ستون کارشناس — عین الگوی ستون متقاضی)
+        actorMobile: expertMobileFor(mobileIndexOf(tenantKey), expertName),
+        branch: branchOfRow(expertName, tenantKey, r.armBranchTitle),
+      };
+    });
     // PN-011 ثالثاً — چندانتخابی: عضویت در مجموعهٔ شعبه‌های انتخاب‌شده (unset = تعیین‌نشده)
     const filtered = branchFilterSet
       ? rowsWithBranch.filter((r) =>
@@ -302,7 +354,7 @@ export async function GET(request: NextRequest) {
             }
           : null,
         dataSource: {
-          system: "سامانه مدیریت آگهی و درخواست ملک تبریز (ARM)",
+          system: "سامانه مدیریت آگهی و درخواست MTB (ARM)",
           layer1: "فهرست کامل درخواست‌ها — کد، عنوان، کارشناس، وضعیت، تاریخ ثبت",
           layer2: `متقاضی و تماس او + مناطق + قیمت از/تا + دسته‌بندی — ${counts.complete} از ${counts.total} تکمیل شده`,
         },
@@ -311,6 +363,6 @@ export async function GET(request: NextRequest) {
     );
   } catch (err) {
     if (err instanceof MelkApiError) return errorResponse(err);
-    return errorResponse(new MelkApiError("UNKNOWN", "خطا در خواندن کاتالوگ درخواست‌های ملک تبریز.", 500, false));
+    return errorResponse(new MelkApiError("UNKNOWN", "خطا در خواندن کاتالوگ درخواست‌های MTB.", 500, false));
   }
 }

@@ -72,7 +72,7 @@ export interface OwnerExec {
 export async function resolveOwnerExec(): Promise<OwnerExec> {
   const resolved = await resolveBestArmToken(db);
   if (!resolved || !resolved.token) {
-    throw new Error("هیچ توکن ARM در دسترس نیست — اتصال به ملک تبریز در تنظیمات برقرار نیست.");
+    throw new Error("هیچ توکن ARM در دسترس نیست — اتصال به MTB در تنظیمات برقرار نیست.");
   }
   const guard = {
     sessionId: "changes-tile",
@@ -779,7 +779,7 @@ export async function deleteListingCode(code: string, actor: { code: string; nam
           .then(() => false)
           .catch((e) => String((e as Error).message).includes("یافت نشد"))
       : false;
-    step("public", "سامانهٔ عمومی ملک تبریز (melketabriz.com)", armDeleted || publicGone ? "done" : "skipped",
+    step("public", "سامانهٔ عمومی MTB (melketabriz.com)", armDeleted || publicGone ? "done" : "skipped",
       armDeleted || publicGone
         ? `آگهی ${clean} از فهرست عمومی حذف/حذف‌شده است.`
         : "سامانهٔ عمومی از همان پایگاه ARM می‌خواند — پس از حذف رکورد در ARM (گام قبل) به‌صورت خودکار حذف می‌شود؛ آینهٔ محلی آن در گام بعد پاک می‌شود.");

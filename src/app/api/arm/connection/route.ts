@@ -175,7 +175,7 @@ export async function POST(request: NextRequest) {
       }
       if (!isValidOtpFormat(otp)) {
         return errorResponse(
-          new MelkApiError("OTP_INVALID", "کد پیامکی باید ۴ رقم باشد (مطابق سامانه ملک تبریز).", 400, false)
+          new MelkApiError("OTP_INVALID", "کد پیامکی باید ۴ رقم باشد (مطابق سامانه MTB).", 400, false)
         );
       }
       // PN-034 (شورا-ن۰۵۵ · قانون مالک: صفر محدودیت اتصال) — سقف نرخ تأیید

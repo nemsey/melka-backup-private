@@ -48,7 +48,7 @@ export class VisitsAgent extends BaseLearningAgent {
       key: "vi-volume",
       domain: "VOLUME",
       title: "حجم بازدیدها و پیگیری‌ها",
-      body: `${faNumber(stats.total)} بازدید از آگهی‌ها در «بازدیدها و نظرات» سامانه ملک تبریز ثبت شده است؛ این بازدیدها ${faNumber(stats.distinctProperties)} آگهی متمایز را پوشش می‌دهند و توسط ${faNumber(stats.distinctRequesters)} درخواست‌دهنده (مشتری) انجام شده‌اند. میانگین بازدید به‌ازای هر آگهی، شاخص جذابیت عرضه‌های شماست.`,
+      body: `${faNumber(stats.total)} بازدید از آگهی‌ها در «بازدیدها و نظرات» سامانه MTB ثبت شده است؛ این بازدیدها ${faNumber(stats.distinctProperties)} آگهی متمایز را پوشش می‌دهند و توسط ${faNumber(stats.distinctRequesters)} درخواست‌دهنده (مشتری) انجام شده‌اند. میانگین بازدید به‌ازای هر آگهی، شاخص جذابیت عرضه‌های شماست.`,
       severity: "info",
       metrics: [
         { label: "کل بازدیدها", value: faNumber(stats.total) },

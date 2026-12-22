@@ -10,7 +10,8 @@
  */
 
 import { db } from "@/lib/db";
-import { sanitizeOwnerBranchMap, TABRIZ_BRANCHES } from "@/lib/branches";
+import { sanitizeOwnerBranchMap, TABRIZ_BRANCHES, isMktBranch } from "@/lib/branches";
+import { TENANT_DB_VALUES } from "@/lib/tenants";
 
 const MAP_KEY = "expert-branch-map";
 
@@ -72,16 +73,44 @@ export async function branchesOverview(): Promise<{
  * «اطلاعات ستون شعبه از سامانه pm استخراج گردد» — branchTitle واقعی هر پرسنل
  * از realtors/info/personnelInfo (کشف زندهٔ ۱۴۰۵/۰۷/۱۶: باغلارباغی · ارتش · …)
  * خروجی: شیء خالص — قابل تست؛ شکست DB = نقشهٔ خالی (زنجیره به منبع بعدی می‌رود).
+ *
+ * DIR-MKT-EXPERT-BRANCH-PURGE-001 (گام سوم مالک) — سقف tenant:
+ * سامانهٔ PM مختص ملک تبریز است؛ پیش از این بدون فیلتر tenant بود و پرسنلِ هم‌نام
+ * دپارتمان‌های دیگر (شاهد: جواد فتحی در MKT) با شعبهٔ تبریز حل می‌شدند.
+ * فقط رکوردهای tenant تبریز خوانده می‌شوند — شعبهٔ MKT از readMktBranchMap می‌آید.
  */
 export async function readPmBranchMap(): Promise<Record<string, string>> {
   try {
     const rows = await db.expertProfile.findMany({
-      where: { branchTitle: { not: null } },
+      where: { branchTitle: { not: null }, tenantId: TENANT_DB_VALUES.tabriz },
       select: { fullName: true, branchTitle: true },
     });
     const out: Record<string, string> = {};
     for (const r of rows) {
       if (r.fullName && r.branchTitle && TABRIZ_BRANCHES.includes(r.branchTitle)) {
+        out[r.fullName] = r.branchTitle;
+      }
+    }
+    return out;
+  } catch {
+    return {};
+  }
+}
+
+/**
+ * DIR-MKT-EXPERT-BRANCH-PURGE-001 (گام سوم مالک ۱۴۰۵/۱۰/۰۱) — نقشهٔ شعبهٔ کارشناسان MKT.
+ * شعبهٔ کارشناس MKT = branchTitle رکورد خودش در رجیستری M4 (ExpertProfile ملکتون —
+ * رضانژاد تبریز / آسمان تبریز). هرگز از رجیستری PM تبریز نمی‌آید (نشت بین-دپارتمانی).
+ */
+export async function readMktBranchMap(): Promise<Record<string, string>> {
+  try {
+    const rows = await db.expertProfile.findMany({
+      where: { branchTitle: { not: null }, tenantId: TENANT_DB_VALUES.melketun },
+      select: { fullName: true, branchTitle: true },
+    });
+    const out: Record<string, string> = {};
+    for (const r of rows) {
+      if (r.fullName && r.branchTitle && isMktBranch(r.branchTitle)) {
         out[r.fullName] = r.branchTitle;
       }
     }

@@ -1,0 +1,45 @@
+[
+  {
+    "path": "/api/v1/crm/customer/getEstateRequestList?userId=0e24ba38-fd11-42ae-a5ce-557c027b5798&page=1&limit=10",
+    "status": 200,
+    "rows": 0,
+    "keys": [
+      "message",
+      "data",
+      "meta"
+    ],
+    "codeSamples": []
+  },
+  {
+    "path": "/api/v1/crm/customer/admin/getEstateRequestList?userId=0e24ba38-fd11-42ae-a5ce-557c027b5798&page=1&limit=10",
+    "status": 200,
+    "rows": 0,
+    "keys": [
+      "message",
+      "data",
+      "meta"
+    ],
+    "codeSamples": []
+  },
+  {
+    "path": "/api/v1/admin/estate/getRequestList?page=1&limit=10",
+    "status": 403,
+    "rows": 0,
+    "keys": [],
+    "codeSamples": []
+  },
+  {
+    "path": "/api/v1/admin/estate/getRequestInfo?id=4ff95080-6a6a-4986-b930-4fc677bb6b0e&page=1&limit=10",
+    "status": 400,
+    "rows": 0,
+    "keys": [],
+    "codeSamples": []
+  },
+  {
+    "path": "/api/v1/admin/estate/getRequestList?estateId=4ff95080-6a6a-4986-b930-4fc677bb6b0e&page=1&limit=10",
+    "status": 403,
+    "rows": 0,
+    "keys": [],
+    "codeSamples": []
+  }
+]

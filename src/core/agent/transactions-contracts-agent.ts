@@ -65,7 +65,7 @@ export interface TransactionsContractsAgentDeps {
 
 export class TransactionsContractsAgent extends BaseLearningAgent {
   readonly tileId = "transactions-contracts";
-  readonly name = "ایجنت تحلیل معاملات و قراردادهای ملک تبریز";
+  readonly name = "ایجنت تحلیل معاملات و قراردادهای MTB";
   /** P6.5-14 — دو دامنهٔ پیشینِ گزارش ترکیبی/تبدیلی حذف شدند (دستور A.۱)؛
    *  INFO_COVERAGE جای CONTACT_COVERAGE نشست و TOP_EXPERTS تازه آمد (A.۴/A.۵) */
   readonly insightDomains = [
@@ -113,7 +113,7 @@ export class TransactionsContractsAgent extends BaseLearningAgent {
         key: "tc-volume",
         domain: "VOLUME",
         title: "حجم کل معاملات ثبت‌شده",
-        body: `در بازهٔ بررسی، ${faNumber(txs.length)} معامله در «گزارش تطابق معاملات» سامانه ملک تبریز ثبت شده است — تمامی کارشناسان ملک تبریز پوشش داده می‌شوند. هر رکورد نشان‌دهندهٔ تطبیق یک آگهی ملک با یک درخواست خرید و ثبت قرارداد مربوطه است.`,
+        body: `در بازهٔ بررسی، ${faNumber(txs.length)} معامله در «گزارش تطابق معاملات» سامانه MTB ثبت شده است — تمامی کارشناسان MTB پوشش داده می‌شوند. هر رکورد نشان‌دهندهٔ تطبیق یک آگهی ملک با یک درخواست خرید و ثبت قرارداد مربوطه است.`,
         severity: "info",
         metrics: [
           { label: "تعداد کل", value: faNumber(txs.length) },
@@ -293,7 +293,7 @@ export class TransactionsContractsAgent extends BaseLearningAgent {
         key: "tc-funnel",
         domain: "FUNNEL",
         title: "قیف چرخه عمر قراردادها",
-        body: `از ${faNumber(total)} قرارداد ثبت‌شدهٔ تمامی کارشناسان ملک تبریز، ${faNumber(reachedFinance)} قرارداد به مرحله «تایید شده مالی» یا پس از آن رسیده‌اند (نرخ عبور ${faPercent(conversion)}). مراحل پرتراکم: ${CONTRACT_FUNNEL_ORDER.filter((s) => (statusCounts.get(s) ?? 0) > 0).slice(0, 3).map((s) => `${CONTRACT_STATUS_FA[s]} (${faNumber(statusCounts.get(s) ?? 0)})`).join("، ")}.`,
+        body: `از ${faNumber(total)} قرارداد ثبت‌شدهٔ تمامی کارشناسان MTB، ${faNumber(reachedFinance)} قرارداد به مرحله «تایید شده مالی» یا پس از آن رسیده‌اند (نرخ عبور ${faPercent(conversion)}). مراحل پرتراکم: ${CONTRACT_FUNNEL_ORDER.filter((s) => (statusCounts.get(s) ?? 0) > 0).slice(0, 3).map((s) => `${CONTRACT_STATUS_FA[s]} (${faNumber(statusCounts.get(s) ?? 0)})`).join("، ")}.`,
         severity: conversion >= 60 ? "positive" : conversion >= 30 ? "info" : "warning",
         metrics: [
           { label: "کل قراردادها", value: faNumber(total) },
@@ -368,7 +368,7 @@ export class TransactionsContractsAgent extends BaseLearningAgent {
           key: "tc-tariff",
           domain: "TARIFF",
           title: `تعرفه رسمی اتحادیه مشاورین املاک ${tabriz.cityName}`,
-          body: `تعرفه زنده از سامانه مالی ملک تبریز دریافت شده است. مالیات ارزش افزوده ${faPercent(tabriz.valueAddedPercentage)} به کمیسیون هر طرف افزوده می‌شود و محاسبه‌گر همین کاشی با این تعرفه کار می‌کند.`,
+          body: `تعرفه زنده از سامانه مالی MTB دریافت شده است. مالیات ارزش افزوده ${faPercent(tabriz.valueAddedPercentage)} به کمیسیون هر طرف افزوده می‌شود و محاسبه‌گر همین کاشی با این تعرفه کار می‌کند.`,
           severity: "info",
           metrics: [
             { label: "نوع‌های معامله", value: faNumber(tabriz.detail.length) },
@@ -470,7 +470,7 @@ export class TransactionsContractsAgent extends BaseLearningAgent {
         key: "tc-visit-volume",
         domain: "VISIT_VOLUME",
         title: "حجم بازدیدها و پیگیری‌ها (مهاجرت از کاشی بازدیدها)",
-        body: `${faNumber(vStats.total)} بازدید از آگهی‌ها ثبت شده است که ${faNumber(vStats.distinctProperties)} آگهی متمایز را پوشش می‌دهد و توسط ${faNumber(vStats.distinctRequesters)} درخواست‌دهنده انجام شده است. میانگین بازدید به‌ازای هر آگهی، شاخص جذابیت عرضه‌های ملک تبریز است.`,
+        body: `${faNumber(vStats.total)} بازدید از آگهی‌ها ثبت شده است که ${faNumber(vStats.distinctProperties)} آگهی متمایز را پوشش می‌دهد و توسط ${faNumber(vStats.distinctRequesters)} درخواست‌دهنده انجام شده است. میانگین بازدید به‌ازای هر آگهی، شاخص جذابیت عرضه‌های MTB است.`,
         severity: "info",
         metrics: [
           { label: "کل بازدیدها", value: faNumber(vStats.total) },

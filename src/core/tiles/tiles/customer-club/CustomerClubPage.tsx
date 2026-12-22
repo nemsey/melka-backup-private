@@ -169,7 +169,7 @@ export function CustomerClubPage({ settings, onSettingsChange: _osc, userRole: _
               </ResponsiveContainer>
             </div>
             <p className="text-xs text-muted-foreground mt-2 leading-relaxed">
-              هر نقطه، تعداد مشتریانی است که برای اولین‌بار در آن ماه وارد معاملات ملک تبریز شده‌اند — شاخص سلامت قیف جذب.
+              هر نقطه، تعداد مشتریانی است که برای اولین‌بار در آن ماه وارد معاملات MTB شده‌اند — شاخص سلامت قیف جذب.
             </p>
           </CardContent>
         </Card>
@@ -191,7 +191,7 @@ export function CustomerClubPage({ settings, onSettingsChange: _osc, userRole: _
               <CardTitle className="text-base flex items-center justify-between flex-wrap gap-2">
                 <span className="flex items-center gap-2">
                   <Users className="w-5 h-5 text-primary" aria-hidden />
-                  فهرست مشتریان ملک تبریز
+                  فهرست مشتریان MTB
                   {cStats && <Badge variant="secondary" className="tabular-nums">({faNumber(cStats.total)} مشتری)</Badge>}
                 </span>
                 <form
@@ -251,7 +251,7 @@ export function CustomerClubPage({ settings, onSettingsChange: _osc, userRole: _
                 </div>
               ) : customerRows.length === 0 ? (
                 <div className="p-8 text-center text-sm text-muted-foreground leading-relaxed">
-                  {appliedSearch ? "هیچ مشتری‌ای با این جست‌وجو یافت نشد." : "هنوز مشتری‌ای در دفترچه ثبت نشده است — با انتقال اطلاعات از سامانه ملک تبریز، جامعه مشتریان شکل می‌گیرد."}
+                  {appliedSearch ? "هیچ مشتری‌ای با این جست‌وجو یافت نشد." : "هنوز مشتری‌ای در دفترچه ثبت نشده است — با انتقال اطلاعات از سامانه MTB، جامعه مشتریان شکل می‌گیرد."}
                 </div>
               ) : (
                 <Table>
@@ -313,7 +313,7 @@ export function CustomerClubPage({ settings, onSettingsChange: _osc, userRole: _
                   </Table>
               )}
               <p className="text-[11px] text-muted-foreground leading-relaxed p-3 border-t">
-                تک‌صفحه‌ای و بی‌نهایت — تمامی مشتریان ملک تبریز از چهار منبع (قراردادها، معاملات، مالکان آگهی‌های ARM و درخواست‌دهندگان ARM)
+                تک‌صفحه‌ای و بی‌نهایت — تمامی مشتریان MTB از چهار منبع (قراردادها، معاملات، مالکان آگهی‌های ARM و درخواست‌دهندگان ARM)
                 تلفیق شده‌اند؛ شماره‌های «در انتظار غنی‌سازی» با هر «بروزرسانی از سامانه» تکمیل می‌شوند.
               </p>
             </CardContent>
@@ -387,7 +387,7 @@ export function CustomerClubPage({ settings, onSettingsChange: _osc, userRole: _
                 </div>
               )}
               <p className="text-xs text-muted-foreground mt-3 leading-relaxed">
-                این گروه اعتماد دوطرفه‌ای به برند ملک تبریز دارند — بهترین مخاطب برنامه وفادارسازی، پیشنهاد اختصاصی و معرفی خدمات جدید.
+                این گروه اعتماد دوطرفه‌ای به برند MTB دارند — بهترین مخاطب برنامه وفادارسازی، پیشنهاد اختصاصی و معرفی خدمات جدید.
               </p>
             </CardContent>
           </Card>

@@ -176,7 +176,7 @@ function ArmRegionFormPicker({ idPrefix, selection, onChange }: Omit<ArmRegionPi
         </div>
       </div>
       <p className="text-[10px] text-muted-foreground leading-relaxed">
-        عین بخش مناطق ثبت آگهی جدید سامانه ARM ملک تبریز — {faDigits(String(TABRIZ_AREAS.length))} منطقه و {faDigits(String(TABRIZ_AREAS.reduce((s, a) => s + a.l.length, 0)))} محله از رجیستری رسمی آرم؛ ابتدا منطقه، سپس محله‌های همان منطقه.
+        عین بخش مناطق ثبت آگهی جدید سامانه ARM MTB — {faDigits(String(TABRIZ_AREAS.length))} منطقه و {faDigits(String(TABRIZ_AREAS.reduce((s, a) => s + a.l.length, 0)))} محله از رجیستری رسمی آرم؛ ابتدا منطقه، سپس محله‌های همان منطقه.
       </p>
 
       {/* چیپ‌های انتخاب‌شده — سبد انباشتهٔ فیلتر (حذف تکی/کلی) */}

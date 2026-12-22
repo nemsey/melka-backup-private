@@ -327,7 +327,7 @@ describe("PN-019/فاز۹ · Worker + API + گارد", () => {
     expect(pe).toContain("PASS");
   });
 
-  test("Worker پس از PN-087 + DIR-ETERNAL-RESILIENCE: ۲۸ کار شناسهٔ یکتا (۲۷ قبلی + session-renewal-cycle)", async () => {
+  test("Worker پس از PN-087 + DIR-ETERNAL-RESILIENCE + DIR-HYPER-RESILIENCE-002 + DIR-MKT-EXTRACT-GO-003: ۳۱ کار شناسهٔ یکتا (۳۰ قبلی + mtb-watch-24h)", async () => {
     const { WORKER_JOB_IDS } = await import("@/core/runtime/jobs");
     const ids = Object.values(WORKER_JOB_IDS);
     expect(ids).toContain("decision-shadow");
@@ -343,6 +343,9 @@ describe("PN-019/فاز۹ · Worker + API + گارد", () => {
     expect(ids).toContain("relay-queue-janitor"); // DIR-PN080-001 — مهار بادکنک RelayQueue
     expect(ids).toContain("departments-cycle"); // PN-087 — سینک دپارتمان‌های جهات
     expect(ids).toContain("session-renewal-cycle"); // DIR-ETERNAL-RESILIENCE-PROTOCOL (فاز ۲) — چرخهٔ خودکار تمدید نشست
-    expect(new Set(ids).size).toBe(28); // PN-041-R: ۲۲ · PN-051: +lcpp ×۲ · PN-083: +experts · DIR-PN080-001: +janitor · PN-087: +departments · DIR-ETERNAL-RESILIENCE: +session-renewal
+    expect(ids).toContain("sync-reconciler"); // DIR-HYPER-RESILIENCE-002 — بازپخش نامه‌های مرده
+    expect(ids).toContain("cold-archive"); // DIR-HYPER-RESILIENCE-002 — آرشیو Cold + PITR
+    expect(ids).toContain("mtb-watch-24h"); // DIR-MKT-EXTRACT-GO-003 · فاز ۷ — پایش ۲۴ساعتهٔ سینک MTB (خودبازنشست)
+    expect(new Set(ids).size).toBe(31); // PN-041-R: ۲۲ · PN-051: +lcpp ×۲ · PN-083: +experts · DIR-PN080-001: +janitor · PN-087: +departments · DIR-ETERNAL-RESILIENCE: +session-renewal · DIR-HYPER-RESILIENCE-002: +sync-reconciler +cold-archive · DIR-MKT-EXTRACT-GO-003: +mtb-watch-24h
   });
 });

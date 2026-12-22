@@ -163,7 +163,7 @@ export async function getListingFile(db: PrismaClient, listingCode: string) {
     kind: "listing" as const,
     code: l.propertyCode,
     identity: {
-      title: "پروندهٔ آگهی ملک تبریز",
+      title: "پروندهٔ آگهی MTB",
       code: l.propertyCode,
       listingTitle: l.title ?? null,
       status: l.status ?? null,
@@ -220,7 +220,7 @@ export async function getRequestFile(db: PrismaClient, requestIdOrCode: string) 
     kind: "request" as const,
     code: r.requestCode ?? r.id,
     identity: {
-      title: "پروندهٔ درخواست ملک تبریز",
+      title: "پروندهٔ درخواست MTB",
       code: r.requestCode ?? r.id,
       requestTitle: r.title ?? null,
       status: r.status ?? null,

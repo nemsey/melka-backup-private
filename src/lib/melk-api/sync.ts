@@ -1042,10 +1042,11 @@ export async function applyIncrementalSync(
 export async function syncWithRefresh(
   armToken: string,
   armRefreshToken: string
-): Promise<{ sync: SyncResult; newArmToken?: string }> {
+): Promise<{ sync: SyncResult; newArmToken?: string; newArmRefreshToken?: string }> {
   const provider = getMelkProvider();
   let token = armToken;
   let newArmToken: string | undefined;
+  let newArmRefreshToken: string | undefined;
 
   // تلاش اول؛ در صورت انقضا، تمدید و تلاش مجدد
   let sync = await syncFromArm(token);
@@ -1054,13 +1055,17 @@ export async function syncWithRefresh(
       const refreshed = await provider.refreshArmToken(armRefreshToken);
       token = refreshed.accessToken;
       newArmToken = refreshed.accessToken;
+      // DIR-ARM-CHAIN-V2 (چرخش-امن): refreshToken چرخیدهٔ مبدأ برگردانده می‌شود
+      // تا فراخواننده هر دو توکن را در خزانه بنویسد — زنجیرهٔ تمدید هرگز گم نمی‌شود
+      // (ریشهٔ مرگ‌های زنجینه: توکن تازه ذخیره می‌شد، زنجیرهٔ تمدید باطل می‌ماند).
+      newArmRefreshToken = refreshed.refreshToken || undefined;
       sync = await syncFromArm(token);
     } catch (refreshErr) {
       const e = refreshErr instanceof MelkApiError ? refreshErr : new MelkApiError("UNKNOWN", "تمدید توکن ناموفق", 401, false);
       sync = { ok: false, transactions: 0, experts: 0, interactions: 0, visits: 0, supplyDemand: 0, contracts: 0, syncedAt: new Date().toISOString(), error: e.message, errorCode: e.code };
     }
   }
-  return { sync, newArmToken };
+  return { sync, newArmToken, newArmRefreshToken };
 }
 
 /**

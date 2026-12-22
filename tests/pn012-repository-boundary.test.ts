@@ -54,7 +54,8 @@ describe("PN-012 BLOCK 1 — مرز Repository (بند ۱.۳)", () => {
   test("۱-م-۴ سرویس coverage: قرارداد گزارش چهار کاشی (M1-M4)", async () => {
     const src = readFileSync(path.join(SERVICES_DIR, "coverage.ts"), "utf8");
     expect(src).toContain("getCoverageReport");
-    for (const t of ["M1 آگهی ملک تبریز", "M2 درخواست ملک تبریز", "M3 معاملات ملک تبریز", "M4 کارشناسان ملک تبریز"]) {
+    // DIR-MKT-EXPAND-002 (b734078) — قرارداد ستون‌محور شد: چهار بلوک ستون + incompleteRecords
+    for (const t of ["M1_COLUMNS", "M2_COLUMNS", "M3_COLUMNS", "M4_COLUMNS"]) {
       expect(src).toContain(t);
     }
     expect(src).toContain("incompleteRecords");

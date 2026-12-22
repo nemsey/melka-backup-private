@@ -407,7 +407,7 @@ describe("PN-021 · ساختار بخش مدیریت کاربران (UI)", () =>
 
   test("راهنمای کاربر: سه مسیر ایجاد + راهنمای ورود تعبیه شده", async () => {
     const src = await Bun.file("src/core/tiles/tiles/settings/MelkTabrizUsersSection.tsx").text();
-    expect(src).toContain("راهنمای ایجاد کاربر در سامانه‌های ملک تبریز");
+    expect(src).toContain("راهنمای ایجاد کاربر در سامانه‌های MTB");
     expect(src).toContain("مسیر ۱ — کاربر عادی");
     expect(src).toContain("مسیر ۲ — از دفترچهٔ پرسنل");
     expect(src).toContain("مسیر ۳ — کارشناس فروش پنهان");
