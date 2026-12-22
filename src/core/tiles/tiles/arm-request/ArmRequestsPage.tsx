@@ -75,7 +75,7 @@ import { TENANT_KEYS, TENANT_FA, TENANT_CHIP_CLASS, TENANT_DB_VALUES, tenantFaTo
 import { AreasFileCell } from "./AreasFileCell";
 import { SideFileCell, parseNameList } from "./SideFileCell";
 // DIR-TILES-PURGE-CUST-001 (گام اول مالک ۱۴۰۵/۱۰/۰۴ — حذف فراکامل): ستون «ثبت» و
-// دیالوگ ثبت (CustomerLogDialog) به‌طور کامل از این فهرست حذف شدند — بی کم و کاست.
+// دیالوگ ثبت به‌طور کامل از این فهرست حذف شدند — بی کم و کاست.
 
 interface RequestRow {
   id: string;
@@ -137,8 +137,8 @@ interface RequestRow {
   luxury: boolean | null;
   changeable: boolean | null;
   paymentMethodName: string | null;
-  // ===================== DIR-TILES-PURGE-CUST-001 — فیلدهای ثبت حذف شدند =====================
-  // (custLogCount/custLogLatest ستون «ثبت» بودند — گام اول مالک ۱۴۰۵/۱۰/۰۴؛ حذف فراکامل)
+  // ===================== DIR-TILES-PURGE-CUST-001 — فیلدهای تجمع ثبت حذف شدند =====================
+  // (فیلدهای شمار/آخرین ثبتِ ستون «ثبت» بودند — گام اول مالک ۱۴۰۵/۱۰/۰۴؛ حذف فراکامل)
 }
 
 interface Enrichment {

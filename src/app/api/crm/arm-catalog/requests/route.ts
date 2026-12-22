@@ -49,7 +49,7 @@ import {
 import { resolveExpertBranch, TABRIZ_BRANCHES, BRANCH_UNSET, isMktBranch } from "@/lib/branches";
 import { readOwnerBranchMap, readPmBranchMap, readMktBranchMap } from "@/lib/branch-store";
 // DIR-TILES-PURGE-CUST-001 (گام اول مالک ۱۴۰۵/۱۰/۰۴ — حذف فراکامل): تجمع ثبت‌های
-// ستون «ثبت» (customerLogRowAggregates) حذف شد — ستون دیگر وجود ندارد.
+// ستون «ثبت» از این روت حذف شد — ستون و ویژگی ثبت دیگر وجود ندارند.
 // DIR-EXPERT-PHONE-001 — رجیستری M4 کارشناسان هر چهار دپارتمان (منبع موبایل کارشناس)
 import { listExpertProfiles } from "@/lib/experts/profile-store";
 // DIR-MASTER-ECOSYSTEM-ORCHESTRATOR (اولاً) — شاخص مشترک موبایل کارشناس (تطبیق دقیق + نرمال‌شده)
