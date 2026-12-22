@@ -161,6 +161,17 @@ const nextConfig: NextConfig = {
     NEXT_PUBLIC_GIT_SHA: gitSha,
     NEXT_PUBLIC_BUILT_AT: builtAtIso,
   },
+  /* =============================================================================
+   * DIR-RELAY-WEBSOCKET-001 (فاز ۳) — نام مستعار قرارداد بسته‌ای رله
+   * -----------------------------------------------------------------------------
+   * دستور شورا: «سرور: POST /relay/results-batch با آرایه‌ای از نتایج» —
+   * همان روت اصلی /api/mobile-relay/results-batch با نام کوتاه دستور؛
+   * WebSocket (فاز ۱) مسیر /relay/ws را مستقیماً روی سرور HTTP اصلی
+   * (قلاب upgrade · relay-ws.ts) می‌گیرد و از rewrite عبور نمی‌کند.
+   * ========================================================================== */
+  async rewrites() {
+    return [{ source: "/relay/results-batch", destination: "/api/mobile-relay/results-batch" }];
+  },
   /* فایل Service Worker و HTML ریشه هرگز کش نشوند تا به‌روزرسانی‌ها بلافاصله اعمال شوند
      (لایه CDN دامنه عمومی، پاسخ‌ها را با کلید مسیر کش می‌کند) */
   async headers() {

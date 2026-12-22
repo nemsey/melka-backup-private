@@ -22,6 +22,31 @@ const http = require('http');
 const LISTEN_FD = Number(process.env.MELKA_LISTEN_FD || 0);
 const HEALTH_PORT = Number(process.env.MELKA_HEALTH_PORT || 0);
 
+// ─── DIR-RELAY-WEBSOCKET-001 (فاز ۱) — رد گیری سرور اصلی برای گیت‌وی WS ───
+// گیت‌وی WebSocket (src/lib/melk-api/relay-ws.ts · از instrumentation) به
+// «همان» سرور اصلی (پورت ۳۰۰۰ · همان fd) نیاز دارد تا ws(s)://…/relay/ws
+// روی همان دامنهٔ عمومی کار کند. این preload اولین سرور HTTP اصلی را روی
+// globalThis می‌نشانَد + قلاب __melkaOnMainServer می‌دهد (اگر instrumentation
+// زودتر اجرا شده باشد، بدون از دست دادن رویداد).
+// شناسایی: نخستین listen() بدون نشان __melka_health (سرور سلامت خود این فایل
+// است و هرگز اشتباه گرفته نمی‌شود).
+const g = typeof globalThis === 'object' ? globalThis : null;
+const onMainServerCbs = g && Array.isArray(g.__melkaMainServerCbs) ? g.__melkaMainServerCbs : [];
+if (g) {
+  g.__melkaMainServerCbs = onMainServerCbs;
+  g.__melkaOnMainServer = function (cb) {
+    if (g.__melkaMainServer) { try { cb(g.__melkaMainServer); } catch (e) { console.warn('[pn054] main-server callback failed:', String(e && e.message)); } return; }
+    g.__melkaMainServerCbs.push(cb);
+  };
+}
+function noteMainServer(server) {
+  if (!g || g.__melkaMainServer) return;
+  g.__melkaMainServer = server;
+  for (const cb of g.__melkaMainServerCbs) {
+    try { cb(server); } catch (e) { console.warn('[pn054] main-server callback failed:', String(e && e.message)); }
+  }
+}
+
 // ─── ۱) هدایت listen اصلی به fd ارث‌برده ───
 if (LISTEN_FD > 0) {
   const origListen = http.Server.prototype.listen;
@@ -37,8 +62,20 @@ if (LISTEN_FD > 0) {
       if (typeof a === 'function') { cb = a; break; }
     }
     mainRedirected = true;
+    noteMainServer(this); // DIR-RELAY-WEBSOCKET-001 — سرور اصلی برای قلاب upgrade
     console.log(`[pn054] listen → fd=${LISTEN_FD} (سوکت مشترک socket-master — بدون قطعی)`);
     return origListen.call(this, { fd: LISTEN_FD }, cb);
+  };
+} else {
+  // بدون fd (اجرای مستقیم/آزمون) — فقط رد گیری سرور اصلی؛ رفتار listen دست‌نخورده
+  const origListen = http.Server.prototype.listen;
+  let noted = false;
+  http.Server.prototype.listen = function (...args) {
+    if (!noted && !this.__melka_health) {
+      noted = true;
+      noteMainServer(this);
+    }
+    return origListen.apply(this, args);
   };
 }
 

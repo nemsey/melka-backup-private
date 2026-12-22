@@ -239,6 +239,59 @@ export async function register(): Promise<void> {
     });
   }
 
+  // ---------- ۳-پ) DIR-RELAY-WEBSOCKET-001 (فاز ۱) — گیت‌وی WebSocket رله ----------
+  // اندپوینت ws(s)://…/relay/ws روی «همان» سرور اصلی: سرور کارها را همان‌جا که
+  // آماده‌اند Push می‌کند (گروه‌های ۵تایی · کنترل جریان اعتباری · fallback poll).
+  // قلاب preload (listen-patch.cjs) سرور اصلی را روی globalThis می‌نشانَد؛ اگر
+  // هنوز listen نشده، قلاب __melkaOnMainServer بدون از دست دادن رویداد صبر می‌کند.
+  // خاموشی: MELK_RELAY_WS=disabled · در تست خاموش است.
+  if (process.env.MELK_RELAY_WS !== "disabled" && !(process.env.DATABASE_URL ?? "").includes("test")) {
+    const g = globalThis as {
+      __melkaMainServer?: import("node:http").Server;
+      __melkaOnMainServer?: (cb: (s: import("node:http").Server) => void) => void;
+    };
+    const attachWs = async (server: import("node:http").Server): Promise<void> => {
+      try {
+        const { attachRelayWsGateway } = await import("@/lib/melk-api/relay-ws");
+        const r = attachRelayWsGateway(server);
+        const { logEvent: logWs } = await import("@/lib/logger");
+        logWs({
+          category: "system",
+          operation: "relay-ws-gateway",
+          status: r.attached ? "ok" : "warn",
+          detail: { attached: r.attached, reason: r.reason ?? null, endpoint: "ws(s)://{public}/relay/ws", note: "DIR-RELAY-WEBSOCKET-001 فاز ۱ — push جایگزین poll" },
+        });
+      } catch (e) {
+        const { logEvent: logWsFail } = await import("@/lib/logger");
+        logWsFail({
+          level: "warn",
+          category: "system",
+          operation: "relay-ws-gateway",
+          status: "fail",
+          detail: { error: String(e).slice(0, 200) },
+        });
+      }
+    };
+    if (g.__melkaMainServer) {
+      void attachWs(g.__melkaMainServer);
+    } else if (g.__melkaOnMainServer) {
+      g.__melkaOnMainServer((s) => void attachWs(s));
+    } else {
+      // بدون preload (dev مستقیم) — تلاش دوره‌ای سبک تا سرور پیدا شود
+      let tries = 0;
+      const finder = setInterval(() => {
+        tries += 1;
+        if (g.__melkaMainServer) {
+          clearInterval(finder);
+          void attachWs(g.__melkaMainServer);
+        } else if (tries > 30) {
+          clearInterval(finder);
+        }
+      }, 2_000);
+      finder.unref?.();
+    }
+  }
+
   // ---------- ۴) P6548-recovery: قلاب وارسی بازگشت در بوت (Tier 4) ----------
   // ۲۰ ثانیه پس از هر بوت، وارسی «مهر زنده ↔ HEAD ↔ آینهٔ GitHub ↔ شمارش DB»
   // را به‌صورت detached اجرا می‌کند؛ در صورت تشخیص بازگشت (بازیابی محیط از

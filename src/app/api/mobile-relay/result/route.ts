@@ -22,7 +22,7 @@
  */
 
 import { NextRequest } from "next/server";
-import { gunzipSync } from "node:zlib";
+import { brotliDecompressSync, gunzipSync } from "node:zlib";
 import { verifyRelayRequestAuth, completeRelayRequest, RELAY_MAX_RESULT_BYTES } from "@/lib/melk-api/relay";
 
 export const dynamic = "force-dynamic";
@@ -53,10 +53,18 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  // PN-035 (فاز ۶) — بدنهٔ gzip شده؟ (امضا روی بایت‌های فشرده وارسی شد)
+  // PN-035 (فاز ۶) + DIR-RELAY-WEBSOCKET-001 (فاز ۲) — بدنهٔ فشردهٔ سیم:
+  // br (Brotli · نسل U) · gzip (نسل‌های قبل) · خام — امضا روی همان بایت‌های سیم
+  // وارسی شد؛ سرور به‌صورت خودکار باز می‌کند.
   let bodyText: string;
   const enc = (request.headers.get("content-encoding") ?? "").trim().toLowerCase();
-  if (enc === "gzip") {
+  if (enc === "br") {
+    try {
+      bodyText = brotliDecompressSync(rawBytes).toString("utf8");
+    } catch {
+      return Response.json({ ok: false, error: "invalid brotli body" }, { status: 400 });
+    }
+  } else if (enc === "gzip") {
     try {
       bodyText = gunzipSync(rawBytes).toString("utf8");
     } catch {
