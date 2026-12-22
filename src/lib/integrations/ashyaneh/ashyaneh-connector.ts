@@ -791,7 +791,9 @@ export interface AshStatusView {
   lastSyncState: string | null;
   lastSyncDetail: string | null;
   lastSyncAt: string | null;
-  rows: { listings: number; owners: number; requests: number };
+  /** DIR-ASH-LISTS-001 (گام دوم مالک — فهرست‌های سه‌گانه): شمار کارشناسان ASH (M4)
+   *  برای نوار «بروزرسانی فهرست‌های سه‌گانه» در کنار آگهی/درخواست. */
+  rows: { listings: number; owners: number; requests: number; experts: number };
   website: string;
 }
 
@@ -814,10 +816,12 @@ export async function readAshStatus(dbParam: PrismaClient | null): Promise<AshSt
   let listings = 0;
   let owners = 0;
   let requests = 0;
+  let experts = 0; // DIR-ASH-LISTS-001 — کارشناسان ASH (M4) برای فهرست سه‌گانه
   try {
     listings = await db.propertyRecord.count({ where: { tenantId: ASH_TENANT_ID } });
     owners = await db.propertyRecord.count({ where: { tenantId: ASH_TENANT_ID, NOT: { rawOwnerName: null } } });
     requests = await db.requestRecord.count({ where: { tenantId: ASH_TENANT_ID } });
+    experts = await db.expertProfile.count({ where: { tenantId: ASH_TENANT_ID } }).catch(() => 0);
   } catch {
     /* شمارش‌ها صادقانه صفر می‌مانند */
   }
@@ -829,7 +833,7 @@ export async function readAshStatus(dbParam: PrismaClient | null): Promise<AshSt
     lastSyncState,
     lastSyncDetail,
     lastSyncAt,
-    rows: { listings, owners, requests },
+    rows: { listings, owners, requests, experts },
     website: ASH_CONNECTOR_BASE,
   };
 }

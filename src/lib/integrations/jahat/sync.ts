@@ -666,6 +666,35 @@ export async function readJahatDepartmentsStatus(dbParam: PrismaClient | null): 
     });
   }
 
+  // DIR-ASH-LISTS-001 (گام دوم مالک — «فهرست‌های سه‌گانه») — ردیف آشیانه (ASH):
+  // سایت ashyaneh.co با حساب شخصی موبایل+رمز؛ شمار سه فهرست (آگهی · کارشناس ·
+  // درخواست) از DB و وضعیت آخرین استخراج حساس از SyncJobState ash-sensitive-sync —
+  // عین ردیف سایر دپارتمان‌ها. مکان: قبل از MKT (ترتیب اکوسیستم MTB·KSH·RLM·AZM·ASH·MKT).
+  try {
+    const { readAshStatus } = await import("../ashyaneh/ashyaneh-connector");
+    const ash = await readAshStatus(db);
+    views.push({
+      key: ash.key,
+      fa: ash.fa,
+      short: ash.short,
+      apiBase: ash.website,
+      website: ash.website,
+      dialect: "ashyaneh-web (حساب شخصی — موبایل + رمز)",
+      jobId: "ash-sensitive-sync",
+      status: ash.lastSyncState === "ok" ? "done" : ash.lastSyncState ? "failed" : null,
+      updatedAt: ash.lastSyncAt,
+      detail: ash.lastSyncDetail ? { note: ash.lastSyncDetail } : null,
+      rows: {
+        listings: ash.rows.listings,
+        experts: ash.rows.experts,
+        requests: ash.rows.requests,
+      },
+      extractable: { listings: true, experts: true, requests: true, transactions: false },
+    });
+  } catch {
+    // خواندن وضعیت آشیانه ناموفق — ردیف نمی‌سازیم (صداقت؛ حلقه ادامه دارد)
+  }
+
   // DIR-MKT-EXPAND-002 · گام سوم (نکتهٔ ۲ حکم — وضعیت اتصال) — ردیف ملکتون (MKT):
   // CRM اختصاصی Vtiger (melketun.app) با حساب شخصی یوزر+پسورد؛ شمار رکورد از DB
   // و وضعیت آخرین سینک از SyncJobState dept-melketun — عین ردیف سایر دپارتمان‌ها.
