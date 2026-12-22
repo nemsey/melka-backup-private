@@ -49,5 +49,11 @@
     "status": "done",
     "updatedAt": "2026-12-22T21:13:46.711Z"
   },
-  "totalMs": 100
+  "totalMs": 100,
+  "enrichmentStatusAtReport": {
+    "scanned": 632,
+    "withRooms": 522,
+    "withDoc": 584,
+    "withGPS": 135
+  }
 }
