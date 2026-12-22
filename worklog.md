@@ -6369,4 +6369,4 @@ published_build_id: 9f96b9e-20261110-0605 (بیلد رسمی از HEAD همین 
 
 **حادثه‌ها و بازسازی صادقانه:** دو چرخهٔ reset-guard (بازسازی کامل + کامیت فوری) · پاک‌شدن node_modules توسط عامل پلتفرمی (نصب تازه ×۴ — DIR-BUNHEAL-001) · رستاخیز رسمی کامل: **RESURRECTION COMPLETE — live buildId = HEAD = a266d8db** (G3 سبز).
 
-**preview_build_id:** `a266d8db-20261222-2148` (live == HEAD · drift صفر · healthz سبز)
+**preview_build_id:** `f27f1f81-20261222-2227` (رستاخیز نهایی پس از کامیت‌های سندی — live == HEAD · drift صفر · G3 سبز؛ بیلد کد: a266d8db-20261222-2148 و دو کامیت پس از آن صرفاً تست/گزارش)

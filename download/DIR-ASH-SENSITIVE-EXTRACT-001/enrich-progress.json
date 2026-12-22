@@ -1,12 +1,12 @@
 {
   "decree": "DIR-ASH-SENSITIVE-EXTRACT-001",
   "stage": "detail-enrichment",
-  "startedAt": "2026-12-22T21:54:35.229Z",
+  "startedAt": "2026-12-22T22:24:41.792Z",
   "batches": 1,
   "scanned": 100,
-  "patched": 95,
-  "failed": 5,
-  "lastBatchAt": "2026-12-22T21:59:42.028Z",
+  "patched": 93,
+  "failed": 7,
+  "lastBatchAt": "2026-12-22T22:29:30.706Z",
   "errors": [
     "ASH-10262: HTTP 500",
     "ASH-11095: HTTP 500",
