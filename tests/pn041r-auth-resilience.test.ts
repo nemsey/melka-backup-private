@@ -26,7 +26,14 @@ describe("PN-041-R · A) مهلت تطبیقی کلاینت", () => {
     expect(getAdaptiveTimeoutMs("/api/auth/master-login")).toBe(20_000);
     expect(getAdaptiveTimeoutMs("/api/auth/verify-otp")).toBe(20_000);
     expect(getAdaptiveTimeoutMs("/api/health")).toBe(20_000);
-    expect(getAdaptiveTimeoutMs("/api/connection/status")).toBe(20_000);
+  });
+
+  test("A-1ب سنگین‌شدن تست اتصال (DIR-RELAY-WEBSOCKET-001 · دیاگ «وضعیت مبهم» ۲۰۲۶-۱۲-۲۲)", async () => {
+    // پنج پروب /api/connection/status از مسیر رلهٔ گوشی می‌روند (~۲۵ث رفت‌وبرگشت
+    // زیر بار موج MKT)؛ مهلت سبک ۲۰ث آن را می‌کشت و «تست اتصال» بدون پاسخ می‌ماند.
+    const { getAdaptiveTimeoutMs } = await import("@/lib/client/api");
+    expect(getAdaptiveTimeoutMs("/api/connection/status")).toBe(150_000);
+    expect(getAdaptiveTimeoutMs("/api/connection/status?live=1")).toBe(150_000);
   });
 
   test("A-2 سنگین ۱۵۰ث برای فهرست‌ها/همگام‌سازی", async () => {
