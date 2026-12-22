@@ -95,13 +95,32 @@ interface GatewayState {
   enabled: boolean;
 }
 
-const state: GatewayState = {
-  attached: false,
-  conns: new Map(),
-  pushTimer: null,
-  pingTimer: null,
-  enabled: process.env.MELK_RELAY_WS !== "disabled",
-};
+/**
+ * وضعیت گیت‌وی —singleton روی globalThis.
+ * چرا: Next.js باندل instrumentation را جدا از باندل روت‌ها می‌سازد؛ بدون
+ * لنگر سراسری، دو نمونهٔ ماژول دو «state» جدا می‌ساختند و روت‌های وضعیت
+ * (مثل /api/admin/relay/status) نسخهٔ خودشان را می‌دیدند — گیت‌وی وصل بود اما
+ * UI صادقانه attached:false نشان می‌داد (شاهد زندهٔ ۲۰۲۶-۱۲-۲۲ · دیاگ
+ * DIR-RELAY-WEBSOCKET-001). لنگر جهانی همان شیء واحد را به هر دو باندل می‌دهد.
+ */
+const GATEWAY_STATE_KEY = "__melkaRelayWsGatewayState";
+
+function createGatewayState(): GatewayState {
+  return {
+    attached: false,
+    conns: new Map(),
+    pushTimer: null,
+    pingTimer: null,
+    enabled: process.env.MELK_RELAY_WS !== "disabled",
+  };
+}
+
+const globalWithState = globalThis as { __melkaRelayWsGatewayState?: GatewayState };
+const state: GatewayState =
+  globalWithState.__melkaRelayWsGatewayState ??
+  (globalWithState.__melkaRelayWsGatewayState = createGatewayState());
+// GATEWAY_STATE_KEY فقط برای نام‌گذاری مستند است؛ دسترسی بالا مستقیم تایپ‌شده است
+void GATEWAY_STATE_KEY;
 
 /* ───────────────────────── AuditLog (قانون ۲۰ — بدون محتوا) ───────────────────────── */
 

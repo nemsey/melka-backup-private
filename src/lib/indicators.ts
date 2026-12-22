@@ -82,90 +82,123 @@ interface ProbeCache {
 const probeCache = new Map<string, ProbeCache>();
 const PROBE_TTL_MS = 60_000;
 
+/** DIR-RELAY-WEBSOCKET-001 (دیاگ ۲۰۲۶-۱۲-۲۲) — الگوی stale-while-revalidate:
+ * رفت‌وبرگشت رله‌ای (صف‌گذاری + جلا با گوشی + اجرا + نتیجه) در سکون اول
+ * تا ۴۵ث طول می‌کشد؛ اگر روت منتظر پروب تازه بماند، تایم‌اوت ۱۵ث UI می‌سوخت
+ * و قرص‌های «اتصال دپارتمان‌ها» تا ابد «در حال بررسی…» می‌ماند (شاهد زنده:
+ * پاسخ ۴۶ثانیه‌ای /api/indicators با گوشیِ کاملاً برخط). اکنون مقدار کهنه
+ * (تا ۵ دقیقه) فوری ارائه می‌شود و تازه‌سازی در پس‌زمینه می‌رود. */
+const PROBE_STALE_MAX_MS = 5 * 60_000;
+
+/** تازه‌سازی هم‌زمان تکراری برای یک کلید ممنوع — سیل پروب می‌سازد */
+const probeRefreshing = new Set<string>();
+
+/** پاسخ فوری از کش + تازه‌سازی پس‌زمینه — سوچ عمومی چهار پروب */
+function swrProbe(key: string, refresh: () => Promise<ProbeCache>): Promise<ProbeCache> {
+  const hit = probeCache.get(key);
+  const age = hit ? Date.now() - hit.at : Number.POSITIVE_INFINITY;
+  if (hit && age < PROBE_TTL_MS) return Promise.resolve(hit);
+  if (hit && age < PROBE_STALE_MAX_MS) {
+    if (!probeRefreshing.has(key)) {
+      probeRefreshing.add(key);
+      void refresh()
+        .catch(() => undefined)
+        .finally(() => probeRefreshing.delete(key));
+    }
+    return Promise.resolve(hit);
+  }
+  // سرد: نخستین بار یا کهنهٔ بسیار — اما اگر تازه‌سازی دیگری در پرواز است، همان کهنه/پیش‌فرض
+  if (probeRefreshing.has(key)) {
+    return Promise.resolve(hit ?? { at: Date.now(), ok: false, detail: "در حال بررسی…" });
+  }
+  probeRefreshing.add(key);
+  return refresh().finally(() => probeRefreshing.delete(key));
+}
+
 /** PN-028/اولاً — مهلت تک‌سنجش: ۵ ثانیه (پیش از این ۹) — پاسخ روت هرگز معلق نمی‌ماند */
 const PROBE_TIMEOUT_MS = 5_000;
 
 async function cachedProbe(key: string, baseUrl: string, path: string, okDetail: string, failDetail: string): Promise<ProbeCache> {
-  const hit = probeCache.get(key);
-  if (hit && Date.now() - hit.at < PROBE_TTL_MS) return hit;
-  const cfg = getMelkApiConfig();
-  const probe = await probeGet(baseUrl, path, Math.min(cfg.timeoutMs, PROBE_TIMEOUT_MS));
-  const result: ProbeCache = {
-    at: Date.now(),
-    ok: probe.httpStatus > 0 && probe.httpStatus < 500 && !probe.bodyText.includes("MongooseError"),
-    detail: probe.ok ? okDetail : failDetail,
-  };
-  probeCache.set(key, result);
-  return result;
+  return swrProbe(key, async () => {
+    const cfg = getMelkApiConfig();
+    const probe = await probeGet(baseUrl, path, Math.min(cfg.timeoutMs, PROBE_TIMEOUT_MS));
+    const result: ProbeCache = {
+      at: Date.now(),
+      ok: probe.httpStatus > 0 && probe.httpStatus < 500 && !probe.bodyText.includes("MongooseError"),
+      detail: probe.ok ? okDetail : failDetail,
+    };
+    probeCache.set(key, result);
+    return result;
+  });
 }
 
 // ═══════════════ PN-087 (دپارتمان‌های جهات) — سنجش کش‌شدهٔ سه دپارتمان ═══════════════
 
 /** سنجش API دپارتمان جهات — اندپوینت سبک هر لهجه (کش ۶۰ث عین بقیه) */
 async function probeJahatCached(key: string): Promise<ProbeCache> {
-  const hit = probeCache.get(key);
-  if (hit && Date.now() - hit.at < PROBE_TTL_MS) return hit;
-  const dept = getJahatDepartment(key);
-  if (!dept) return { at: Date.now(), ok: false, detail: `دپارتمان ${key} شناخته نشد` };
-  const res = await probeJahatDepartment(dept, 5_000);
-  const result: ProbeCache = { at: Date.now(), ok: res.ok, detail: res.detail };
-  probeCache.set(key, result);
-  return result;
+  return swrProbe(key, async () => {
+    const dept = getJahatDepartment(key);
+    if (!dept) return { at: Date.now(), ok: false, detail: `دپارتمان ${key} شناخته نشد` };
+    const res = await probeJahatDepartment(dept, 5_000);
+    const result: ProbeCache = { at: Date.now(), ok: res.ok, detail: res.detail };
+    probeCache.set(key, result);
+    return result;
+  });
 }
 
 // ═══════════════ PN-028/اولاً — سنجش دیوار (کش‌شده، همان مهلت ۵ ثانیه) ═══════════════
 
 async function probeDivar(): Promise<ProbeCache> {
-  const hit = probeCache.get("divarApi");
-  if (hit && Date.now() - hit.at < PROBE_TTL_MS) return hit;
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), PROBE_TIMEOUT_MS);
-  let ok = false;
-  try {
-    const res = await fetch("https://api.divar.ir/v8/postlist/w/search", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ city_ids: ["5"], data: { category_str: { value: "apartment-sell" } } }),
-      signal: controller.signal,
-      cache: "no-store",
-    });
-    ok = res.ok;
-  } catch {
-    ok = false;
-  } finally {
-    clearTimeout(timer);
-  }
-  // اگر کلید کنار متصل است، منبع رسمی هم در دسترس است
-  const kenar = await db.divarConnection.findUnique({ where: { method: "kenar" } }).catch(() => null);
-  const kenarConnected = kenar?.status === "connected";
-  const result: ProbeCache = {
-    at: Date.now(),
-    ok: ok || kenarConnected,
-    detail: kenarConnected ? "کنار (API رسمی دیوار) متصل است" : ok ? "API وب دیوار پاسخ می‌دهد" : "API دیوار در دسترس نیست",
-  };
-  probeCache.set("divarApi", result);
-  return result;
+  return swrProbe("divarApi", async () => {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), PROBE_TIMEOUT_MS);
+    let ok = false;
+    try {
+      const res = await fetch("https://api.divar.ir/v8/postlist/w/search", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ city_ids: ["5"], data: { category_str: { value: "apartment-sell" } } }),
+        signal: controller.signal,
+        cache: "no-store",
+      });
+      ok = res.ok;
+    } catch {
+      ok = false;
+    } finally {
+      clearTimeout(timer);
+    }
+    // اگر کلید کنار متصل است، منبع رسمی هم در دسترس است
+    const kenar = await db.divarConnection.findUnique({ where: { method: "kenar" } }).catch(() => null);
+    const kenarConnected = kenar?.status === "connected";
+    const result: ProbeCache = {
+      at: Date.now(),
+      ok: ok || kenarConnected,
+      detail: kenarConnected ? "کنار (API رسمی دیوار) متصل است" : ok ? "API وب دیوار پاسخ می‌دهد" : "API دیوار در دسترس نیست",
+    };
+    probeCache.set("divarApi", result);
+    return result;
+  });
 }
 
 // ═══════════════ PN-028/اولاً — سنجش GAP (از این پس کش‌شده، عین بقیه) ═══════════════
 
 async function probeGap(): Promise<ProbeCache> {
-  const hit = probeCache.get("gapApi");
-  if (hit && Date.now() - hit.at < PROBE_TTL_MS) return hit;
-  const cfg = getMelkApiConfig();
-  const probe = await probeGet(cfg.gapApiBase, "", Math.min(cfg.timeoutMs, PROBE_TIMEOUT_MS)).catch(() => ({
-    httpStatus: 0,
-    bodyText: "",
-    ok: false,
-    latencyMs: 0,
-  }));
-  const result: ProbeCache = {
-    at: Date.now(),
-    ok: probe.httpStatus > 0,
-    detail: probe.httpStatus > 0 ? `سرور gap-api پاسخ می‌دهد (HTTP ${probe.httpStatus})` : "سرور gap-api.melketabriz.ir در دسترس نیست",
-  };
-  probeCache.set("gapApi", result);
-  return result;
+  return swrProbe("gapApi", async () => {
+    const cfg = getMelkApiConfig();
+    const probe = await probeGet(cfg.gapApiBase, "", Math.min(cfg.timeoutMs, PROBE_TIMEOUT_MS)).catch(() => ({
+      httpStatus: 0,
+      bodyText: "",
+      ok: false,
+      latencyMs: 0,
+    }));
+    const result: ProbeCache = {
+      at: Date.now(),
+      ok: probe.httpStatus > 0,
+      detail: probe.httpStatus > 0 ? `سرور gap-api پاسخ می‌دهد (HTTP ${probe.httpStatus})` : "سرور gap-api.melketabriz.ir در دسترس نیست",
+    };
+    probeCache.set("gapApi", result);
+    return result;
+  });
 }
 
 // ═══════════════ DIR-MKT-EXTRACT-GO-003 · فاز ۱ — چراغ MKT = «رله + آخرین سینک» ═══════════════

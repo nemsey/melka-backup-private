@@ -158,10 +158,22 @@ export function MelkTabrizConnectionSection() {
       .catch(() => undefined);
     // DIR-MKT-CONNECTION-001 — وضعیت اتصال پنج دپارتمان (بی‌صدا)
     void loadDeptIndicators();
+    // DIR-RELAY-WEBSOCKET-001 (دیاگ ۲۰۲۶-۱۲-۲۲ · «وضعیت مبهم») — تلاش مجدد:
+    // رفت‌وبرگشت رله‌ایِ پروب‌ها در نخستین فراخوانی تا ~۲۵ث طول می‌کشد؛ اگر
+    // تایم‌اوت ۱۵ث UI بگیرد، بدون بازتلاش قرص‌ها «در حال بررسی…» می‌ماندند.
+    // هر ۳۰ث دوباره می‌کوشیم تا اولین پاسخ (یا کش گرم) برسد.
+    const retry = setInterval(() => {
+      setDeptInds((cur) => {
+        if (cur) return cur; // رسید — بازتلاش متوقف (unmount خودش پاک می‌کند)
+        void loadDeptIndicators();
+        return cur;
+      });
+    }, 30_000);
     // DIR-MKT-EXTRACT-GO-003 · فاز ۷ — وضعیت پایش ۲۴ساعتهٔ سینک MTB (بی‌صدا)
     api<MtbWatchLite>("/api/mtb-watch")
       .then((res) => setMtbWatch(res))
       .catch(() => undefined);
+    return () => clearInterval(retry);
   }, [loadDeptIndicators]);
 
   const deptByKey = new Map((deptInds ?? []).map((d) => [d.key, d]));

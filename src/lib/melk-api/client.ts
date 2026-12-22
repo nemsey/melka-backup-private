@@ -278,10 +278,14 @@ export async function probeGet(
   // پیشین هر پروب را پیش از بازگشت گوشی می‌کشت → وضعیت اتصال در حالت رله
   // همیشه «قطع» نشان داده می‌شد (شاید زندهٔ امروز). در حالت رله برای میزبان‌های
   // ملک‌تبریز، مهلت به حداکثرِ ۴۵ث بالا می‌رود (پاسخ صادقانه، نه سریع-و-دروغ).
+  // DIR-RELAY-WEBSOCKET-001 (دیاگ ۲۰۲۶-۱۲-۲۲): ۴۵→۲۵ث — پروب‌های وضعیت اکنون
+  // با اولویت ۴ صف می‌شوند (RELAY_PRIORITY_STATUS_PROBE) و پیش از موج انبوه
+  // جلا می‌گردند؛ ۲۵ث برای رفت‌وبرگشتِ این رتبه کفایت صادقانه می‌کند و UI
+  // (تایم‌اوت ۱۵ث + تازه‌سازی پس‌زمینه indicators) دیگر تا ۴۵ث معلق نمی‌ماند.
   let effectiveTimeoutMs = timeoutMs;
   try {
     if (relayModeActive() && isMelkTabrizHost(url)) {
-      effectiveTimeoutMs = Math.max(timeoutMs, 45_000);
+      effectiveTimeoutMs = Math.max(timeoutMs, 25_000);
     }
   } catch { /* تشخیص ناموفق — همان مهلت اصلی */ }
   const started = Date.now();

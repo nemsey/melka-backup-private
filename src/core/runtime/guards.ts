@@ -290,7 +290,18 @@ export async function runPreviewGuard(
       await writeAlert(db, "worker:preview-guard", message);
       return { ...base, http: 200, remoteGitSha, remoteBuildId, status: "ERROR", message, checkedAt };
     }
-    if (remoteGitSha === localHead) {
+    // DIR-RELAY-WEBSOCKET-001 (دیاگ ۲۰۲۶-۱۲-۲۲ عصر · «وضعیت مبهم») — رفع هشدار کاذب:
+    // fingerprint پخته‌شده در بیلد gitShortSha را با طول ثابت (۷ نویسه) می‌فرستد،
+    // اما `git rev-parse --short HEAD` در مخزن‌های بزرگ طول را خودکار بزرگ می‌کند
+    // (این مخزن به ۸ نویسه رسیده). مقایسهٔ اکید قبلی «5e096c4» ≠ «5e096c42» را
+    // «کهنه» می‌پنداشت و هر ۱۵ دقیقه INFRA_ALERT کاذب می‌ساخت — در حالی که preview
+    // دقیقاً همان HEAD را سرو می‌کرد. درمان: قضاوت بر پیشوندِ مشترک دو طرف
+    // (حداقل ۷ نویسهٔ معتبر hex) — تازگی واقعی، بدون حساسیت به طول.
+    const shaLike = /^[0-9a-f]+$/i;
+    const n = Math.min(remoteGitSha.length, localHead.length);
+    const prefixMatch =
+      n >= 7 && shaLike.test(remoteGitSha) && shaLike.test(localHead) && remoteGitSha.slice(0, n) === localHead.slice(0, n);
+    if (prefixMatch) {
       return {
         ...base, http: 200, remoteGitSha, remoteBuildId, status: "PASS",
         message: `preview تازه است — دامنه = HEAD محلی (${localHead}).`, checkedAt,

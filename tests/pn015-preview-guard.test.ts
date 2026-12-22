@@ -34,6 +34,17 @@ describe("PN-015/K2 — runPreviewGuard", () => {
     expect(after).toBe(before + 1);
   });
 
+  // DIR-RELAY-WEBSOCKET-001 (دیاگ ۲۰۲۶-۱۲-۲۲ عصر) — رگرسیون هشدار کاذب:
+  // fingerprint بیلد gitShortSha هفت‌نویسه‌ای می‌فرستد؛ git rev-parse محلی در
+  // مخزن بزرگ هشت نویسه برمی‌گرداند. همان کامیت = PASS (نه STALE).
+  test("۲ب: طول‌های نابرابر پیشوند یکسان (۷ نویسهٔ دامنه = ۸ نویسهٔ محلی) — PASS بدون هشدار", async () => {
+    const before = await db.auditLog.count({ where: { action: "INFRA_ALERT", actor: "worker:preview-guard" } });
+    const r = await runPreviewGuard(db, { fetcher: fakeFetch(200, { buildId: "b-2", fingerprint: { gitShortSha: "5e096c4" } }), head: "5e096c42" });
+    expect(r.status).toBe("PASS");
+    const after = await db.auditLog.count({ where: { action: "INFRA_ALERT", actor: "worker:preview-guard" } });
+    expect(after).toBe(before);
+  });
+
   test("۳: دامنه پایین (500) — ERROR + هشدار (نه استثنا)", async () => {
     const r = await runPreviewGuard(db, { fetcher: fakeFetch(503), head: "abc1234" });
     expect(r.status).toBe("ERROR");

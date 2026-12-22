@@ -93,6 +93,13 @@ export const RELAY_MAX_BATCH = 200;
 /** PN-035 (فاز ۵) — اولویت درخواست‌های تعاملی (OTP/ورود) — مقدم بر سینک حجیم */
 export const RELAY_PRIORITY_INTERACTIVE = 5;
 
+/** DIR-RELAY-WEBSOCKET-001 (دیاگ ۲۰۲۶-۱۲-۲۲): اندپوینت‌های سبکِ «وضعیت» —
+ *  proactive GETهای عمومی (enums/portalInfo/ریشهٔ gap). بدون این رتبه، پروب‌های
+ *  وضعیت با اولویت ۰ پشت موج انبوه MKT (صدها آیتم) می‌ماندند، مهلت ۲۵-۴۵ثی
+ *  می‌سوخت و قرص‌های «اتصال دپارتمان‌ها» در UI تا ابد «در حال بررسی…» می‌ماند.
+ *  ۴ = بالاتر از انبوه (۰-۲)، پایین‌تر از تعاملی (۵) — جا نمی‌گیرد با OTP. */
+export const RELAY_PRIORITY_STATUS_PROBE = 4;
+
 /**
  * DIR-CHANGES-TILE-001 (گام سوم · دستور مالک ۲۰۲۶-۱۱-۱۹) — اولویت سقف:
  * کاشی «تغییرات» (ایجاد/تغییر کدآگهی و کد درخواست طبق نظر مالک) مقدم بر
@@ -930,6 +937,16 @@ export function relayPriorityForUrl(url: string): number {
       return RELAY_PRIORITY_MAIN_SYNC;
     }
     if (/\/requests\/list(\/|$)/i.test(p)) return RELAY_PRIORITY_CATALOG_REQUESTS;
+    // DIR-RELAY-WEBSOCKET-001 (دیاگ ۲۰۲۶-۱۲-۲۲) — اندپوینت‌های سبکِ وضعیت:
+    // enums عمومی (statics/enums*) · portalInfo عمومی · ریشهٔ gap — GETهای کوچک
+    // با پاسخ <۲KB؛ اولویت ۴ تا پیش از موج انبوه جلا شوند (توضیح کامل در ثابت).
+    if (
+      /\/statics\/enums(-persian)?(\/|$)/i.test(p) ||
+      /\/public\/portalInfo(\/|$)/i.test(p) ||
+      /gap-api\./i.test(new URL(url).host) && (p === "/" || p === "/api" || p === "/api/" || p === "")
+    ) {
+      return RELAY_PRIORITY_STATUS_PROBE;
+    }
   } catch {
     /* نشانی نامعتبر — اولویت پیش‌فرض */
   }
