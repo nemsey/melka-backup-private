@@ -6354,3 +6354,19 @@ published_build_id: 9f96b9e-20261110-0605 (بیلد رسمی از HEAD همین 
 **قلاب‌های هارنس (پیش‌فرض خاموش · تولید production دست‌نخورده):** MELKA_HARNESS/MELKA_HARNESS_HOSTS/MELKA_HARNESS_INSECURE + شیم‌های CLI قرارداد ترموکس (bun:sqlite · node:zlib) فقط برای E2E سندباکس.
 
 **گاردها:** pn035 33/33 ×۲ (سریال) · dir-relay-websocket-001 32/32 ×۲ · ultra-001/002 35/35 · سوئیت کامل ۳۹۳۶ پاس (شکست‌ها: PN-031×۹ و محیطی‌های مستند — pre-existing با شاهد درخت تمیز).
+
+## ۲۰۲۶-۲۳-۱۲ — سه گام مالک: حذف فراکامل اینستاگرام (DIR-IG-PURGE-001) + چراغ ASH قبل از MKT (DIR-ASH-CONNECTION-001) + شاهکار استخراج حساس ASH (DIR-ASH-SENSITIVE-EXTRACT-001)
+
+**گام اول (حذف فراکامل اتصال اینستاگرام):** ۱۰ فایل حذف (InstagramConnectionSection + InstagramDialog + ۴ روت API + lib/instagram کامل — faPriceText/extractPriceToman به lib/format نقل مکان) · چراغ اینستاگرام از وضعیت اتصال (خانه + فشرده + گرید) · دامنهٔ بینش INSTAGRAM ایجنت + چرخش توکن + KPI انتشار پاک · جداول InstagramConnection/PostLog با مهاجرت رسمی افتادند (شاهد صادقانه: هر دو ۰ ردیف) · ستون‌های مقدس addedToInsta (۱۳۴ پرچم) و ListingRecord.instagram* محفوظ · «در انتظار اقدام» = فایل کاملِ منتقل‌نشده به CRM · گارد hotfix03 ۵→۳.
+
+**گام دوم (ASH قبل از MKT):** چراغ ashyanehApi (پروب GET ahyaneh.co · مهلت ۵ث · کش SWR + شمار M1) در سه نما — ORDER: azarmelkApi → ashyanehApi → melketunApi · گرید تنظیمات شش‌گانه (MTB·KSH·RLM·AZM·ASH·MKT).
+
+**گام سوم (شاهکار ASH — الگوی AZM عین DIR-TOKEN-EXTRACT-001/USER-SCOPE):** کشف فراژرف: مالک/آدرس عمومی نیست؛ مسیر طلا پشت ورود — /Dashboard/Properties (M1) + /Dashboard/VisitRequests (M2 — درخواست‌های بازدید موجود!) + /api/properties=۴۰۱ · فرم ورود ASP.NET کامل نگاشت شد (توکن ضدجعل + PasswordLogin/PhoneNumber/Password). تحویل: موتور ashyaneh-connector.ts (ورود کامل + خزانهٔ AES-256 'ashyaneh' + پارسرهای دفاعی M1 مالک/آدرس + M2 متقاضی + وصلهٔ غیرتهی + ASH-REQ-*) + کارت ASH در توکن سامانه‌ها (موبایل+رمز · هفتمین سامانه · connect-ash/reset-ash/sync-ash) + گرهٔ ASH در ارکستراتور (ashyaneh-mvc · چرخهٔ ۶ساعته). صداقت قانون ۱۶: auth_required زنده (شاهد live-witness.json — عین الگوی AZM پیش از اتصال مالک) — با یک اتصال از کارت ASH، استخراج حساس همان لحظه اجرا می‌شود.
+
+**غنی‌سازی افزوده (دیمن زنده):** خزش بازخوردنی جزئیات ۴٬۷۷۷ آگهی — اتاق/طبقه/سال ساخت روی ستون‌های واقعی + سند/سازه/سکونت/گرمایش/GPS/قیمت کارشناسی در detailsJson (۶۳۲+ صفحه هنگام گزارش — قانون ۱۳/۴/۲۰).
+
+**گاردها:** ۱۵ تازه dir-ash-sensitive-extract-001 + ۸ به‌روز (توازن مدل ۷۵=۷۵ · registry شش‌گانه · MKT ۲-ب/۲-پ · hotfix03 · p6530 · listing · phase2 · pn012 آینهٔ v1 گمشدهٔ results-batch ترمیم ۱۰/۱۰) · tsc صفر · سوئیت ۳٬۸۹۳+ pass — شکست‌ها همگی خط پایه (تفکیک با worktree مبنا: APK/QR · رله · بکاپ/فروشگاه پاک‌شده از ریست · موازی-DB) — صفر شکست تازه.
+
+**حادثه‌ها و بازسازی صادقانه:** دو چرخهٔ reset-guard (بازسازی کامل + کامیت فوری) · پاک‌شدن node_modules توسط عامل پلتفرمی (نصب تازه ×۴ — DIR-BUNHEAL-001) · رستاخیز رسمی کامل: **RESURRECTION COMPLETE — live buildId = HEAD = a266d8db** (G3 سبز).
+
+**preview_build_id:** `f27f1f81-20261222-2227` (رستاخیز نهایی پس از کامیت‌های سندی — live == HEAD · drift صفر · G3 سبز؛ بیلد کد: a266d8db-20261222-2148 و دو کامیت پس از آن صرفاً تست/گزارش)
