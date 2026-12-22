@@ -46,14 +46,14 @@ describe("DIR-MKT-EXPAND-002 · گام اول — نمایش کد درخواست
 /* ═══════════════ گام سوم — دپارتمان ملکتون (MKT) ═══════════════ */
 
 describe("DIR-MKT-EXPAND-002 · گام سوم — دپارتمان ملکتون MKT", () => {
-  test("۳-الف: رجیستری پنج‌گانه — melketun عضو کامل (کلید · مقدار DB · اختصار · نام · رنگ چیپ)", () => {
+  test("۳-الف: رجیستری شش‌گانه — melketun عضو کامل (کلید · مقدار DB · اختصار · نام · رنگ چیپ)", () => {
     expect(TENANT_KEYS).toContain("melketun");
     expect(TENANT_FA.melketun).toBe("MKT");
     expect(TENANT_FA_FULL.melketun).toBe("ملکتون");
     expect(TENANT_DB_VALUES.melketun).toBe("melketun");
     expect(TENANT_CHIP_CLASS.melketun).toBeTruthy();
     expect(isTenantKey("melketun")).toBe(true);
-    expect(TENANT_KEYS.length).toBe(5);
+    expect(TENANT_KEYS.length).toBe(6); // DIR-ASHYANEH-EXTRACT-001 (۱۴۰۵/۱۰/۰۴): ششمین دپارتمان ASH (آشیانه) افزوده شد
   });
 
   test("۳-ب: خزانهٔ MKT — کلید DepartmentSession = melketun (معنای vault:department:MKT:credentials) + راز هرگز در env/کد", () => {
