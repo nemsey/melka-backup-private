@@ -254,9 +254,18 @@ export async function GET(request: NextRequest) {
         .map((p) => ({ fullName: p.fullName, mobile: p.mobile }));
     const tabrizMobileIndex = buildExpertMobileIndex(tabrizExpertRows, profileRowsOf("tabriz"));
     const mktMobileIndex = buildExpertMobileIndex(mktExpertRows, profileRowsOf("melketun"));
+    // DIR-ASHYANEH-EXTRACT-001 (فاز ۴) — شاخص موبایل مشاوران ASH از رجیستری M4 خودشان
+    const ashExpertRows = experts
+      .filter((e) => e.tenantId === "ashyaneh")
+      .map((e) => ({ fullName: e.fullName, mobile: (e as { mobile?: string | null }).mobile ?? null }));
+    const ashMobileIndex = buildExpertMobileIndex(ashExpertRows, profileRowsOf("ashyaneh"));
     /** شاخص موبایل ردیف — بر پایهٔ دپارتمان خود رکورد (نه رجیستری مخلوط) */
     const mobileIndexOf = (tenantKey: TenantKey | null): ReturnType<typeof buildExpertMobileIndex> =>
-      tenantKey === "melketun" ? mktMobileIndex : tabrizMobileIndex;
+      tenantKey === "melketun"
+        ? mktMobileIndex
+        : tenantKey === "ashyaneh"
+          ? ashMobileIndex // DIR-ASHYANEH-EXTRACT-001 — موبایل مشاور از رجیستری M4 آشیانه
+          : tabrizMobileIndex;
     /** شعبهٔ ردیف — تفکیک دپارتمانی:
      *  · tabriz: زنجیرهٔ تفکیک PM ← نقشهٔ مالک ← کسب‌وکار (عین پیشین)
      *  · melketun: شعبهٔ کارشناس از رجیستری M4 ملکتون ← آژانس خود رکورد (اگر شعبهٔ معتبر MKT)

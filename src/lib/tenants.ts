@@ -23,7 +23,7 @@
  * ═══════════════════════════════════════════════════════════════════════════
  */
 
-export type TenantKey = "tabriz" | "kalanshahr" | "royalmelk" | "azarmelk" | "melketun";
+export type TenantKey = "tabriz" | "kalanshahr" | "royalmelk" | "azarmelk" | "melketun" | "ashyaneh";
 
 export const TENANT_DB_VALUES = {
   tabriz: "melk-tabriz",
@@ -31,15 +31,16 @@ export const TENANT_DB_VALUES = {
   royalmelk: "royalmelk",
   azarmelk: "azarmelk",
   melketun: "melketun",
+  ashyaneh: "ashyaneh",
 } as const;
 
 /** کلید tenant معتبر است؟ (ورودی API) */
 export function isTenantKey(v: string | null | undefined): v is TenantKey {
-  return v === "tabriz" || v === "kalanshahr" || v === "royalmelk" || v === "azarmelk" || v === "melketun";
+  return v === "tabriz" || v === "kalanshahr" || v === "royalmelk" || v === "azarmelk" || v === "melketun" || v === "ashyaneh";
 }
 
 /** ترتیب نمایش دپارتمان‌ها در فیلتر/ستون فهرست‌ها (عین ترتیب دستور مالک PN-087 + MKT) */
-export const TENANT_KEYS: readonly TenantKey[] = ["tabriz", "kalanshahr", "royalmelk", "azarmelk", "melketun"];
+export const TENANT_KEYS: readonly TenantKey[] = ["tabriz", "kalanshahr", "royalmelk", "azarmelk", "melketun", "ashyaneh"];
 
 /* ═══════════════════════════════════════════════════════════════════════════
  * PN-047/گام اول-۱ (دستور مالک ۱۴۰۵/۰۷/۲۹) — هویت مستقل کاشی‌های هر داشبورد
@@ -61,6 +62,7 @@ export const TENANT_TILE_IDENTITY: Record<TenantKey, Record<TenantTileKind, stri
   royalmelk: { listings: "M1", requests: "M2", transactions: "M3", experts: "M4" },
   azarmelk: { listings: "M1", requests: "M2", transactions: "M3", experts: "M4" },
   melketun: { listings: "M1", requests: "M2", transactions: "M3", experts: "M4" },
+  ashyaneh: { listings: "M1", requests: "M2", transactions: "M3", experts: "M4" },
 };
 
 /** برچسب فارسی هر کاشی (مشترک) */
@@ -83,6 +85,7 @@ export const TENANT_FA: Record<TenantKey, string> = {
   royalmelk: "RLM",
   azarmelk: "AZM",
   melketun: "MKT",
+  ashyaneh: "ASH",
 };
 
 /** نام کامل فارسی هر دپارتمان — دادهٔ رجیستری «داخلی» (lookup معکوس فیلترهای
@@ -94,6 +97,7 @@ export const TENANT_FA_FULL: Record<TenantKey, string> = {
   royalmelk: "رویال ملک",
   azarmelk: "آذر ملک",
   melketun: "ملکتون",
+  ashyaneh: "آشیانه",
 };
 
 /** گزینش برچسب کامل یک دپارتمان — DIR-MASTER-TOUCH (ثالثاً · دستور مالک گام چهارم
@@ -109,6 +113,7 @@ export const TENANT_CHIP_CLASS: Record<TenantKey, string> = {
   royalmelk: "bg-violet-50 text-violet-700 border-violet-200",
   azarmelk: "bg-amber-50 text-amber-700 border-amber-200",
   melketun: "bg-rose-50 text-rose-700 border-rose-200",
+  ashyaneh: "bg-cyan-50 text-cyan-700 border-cyan-200",
 };
 
 /**

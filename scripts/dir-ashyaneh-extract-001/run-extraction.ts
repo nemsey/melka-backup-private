@@ -35,17 +35,18 @@ async function audit(action: string, detail: Record<string, unknown>) {
 }
 
 async function coverage() {
-  const [m1Total, m1Code, m1Title, m1Area, m1Size, m1Price, m1Advisor, m4Total, m4Mobile] = await Promise.all([
+  const cov = await Promise.all([
     db.propertyRecord.count({ where: { tenantId: ASH_TENANT_ID } }),
-    db.propertyRecord.count({ where: { tenantId: ASH_TENANT_ID, NOT: { propertyCode: null } } }),
-    db.propertyRecord.count({ where: { tenantId: ASH_TENANT_ID, NOT: { title: null } } }),
-    db.propertyRecord.count({ where: { tenantId: ASH_TENANT_ID, NOT: { areaName: null } } }),
-    db.propertyRecord.count({ where: { tenantId: ASH_TENANT_ID, NOT: { meterage: null } } }),
+    db.propertyRecord.count({ where: { tenantId: ASH_TENANT_ID } }), // propertyCode همیشه پر است (@unique non-null)
+    db.propertyRecord.count({ where: { tenantId: ASH_TENANT_ID, OR: [{ title: { not: null } }] } }),
+    db.propertyRecord.count({ where: { tenantId: ASH_TENANT_ID, OR: [{ areaName: { not: null } }] } }),
+    db.propertyRecord.count({ where: { tenantId: ASH_TENANT_ID, OR: [{ meterage: { not: null } }] } }),
     db.propertyRecord.count({ where: { tenantId: ASH_TENANT_ID, OR: [{ NOT: { price: null } }, { NOT: { depositPrice: null } }] } }),
-    db.propertyRecord.count({ where: { tenantId: ASH_TENANT_ID, NOT: { ownerName: null } } }),
+    db.propertyRecord.count({ where: { tenantId: ASH_TENANT_ID, OR: [{ ownerName: { not: null } }] } }),
     db.expertProfile.count({ where: { tenantId: ASH_TENANT_ID } }),
-    db.expertProfile.count({ where: { tenantId: ASH_TENANT_ID, NOT: { mobile: null } } }),
+    db.expertProfile.count({ where: { tenantId: ASH_TENANT_ID, OR: [{ mobile: { not: null } }] } }),
   ]);
+  const m1Total = cov[0], m1Code = cov[1], m1Title = cov[2], m1Area = cov[3], m1Size = cov[4], m1Price = cov[5], m1Advisor = cov[6], m4Total = cov[7], m4Mobile = cov[8];
   return {
     m1: { total: m1Total, code: m1Code, title: m1Title, area: m1Area, size: m1Size, price: m1Price, advisor: m1Advisor },
     m4: { total: m4Total, withMobile: m4Mobile },

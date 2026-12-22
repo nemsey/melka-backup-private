@@ -60,6 +60,8 @@ const TENANT_LABELS: Record<InfoTenant, string> = {
   azarmelk: "AZM (پلتفرم جهات — API عمومی)",
   // DIR-MKT-EXPAND-002 · گام سوم — پنجمین دپارتمان
   melketun: "MKT (CRM اختصاصی Vtiger — حساب شخصی)",
+  // DIR-ASHYANEH-EXTRACT-001 — ششمین دپارتمان (حکم شورا ۱۴۰۵/۱۰/۰۴)
+  ashyaneh: "ASH (وب‌سایت عمومی ashyaneh.co — تبریز)",
 };
 
 /** تهی/خالی → «— (تهی)» — هرگز صفر (اصل ۱: صفر = دروغ) */
