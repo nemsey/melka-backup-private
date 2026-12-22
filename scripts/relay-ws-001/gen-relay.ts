@@ -1,9 +1,7 @@
 /**
- * DIR-RELAY-WEBSOCKET-001 — مولد اسکریپت رله برای هارنس E2E
- * ----------------------------------------------------------
- * اسکریپت رله را با پیکربندی دلخواه (سرور آزمون محلی) تولید می‌کند.
+ * scripts/relay-ws-001/gen-relay.ts — مولد اسکریپت رله برای هارنس E2E (نسل U)
+ * قانون ۱۶: خروجی عین buildRelayScript تولیدی است — هیچ مقداری جعل نمی‌شود.
  * اجرا: bun scripts/relay-ws-001/gen-relay.ts <serverUrl> <outPath> [deviceId] [secret]
- * قانون ۱۶: هیچ مقداری جعل نمی‌شود — خروجی عین buildRelayScript تولیدی است.
  */
 import { buildRelayScript } from "../../src/lib/melk-api/relay-script";
 import { writeFileSync } from "fs";
