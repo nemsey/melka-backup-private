@@ -6385,4 +6385,6 @@ published_build_id: 9f96b9e-20261110-0605 (بیلد رسمی از HEAD همین 
 
 **شاهدهای زنده:** scripts/dir-ksh-rlm-master-001/ (probe-session · probe-platform · sweep-v2-all · dump-pending · test-cookie/limit · run-live-masterpiece) — همه قابل بازاجرا.
 
-**preview_build_id:** در انتظار بیلد نهایی این کامیت (پس از commit + build + restart ثبت می‌شود).
+**حادثهٔ reset-guard (درس بزرگ پایداری):** هر دو کامیت امشب یک‌بار توسط گارد بازنشانیِ بقا پاک شدند — منطق گارد: HEAD محلی ≠ main آینهٔ گیت‌هاب (کامیت‌ها push نشده بودند) = ناهنجاری → fetch + reset --hard به آینه (شاهد: upload/.survival/recovery-log.jsonl — «ahead-of-mirror» ساعت ۲۳:۵۳). درمان ریشه‌ای: **push فوری پس از هر کامیت به melka-backup** (0eaee259..805bd53a) — از این پس گارد HEALTHY equal می‌بیند (وارسی دستی: سبز). داده و بیلد زنده هرگز قربانی نشدند (DB دست‌نخورده · سرور روی بیلد 805bd53a بالا ماند).
+
+**preview_build_id:** `805bd53a-20261222-2351` (بیلد نهایی چهار گام — live == HEAD == mirror · G3 سبز · GET / → 200 · نوار شش‌گانه با ASH بین AZM و MKT).
