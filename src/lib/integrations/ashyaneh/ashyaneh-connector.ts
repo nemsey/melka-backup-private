@@ -278,14 +278,25 @@ function toEnDigits(s: string): string {
     .replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d)));
 }
 
-/** استخراج موبایل ایران از متن آزاد — نرمال‌شده به 09xxxxxxxxx */
+/** استخراج موبایل ایران از متن آزاد — نرمال‌شده به 09xxxxxxxxx
+ * (اجرای متوالی ارقام یا شمارهٔ کامل با جداکنندهٔ فاصله/خط تیره — نه چسبیدهٔ دو شماره) */
 export function extractAshMobile(text: string): string | null {
-  const m = toEnDigits(text).match(MOBILE_RE);
-  if (!m) return null;
-  let digits = m[0].replace(/\D/g, "");
-  if (digits.startsWith("98")) digits = `0${digits.slice(2)}`;
-  if (digits.length === 10 && digits.startsWith("9")) digits = `0${digits}`;
-  return /^09\d{9}$/.test(digits) ? digits : null;
+  if (!text) return null;
+  const norm = toEnDigits(text);
+  const normalize = (d: string): string | null => {
+    let digits = d.replace(/\D/g, "");
+    if (digits.startsWith("98")) digits = `0${digits.slice(2)}`;
+    if (digits.length === 10 && digits.startsWith("9")) digits = `0${digits}`;
+    return /^09\d{9}$/.test(digits) ? digits : null;
+  };
+  // مسیر ۱: اجرای متوالی ارقام (بدون جداکننده)
+  const m = norm.match(MOBILE_RE);
+  if (m) return normalize(m[0]);
+  // مسیر ۲: کل رشته فقط یک شماره است اما جداکننده دارد (+98 914 111 2233)
+  if (/^[\d\s+\-()]+$/.test(norm.trim()) && /(?:\+?98|0)?9[\d\s\-]{9,}$/.test(norm.trim())) {
+    return normalize(norm);
+  }
+  return null;
 }
 
 /** ردیف M1 حساس داشبورد — عین هدف شاهکار: ستون مالک + ستون آدرس */

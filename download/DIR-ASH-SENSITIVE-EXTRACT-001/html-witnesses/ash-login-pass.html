@@ -1,0 +1,131 @@
+
+
+<!DOCTYPE html>
+<html lang="fa" class="light-style customizer-hide" dir="rtl" data-theme="theme-default" data-assets-path="/Dashboard-assets/" data-template="horizontal-menu-template">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, minimum-scale=1.0, maximum-scale=1.0">
+
+    <title>ورود |  سامانه جامع املاک آشیانه</title>
+
+    <meta name="description" content="">
+
+    <!-- Favicon -->
+    <link rel="icon" type="image/x-icon" href="/Dashboard-assets/img/favicon/favicon.ico">
+
+    <!-- Icons -->
+    <link rel="stylesheet" href="/Dashboard-assets/vendor/fonts/boxicons.css">
+    <link rel="stylesheet" href="/Dashboard-assets/vendor/fonts/fontawesome.css">
+    <link rel="stylesheet" href="/Dashboard-assets/vendor/fonts/flag-icons.css">
+
+    <!-- Core CSS -->
+    <link rel="stylesheet" href="/Dashboard-assets/vendor/css/rtl/core.css" class="template-customizer-core-css">
+    <link rel="stylesheet" href="/Dashboard-assets/vendor/css/rtl/theme-default.css" class="template-customizer-theme-css">
+    <link rel="stylesheet" href="/Dashboard-assets/css/demo.css">
+    <link rel="stylesheet" href="/Dashboard-assets/vendor/css/rtl/rtl.css">
+
+    <!-- Vendors CSS -->
+    <link rel="stylesheet" href="/Dashboard-assets/vendor/libs/perfect-scrollbar/perfect-scrollbar.css">
+    <link rel="stylesheet" href="/Dashboard-assets/vendor/libs/typeahead-js/typeahead.css">
+    <!-- Vendor -->
+    <link rel="stylesheet" href="/Dashboard-assets/vendor/libs/formvalidation/dist/css/formValidation.min.css">
+
+    <!-- Page CSS -->
+    <!-- Page -->
+    <link rel="stylesheet" href="/Dashboard-assets/vendor/css/pages/page-auth.css">
+    <!-- Helpers -->
+    <script src="/Dashboard-assets/vendor/js/helpers.js"></script>
+
+    <!--! Template customizer & Theme config files MUST be included after core stylesheets and helpers.js in the <head> section -->
+    <!--? Template customizer: To hide customizer set displayCustomizer value false in config.js.  -->
+    <script src="/Dashboard-assets/vendor/js/template-customizer.js"></script>
+    <!--? Config:  Mandatory theme config file contain global vars & default theme options, Set your preferred theme option in this file.  -->
+    <script src="/Dashboard-assets/js/config.js"></script>
+
+    <link href="/lib/sweetalert2/sweetalert2.css" rel="stylesheet" />
+
+</head>
+
+<body>
+    <!-- Content -->
+
+    <div class="container-xxl">
+        <div class="authentication-wrapper authentication-basic container-p-y">
+            <div class="authentication-inner py-4">
+                <!-- Register -->
+                <div class="card">
+                    <div class="card-body">
+                        <!-- Logo -->
+                        <div class="app-brand justify-content-center">
+                            <a href="/" class="app-brand-link gap-2">
+                                <span class="app-brand-logo">
+                                    <img src="/images/Logo.png" style="width:150px;height:150px;" />
+                                </span>
+                            </a>
+                        </div>
+                        <!-- /Logo -->
+                        <h4 class="mb-2">به آشیانه خوش آمدید!</h4>
+                        <p class="mb-4">سامانه جامع املاک </p>
+
+                        <form id="formAuthentication" class="mb-3" method="POST" action="/Login">
+                            <input type="hidden" name="RequestedUrl" value="/Dashboard" />
+                                <input type="hidden" name="PasswordLogin" value="true" />
+                                <div class="mb-3">
+                                    <label for="email" class="form-label">شماره همراه</label>
+                                    <input type="text" class="form-control text-start" dir="ltr" placeholder="شماره تماس خود را وارد نمایید" autofocus data-val="true" data-val-maxlength="شماره تلفن همراه نباید بیشتر از 11 کاراکار باشد" data-val-maxlength-max="11" data-val-minlength="شماره تلفن همراه نباید کمتر از 11 کاراکار باشد" data-val-minlength-min="11" data-val-required="این فیلد اجباری است" id="PhoneNumber" maxlength="11" name="PhoneNumber" value="">
+                                </div>
+                                    <div class="mb-3">
+                                        <label for="Password" class="form-label">گذرواژه</label>
+                                        <input type="password" class="form-control text-start" dir="ltr" placeholder="رمز  خود را وارد نمایید" id="Password" name="Password">
+                                    </div>
+                                    <div class="mb-3">
+                                        <button class="btn btn-primary d-grid w-100" type="submit">ورود به سیستم</button>
+                                    </div>
+                                    <div class="text-center">
+                                        <a href="/Login?PasswordLogin=False"> ورود با کد یکبار مصرف  </a>
+                                    </div>
+
+                        <input name="__RequestVerificationToken" type="hidden" value="CfDJ8NtHL6wQgelGgw6jmSNlUdKPqkwD8Jvcxu6nyFzYFbyr_5CxpaQscsXEaqmSEDHdzMQwCXdl34Ws8EHdMi0cVPXhbss__p83P4LUn6LS7MibkA3MalpJvygdxAxLdwk-9GMHZ5yo_r-HUsHMdhmwYvE" /></form>
+
+
+                    </div>
+                </div>
+                <!-- /Register -->
+            </div>
+        </div>
+    </div>
+
+    <!-- / Content -->
+    <!-- Core JS -->
+    <!-- build:js assets/vendor/js/core.js -->
+    <script src="/Dashboard-assets/vendor/libs/jquery/jquery.js"></script>
+    <script src="/Dashboard-assets/vendor/libs/popper/popper.js"></script>
+    <script src="/Dashboard-assets/vendor/js/bootstrap.js"></script>
+    <script src="/Dashboard-assets/vendor/libs/perfect-scrollbar/perfect-scrollbar.js"></script>
+
+    <script src="/Dashboard-assets/vendor/libs/hammer/hammer.js"></script>
+
+    <script src="/Dashboard-assets/vendor/libs/i18n/i18n.js"></script>
+    <script src="/Dashboard-assets/vendor/libs/typeahead-js/typeahead.js"></script>
+
+    <script src="/Dashboard-assets/vendor/js/menu.js"></script>
+    <!-- endbuild -->
+    <!-- Vendors JS -->
+    <script src="/Dashboard-assets/vendor/libs/formvalidation/dist/js/FormValidation.min.js"></script>
+    <script src="/Dashboard-assets/vendor/libs/formvalidation/dist/js/plugins/Bootstrap5.min.js"></script>
+    <script src="/Dashboard-assets/vendor/libs/formvalidation/dist/js/plugins/AutoFocus.min.js"></script>
+
+    <!-- Main JS -->
+    <script src="/Dashboard-assets/js/main.js"></script>
+
+    <!-- Page JS -->
+    <script src="/Dashboard-assets/js/pages-auth.js"></script>
+    <script src="/Dashboard-assets/js/pages-auth-two-steps.js"></script>
+
+    <script src="/lib/sweetalert2/sweetalert2.js"></script>
+
+    
+
+
+</body>
+</html>
