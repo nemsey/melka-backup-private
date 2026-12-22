@@ -511,3 +511,173 @@ export async function probeAshyanehRequests(
   witnesses.push("فهرست عمومی درخواست مشتری در هیچ‌یک از صفحات عمومی لینک نشده — /Dashboard/* نیازمند ورود");
   return { available: false, witnesses, endpointsProbed: candidates };
 }
+
+/* ═══════════════════════ DIR-ASH-SENSITIVE-EXTRACT-001 — غنی‌سازی افزودهٔ صفحات جزئیات (گام سوم-ج) ═══════════════════════ */
+
+/** فیلدهای قابل‌استخراج از صفحهٔ جزئیات هر آگهی (عمومی — افزایشی · قانون ۴) */
+export interface AshDetailFields {
+  code: string | null;
+  rooms: number | null;
+  floor: string | null;
+  buildYear: number | null;
+  docType: string | null;
+  constructionType: string | null;
+  occupancy: string | null;
+  heating: string | null;
+  gpsLat: number | null;
+  gpsLng: number | null;
+  priceEvaluation: string | null;
+  areaName: string | null;
+}
+
+/**
+ * پارس دفاعی صفحهٔ جزئیات /Property/Detail/{id} — جدول مشخصات (برچسب‌های
+ * شناخته‌شدهٔ الگوی واقعی سایت — مقادیر فارسی هم پذیرفته می‌شوند) + مختصات نقشه.
+ * سپری‌شده روی صفحات واقعی 70480/70487/70424.
+ */
+export function parseAshDetailPage(html: string): AshDetailFields {
+  const out: AshDetailFields = {
+    code: null, rooms: null, floor: null, buildYear: null, docType: null,
+    constructionType: null, occupancy: null, heating: null,
+    gpsLat: null, gpsLng: null, priceEvaluation: null, areaName: null,
+  };
+  const codeM = html.match(/کد\s*آگهی\s*(?::|‌)?\s*(?:<\/[^>]+>\s*)?(\d{3,8})/);
+  if (codeM) out.code = codeM[1];
+  const txt = html
+    .replace(/<(script|style)[\s\S]*?<\/\1>/g, " ")
+    .replace(/<[^>]+>/g, "\n");
+  const lines = txt.split("\n").map((l) => l.trim()).filter(Boolean);
+  const KNOWN_LABELS = [
+    "کد آگهی", "منطقه", "متراژ", "نوع سند", "نوع سازه", "تعداد واحد در طبقه", "طبقات کل ساختمان",
+    "وضعیت سکونت", "سرویس بهداشتی", "گرمایش", "تامین کننده آبگرم", "نوع کابینت", "متراژ گذر",
+    "طبقه", "تعداد اتاق", "جهت ساختمان", "جنس کف", "سال ساخت", "نمای ساختمان",
+  ];
+  const specMap = new Map<string, string>();
+  for (let i = 0; i < lines.length - 1; i++) {
+    const label = lines[i];
+    if (KNOWN_LABELS.includes(label)) {
+      const value = lines[i + 1];
+      if (value && value.length > 0 && value.length <= 80 && !KNOWN_LABELS.includes(value)) {
+        specMap.set(label, value);
+      }
+    }
+  }
+  const spec = (k: string): string | null => specMap.get(k)?.trim() || null;
+  const roomsRaw = spec("تعداد اتاق");
+  if (roomsRaw && /^\d+$/.test(roomsRaw)) out.rooms = Number(roomsRaw);
+  out.floor = spec("طبقه");
+  const yearRaw = spec("سال ساخت");
+  if (yearRaw) {
+    const y = yearRaw.replace(/[۰-۹]/g, (d) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(d)));
+    const n = Number(y.replace(/\D/g, ""));
+    if (Number.isFinite(n) && n >= 1300 && n <= 1500) out.buildYear = n;
+  }
+  out.docType = spec("نوع سند");
+  out.constructionType = spec("نوع سازه");
+  out.occupancy = spec("وضعیت سکونت");
+  out.heating = spec("گرمایش");
+  out.areaName = spec("منطقه");
+  // مختصات نقشهٔ Leaflet — نمونهٔ واقعی با ممی فارسی: L.circle([38٫0771…, 46٫3745…]
+  const coordM = html.match(/(?:setView|L\.circle)\(\[\s*([\d٫.,]+)\s*,\s*([\d٫.,]+)\s*\]/);
+  if (coordM) {
+    const lat = Number(coordM[1].replace(/٫/g, ".").replace(/,/g, "."));
+    const lng = Number(coordM[2].replace(/٫/g, ".").replace(/,/g, "."));
+    if (Number.isFinite(lat) && Number.isFinite(lng) && lat > 37 && lat < 40 && lng > 45 && lng < 48) {
+      out.gpsLat = lat;
+      out.gpsLng = lng;
+    }
+  }
+  const evalM = html.match(/قیمت\s*کارشناسی\s*آشیانه[\s\S]{0,200}?قیمت\s*فروشنده[\s\S]{0,120}?(گرون|معقول|ارزون)/);
+  if (evalM) out.priceEvaluation = evalM[1];
+  return out;
+}
+
+/** نتیجهٔ غنی‌سازی جزئیات (گام سوم-ج — افزایشی) */
+export interface AshDetailEnrichResult {
+  scanned: number;
+  patched: number;
+  failed: number;
+  errors: string[];
+  done: boolean;
+}
+
+/**
+ * غنی‌سازی افزودهٔ M1 آشیانه از صفحات جزئیات عمومی (اتاق/طبقه/سال ساخت روی ستون‌های
+ * واقعی + سند/سازه/سکونت/گرمایش/مختصات GPS/قیمت کارشناسی در detailsJson — الگوی MKT)
+ * — وصلهٔ غیرتهی (قانون ۴) · تأخیر ۱٫۵s (قانون ۱۳) · شاهد AuditLog هر صفحه (قانون ۲۰).
+ * بازخوردنی: ردیف بدون پرچم detailEnriched فقط یک بار خوانده می‌شود (حتی اگر
+ * برخی فیلدها در صفحه خالی بودند — یک بازدید، یک ردیف).
+ */
+export async function enrichAshyanehDetails(
+  dbParam: PrismaClient | null,
+  opts: AshCrawlOptions & { batchLimit?: number } = {},
+): Promise<AshDetailEnrichResult> {
+  const db = (dbParam ?? (await import("@/lib/db")).db) as unknown as PrismaClient;
+  const result: AshDetailEnrichResult = { scanned: 0, patched: 0, failed: 0, errors: [], done: true };
+  const limit = Math.min(opts.batchLimit ?? 120, 600);
+  const rows = await db.propertyRecord.findMany({
+    where: {
+      tenantId: ASH_TENANT_ID,
+      detailsJson: { contains: '"propertyUrlId":' },
+      NOT: { detailsJson: { contains: '"detailEnriched":true' } },
+    },
+    select: { id: true, propertyCode: true, detailsJson: true, rooms: true, floor: true, buildYear: true },
+    take: limit,
+  });
+  if (rows.length === 0) return result;
+  result.done = false;
+  for (const row of rows) {
+    let urlId: string | null = null;
+    let details: Record<string, unknown> = {};
+    try {
+      details = JSON.parse(row.detailsJson ?? "{}") as Record<string, unknown>;
+      urlId = (details as { propertyUrlId?: string }).propertyUrlId ?? null;
+    } catch {
+      urlId = null;
+    }
+    if (!urlId) continue;
+    const endpoint = `/Property/Detail/${urlId}`;
+    const res = await ashFetch(endpoint);
+    result.scanned++;
+    opts.audit?.({
+      endpoint: `GET ${endpoint}`,
+      status: res.status,
+      row_count: res.status === 200 ? 1 : 0,
+      duration_ms: res.durationMs,
+      ...(res.error ? { error: res.error } : {}),
+    });
+    if (res.status !== 200) {
+      result.failed++;
+      if (result.errors.length < 30) result.errors.push(`${row.propertyCode}: HTTP ${res.status}`);
+      await sleep(PAGE_DELAY_MS);
+      continue;
+    }
+    const f = parseAshDetailPage(res.html);
+    const patch: Record<string, unknown> = {};
+    if (row.rooms == null && f.rooms != null) patch.rooms = f.rooms;
+    if (row.floor == null && f.floor != null && /^\d+$/.test(f.floor)) patch.floor = Number(f.floor);
+    if (row.buildYear == null && f.buildYear != null) patch.buildYear = f.buildYear;
+    const detailAdd: Record<string, string> = {};
+    if (f.docType) detailAdd["نوع سند"] = f.docType;
+    if (f.constructionType) detailAdd["نوع سازه"] = f.constructionType;
+    if (f.occupancy) detailAdd["وضعیت سکونت"] = f.occupancy;
+    if (f.heating) detailAdd["گرمایش"] = f.heating;
+    if (f.gpsLat != null && f.gpsLng != null) detailAdd["GPS (صفحهٔ جزئیات)"] = `${f.gpsLat},${f.gpsLng}`;
+    if (f.priceEvaluation) detailAdd["قیمت کارشناسی آشیانه"] = f.priceEvaluation;
+    if (f.floor) detailAdd["طبقه (جزئیات)"] = f.floor;
+    const merged = { ...(details as Record<string, unknown>), ...detailAdd, detailEnriched: true, detailEnrichedAt: new Date().toISOString() };
+    patch.detailsJson = JSON.stringify(merged);
+    if (Object.keys(patch).length > 0) {
+      patch.updatedAt = new Date();
+      try {
+        await db.propertyRecord.update({ where: { id: row.id }, data: patch as never });
+        result.patched++;
+      } catch (e) {
+        result.failed++;
+        if (result.errors.length < 30) result.errors.push(`patch ${row.propertyCode}: ${e instanceof Error ? e.message.slice(0, 80) : "err"}`);
+      }
+    }
+    await sleep(PAGE_DELAY_MS); // قانون ۱۳
+  }
+  return result;
+}

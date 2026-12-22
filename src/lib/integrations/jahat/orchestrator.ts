@@ -42,6 +42,8 @@ import { runWithBulkhead } from "./circuit-breaker";
 import { enqueueDLQ } from "./dlq";
 // DIR-MKT-EXPAND-002 · گام سوم — موتور مستقل ملکتون (Vtiger CRM — غیر جهات)
 import { runMktSync, type MktSyncStats } from "../melketun/mkt-connector";
+// DIR-ASH-SENSITIVE-EXTRACT-001 — موتور مستقل آشیانه (ASP.NET Core MVC — غیر جهات)
+import { runAshSensitiveExtraction, type AshSyncStats } from "../ashyaneh/ashyaneh-connector";
 
 /**
  *(DIR-MKT-EXPAND-002) — آداپتور گرهٔ ملکتون: آمار سینک MKT (M1/M2/M4) →
@@ -61,6 +63,29 @@ async function runMelketunNode(
     ownerCandidates: s.listingsCandidates,
     requestWritten: s.requestWritten,
     requestCandidates: s.requestCandidates,
+    durationMs: s.durationMs,
+    ran: s.ran,
+  };
+}
+
+/**
+ * (DIR-ASH-SENSITIVE-EXTRACT-001 · شاهکار ASH) — آداپتور گرهٔ آشیانه:
+ * استخراج حساس M1 (ستون مالک + ستون آدرس) + M2 (درخواست بازدید با ستون متقاضی)
+ * از داشبورد ahyaneh.co → DiscoveryStageStats حلقهٔ رجیستری (نگاشت صادقانه).
+ */
+async function runAshyanehNode(
+  dbParam: PrismaClient | null,
+  source: "auto" | "manual" | "cycle",
+): Promise<DiscoveryStageStats & { ran: boolean }> {
+  const s: AshSyncStats = await runAshSensitiveExtraction(dbParam, { source });
+  return {
+    state: s.state,
+    detail: s.detail,
+    endpoint: "https://ashyaneh.co (ASP.NET Core MVC — Dashboard/Properties · Dashboard/VisitRequests)",
+    ownerPatched: s.ownerPatched + s.ownerCreated,
+    ownerCandidates: s.ownerRowsSeen,
+    requestWritten: s.requestWritten,
+    requestCandidates: s.requestRowsSeen,
     durationMs: s.durationMs,
     ran: s.ran,
   };
@@ -90,7 +115,7 @@ export interface DepartmentRegistryRow {
 export interface DepartmentNode {
   /** کلید tenant (عین tenants.ts) یا کد رجیستری برای گرهٔ خودکار */
   key: string;
-  kind: "jahat" | "tabriz" | "auto" | "melketun";
+  kind: "jahat" | "tabriz" | "auto" | "melketun" | "ashyaneh";
   fa: string;
   /** هدف مرورگی Playwright — تزریق سشن مادر با همان مکانیزم واحد */
   headlessTarget: HeadlessTarget;
@@ -115,6 +140,18 @@ const REGISTRY_SEED: ReadonlyArray<DepartmentRegistryRow> = [
     isActive: true,
     syncInterval: 360,
     connectorType: "vtiger-inertia",
+  },
+  {
+    // DIR-ASH-SENSITIVE-EXTRACT-001 — گرهٔ آشیانه (ASH): سایت ASP.NET Core MVC؛
+    // موتور مستقل ashyaneh-connector (دارشبورد مالک/متقاضی) — نه جهات
+    code: "ASH",
+    name: "ASH",
+    baseUrl: "https://ashyaneh.co",
+    publicSite: "https://ashyaneh.co",
+    authMethod: "phone_password",
+    isActive: true,
+    syncInterval: 360,
+    connectorType: "ashyaneh-mvc",
   },
 ];
 
@@ -222,6 +259,16 @@ export function resolveDepartmentNode(row: DepartmentRegistryRow): DepartmentNod
       headlessTarget: { key: "melketun", fa: "MKT", website: "https://melketun.com", panelPaths: [], ownerPatterns: [], requestPatterns: [] },
     };
   }
+  // DIR-ASH-SENSITIVE-EXTRACT-001 — گرهٔ آشیانه (ASH): موتور مستقل داشبورد
+  // (ورود موبایل+رمز → M1 مالک/آدرس + M2 متقاضی) — نه جهات؛ مرورگر لازم ندارد.
+  if (key === "ashyaneh" || row.code.toUpperCase() === "ASH") {
+    return {
+      key: "ashyaneh",
+      kind: "ashyaneh",
+      fa: row.name.trim() !== "" ? row.name.trim() : "آشیانه",
+      headlessTarget: { key: "ashyaneh", fa: "ASH", website: "https://ashyaneh.co", panelPaths: [], ownerPatterns: [], requestPatterns: [] },
+    };
+  }
   const jahatDept = key ? getJahatDepartment(key) : null;
   if (jahatDept) {
     return { key: jahatDept.key, kind: "jahat", fa: jahatDept.fa, headlessTarget: jahatHeadlessTarget(jahatDept), dept: jahatDept };
@@ -320,7 +367,9 @@ export async function runDepartmentsDiscoveryCycle(
         ? await runTabrizDiscovery(db, { source })
         : node.kind === "melketun"
           ? await runMelketunNode(db, source)
-          : node.dept && node.kind === "auto"
+          : node.kind === "ashyaneh"
+            ? await runAshyanehNode(db, source)
+            : node.dept && node.kind === "auto"
             ? await runJahatDiscoveryForDept(db, node.dept, { source })
             : await runJahatOwnerDiscovery(db, node.key, { source });
     if (opts.runnerOverride) {

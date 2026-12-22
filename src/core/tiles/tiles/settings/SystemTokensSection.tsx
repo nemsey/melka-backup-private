@@ -53,6 +53,8 @@ interface TokensStatusResponse {
   tabriz: TabrizStatus;
   /** DIR-MKT-EXPAND-002 · گام سوم — وضعیت ملکتون (MKT) */
   melketun: MktStatus | null;
+  /** DIR-ASH-SENSITIVE-EXTRACT-001 — وضعیت آشیانه (ASH · شاهکار M1 مالک/آدرس + M2 متقاضی) */
+  ashyaneh: AshStatus | null;
 }
 
 /* ────────────────────── وضعیت‌های فارسی (صداقت) ────────────────────── */
@@ -550,6 +552,185 @@ function MelketunSystemCard({ status, onConnected }: { status: MktStatus | null;
   );
 }
 
+/* ─────────────── کارت آشیانه ASH (حساب شخصی — موبایل + رمز عبور · DIR-ASH-SENSITIVE-EXTRACT-001) ─────────────── */
+
+/** وضعیت آشیانه از GET /api/settings/system-tokens → ashyaneh */
+interface AshStatus {
+  key: "ashyaneh";
+  fa: string;
+  short: string;
+  hasCredentials: boolean;
+  lastSyncState: string | null;
+  lastSyncDetail: string | null;
+  lastSyncAt: string | null;
+  rows: { listings: number; owners: number; requests: number };
+  website: string;
+}
+
+/** وضعیت فارسی استخراج حساس آشیانه (صداقت — عین الگوی MKT) */
+const ASH_SYNC_STATE_FA: Record<string, string> = {
+  ok: "استخراج موفق",
+  auth_required: "در انتظار ثبت اعتبارنامه",
+  auth_failed: "اعتبارنامهٔ ردشده — ثبت مجدد",
+  network: "سایت آشیانه از این سرور در دسترس نیست",
+  no_data: "دادهٔ جدیدی برای ثبت نداشت",
+};
+
+/**
+ * شاهکار ASH (الگوی AZM): کارت اتصال حساب شخصی آشیانه — پس از اتصال، استخراج
+ * «اطلاعات مالک + آدرس» (M1) و «درخواست‌های بازدید با ستون متقاضی» (M2) از
+ * داشبورد ahyaneh.co در پس‌زمینه انجام می‌شود (عین توضیح کارت‌های جهات).
+ */
+function AshyanehSystemCard({ status, onConnected }: { status: AshStatus | null; onConnected: () => void }) {
+  const [phone, setPhone] = useState("");
+  const [password, setPassword] = useState("");
+  const [busy, setBusy] = useState<"" | "connect" | "reset" | "sync">("");
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+
+  /** اتصال آشیانه — راز فقط به خزانهٔ AES-256 سرور می‌رود (هرگز ذخیرهٔ محلی/لاگ ندارد) */
+  const connect = async () => {
+    setBusy("connect");
+    setMsg(null);
+    try {
+      const res = await api<{ ok: boolean; message?: string; code?: string }>("/api/settings/system-tokens", {
+        method: "POST",
+        body: { action: "connect-ash", phone, password },
+      });
+      setMsg({ ok: res.ok, text: res.message ?? "اتصال ASH ثبت شد." });
+      setPassword(""); // رمز هرگز در UI نمی‌ماند
+      setPhone("");
+      onConnected();
+    } catch (err) {
+      setMsg({ ok: false, text: (err as ApiClientError).message });
+    } finally {
+      setBusy("");
+    }
+  };
+
+  /** کلید ریست مالک (عین الگوی MKT) */
+  const resetConnection = async () => {
+    setBusy("reset");
+    setMsg(null);
+    try {
+      const res = await api<{ ok: boolean; message?: string }>("/api/settings/system-tokens", {
+        method: "POST",
+        body: { action: "reset-ash" },
+      });
+      setMsg({ ok: res.ok, text: res.message ?? (res.ok ? "اتصال ASH پاک شد." : "پاک‌سازی ناموفق بود.") });
+      onConnected();
+    } catch (err) {
+      setMsg({ ok: false, text: (err as ApiClientError).message });
+    } finally {
+      setBusy("");
+    }
+  };
+
+  /** استخراج فوری حساس (شفافیت) */
+  const syncNow = async () => {
+    setBusy("sync");
+    setMsg(null);
+    try {
+      const res = await api<{ ok: boolean; stats?: { state?: string; detail?: string } }>("/api/settings/system-tokens", {
+        method: "POST",
+        body: { action: "sync-ash" },
+      });
+      setMsg({ ok: true, text: res.stats?.detail ?? `استخراج ASH: ${res.stats?.state ?? "انجام شد"}` });
+      onConnected();
+    } catch (err) {
+      setMsg({ ok: false, text: (err as ApiClientError).message });
+    } finally {
+      setBusy("");
+    }
+  };
+
+  const state: "connected" | "expired" | "disconnected" =
+    !status ? "disconnected" : status.hasCredentials ? (status.lastSyncState === "auth_failed" ? "expired" : "connected") : "disconnected";
+  const syncFa = status?.lastSyncState ? ASH_SYNC_STATE_FA[status.lastSyncState] ?? status.lastSyncState : null;
+
+  return (
+    <div className="rounded-xl border bg-card p-4 space-y-3" data-testid="system-token-ashyaneh">
+      <div className="flex items-center justify-between gap-2">
+        <div>
+          <h3 className="text-sm font-bold" title="ASH — املاک آشیانه تبریز">ASH</h3>
+          <p className="text-[11px] text-muted-foreground">املاک آشیانه تبریز (ashyaneh.co) — موبایل + رمز عبور</p>
+        </div>
+        <div className="flex items-center gap-1.5">
+          {state !== "disconnected" && (
+            <button
+              type="button"
+              onClick={resetConnection}
+              disabled={busy !== ""}
+              className="text-muted-foreground hover:text-destructive transition-colors disabled:opacity-50"
+              aria-label="ریست اتصال ASH"
+              title="ریست اتصال (ثبت مجدد با موبایل و رمز عبور)"
+              data-testid="system-token-reset-ashyaneh"
+            >
+              {busy === "reset" ? <Loader2 className="w-3 h-3 animate-spin" aria-hidden /> : <RotateCcw className="w-3 h-3" aria-hidden />}
+            </button>
+          )}
+          {badgeFor(state)}
+        </div>
+      </div>
+
+      {status?.rows && (
+        <p className="text-[10px] text-muted-foreground tabular-nums">
+          دادهٔ ثبت‌شدهٔ ASH: {faNumber(status.rows.listings)} آگهی · {faNumber(status.rows.owners)} با اطلاعات مالک · {faNumber(status.rows.requests)} درخواست
+          {syncFa ? <> · آخرین استخراج: {syncFa}{status.lastSyncAt ? ` — ${faDateTime(status.lastSyncAt)}` : ""}</> : null}
+        </p>
+      )}
+      {status?.lastSyncDetail && state !== "disconnected" && (
+        <p className="text-[10px] leading-5 text-muted-foreground">جزئیات آخرین استخراج: {status.lastSyncDetail}</p>
+      )}
+
+      <div className="space-y-2">
+        <Input
+          inputMode="numeric"
+          placeholder="شماره تماس حساب آشیانه (۰۹…"
+          value={phone}
+          onChange={(e) => setPhone(e.target.value)}
+          className="text-xs h-9"
+          aria-label="شماره تماس حساب آشیانه"
+          autoComplete="off"
+          dir="ltr"
+        />
+        <div className="flex gap-2">
+          <Input
+            type="password"
+            placeholder="رمز عبور حساب آشیانه"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            className="text-xs h-9"
+            aria-label="رمز عبور حساب آشیانه"
+            autoComplete="new-password"
+          />
+          <Button type="button" size="sm" className="h-9 shrink-0" disabled={busy !== "" || phone.trim().length < 11 || !password} onClick={connect}>
+            {busy === "connect" ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden /> : <Wifi className="w-4 h-4" aria-hidden />}
+            اتصال
+          </Button>
+        </div>
+        {state !== "disconnected" && (
+          <div className="flex items-center justify-between">
+            <Button type="button" size="sm" variant="secondary" className="h-8 text-[11px]" disabled={busy !== ""} onClick={syncNow}>
+              {busy === "sync" ? <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden /> : <RefreshCw className="w-3.5 h-3.5" aria-hidden />}
+              استخراج فوری ASH (M1 مالک/آدرس + M2 متقاضی)
+            </Button>
+            <span className="text-[10px] text-muted-foreground">منبع: داشبورد ashyaneh.co</span>
+          </div>
+        )}
+      </div>
+
+      {msg && (
+        <p className={`text-[11px] leading-5 ${msg.ok ? "text-emerald-600 dark:text-emerald-400" : "text-destructive"}`} role="status">
+          {msg.text}
+        </p>
+      )}
+      <p className="text-[9.5px] leading-4 text-muted-foreground">
+        رمز عبور فقط در خزانهٔ رمزنگاری‌شدهٔ AES-256-GCM سرور ذخیره می‌شود (vault:department:ASH:credentials) — هرگز در env، کد یا لاگ نمی‌نشیند؛ پس از اتصال، استخراج حساس «ستون مالک + ستون آدرس» در فهرست آگهی (M1) و «درخواست‌های بازدید با ستون متقاضی» در فهرست درخواست (M2) از داشبورد ashyaneh.co در پس‌زمینه انجام می‌شود (عین شاهکار آذرملک).
+      </p>
+    </div>
+  );
+}
+
 /* ─────────────────────────── بخش اصلی (نخستین بخش تنظیمات) ─────────────────────────── */
 
 const JAHAT_SYSTEMS = [
@@ -601,7 +782,7 @@ export function SystemTokensSection() {
           <div>
             <h2 className="text-sm font-bold">توکن سامانه‌ها</h2>
             <p className="text-[11px] text-muted-foreground">
-              اتصال حساب شخصی به پنج سامانه — پس از اتصال، استخراج «اطلاعات مالک» در فهرست آگهی و «اطلاعات درخواست» در فهرست درخواست هر دپارتمان در پس‌زمینه انجام می‌شود
+              اتصال حساب شخصی به هفت سامانه — پس از اتصال، استخراج «اطلاعات مالک» در فهرست آگهی و «اطلاعات درخواست» در فهرست درخواست هر دپارتمان در پس‌زمینه انجام می‌شود
             </p>
           </div>
         </div>
@@ -648,6 +829,9 @@ export function SystemTokensSection() {
 
           {/* DIR-MKT-EXPAND-002 · گام سوم (نکتهٔ ۳) — ملکتون MKT (نام کاربری + رمز عبور) */}
           <MelketunSystemCard status={data?.melketun ?? null} onConnected={() => void load()} />
+
+          {/* DIR-ASH-SENSITIVE-EXTRACT-001 — آشیانه ASH (موبایل + رمز عبور · شاهکار M1 مالک/آدرس + M2 متقاضی) */}
+          <AshyanehSystemCard status={data?.ashyaneh ?? null} onConnected={() => void load()} />
 
           {/* صداقت: هشدار اشتراک (۴۰۲) — اقدام‌پذیر */}
           {azmDiscovery && (
