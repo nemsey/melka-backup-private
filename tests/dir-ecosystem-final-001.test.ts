@@ -204,7 +204,8 @@ describe("DIR-ECOSYSTEM-FINAL · دستور دوم — رجیستری دینام
     const active = await readActiveDepartments(db);
     const codes = active.map((r) => r.code).sort();
     // DIR-MKT-EXPAND-002 · گام سوم — بذر پنج‌گانه (+ MKT ملکتون)
-    expect(codes).toEqual(["AZM", "KSH", "MKT", "MTB", "RLM"]);
+    // DIR-ASH-SENSITIVE-EXTRACT-001 — بذر شش‌گانه (+ ASH آشیانه)
+    expect(codes).toEqual(["ASH", "AZM", "KSH", "MKT", "MTB", "RLM"]);
     // نگاشت گره‌ها: MTB → tabriz (سشن مادر ARM/PM) · KSH → جهات
     const mtb = active.find((r) => r.code === "MTB")!;
     const ksh = active.find((r) => r.code === "KSH")!;
@@ -220,6 +221,12 @@ describe("DIR-ECOSYSTEM-FINAL · دستور دوم — رجیستری دینام
     const mktNode = resolveDepartmentNode(mkt)!;
     expect(mktNode.kind).toBe("melketun");
     expect(mktNode.key).toBe("melketun");
+    // DIR-ASH-SENSITIVE-EXTRACT-001 — گرهٔ آشیانه (ASH): موتور مستقل داشبورد
+    const ash = active.find((r) => r.code === "ASH")!;
+    const ashNode = resolveDepartmentNode(ash)!;
+    expect(ashNode.kind).toBe("ashyaneh");
+    expect(ashNode.key).toBe("ashyaneh");
+    expect(ashNode.headlessTarget.website).toBe("https://ashyaneh.co");
     await db.$disconnect?.();
   });
 

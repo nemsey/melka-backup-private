@@ -71,9 +71,7 @@ export interface ListingRecordDTO {
   // ---------- چرخه عمر و یکپارچه‌سازی ----------
   crmTransferredAt: Date | null;
   armPropertyId: string | null;
-  instagramPostJson: string | null;
-  instagramPublishedAt: Date | null;
-  instagramMediaId: string | null;
+  // DIR-IG-PURGE-001 — فیلدهای اینستاگرام از نما حذف شدند (ستون‌های DB طبق قانون دادهٔ مقدس محفوظ)
   createdAt: Date;
   updatedAt: Date;
 }
@@ -402,9 +400,6 @@ export interface ListingRow {
   status: string;
   crmTransferredAt: string | null;
   armPropertyId: string | null;
-  instagramPublishedAt: string | null;
-  instagramMediaId: string | null;
-  instagramPost: { kind: string; caption: string; tone: string; media: string[] } | null;
   completeness: { step: number; done: boolean; label: string }[];
   createdAt: string;
   updatedAt: string;
@@ -466,12 +461,6 @@ export function toListingRow(rec: ListingRecordDTO): ListingRow {
       return fallback;
     }
   };
-  let instagramPost: ListingRow["instagramPost"] = null;
-  try {
-    instagramPost = rec.instagramPostJson ? (JSON.parse(rec.instagramPostJson) as ListingRow["instagramPost"]) : null;
-  } catch {
-    instagramPost = null;
-  }
   return {
     id: rec.id,
     source: (rec.source as "manual" | "divar") ?? "manual",
@@ -505,9 +494,6 @@ export function toListingRow(rec: ListingRecordDTO): ListingRow {
     status: rec.status,
     crmTransferredAt: rec.crmTransferredAt?.toISOString() ?? null,
     armPropertyId: rec.armPropertyId,
-    instagramPublishedAt: rec.instagramPublishedAt?.toISOString() ?? null,
-    instagramMediaId: rec.instagramMediaId,
-    instagramPost,
     completeness: computeCompleteness(rec),
     createdAt: rec.createdAt.toISOString(),
     updatedAt: rec.updatedAt.toISOString(),

@@ -80,14 +80,16 @@ interface IndicatorLite {
 }
 
 /**
- * DIR-MKT-CONNECTION-001 — پنج دپارتمان اکوسیستم ملکا و کلید نشانگر هر یک
- * (MTB = سامانهٔ عمومی ملک تبریز · KSH/RLM/AZM = API پلتفرم جهات · MKT = CRM ملکتون)
+ * DIR-MKT-CONNECTION-001 + DIR-ASH-CONNECTION-001 — شش دپارتمان اکوسیستم ملکا و کلید نشانگر هر یک
+ * (MTB = سامانهٔ عمومی ملک تبریز · KSH/RLM/AZM = API پلتفرم جهات · ASH = سایت آشیانه · MKT = CRM ملکتون)
+ * مکان ASH: قبل از MKT (دستور مالک ۲۰۲۶-۱۲-۲۳ · گام دوم)
  */
 const DEPARTMENT_INDICATORS: ReadonlyArray<{ key: string; short: string; fa: string }> = [
   { key: "melkPublicApi", short: "MTB", fa: "سامانهٔ عمومی ملک تبریز" },
   { key: "kalanshahrApi", short: "KSH", fa: "کلانشهر" },
   { key: "royalmelkApi", short: "RLM", fa: "رویال‌ملک" },
   { key: "azarmelkApi", short: "AZM", fa: "آذرملک" },
+  { key: "ashyanehApi", short: "ASH", fa: "آشیانه" },
   { key: "melketunApi", short: "MKT", fa: "ملکتون (CRM)" },
 ];
 
@@ -185,11 +187,11 @@ export function MelkTabrizConnectionSection() {
           <Landmark className="w-5 h-5 text-sec-settings-700" aria-hidden /> اتصال به دپارتمان‌ها
         </CardTitle>
         <CardDescription>
-          وضعیت زندهٔ اتصال پنج دپارتمان اکوسیستم ملکا (MTB · KSH · RLM · AZM · MKT) + سرویس‌های تخصصی MTB (ARM · PM · سامانه عمومی) — سینک داده‌ها کاملاً خودکار در پس‌زمینهٔ Worker اکوسیستم
+          وضعیت زندهٔ اتصال شش دپارتمان اکوسیستم ملکا (MTB · KSH · RLM · AZM · ASH · MKT) + سرویس‌های تخصصی MTB (ARM · PM · سامانه عمومی) — سینک داده‌ها کاملاً خودکار در پس‌زمینهٔ Worker اکوسیستم
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-5">
-        {/* ========== ۰) وضعیت اتصال پنج دپارتمان — DIR-MKT-CONNECTION-001 ========== */}
+        {/* ========== ۰) وضعیت اتصال شش دپارتمان — DIR-MKT-CONNECTION-001 + DIR-ASH-CONNECTION-001 ========== */}
         <section className="rounded-xl border p-4 space-y-3" aria-label="وضعیت اتصال دپارتمان‌ها" data-testid="departments-connection-grid">
           <header className="space-y-0.5">
             <h4 className="text-sm font-bold flex items-center gap-2">
@@ -199,7 +201,7 @@ export function MelkTabrizConnectionSection() {
               دسترسی زندهٔ سرور به سامانهٔ هر دپارتمان — همان منبع نوار وضعیت اتصال صفحهٔ خانه (تازه‌سازی هر ۶۰ ثانیه).
             </p>
           </header>
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
             {DEPARTMENT_INDICATORS.map((d) => {
               const ind = deptByKey.get(d.key);
               const connected = ind?.connected === true;

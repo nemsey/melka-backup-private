@@ -4,7 +4,8 @@
  * «به جای اینکه کاربر هر ۱۰ ثانیه یک بار صفحه را Refresh کند یا درخواست Polling
  * سنگیل بفرستد، سرور با یک کانال سبک (SSE) هر تغییری را به مرورگر Push می‌کند.»
  *
- * · کانال‌ها (channels=changes,customer-log): مشترک فقط رویدادهای همان کانال را می‌گیرد.
+ * · کانال‌ها (channels=changes): مشترک فقط رویدادهای همان کانال را می‌گیرد.
+ *   (DIR-TILES-PURGE-CUST-001 · گام اول مالک ۱۴۰۵/۱۰/۰۴ — کانال customer-log حذف شد)
  * · احراز هویت: همان نگهبان نشست — Bearer از هدر (تست/کلاینت) یا «?token=»
  *   (EventSource مرورگر هدر سفارشی نمی‌تواند بفرستد). توکن در URL ثبت نمی‌شود
  *   (no-store · لاگ‌گارد مسیرهای شامل کوئری را نرمال می‌کند).
@@ -27,8 +28,7 @@ export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
 /** کانال‌های مجاز */
-const ALLOWED_CHANNELS = new Set(["changes", "customer-log"]);
-
+const ALLOWED_CHANNELS = new Set(["changes"]);
 /** فاصلهٔ چرخ‌چرخانِ وضعیت تغییرات (میلی‌ثانیه) — هم‌قد نبض ۱۵ث قبلی */
 const STATUS_POLL_MS = 15_000;
 /** فاصلهٔ نبض (میلی‌ثانیه) */
@@ -139,7 +139,6 @@ export async function GET(request: NextRequest): Promise<Response> {
 
       unsub = bus.subscribe((event: SseEvent) => {
         if (event.name === "changes-status" && !channels.has("changes")) return;
-        if (event.name === "customer-log-changed" && !channels.has("customer-log")) return;
         send(`event: ${event.name}\ndata: ${JSON.stringify(event.data)}\n\n`);
       });
 

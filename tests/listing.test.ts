@@ -16,7 +16,8 @@ import {
   fileFindingLabelOf,
   computeCompleteness,
 } from "../src/lib/listing/types";
-import { generateInstagramContent, faPriceText, extractPriceToman, buildHashtags } from "../src/lib/instagram/content";
+// DIR-IG-PURGE-001 — مولد محتوای اینستاگرام حذف شد؛ دو کمکی قیمت به lib/format نقل مکان کردند
+import { faPriceText, extractPriceToman } from "../src/lib/format";
 import { toArmMobile, splitName, buildCreatePayload } from "../src/lib/listing/crm-transfer";
 import { DIVAR_CATEGORY_TO_ARM } from "../src/lib/listing/store";
 
@@ -268,56 +269,7 @@ describe("نگاشت دسته دیوار به نوع‌های آرم", () => {
 
 // ===================== مولد محتوای اینستاگرام =====================
 
-const listingSource = {
-  propertyTypeName: "آپارتمان",
-  tradeTypeName: "فروش",
-  buildingTypeName: "مسکونی",
-  lineName: "خ وحدت",
-  areaName: "میدان پرواز",
-  inputs: { مساحت: "120", اتاق: "2", طبقه: "3", "سال ساخت": "1402", قیمت: "3500000000" },
-  priceEvaluationLabel: "زیر قیمت کارشناسی",
-  desirabilityLabel: "عالی",
-  sellReasonLabel: "سرمایه گذاری",
-  description: "دارای ویو ابدی. دو پارکینیگ. سند تک‌برگ.",
-  isLuxury: true,
-  isUrgent: true,
-  isVacation: false,
-  imageCount: 5,
-  videoCount: 0,
-};
-
-describe("مولد محتوای اینستاگرام", () => {
-  test("پست برای فایل بدون ویدیو؛ رییلز برای فایل با ویدیو", () => {
-    const post = generateInstagramContent(listingSource, "professional");
-    expect(post.kind).toBe("post");
-    const reel = generateInstagramContent({ ...listingSource, videoCount: 2 }, "warm");
-    expect(reel.kind).toBe("reel");
-  });
-
-  test("کپشن شامل مشخصات، قیمت، نکات و هشتگ است", () => {
-    const content = generateInstagramContent(listingSource, "professional", "041-33330000");
-    expect(content.caption).toContain("آپارتمان");
-    expect(content.caption).toContain("خ وحدت");
-    expect(content.caption).toContain("۱۲۰");
-    expect(content.caption).toContain("۳٫۵ میلیارد تومان");
-    expect(content.caption).toContain("زیر قیمت کارشناسی");
-    expect(content.caption).toContain("لوکس");
-    expect(content.caption).toContain("فروش فوری");
-    expect(content.caption).toContain("041-33330000");
-    expect(content.caption).toContain("#");
-    expect(content.hashtags.length).toBeGreaterThan(4);
-    expect(content.hashtags.some((h) => h.includes("املاک_تبریز"))).toBe(true);
-  });
-
-  test("سه لحن، سه قلاب متفاوت", () => {
-    const p = generateInstagramContent(listingSource, "professional");
-    const w = generateInstagramContent(listingSource, "warm");
-    const u = generateInstagramContent(listingSource, "urgent");
-    const first = (s: string) => s.split("\n")[0];
-    expect(first(p.caption)).not.toBe(first(w.caption));
-    expect(first(u.caption)).toContain("فرصت");
-  });
-
+describe("قالب قیمت فارسی (میراث DIR-IG-PURGE-001)", () => {
   test("قالب قیمت فارسی", () => {
     expect(faPriceText(3_500_000_000)).toBe("۳٫۵ میلیارد تومان");
     expect(faPriceText(450_000_000)).toBe("۴۵۰ میلیون تومان");
@@ -329,22 +281,5 @@ describe("مولد محتوای اینستاگرام", () => {
     expect(extractPriceToman({ قیمت: "۳۵۰۰۰۰۰۰۰۰" })).toBe(3500000000);
     expect(extractPriceToman({})).toBeNull();
     expect(extractPriceToman(undefined)).toBeNull();
-  });
-
-  test("هشتگ‌ها ایمن‌سازی می‌شوند (بدون نویسه غیرمجاز)", () => {
-    const tags = buildHashtags({ ...listingSource, lineName: "خ وحدت ائل" });
-    for (const t of tags) {
-      expect(t.match(/^[\p{L}\p{N}_]+$/u) ?? null).not.toBeNull();
-    }
-  });
-
-  test("بدون قیمت، خط قیمت ساخته نمی‌شود", () => {
-    const content = generateInstagramContent({ ...listingSource, inputs: { مساحت: "120" } }, "professional");
-    expect(content.caption).not.toContain("قیمت:");
-  });
-
-  test("بدون تماس، فراخوان به دایرکت اشاره می‌کند", () => {
-    const content = generateInstagramContent(listingSource, "warm");
-    expect(content.caption).toContain("دایرکت");
   });
 });

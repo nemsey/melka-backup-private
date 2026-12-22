@@ -1,17 +1,20 @@
 "use client";
 
 /**
- * نوار نشانگرهای اتصال — یازده چراغ سبز/قرمز (P6546/گام صفر + PN-046/گام صفر)
+ * نوار نشانگرهای اتصال — چراغ‌های سبز/قرمز (P6546/گام صفر + PN-046/گام صفر)
  * ------------------------------------------------------
  * هر اتصالِ تنظیم‌شده در تنظیمات عمومی، اینجا به‌صورت چراغ نشان داده می‌شود:
  * سبز = برقرار | قرمز = قطع — با تازه‌سازی خودکار هر ۶۰ ثانیه
  * ۱. حساب شخصی ARM  ۲. API ARM  ۳. حساب شخصی PM  ۴. API PM
  * ۵. سامانه عمومی ملک تبریز  ۶. API GAP
- * ۷. API دیوار  ۸. حساب شخصی دیوار  ۹. حساب اینستاگرام
+ * ۷. API دیوار  ۸. حساب شخصی دیوار
  * + دپارتمان‌های جهات (PN-087): KSH · RLM · AZM
- * + دپارتمان پنجم MKT — CRM ملکتون (DIR-MKT-CONNECTION-001)
+ * + دپارتمان ASH (آشیانه) — DIR-ASH-CONNECTION-001 · مکان: قبل از MKT
+ * + دپارتمان MKT — CRM ملکتون (DIR-MKT-CONNECTION-001)
  *
  * جلسهٔ ۰۳۳ (دستور مالک): چراغ «حساب GAP» حذف شد (بخش اتصال GAP هم از تنظیمات حذف شد).
+ * DIR-IG-PURGE-001 (دستور مالک ۲۰۲۶-۱۲-۲۳ · گام اول): چراغ «حساب اینستاگرام» حذف فراکامل شد
+ * (بخش «اتصال به اینستاگرام» تنظیمات + روت‌های API + lib/instagram هم حذف شدند).
  *
  * P6546/گام صفر-۵: «ثابت ماندن بخش وضعیت اتصال» — همین مؤلفه در دو حالت رندر می‌شود:
  *   variant="full"  → بالای صفحه خانه (همان نوار کامل همیشگی)
@@ -48,11 +51,12 @@ const LABELS_FA: Record<string, string> = {
   gapApi: "اتصال به API سامانه GAP",
   divarApi: "اتصال به API دیوار",
   divarAccount: "اتصال به حساب شخصی دیوار",
-  instagramAccount: "اتصال به حساب اینستاگرام",
   // PN-087 (دپارتمان‌های جهات) — سه سامانه دپارتمانی جدید
   kalanshahrApi: "اتصال به API دپارتمان KSH",
   royalmelkApi: "اتصال به API دپارتمان RLM",
   azarmelkApi: "اتصال به API دپارتمان AZM",
+  // DIR-ASH-CONNECTION-001 — دپارتمان آشیانه (ASH — ahyaneh.co · DIR-ASHYANEH-EXTRACT-001)
+  ashyanehApi: "اتصال به سایت دپارتمان ASH (آشیانه)",
   // DIR-MKT-CONNECTION-001 — دپارتمان پنجم: CRM ملکتون
   melketunApi: "اتصال به CRM دپارتمان MKT (ملکتون)",
 };
@@ -67,17 +71,18 @@ const LABELS_SHORT_FA: Record<string, string> = {
   gapApi: "API GAP",
   divarApi: "API دیوار",
   divarAccount: "حساب دیوار",
-  instagramAccount: "اینستاگرام",
   // PN-087 — دپارتمان‌های جهات · DIR-SYNERGY-MASTER (اولاً): اختصار KSH/RLM/AZM
   kalanshahrApi: "KSH",
   royalmelkApi: "RLM",
   azarmelkApi: "AZM",
+  // DIR-ASH-CONNECTION-001 — اختصار دپارتمان آشیانه (DIR-ASHYANEH-EXTRACT-001)
+  ashyanehApi: "ASH",
   // DIR-MKT-CONNECTION-001 — اختصار دپارتمان پنجم (هم‌تراز سه دپارتمان جهات)
   melketunApi: "MKT",
 };
 
-/** ترتیب مالک: سامانه‌های ملک تبریز اول، سپس دیوار و اینستاگرام، سپس دپارتمان‌های جهات (PN-087) و MKT (DIR-MKT-CONNECTION-001) */
-const ORDER = ["armAccount", "armApi", "pmAccount", "pmApi", "melkPublicApi", "gapApi", "divarApi", "divarAccount", "instagramAccount", "kalanshahrApi", "royalmelkApi", "azarmelkApi", "melketunApi"];
+/** ترتیب مالک: سامانه‌های ملک تبریز اول، سپس دیوار، سپس دپارتمان‌های جهات (PN-087) · ASH قبل از MKT (DIR-ASH-CONNECTION-001) · اینستاگرام حذف (DIR-IG-PURGE-001) */
+const ORDER = ["armAccount", "armApi", "pmAccount", "pmApi", "melkPublicApi", "gapApi", "divarApi", "divarAccount", "kalanshahrApi", "royalmelkApi", "azarmelkApi", "ashyanehApi", "melketunApi"];
 const TOTAL = ORDER.length;
 
 export function ConnectionIndicators({ variant = "full" }: { variant?: "full" | "compact" }) {

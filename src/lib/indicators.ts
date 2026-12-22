@@ -10,7 +10,9 @@
  * ۷. API سامانه GAP        — در دسترس بودن gap-api (کش ۶۰ ثانیه) — P6546/گام صفر
  * ۸. API دیوار             — کنار متصل یا API وب دیوار در دسترس
  * ۹. حساب شخصی دیوار       — اتصال پیامکی دیوار (توکن)
- * ۱۰. حساب اینستاگرام      — توکن Graph API معتبر
+ *
+ * DIR-IG-PURGE-001 (دستور مالک ۲۰۲۶-۱۲-۲۳ · گام اول): چراغ «حساب اینستاگرام» (۱۰) حذف فراکامل شد.
+ * DIR-ASH-CONNECTION-001 (گام دوم): چراغ ASH (سایت دپارتمان آشیانه) — مکان: قبل از MKT.
  *
  * ══════════════════════════════════════════════════════════════════════════
  * PN-028 / اولاً — ریشه‌یابی دائمی «خطا در بررسی اتصال‌ها (502) پس از بالا آمدن»
@@ -49,11 +51,12 @@ export type IndicatorKey =
   | "gapApi"
   | "divarApi"
   | "divarAccount"
-  | "instagramAccount"
   // PN-087 — سه دپارتمان جهات (کلانشهر/رویال‌ملک/آذرملک)
   | "kalanshahrApi"
   | "royalmelkApi"
   | "azarmelkApi"
+  // DIR-ASH-CONNECTION-001 — دپارتمان آشیانه (ASH · ahyaneh.co — DIR-ASHYANEH-EXTRACT-001)
+  | "ashyanehApi"
   // DIR-MKT-CONNECTION-001 — دپارتمان پنجم: CRM ملکتون (MKT · melketun.app)
   | "melketunApi";
 
@@ -142,6 +145,48 @@ async function probeJahatCached(key: string): Promise<ProbeCache> {
     const res = await probeJahatDepartment(dept, 5_000);
     const result: ProbeCache = { at: Date.now(), ok: res.ok, detail: res.detail };
     probeCache.set(key, result);
+    return result;
+  });
+}
+
+/** DIR-ASH-CONNECTION-001 — سنجش سایت دپارتمان ASH (ahyaneh.co — ASP.NET Core MVC، بدون API عمومی):
+ *  GET صفحهٔ اصلی با مهلت ۵ ثانیه (الگوی PN-087) + شمار M1 ثبت‌شدهٔ دپارتمان (صادقانه از DB). */
+async function probeAshyanehCached(): Promise<ProbeCache> {
+  return swrProbe("ashyanehApi", async () => {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), PROBE_TIMEOUT_MS);
+    let ok = false;
+    let status = 0;
+    try {
+      const res = await fetch("https://ashyaneh.co/", {
+        signal: controller.signal,
+        cache: "no-store",
+        headers: {
+          "User-Agent":
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36",
+        },
+      });
+      ok = res.ok;
+      status = res.status;
+    } catch {
+      ok = false;
+    }
+    clearTimeout(timer);
+    let countDetail = "";
+    try {
+      const n = await db.propertyRecord.count({ where: { tenantId: "ashyaneh" } });
+      countDetail = ` · ${n.toLocaleString("fa-IR")} آگهی M1 ثبت‌شده`;
+    } catch {
+      /* صادقانه: بدون شمار */
+    }
+    const result: ProbeCache = {
+      at: Date.now(),
+      ok,
+      detail: ok
+        ? `سایت آشیانه پاسخ می‌دهد (HTTP ${status})${countDetail}`
+        : "سایت آشیانه (ashyaneh.co) پاسخ نمی‌دهد — دادهٔ موجود از استخراج قبلی سرو می‌شود",
+    };
+    probeCache.set("ashyanehApi", result);
     return result;
   });
 }
@@ -408,7 +453,7 @@ function externalFromCache(): ExternalProbes {
   };
 }
 
-// ===================== محاسبه هر ۹ نشانگر (تبریز/دیوار/اینستا — ملکتون حذف شد PN-059) =====================
+// ===================== محاسبه نشانگرها (تبریز/دیوار — ملکتون حذف شد PN-059 · اینستاگرام حذف DIR-IG-PURGE-001) =====================
 export async function computeIndicators(sessionHasArmToken: boolean, sessionArmUserType?: string | null): Promise<IndicatorState[]> {
   const now = new Date().toISOString();
   const cfg = getMelkApiConfig();
@@ -418,10 +463,10 @@ export async function computeIndicators(sessionHasArmToken: boolean, sessionArmU
   const external = await externalProbesFast();
 
   // ── وضعیت‌های محلی (DB — سریع، بدون شبکه) ──
-  const [pmConn, divarPhone, igConn] = await Promise.all([
+  // DIR-IG-PURGE-001 — instagramConnection دیگر خوانده نمی‌شود (مدل حذف شد)
+  const [pmConn, divarPhone] = await Promise.all([
     db.pmConnection.findFirst().catch(() => null),
     db.divarConnection.findUnique({ where: { method: "phone" } }).catch(() => null),
-    db.instagramConnection.findFirst().catch(() => null),
   ]);
 
   // ۱. حساب شخصی ARM — توکن نشست
@@ -513,23 +558,10 @@ export async function computeIndicators(sessionHasArmToken: boolean, sessionArmU
     checkedAt: divarPhone?.lastCheckedAt?.toISOString() ?? now,
   };
 
-  // ۱۰. حساب اینستاگرام
-  const instagramAccount: IndicatorState = {
-    key: "instagramAccount",
-    label: "حساب اینستاگرام",
-    connected: igConn?.status === "connected" && Boolean(decryptSecret(igConn.tokenEnc ?? null)),
-    detail:
-      igConn?.status === "connected"
-        ? `حساب «${igConn.username ?? "اینستاگرام"}» متصل است`
-        : igConn?.status === "error"
-          ? `اتصال اینستاگرام خطا دارد: ${igConn.lastError ?? "نامشخص"}`
-          : "اتصال حساب اینستاگرام از تنظیمات عمومی برقرار نشده است",
-    checkedAt: igConn?.lastCheckedAt?.toISOString() ?? now,
-  };
-
   // ۱۱-۱۳. PN-087 — API دپارتمان‌های جهات (کلانشهر/رویال‌ملک/آذرملک — موازی + کش ۶۰ث)
-  // + ۱۴. DIR-MKT-EXTRACT-GO-003 · فاز ۱ — چراغ MKT = رله + آخرین سینک (DB · صفر شبکه)
-  const [jahatProbes, mktStatus] = await Promise.all([
+  // + DIR-ASH-CONNECTION-001 — چراغ ASH (سایت آشیانه · کش ۶۰ث)
+  // + DIR-MKT-EXTRACT-GO-003 · فاز ۱ — چراغ MKT = رله + آخرین سینک (DB · صفر شبکه)
+  const [jahatProbes, ashStatus, mktStatus] = await Promise.all([
     Promise.all(
       JAHAT_DEPARTMENT_KEYS.map(async (key) => {
         const dept = getJahatDepartment(key);
@@ -543,6 +575,7 @@ export async function computeIndicators(sessionHasArmToken: boolean, sessionArmU
         } satisfies IndicatorState;
       }),
     ),
+    probeAshyanehCached().catch(() => ({ at: Date.now(), ok: false, detail: "سنجش سایت آشیانه ناکام ماند — چراغ صادقانه قرمز" })),
     computeMktStatus().catch(() => ({
       level: "red" as const,
       connected: false,
@@ -551,6 +584,15 @@ export async function computeIndicators(sessionHasArmToken: boolean, sessionArmU
       signals: { relayActive: false, relayLastBeatAt: null, lastMktSyncAt: null, lastSyncRows: 0 },
     })),
   ]);
+
+  // ۱۴. دپارتمان آشیانه — DIR-ASH-CONNECTION-001 (گام دوم مالک: مکان قبل از MKT)
+  const ashyanehApi: IndicatorState = {
+    key: "ashyanehApi",
+    label: "سایت آشیانه",
+    connected: ashStatus.ok,
+    detail: ashStatus.detail,
+    checkedAt: new Date(ashStatus.at).toISOString(),
+  };
 
   // ۱۴. CRM ملکتون — دپارتمان پنجم (چراغ = رلهٔ ترموکس + تازگی سینک — DIR-MKT-EXTRACT-GO-003 فاز ۱)
   const melketunApi: IndicatorState = {
@@ -562,5 +604,5 @@ export async function computeIndicators(sessionHasArmToken: boolean, sessionArmU
     level: mktStatus.level,
   };
 
-  return [armAccount, armApi, pmAccount, pmApi, melkPublicApi, gapApi, divarApi, divarAccount, instagramAccount, ...jahatProbes, melketunApi];
+  return [armAccount, armApi, pmAccount, pmApi, melkPublicApi, gapApi, divarApi, divarAccount, ...jahatProbes, ashyanehApi, melketunApi];
 }

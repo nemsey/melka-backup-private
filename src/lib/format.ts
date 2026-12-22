@@ -7,6 +7,7 @@
  */
 
 import { dateToJalali, enDigits, faDigits, formatJalaliLong, formatJalaliLongDateTime, formatJalaliShort, formatJalaliShortDateTime } from "./jalali";
+import { toLatinDigits } from "./listing/types";
 
 export { enDigits, faDigits };
 
@@ -43,6 +44,46 @@ export function faMonthLabel(jalaliMonthKey: string): string {
   const [y, m] = jalaliMonthKey.split("-").map(Number);
   if (!y || !m || m < 1 || m > 12) return jalaliMonthKey;
   return `${["فروردین", "اردیبهشت", "خرداد", "تیر", "مرداد", "شهریور", "مهر", "آبان", "آذر", "دی", "بهمن", "اسفند"][m - 1]} ${faDigits(y)}`;
+}
+
+// ===================== قالب‌بندی قیمت (میراث DIR-IG-PURGE-001) =====================
+// نقل‌مکان از lib/instagram/content.ts پس از حذف فراکامل اتصال اینستاگرام —
+// این دو کمکی نمایش عمومی قیمت‌اند و به اینستاگرام مربوط نیستند.
+
+/** عدد با جداکنندهٔ ممی فارسی — بدون صفرهای اضافی */
+function fmtPriceNumber(n: number, maxDecimals: number): string {
+  const text = String(Math.round(n * 10 ** maxDecimals) / 10 ** maxDecimals);
+  const trimmed = text.replace(/\.?0+$/, (m) => (m.startsWith(".") ? "" : m));
+  return trimmed.replace(".", "٫");
+}
+
+/** ۳۵۰۰۰۰۴۵۰۰ → «۳٫۵ میلیارد تومان» / «۴۵۰ میلیون تومان» / «۷۵ میلیون تومان» */
+export function faPriceText(tomons: number): string {
+  const fa = (n: number | string): string => String(n).replace(/\d/g, (d) => "۰۱۲۳۴۵۶۷۸۹"[Number(d)]);
+  if (tomons >= 1_000_000_000) {
+    const b = tomons / 1_000_000_000;
+    const text = fmtPriceNumber(b, 2);
+    return `${fa(text)} میلیارد تومان`;
+  }
+  if (tomons >= 1_000_000) {
+    const m = tomons / 1_000_000;
+    const text = fmtPriceNumber(m, 1);
+    return `${fa(text)} میلیون تومان`;
+  }
+  if (tomons >= 1000) {
+    return `${fa(new Intl.NumberFormat("en-US").format(Math.round(tomons / 1000) * 1000))} تومان`;
+  }
+  return `${fa(tomons)} تومان`;
+}
+
+/** قیمت کل فایل از فرم پویا (کلید «قیمت») */
+export function extractPriceToman(inputs?: Record<string, string>): number | null {
+  if (!inputs) return null;
+  const raw = inputs["قیمت"] ?? inputs["قیمت کل"] ?? inputs["مبلغ"] ?? null;
+  if (!raw) return null;
+  const digits = toLatinDigits(String(raw)).replace(/[^\d.]/g, "");
+  const n = Number(digits);
+  return Number.isFinite(n) && n > 0 ? n : null;
 }
 
 // ===================== DIR-MKT-EXPAND-002 · گام اول — نمایش کد درخواست دپارتمانی =====================

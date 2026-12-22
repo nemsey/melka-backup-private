@@ -105,7 +105,6 @@ export const DOMAIN_FA: Record<string, string> = {
   COVERAGE: "پوشش اطلاعات",
   FRESHNESS: "تازگی داده",
   CRM: "انتقال به آرم",
-  INSTAGRAM: "انتشار اینستاگرام",
   COMPLETENESS: "کامل‌بودن ۵ گامی",
   SOURCE: "منبع ثبت",
   COMMUNITY_MGMT: "جامعه مشتریان",

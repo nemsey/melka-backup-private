@@ -168,21 +168,7 @@ export async function rotateEncryptionKeys(oldSecret: string, newSecret: string)
     }
   }
 
-  // ---------- ۵) InstagramConnection ----------
-  const ig = await db.instagramConnection.findMany();
-  for (const g of ig) {
-    bump("InstagramConnection", "scanned");
-    if (!g.tokenEnc) continue;
-    const plain = decryptWith(g.tokenEnc, oldKey);
-    if (plain !== null) {
-      if (oldKey.equals(newKey)) bump("InstagramConnection", "already");
-      else {
-        await db.instagramConnection.update({ where: { id: g.id }, data: { tokenEnc: encryptWith(plain, newKey) } });
-        bump("InstagramConnection", "rotated");
-      }
-    } else if (decryptWith(g.tokenEnc, newKey) !== null) bump("InstagramConnection", "already");
-    else bump("InstagramConnection", "unreadable");
-  }
+  // ---------- ۵) InstagramConnection — حذف شد (DIR-IG-PURGE-001 · دستور مالک ۲۰۲۶-۱۲-۲۳) ----------
 
   // ---------- ثبت حسابرسی (بدون افشای کلید) ----------
   await db.auditLog.create({

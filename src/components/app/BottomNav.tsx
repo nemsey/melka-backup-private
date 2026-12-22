@@ -4,12 +4,10 @@
  * BottomNav — ناوبری پایین «دسترسی سریع به کاشی‌ها» (قانون ظاهر فاخر ۰۳۵-B — بخش ج/۳)
  * ------------------------------------------------------------------
  * DIR-FF-TILE-003 (دستور مالک ۱۴۰۵/۰۸/۳۰ · ثالثاً) — هفت آیتم به ترتیب الزامی.
- * DIR-CUST-LOG-001 (اصلاح ثانیاً — گزارش نهایی): کاشی «تغییرات» حذف و کاشی
- * «مدیریت مشتری» افزوده شد؛ کارشناسان نیز به نوار آمد — ترتیب الزامی هشت‌گانه:
- *   فایل‌یابی · آگهی · درخواست · مدیریت مشتری · معاملات · کارشناسان · تطبیق · تنظیمات
- * (کاشی «تغییرات» از نوار حذف شد — عین دستور مالک؛ روی هوم فقط-مالک باقی است)
  * DIR-TILES-DELETE-001 (دستور مالک — «تغییرات در کاشی‌ها/گام اول): آیتم «تطبیق»
- * حذف شد — ترتیب هفت‌گانه: فایل‌یابی · آگهی · درخواست · مدیریت مشتری · معاملات · کارشناسان · تنظیمات
+ * حذف شد — ترتیب شش‌گانه: فایل‌یابی · آگهی · درخواست · معاملات · کارشناسان · تنظیمات
+ * DIR-TILES-PURGE-CUST-001 (گام اول مالک ۱۴۰۵/۱۰/۰۴ — حذف فراکامل): آیتم
+ * «مدیریت مشتری» حذف شد — شش‌گانه: فایل‌یابی · آگهی · درخواست · معاملات · کارشناسان · تنظیمات
  * · نکتهٔ مالک (پابرجا): آیتم‌ها «با فونت ریز» — زیبا و خوانا و بدون هیچ تداخل:
  *   آیکون size-3.5 + برچسب ۸.۵px + چرخش دوخطی خودکار برای برچسب‌های بلند
  *   (مثل «مدیریت مشتری») — هیچ آیتمی از سلول خود بیرون نمی‌زند.
@@ -20,7 +18,7 @@
  * · Safe-area (نوار iOS) · اندازهٔ تاچ ≥ ۴۴px · ARIA (nav + aria-current).
  */
 
-import { Building2, ClipboardList, FileCheck2, HeartHandshake, Radar, Settings2, Users } from "lucide-react";
+import { Building2, ClipboardList, FileCheck2, Radar, Settings2, Users } from "lucide-react";
 import { useAppStore } from "@/lib/client/store";
 import { haptic } from "@/lib/haptics";
 import type { LucideIcon } from "lucide-react";
@@ -29,8 +27,7 @@ const ITEMS: { id: string; label: string; icon: LucideIcon; activeClass: string 
   { id: "file-finder", label: "فایل‌یابی", icon: Radar, activeClass: "text-sec-finder-700 dark:text-sec-finder-300" },
   { id: "arm-listings", label: "آگهی", icon: Building2, activeClass: "text-sec-m1-700 dark:text-sec-m1-300" },
   { id: "arm-requests", label: "درخواست", icon: ClipboardList, activeClass: "text-sec-m2-700 dark:text-sec-m2-300" },
-  // DIR-CUST-LOG-001 — کاشی هوشمند مدیریت مشتری (چهارم، پس از درخواست)
-  { id: "customer-mgmt", label: "مدیریت مشتری", icon: HeartHandshake, activeClass: "text-sec-mgmt-700 dark:text-sec-mgmt-300" },
+  // DIR-TILES-PURGE-CUST-001 — آیتم «مدیریت مشتری» حذف شد (گام اول مالک ۱۴۰۵/۱۰/۰۴ — حذف فراکامل بی کم و کاست)
   { id: "transactions-contracts", label: "معاملات", icon: FileCheck2, activeClass: "text-sec-m3-700 dark:text-sec-m3-300" },
   { id: "experts", label: "کارشناسان", icon: Users, activeClass: "text-sec-m4-700 dark:text-sec-m4-300" },
   // DIR-TILES-DELETE-001 — آیتم «تطبیق» حذف شد (دستور مالک — حذف فراکامل کاشی تطبیق)

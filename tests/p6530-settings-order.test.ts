@@ -29,7 +29,6 @@ describe("گام صفر P6546 — ترتیب بخش‌های تنظیمات عم
     const order = [
       { name: "اتصال به ملک تبریز", idx: s.indexOf("<MelkTabrizConnectionSection />") },
       { name: "اتصال به دیوار", idx: s.indexOf("<DivarConnectionSection />") },
-      { name: "اتصال به اینستاگرام", idx: s.indexOf("<InstagramConnectionSection />") },
       { name: "مغز هوشمند", idx: s.indexOf("<BrainStatusSection />") },
       { name: "هشدار فرصت و کارهای پس‌زمینه", idx: s.indexOf("<OpportunityJobsSection />") },
     ];

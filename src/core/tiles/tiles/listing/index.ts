@@ -25,7 +25,7 @@ export const listingTile = defineTile({
   order: 2,
   agent: {
     tileId: "listings",
-    insightDomains: ["REGISTRY", "CRM", "INSTAGRAM", "COMPLETENESS", "SOURCE"],
+    insightDomains: ["REGISTRY", "CRM", "COMPLETENESS", "SOURCE"], // DIR-IG-PURGE-001 — INSTAGRAM حذف
     capabilities: ["memory", "feedback", "policy-versions", "rollback"],
   },
   settings: [

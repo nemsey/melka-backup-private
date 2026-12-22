@@ -14,7 +14,7 @@ import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/use-toast";
-import { Loader2, RefreshCw, Plus, Megaphone, UploadCloud, Instagram, FileStack, UserRound, ClipboardCheck, Settings2 } from "lucide-react";
+import { Loader2, RefreshCw, Plus, Megaphone, UploadCloud, FileStack, UserRound, ClipboardCheck, Settings2 } from "lucide-react";
 import { AgentPanel } from "@/components/app/AgentPanel";
 import type { TilePageProps } from "@/core/tiles/tile-contract";
 import { api, ApiClientError } from "@/lib/client/api";
@@ -24,7 +24,7 @@ import { ListingCard } from "./ListingCard";
 import { NewListingDialog } from "./NewListingDialog";
 import { ListingDetailsDialog } from "./ListingDetailsDialog";
 import { CrmTransferDialog } from "./CrmTransferDialog";
-import { InstagramDialog } from "./InstagramDialog";
+// DIR-IG-PURGE-001 — InstagramDialog حذف فراکامل شد (بسته به حذف اتصال اینستاگرام — دستور مالک ۲۰۲۶-۱۲-۲۳)
 
 interface ListingsResponse {
   ok: boolean;
@@ -35,7 +35,6 @@ interface ListingsResponse {
     fromDivar: number;
     drafts: number;
     crmTransferred: number;
-    instagramPublished: number;
     pendingBoth: number;
   };
   requirements: { armToken: boolean; message: string };
@@ -50,7 +49,6 @@ export function ListingsPage({ settings, onSettingsChange }: TilePageProps) {
   const [newOpen, setNewOpen] = useState(false);
   const [detailsListing, setDetailsListing] = useState<ListingRow | null>(null);
   const [crmListing, setCrmListing] = useState<ListingRow | null>(null);
-  const [igListing, setIgListing] = useState<ListingRow | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
 
   const load = useCallback(async () => {
@@ -76,7 +74,7 @@ export function ListingsPage({ settings, onSettingsChange }: TilePageProps) {
     let filtered = allRows;
     if (tab === "manual") filtered = allRows.filter((r) => r.source === "manual");
     if (tab === "divar") filtered = allRows.filter((r) => r.source === "divar");
-    if (tab === "pending") filtered = allRows.filter((r) => !r.crmTransferredAt || !r.instagramPublishedAt);
+    if (tab === "pending") filtered = allRows.filter((r) => !r.crmTransferredAt);
     return filtered;
   })();
 
@@ -94,7 +92,7 @@ export function ListingsPage({ settings, onSettingsChange }: TilePageProps) {
               <Megaphone className="w-6 h-6 text-sec-melka-listing-700" aria-hidden /> دفتر فایل‌های آگهی
             </h2>
             <p className="text-sm text-muted-foreground mt-1 leading-relaxed">
-              ثبت دستی (۵ گامی عین فرم آرم)، ثبت خودکار فایل‌های تأییدشده فایل‌یابی، انتقال گام‌به‌گام به CRM MTB و انتشار هوشمند در اینستاگرام.
+              ثبت دستی (۵ گامی عین فرم آرم)، ثبت خودکار فایل‌های تأییدشده فایل‌یابی و انتقال گام‌به‌گام به CRM MTB.
             </p>
           </div>
           <div className="flex items-center gap-2">
@@ -112,13 +110,12 @@ export function ListingsPage({ settings, onSettingsChange }: TilePageProps) {
         </div>
 
         {/* KPI ها */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
           {[
             { label: "کل فایل‌ها", value: stats?.total ?? 0, icon: FileStack, cls: "from-stone-600 to-stone-400" },
             { label: "ثبت دستی", value: stats?.manual ?? 0, icon: UserRound, cls: "from-amber-600 to-amber-400" },
             { label: "از فایل‌یابی", value: stats?.fromDivar ?? 0, icon: Megaphone, cls: "from-teal-600 to-cyan-500" },
             { label: "منتقل به آرم", value: stats?.crmTransferred ?? 0, icon: UploadCloud, cls: "from-teal-600 to-cyan-500" },
-            { label: "منتشر در اینستاگرام", value: stats?.instagramPublished ?? 0, icon: Instagram, cls: "from-rose-600 to-rose-400" },
             { label: "در انتظار اقدام", value: stats?.pendingBoth ?? 0, icon: ClipboardCheck, cls: "from-amber-500 to-amber-300" },
           ].map((kpi, i) => {
             const Icon = kpi.icon;
@@ -206,7 +203,7 @@ export function ListingsPage({ settings, onSettingsChange }: TilePageProps) {
                   از فایل‌یابی <Badge variant="secondary" className="text-[9px] px-1.5">{faNumber(stats?.fromDivar ?? 0)}</Badge>
                 </TabsTrigger>
                 <TabsTrigger value="pending" className="text-xs gap-1.5">
-                  در انتظار اقدام <Badge variant="secondary" className="text-[9px] px-1.5">{faNumber(allRows.filter((r) => !r.crmTransferredAt || !r.instagramPublishedAt).length)}</Badge>
+                  در انتظار اقدام <Badge variant="secondary" className="text-[9px] px-1.5">{faNumber(allRows.filter((r) => !r.crmTransferredAt).length)}</Badge>
                 </TabsTrigger>
               </TabsList>
 
@@ -234,7 +231,6 @@ export function ListingsPage({ settings, onSettingsChange }: TilePageProps) {
                           busy={busy}
                           onDetails={() => setDetailsListing(l)}
                           onTransferCrm={() => setCrmListing(l)}
-                          onInstagram={() => setIgListing(l)}
                         />
                       ))}
                     </div>
@@ -257,12 +253,6 @@ export function ListingsPage({ settings, onSettingsChange }: TilePageProps) {
         open={Boolean(crmListing)}
         onOpenChange={(v) => !v && setCrmListing(null)}
         onTransferred={() => void load()}
-      />
-      <InstagramDialog
-        listing={igListing}
-        open={Boolean(igListing)}
-        onOpenChange={(v) => !v && setIgListing(null)}
-        onPublished={() => void load()}
       />
     </div>
   );

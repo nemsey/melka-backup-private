@@ -80,7 +80,7 @@ describe("BLOCK 4.2 — ماتریس رفتاری نقش‌ها", () => {
     const body = await res.json();
     expect(body.ok).toBe(true);
     expect(Array.isArray(body.rows)).toBe(true);
-    expect(body.registry.length).toBeGreaterThan(5);
+    expect(body.registry.length).toBeGreaterThanOrEqual(5); // DIR-TILES-PURGE-CUST-001: رجیستری پنج‌تایی شد (مدیریت مشتری حذف)
   });
 
   test("OWNER → /api/experts → 200 (کاشی برای مالک باز است)", async () => {

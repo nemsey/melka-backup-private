@@ -1,0 +1,53 @@
+{
+  "decree": "DIR-ASH-SENSITIVE-EXTRACT-001",
+  "title": "شاهد زندهٔ چرخهٔ شاهکار ASH (بدون اعتبارنامه — صداقت قانون ۱۶)",
+  "at": "2026-12-22T21:13:46.630Z",
+  "registrySeed": {
+    "ok": true,
+    "nodes": [
+      "MTB(auto)",
+      "KSH(auto)",
+      "RLM(auto)",
+      "AZM(auto)",
+      "MKT(vtiger-inertia)",
+      "ASH(ashyaneh-mvc)"
+    ]
+  },
+  "extractionRun": {
+    "state": "auth_required",
+    "detail": "اعتبارنامهٔ ASH در خزانه ثبت نشده — از بخش «توکن سامانه‌ها» با شماره تماس و رمز عبور حساب آشیانه متصل کنید",
+    "ran": true,
+    "durationMs": 5,
+    "ownerRowsSeen": 0,
+    "requestRowsSeen": 0,
+    "expectation": "بدون اعتبارنامه در خزانه، حکم auth_required با راهنمای دقیق — عین الگوی صداقت DIR-SYNERGY-MASTER (قانون ۱۶: صفر جعل)"
+  },
+  "cardStatus": {
+    "key": "ashyaneh",
+    "fa": "آشیانه",
+    "short": "ASH",
+    "hasCredentials": false,
+    "lastSyncState": "auth_required",
+    "lastSyncDetail": "اعتبارنامهٔ ASH در خزانه ثبت نشده — از بخش «توکن سامانه‌ها» با شماره تماس و رمز عبور حساب آشیانه متصل کنید",
+    "lastSyncAt": "2026-12-22T21:13:46.711Z",
+    "rows": {
+      "listings": 4777,
+      "owners": 0,
+      "requests": 0
+    },
+    "website": "https://ashyaneh.co"
+  },
+  "dbCounts": {
+    "m1Ash": 4777,
+    "m1AshWithOwner": 0,
+    "m1AshWithAddress": 0,
+    "m2Ash": 0,
+    "m4Ash": 62
+  },
+  "jobState": {
+    "jobId": "ash-sensitive-sync",
+    "status": "done",
+    "updatedAt": "2026-12-22T21:13:46.711Z"
+  },
+  "totalMs": 100
+}

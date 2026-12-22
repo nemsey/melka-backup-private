@@ -28,11 +28,13 @@ describe("DIR-TILES-DELETE-001 · گام اول — حذف کاشی تطبیق",
     await import("@/core/tiles/bootstrap");
   });
 
-  test("۱-۱) کاشی «تطبیق» از رجیستری حذف شد؛ هوم هشت‌تایی", async () => {
+  test("۱-۱) کاشی «تطبیق» و کاشی «مدیریت مشتری» از رجیستری حذف شدند؛ هوم هفت‌تایی", async () => {
     const { tileRegistry } = await import("@/core/tiles/tile-registry");
     expect(tileRegistry.has("smart-matching")).toBe(false);
+    // DIR-TILES-PURGE-CUST-001 (گام اول مالک ۱۴۰۵/۱۰/۰۴ — حذف فراکامل بی کم و کاست)
+    expect(tileRegistry.has("customer-mgmt")).toBe(false);
     expect(tileRegistry.listRoot("OWNER").map((t) => t.id)).toEqual([
-      "file-finder", "arm-listings", "arm-requests", "customer-mgmt", "transactions-contracts", "experts", "changes", "settings",
+      "file-finder", "arm-listings", "arm-requests", "transactions-contracts", "experts", "changes", "settings",
     ]);
   });
 

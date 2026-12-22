@@ -1,0 +1,835 @@
+/**
+ * ashyaneh-connector.ts — DIR-ASH-SENSITIVE-EXTRACT-001 (شاهکار ASH · الگوی AZM)
+ * ---------------------------------------------------------------------------
+ * «همانطور که برای AZM داده‌های حساس M1 (ستون مالک و ستون آدرس) و داده‌های حساس M2
+ * (کل داده‌های درخواست به‌خصوص ستون متقاضی) را استخراج کردی، برای ASH نیز تکرار کن»
+ * (دستور مالک ۲۰۲۶-۱۲-۲۳ · گام سوم — عین سبک شاهکار DIR-USER-SCOPE-EXTRACTION آذرملک)
+ *
+ * معماری (عین زنجیرهٔ AZM — DIR-TOKEN-EXTRACT-001 + DIR-USER-SCOPE-EXTRACTION):
+ *   · کارت ASH در «توکن سامانه‌ها»: موبایل + رمز عبور (فرم رسمی سایت /Login)
+ *   · راز فقط در خزانهٔ AES-256-GCM (DepartmentSession 'ashyaneh') — هرگز env/کد/لاگ
+ *   · ورود کامل ASP.NET Core: GET /Login (توکن ضدجعل تازه) → POST فرم → کوکی سشن
+ *   · M1: GET /Dashboard/Properties — ستون مالک (نام + موبایل) + ستون آدرس
+ *   · M2: GET /Dashboard/VisitRequests — ستون متقاضی (نام + موبایل) + کد آگهی
+ *   · کاندید API: /api/properties (۴۰۱ بی‌احراز — با سشن آزموده می‌شود)
+ *
+ * صداقت (قانون ۱۶): بی‌اعتبارنامه = auth_required صادقانه — صفر جعل؛ هیچ عددی
+ * ساخته نمی‌شود. پارسرهای دفاعی: الگوی نشناخته = رد صادقانه (نه حدس).
+ * قانون ۱۳: تأخیر ۱٫۵s بین صفحات · قانون ۲۰: هر فراخوانی AuditLog
+ * (قالب endpoint:status:row_count:duration_ms) · قانون ۴: وصلهٔ غیرتهی (null روی پر نمی‌نشیند).
+ */
+
+import type { PrismaClient } from "@prisma/client";
+import { db as defaultDb } from "@/lib/db";
+import { encryptSecret, decryptSecret } from "@/lib/auth/crypto";
+import { audit } from "@/lib/auth/session";
+import { JobStateService } from "@/lib/melk-api/job-state";
+import { getPropertyRecordRepository, getRequestRepository } from "@/core/repositories";
+
+export const ASH_CONNECTOR_BASE = "https://ashyaneh.co";
+export const ASH_VAULT_DEPARTMENT_KEY = "ashyaneh";
+export const ASH_TENANT_ID = "ashyaneh";
+export const ASH_SYNC_JOB_ID = "ash-sensitive-sync";
+export const ASH_DISCOVERY_JOB_ID = "ash-sensitive-discovery";
+
+const REQUEST_TIMEOUT_MS = 25_000;
+/** قانون ۱۳ — تأخیر بین صفحات داشبورد (Stealth) */
+const PAGE_DELAY_MS = 1_500;
+/** سقف ایمن صفحات داشبورد (M1/M2 هرکدام) */
+const MAX_DASHBOARD_PAGES = 60;
+
+const UA =
+  "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36";
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/* ═════════════════════════ ۱) خزانهٔ اعتبارنامه (AES-256-GCM) ═════════════════════════ */
+
+/** بار خزانه — v1 (عین الگوی MKT) */
+interface AshVaultPayloadV1 {
+  v: 1;
+  kind: "ashyaneh-credentials";
+  phone: string;
+  password: string;
+  /** موبایل مالک (اطلاعاتی) */
+  ownerMobile?: string;
+}
+
+/** خواندن اعتبارنامهٔ ASH از خزانه — غایب/مخدوش = null صادقانه (هرگز throw) */
+export async function readAshCredentials(
+  dbParam: PrismaClient | null,
+): Promise<{ phone: string; password: string } | null> {
+  const db = (dbParam ?? defaultDb) as unknown as PrismaClient;
+  try {
+    const row = await db.departmentSession.findUnique({ where: { department: ASH_VAULT_DEPARTMENT_KEY } });
+    if (!row?.payloadEnc) return null;
+    const plain = decryptSecret(row.payloadEnc);
+    if (!plain) return null;
+    const payload = JSON.parse(plain) as AshVaultPayloadV1;
+    if (payload?.kind !== "ashyaneh-credentials" || !payload.phone || !payload.password) return null;
+    return { phone: payload.phone, password: payload.password };
+  } catch {
+    return null;
+  }
+}
+
+export async function hasAshCredentials(dbParam: PrismaClient | null): Promise<boolean> {
+  return (await readAshCredentials(dbParam)) !== null;
+}
+
+/** ذخیرهٔ اعتبارنامه در خزانهٔ رمزنگاری‌شده — راز هرگز به‌صورت متن ساده نمی‌نشیند */
+export async function storeAshCredentials(
+  dbParam: PrismaClient | null,
+  creds: { phone: string; password: string; ownerMobile?: string },
+): Promise<boolean> {
+  const db = (dbParam ?? defaultDb) as unknown as PrismaClient;
+  const payload: AshVaultPayloadV1 = {
+    v: 1,
+    kind: "ashyaneh-credentials",
+    phone: creds.phone.trim(),
+    password: creds.password,
+    ownerMobile: creds.ownerMobile,
+  };
+  const enc = encryptSecret(JSON.stringify(payload));
+  if (!enc) return false; // کلید خزانه نیست — صداقت، بدون متن ساده
+  const now = new Date();
+  try {
+    await db.departmentSession.upsert({
+      where: { department: ASH_VAULT_DEPARTMENT_KEY },
+      create: {
+        department: ASH_VAULT_DEPARTMENT_KEY,
+        payloadEnc: enc,
+        via: "owner-bootstrap",
+        obtainedAt: now,
+        expiresAt: new Date(now.getTime() + 90 * 24 * 3600 * 1000),
+      },
+      update: { payloadEnc: enc, via: "owner-bootstrap", obtainedAt: now, updatedAt: now },
+    });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** پاک‌سازی اعتبارنامه (کلید ریست مالک) */
+export async function clearAshCredentials(dbParam: PrismaClient | null): Promise<boolean> {
+  const db = (dbParam ?? defaultDb) as unknown as PrismaClient;
+  try {
+    await db.departmentSession.deleteMany({ where: { department: ASH_VAULT_DEPARTMENT_KEY } });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/* ═════════════════════════ ۲) موتور HTTP (کوکی‌جار + ضدجعل ASP.NET) ═════════════════════════ */
+
+/** کوکی‌جار سبک (بدون وابستگی خارجی — عین الگوی MKT) */
+export class AshCookieJar {
+  private jar = new Map<string, string>();
+  absorb(res: Response): void {
+    const rawList: string[] =
+      typeof res.headers.getSetCookie === "function"
+        ? res.headers.getSetCookie()
+        : (res.headers.get("set-cookie") ?? "").split(/,(?=[^;]+=)/).filter(Boolean);
+    for (const line of rawList) {
+      const [pair] = line.split(";");
+      const eq = pair.indexOf("=");
+      if (eq > 0) this.jar.set(pair.slice(0, eq).trim(), pair.slice(eq + 1).trim());
+    }
+  }
+  header(): string {
+    return [...this.jar.entries()].map(([k, v]) => `${k}=${v}`).join("; ");
+  }
+  get size(): number {
+    return this.jar.size;
+  }
+}
+
+/** برداشت توکن ضدجعل از صفحهٔ ورود (فرم رسمی سایت — تازه برای هر تلاش) */
+export function parseAntiforgeryToken(html: string): string | null {
+  const m = html.match(/name="__RequestVerificationToken"[^>]*value="([^"]+)"/);
+  return m ? m[1] : null;
+}
+
+export interface AshLoginResult {
+  ok: boolean;
+  message: string;
+  jar: AshCookieJar | null;
+  code?: "NO_TOKEN" | "AUTH_FAILED" | "NETWORK" | "UNKNOWN";
+}
+
+/**
+ * ورود کامل به آشیانه (ASP.NET Core MVC):
+ *   ۱. GET /Login?PasswordLogin=true → توکن ضدجعل تازه + کوکی‌های پایه
+ *   ۲. POST /Login (فرم رسمی: RequestedUrl + PasswordLogin + PhoneNumber + Password + توکن)
+ *   ۳. موفقیت = ۳۰۲ به /Dashboard (جذب کوکی سشن) → راستی‌آزمایی GET /Dashboard = ۲۰۰
+ * صداقت: پاسخ ۲۰۰ با فرم ورود = اعتبار رد (auth_failed صادقانه).
+ */
+export async function ashLogin(phone: string, password: string): Promise<AshLoginResult> {
+  const jar = new AshCookieJar();
+  try {
+    // ۱) صفحهٔ ورود — توکن ضدجعل
+    const loginRes = await fetch(`${ASH_CONNECTOR_BASE}/Login?PasswordLogin=true`, {
+      headers: { "User-Agent": UA, "Accept-Language": "fa,fa-IR;q=0.9" },
+      redirect: "manual",
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    });
+    jar.absorb(loginRes);
+    const html = await loginRes.text();
+    const token = parseAntiforgeryToken(html);
+    if (!token) {
+      return { ok: false, message: "فرم ورود آشیانه توکن ضدجعل ندارد — ساختار سایت تغییر کرده؛ کاوش مجدد لازم است", jar: null, code: "NO_TOKEN" };
+    }
+
+    // ۲) ارسال فرم (عین فیلدهای رسمی سایت)
+    const body = new URLSearchParams({
+      RequestedUrl: "/Dashboard",
+      PasswordLogin: "true",
+      PhoneNumber: phone.trim(),
+      Password: password,
+      __RequestVerificationToken: token,
+    });
+    const postRes = await fetch(`${ASH_CONNECTOR_BASE}/Login`, {
+      method: "POST",
+      headers: {
+        "User-Agent": UA,
+        "Content-Type": "application/x-www-form-urlencoded",
+        "Accept-Language": "fa,fa-IR;q=0.9",
+        Cookie: jar.header(),
+        Referer: `${ASH_CONNECTOR_BASE}/Login?PasswordLogin=true`,
+      },
+      body: body.toString(),
+      redirect: "manual",
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    });
+    jar.absorb(postRes);
+
+    if (postRes.status === 302 || postRes.status === 303) {
+      const loc = postRes.headers.get("location") ?? "";
+      if (loc.includes("/Login")) {
+        return { ok: false, message: "آشیانه ورود را رد کرد (بازگشت به صفحهٔ ورود)", jar: null, code: "AUTH_FAILED" };
+      }
+      // ۳) راستی‌آزمایی سشن — GET /Dashboard باید ۲۰۰ باشد (نه ۳۰۲ به ورود)
+      const check = await fetch(`${ASH_CONNECTOR_BASE}/Dashboard`, {
+        headers: { "User-Agent": UA, Cookie: jar.header(), "Accept-Language": "fa,fa-IR;q=0.9" },
+        redirect: "manual",
+        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+      });
+      if (check.status === 200) {
+        return { ok: true, message: "ورود به آشیانه موفق — سشن داشبورد برقرار", jar };
+      }
+      if (check.status === 302 || check.status === 303) {
+        return { ok: false, message: "کوکی سشن آشیانه پس از ورود نپذیرفته شد (هندشد مجدد؟)", jar: null, code: "AUTH_FAILED" };
+      }
+      return { ok: false, message: `پاسخ غیرمنتظرهٔ داشبورد آشیانه: HTTP ${check.status}`, jar: null, code: "UNKNOWN" };
+    }
+
+    if (postRes.status === 200) {
+      return { ok: false, message: "شماره تماس یا رمز عبور آشیانه نادرست است (فرم ورود بازگشت)", jar: null, code: "AUTH_FAILED" };
+    }
+    return { ok: false, message: `پاسخ غیرمنتظرهٔ ورود آشیانه: HTTP ${postRes.status}`, jar: null, code: "UNKNOWN" };
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : String(e);
+    return {
+      ok: false,
+      message: msg.includes("timeout") || msg.includes("abort") ? "سایت آشیانه در مهلت ۲۵ ثانیه پاسخ نداد" : `خطای شبکه در ورود به آشیانه: ${msg.slice(0, 120)}`,
+      jar: null,
+      code: "NETWORK",
+    };
+  }
+}
+
+/** GET احرازشده — ۳۰۲ به /Login یعنی سشن مرده (session_expired صادقانه) */
+async function ashAuthedGet(
+  jar: AshCookieJar,
+  path: string,
+): Promise<{ status: number; html: string; durationMs: number; sessionAlive: boolean; error?: string }> {
+  const t0 = Date.now();
+  try {
+    const res = await fetch(`${ASH_CONNECTOR_BASE}${path}`, {
+      headers: { "User-Agent": UA, Cookie: jar.header(), "Accept-Language": "fa,fa-IR;q=0.9" },
+      redirect: "manual",
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    });
+    const html = res.status === 200 ? await res.text() : "";
+    const sessionAlive = res.status === 200;
+    return { status: res.status, html, durationMs: Date.now() - t0, sessionAlive };
+  } catch (e) {
+    return {
+      status: 0,
+      html: "",
+      durationMs: Date.now() - t0,
+      sessionAlive: false,
+      error: e instanceof Error ? e.message.slice(0, 160) : String(e).slice(0, 160),
+    };
+  }
+}
+
+/* ═════════════════════════ ۳) پارسرهای دفاعی داشبورد (M1 مالک/آدرس · M2 متقاضی) ═════════════════════════ */
+
+const MOBILE_RE = /(?:\+?98|0)?9\d{9}/;
+const FA_DIGITS = /[۰-۹٠-٩]/;
+
+/** تبدیل ارقام فارسی/عربی به لاتین (عین الگوی ماژول عمومی) */
+function toEnDigits(s: string): string {
+  return s
+    .replace(/[۰-۹]/g, (d) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(d)))
+    .replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d)));
+}
+
+/** استخراج موبایل ایران از متن آزاد — نرمال‌شده به 09xxxxxxxxx
+ * (اجرای متوالی ارقام یا شمارهٔ کامل با جداکنندهٔ فاصله/خط تیره — نه چسبیدهٔ دو شماره) */
+export function extractAshMobile(text: string): string | null {
+  if (!text) return null;
+  const norm = toEnDigits(text);
+  const normalize = (d: string): string | null => {
+    let digits = d.replace(/\D/g, "");
+    if (digits.startsWith("98")) digits = `0${digits.slice(2)}`;
+    if (digits.length === 10 && digits.startsWith("9")) digits = `0${digits}`;
+    return /^09\d{9}$/.test(digits) ? digits : null;
+  };
+  // مسیر ۱: اجرای متوالی ارقام (بدون جداکننده)
+  const m = norm.match(MOBILE_RE);
+  if (m) return normalize(m[0]);
+  // مسیر ۲: کل رشته فقط یک شماره است اما جداکننده دارد (+98 914 111 2233)
+  if (/^[\d\s+\-()]+$/.test(norm.trim()) && /(?:\+?98|0)?9[\d\s\-]{9,}$/.test(norm.trim())) {
+    return normalize(norm);
+  }
+  return null;
+}
+
+/** ردیف M1 حساس داشبورد — عین هدف شاهکار: ستون مالک + ستون آدرس */
+export interface AshDashboardListingRow {
+  /** کد آگهی سایت (۲۰۴۶۳) — کلید تطبیق با PropertyRecord ASH-{code} */
+  code: string | null;
+  title: string | null;
+  ownerName: string | null;
+  ownerMobile: string | null;
+  address: string | null;
+  /** شناسهٔ URL جزئیات اگر در لینک ردیف بود (/Property/Detail/{id}) */
+  propertyUrlId: string | null;
+}
+
+/** ردیف M2 حساس داشبورد — عین هدف شاهکار: ستون متقاضی */
+export interface AshDashboardRequestRow {
+  requestId: string | null;
+  applicantName: string | null;
+  applicantMobile: string | null;
+  listingCode: string | null;
+  listingTitle: string | null;
+  dateRaw: string | null;
+  note: string | null;
+}
+
+/** تفکیک سلول‌های <td>/<th> یک ردیف جدول HTML */
+function rowCells(trHtml: string): string[] {
+  return [...trHtml.matchAll(/<t[dh][^>]*>([\s\S]*?)<\/t[dh]>/g)].map((m) =>
+    m[1]
+      .replace(/<[^>]+>/g, " ")
+      .replace(/&nbsp;/g, " ")
+      .replace(/\s+/g, " ")
+      .trim(),
+  );
+}
+
+const OWNER_LABEL_RE = /مالک/;
+const ADDRESS_LABEL_RE = /آدرس|نشانی/;
+const APPLICANT_LABEL_RE = /متقاضی|درخواست[\s‌]*کننده|بازدید[\s‌]*کننده|مشتری|کاربر/;
+const CODE_LABEL_RE = /کد[\s‌]*آگهی|^کد$/;
+
+/**
+ * پارسر دفاعی M1 داشبورد (فهرست املاک پنل):
+ * هر ردیف جدول با دست‌کم یک سیگنال قوی (موبایل یا برچسب «مالک») پذیرفته می‌شود؛
+ * ردیف بدون سیگنال = رد صادقانه (قانون ۱۶ — هیچ حدسی نوشته نمی‌شود).
+ */
+export function parseAshDashboardListings(html: string): AshDashboardListingRow[] {
+  const rows: AshDashboardListingRow[] = [];
+  const tableRe = /<table[\s\S]*?<\/table>/g;
+  let tableM: RegExpExecArray | null;
+  while ((tableM = tableRe.exec(html)) !== null) {
+    const table = tableM[0];
+    // سربرگ جدول — ستون‌های برچسب‌دار (اگر هست، نگاشت دقیق)
+    const headerCells = (() => {
+      const headM = table.match(/<thead[\s\S]*?<\/thead>/);
+      if (!headM) return [];
+      return rowCells(headM[0]);
+    })();
+    const ownerIdx = headerCells.findIndex((c) => OWNER_LABEL_RE.test(c));
+    const addrIdx = headerCells.findIndex((c) => ADDRESS_LABEL_RE.test(c));
+    const codeIdx = headerCells.findIndex((c) => CODE_LABEL_RE.test(c));
+
+    const trRe = /<tr[^>]*>([\s\S]*?)<\/tr>/g;
+    let trM: RegExpExecArray | null;
+    while ((trM = trRe.exec(table)) !== null) {
+      if (trM[0].includes("<th")) continue;
+      const cells = rowCells(trM[1]);
+      if (cells.length < 2) continue;
+      const row: AshDashboardListingRow = {
+        code: null,
+        title: null,
+        ownerName: null,
+        ownerMobile: null,
+        address: null,
+        propertyUrlId: null,
+      };
+      // لینک جزئیات ردیف (شناسهٔ URL)
+      const hrefM = trM[0].match(/href="\/Property\/(?:Detail|Edit)\/(\d+)"/);
+      if (hrefM) row.propertyUrlId = hrefM[1];
+      // نگاشت سربرگ‌دار (اگر سربرگ شناخته شد)
+      if (ownerIdx >= 0 && cells[ownerIdx]) {
+        const ownerCell = cells[ownerIdx];
+        row.ownerMobile = extractAshMobile(ownerCell);
+        row.ownerName = ownerCell
+          .replace(MOBILE_RE, "")
+          .replace(/[\d۰-۹٠-٩+\-]/g, " ")
+          .replace(/\s+/g, " ")
+          .trim() || null;
+      }
+      if (addrIdx >= 0 && cells[addrIdx] && cells[addrIdx] !== "—") row.address = cells[addrIdx];
+      if (codeIdx >= 0 && cells[codeIdx]) {
+        const c = toEnDigits(cells[codeIdx]).replace(/\D/g, "");
+        if (c) row.code = c;
+      }
+      // نگاشت بدون سربرگ — سیگنال‌های قوی (موبایل/برچسب)
+      if (!row.ownerMobile && !row.ownerName) {
+        const mobileCell = cells.find((c) => extractAshMobile(c));
+        const labeledOwner = cells.find((c) => OWNER_LABEL_RE.test(c));
+        if (mobileCell) row.ownerMobile = extractAshMobile(mobileCell);
+        else if (labeledOwner) {
+          const withoutLabel = labeledOwner.replace(/[^ء-ۿ\s]/g, " ").replace(/مالک/g, "").trim();
+          if (withoutLabel) row.ownerName = withoutLabel;
+        }
+      }
+      if (!row.ownerMobile) {
+        const m = extractAshMobile(trM[0]);
+        if (m) row.ownerMobile = m;
+      }
+      if (!row.code) {
+        const cm = trM[0].match(/کد[\s‌]*آگهی[\s‌]*:[\s‌]*(\d+)/);
+        if (cm) row.code = cm[1];
+      }
+      if (!row.title) {
+        const tm = trM[0].match(/<a[^>]*href="\/Property\/[^"]*"[^>]*>\s*([^<]{6,120})\s*<\/a>/);
+        if (tm) row.title = tm[1].trim();
+      }
+      // پذیرش ردیف فقط با سیگنال قوی (قانون ۱۶)
+      if (row.ownerMobile || (row.ownerName && row.ownerName.length >= 3) || (row.address && row.address.length >= 5)) {
+        if (!rows.some((r) => r.code && r.code === row.code)) rows.push(row);
+      }
+    }
+  }
+  return rows;
+}
+
+/**
+ * پارسر دفاعی M2 داشبورد (درخواست‌های بازدید — /Dashboard/VisitRequests):
+ * هر ردیف با دست‌کم نام یا موبایل متقاضی پذیرفته می‌شود.
+ */
+export function parseAshDashboardRequests(html: string): AshDashboardRequestRow[] {
+  const rows: AshDashboardRequestRow[] = [];
+  const tableRe = /<table[\s\S]*?<\/table>/g;
+  let tableM: RegExpExecArray | null;
+  while ((tableM = tableRe.exec(html)) !== null) {
+    const table = tableM[0];
+    const headerCells = (() => {
+      const headM = table.match(/<thead[\s\S]*?<\/thead>/);
+      if (!headM) return [];
+      return rowCells(headM[0]);
+    })();
+    const applicantIdx = headerCells.findIndex((c) => APPLICANT_LABEL_RE.test(c));
+    const mobileIdx = headerCells.findIndex((c) => /موبایل|تلفن|تماس|شماره/.test(c));
+    const codeIdx = headerCells.findIndex((c) => CODE_LABEL_RE.test(c) || /ملک/.test(c));
+    const dateIdx = headerCells.findIndex((c) => /تاریخ/.test(c));
+
+    const trRe = /<tr[^>]*>([\s\S]*?)<\/tr>/g;
+    let trM: RegExpExecArray | null;
+    while ((trM = trRe.exec(table)) !== null) {
+      if (trM[0].includes("<th")) continue;
+      const cells = rowCells(trM[1]);
+      if (cells.length < 2) continue;
+      const row: AshDashboardRequestRow = {
+        requestId: null,
+        applicantName: null,
+        applicantMobile: null,
+        listingCode: null,
+        listingTitle: null,
+        dateRaw: null,
+        note: null,
+      };
+      const raw = trM[0];
+      const rm = raw.match(/href="\/(?:Dashboard\/VisitRequests\/(?:Details?|Edit)\/|Property\/Detail\/)(\d+)/);
+      if (rm) row.requestId = `ash-visit-${rm[1]}`;
+      if (applicantIdx >= 0 && cells[applicantIdx] && cells[applicantIdx] !== "—") row.applicantName = cells[applicantIdx];
+      if (mobileIdx >= 0 && cells[mobileIdx]) row.applicantMobile = extractAshMobile(cells[mobileIdx]);
+      if (dateIdx >= 0 && cells[dateIdx]) row.dateRaw = cells[dateIdx];
+      if (codeIdx >= 0 && cells[codeIdx]) {
+        const c = toEnDigits(cells[codeIdx]).match(/\d{3,8}/);
+        if (c) row.listingCode = c[0];
+      }
+      if (!row.applicantMobile) {
+        const m = extractAshMobile(raw);
+        if (m) row.applicantMobile = m;
+      }
+      if (!row.applicantName) {
+        const nm = cells.find((c) => /^[ء-ۿ\s]{3,60}$/.test(c) && !OWNER_LABEL_RE.test(c) && !APPLICANT_LABEL_RE.test(c));
+        if (nm) row.applicantName = nm;
+      }
+      if (!row.listingCode) {
+        const cm = raw.match(/کد[\s‌]*آگهی[\s‌]*:[\s‌]*(\d+)/);
+        if (cm) row.listingCode = cm[1];
+      }
+      if (!row.listingTitle) {
+        const tm = raw.match(/<a[^>]*href="\/Property\/Detail\/\d+"[^>]*>\s*([^<]{6,120})\s*<\/a>/);
+        if (tm) row.listingTitle = tm[1].trim();
+      }
+      // پذیرش فقط با سیگنال قوی (قانون ۱۶)
+      if ((row.applicantName && row.applicantName.length >= 3) || row.applicantMobile) {
+        if (!rows.some((r) => r.requestId && r.requestId === row.requestId)) rows.push(row);
+      }
+    }
+  }
+  return rows;
+}
+
+/** ساخت کلید درخواست پایدار از مواد ردیف (وقتی سایت شناسه نمی‌دهد) — هش SHA-1 سبک */
+export function ashRequestFallbackCode(row: AshDashboardRequestRow): string {
+  const material = [row.applicantMobile ?? "", row.applicantName ?? "", row.listingCode ?? "", row.listingTitle ?? ""].join("|");
+  let h = 0;
+  for (let i = 0; i < material.length; i++) {
+    h = (Math.imul(31, h) + material.charCodeAt(i)) | 0;
+  }
+  return `ASH-REQ-V${Math.abs(h).toString(36)}`;
+}
+
+/* ═════════════════════════ ۴) اتصال زنده (کارت «توکن سامانه‌ها») ═════════════════════════ */
+
+export interface AshConnectResult {
+  ok: boolean;
+  message: string;
+  code?: "NO_CREDENTIALS" | "NO_TOKEN" | "AUTH_FAILED" | "NETWORK" | "VAULT_FAILED" | "UNKNOWN";
+}
+
+/** اتصال زندهٔ حساب آشیانه — ذخیره در خزانه + ورود آزمایشی زنده (عین connectMkt) */
+export async function connectAsh(
+  dbParam: PrismaClient | null,
+  creds: { phone: string; password: string; ownerMobile?: string },
+): Promise<AshConnectResult> {
+  if (!creds.phone.trim() || !creds.password) {
+    return { ok: false, message: "شماره تماس و رمز عبور آشیانه هر دو لازم‌اند.", code: "NO_CREDENTIALS" };
+  }
+  const login = await ashLogin(creds.phone, creds.password);
+  if (!login.ok && login.code === "NETWORK") {
+    // در خطای شبکه هم اعتبارنامه را ذخیره می‌کنیم — چرخهٔ خودکار به‌محض دسترس‌پذیری متصل می‌شود
+    const stored = await storeAshCredentials(dbParam, { phone: creds.phone.trim(), password: creds.password, ownerMobile: creds.ownerMobile });
+    return {
+      ok: true,
+      code: "NETWORK",
+      message: stored
+        ? "اعتبارنامه در خزانهٔ رمزنگاری‌شده ثبت شد — سایت آشیانه همین حالا از این سرور در دسترس نیست؛ به‌محض رفع مسیر شبکه، چرخهٔ خودکار متصل و استخراج می‌شود"
+        : "شبکه در دسترس نیست و ذخیرهٔ خزانه هم ناموفق بود — دوباره تلاش کنید",
+    };
+  }
+  if (!login.ok) {
+    return { ok: false, code: login.code ?? "UNKNOWN", message: login.message };
+  }
+  const stored = await storeAshCredentials(dbParam, { phone: creds.phone.trim(), password: creds.password, ownerMobile: creds.ownerMobile });
+  if (!stored) {
+    return { ok: true, message: "ورود آزمایشی موفق — اما ذخیرهٔ خزانه ناموفق بود (کلید رمزنگاری سرور).", code: "VAULT_FAILED" };
+  }
+  return { ok: true, message: "حساب ASH متصل شد (ورود آزمایشی زنده موفق — اعتبارنامه در خزانهٔ رمزنگاری‌شده AES-256-GCM ثبت شد)" };
+}
+
+/* ═════════════════════════ ۵) استخراج حساس M1 + M2 (شاهکار) ═════════════════════════ */
+
+export interface AshSyncStats {
+  state: "ok" | "auth_required" | "auth_failed" | "network" | "no_data";
+  detail: string;
+  /** M1 — ردیف‌های دارای مالک/آدرس که از داشبورد خوانده شد */
+  ownerRowsSeen: number;
+  /** M1 — ردیف‌هایی که وصلهٔ مالک/آدرس رویشان نشست */
+  ownerPatched: number;
+  ownerCreated: number;
+  /** M2 — ردیف‌های متقاضی خوانده/ثبت‌شده */
+  requestRowsSeen: number;
+  requestWritten: number;
+  apiProbe?: { path: string; status: number; note: string };
+  durationMs: number;
+  ran: boolean;
+}
+
+/** شاهد AuditLog (قانون ۲۰ — قالب endpoint:status:row_count:duration_ms) */
+async function ashAudit(endpoint: string, status: number, rowCount: number, durationMs: number, error?: string): Promise<void> {
+  try {
+    await audit("ASH_SENSITIVE_EXTRACT", "system:ash-connector", `${endpoint}:${status}:${rowCount}:${durationMs}${error ? `:err=${error}` : ""}`);
+  } catch {
+    /* حسابرسی هرگز جریان استخراج را نمی‌شکند (قانون ۱۸) */
+  }
+}
+
+/**
+ * شاهکار ASH — استخراج دادهٔ حساس از داشبورد آشیانه:
+ *   M1: /Dashboard/Properties (صفحه‌بندی ?page=1..N تا صفحهٔ خالی) → مالک + آدرس
+ *   M2: /Dashboard/VisitRequests (همان الگو) → متقاضی (نام + موبایل) + کد آگهی
+ *   کاندید API: /api/properties با کوکی سشن (۴۰۱ بی‌احراز — آزمون صادقانه)
+ * وصلهٔ غیرتهی (قانون ۴): مالک/آدرس فقط روی خانهٔ خالی می‌نشیند.
+ */
+export async function runAshSensitiveExtraction(
+  dbParam: PrismaClient | null,
+  opts: { source?: "auto" | "manual" | "cycle" } = {},
+): Promise<AshSyncStats> {
+  const db = (dbParam ?? defaultDb) as unknown as PrismaClient;
+  const t0 = Date.now();
+  const source = opts.source ?? "auto";
+  const jobs = new JobStateService(db);
+  const stats: AshSyncStats = {
+    state: "auth_required",
+    detail: "",
+    ownerRowsSeen: 0,
+    ownerPatched: 0,
+    ownerCreated: 0,
+    requestRowsSeen: 0,
+    requestWritten: 0,
+    durationMs: 0,
+    ran: false,
+  };
+  const finish = async (): Promise<AshSyncStats> => {
+    stats.ran = true;
+    stats.durationMs = Date.now() - t0;
+    await jobs
+      .upsert({
+        jobId: ASH_SYNC_JOB_ID,
+        jobKind: "sync",
+        status: "done",
+        detail: { source, stage: "done", stats, finishedAt: new Date().toISOString() },
+      })
+      .catch(() => undefined);
+    return stats;
+  };
+  await jobs
+    .upsert({ jobId: ASH_SYNC_JOB_ID, jobKind: "sync", status: "running", detail: { source, stage: "start", at: new Date().toISOString() } })
+    .catch(() => undefined);
+
+  // صداقت (قانون ۱۶): بی‌اعتبارنامه = auth_required با راهنمای دقیق
+  const creds = await readAshCredentials(db);
+  if (!creds) {
+    stats.detail = "اعتبارنامهٔ ASH در خزانه ثبت نشده — از بخش «توکن سامانه‌ها» با شماره تماس و رمز عبور حساب آشیانه متصل کنید";
+    return finish();
+  }
+
+  const login = await ashLogin(creds.phone, creds.password);
+  await ashAudit("POST /Login", login.ok ? 200 : 401, 0, Date.now() - t0);
+  if (!login.ok) {
+    const isNetwork = login.code === "NETWORK";
+    stats.state = isNetwork ? "network" : "auth_failed";
+    stats.detail = login.message;
+    return finish();
+  }
+  const jar = login.jar!;
+
+  const runId = `ash-sensitive-${Date.now()}`;
+
+  // ── کاندید API: /api/properties با سشن (۴۰۱ بی‌احراز → شاهد صادقانه با سشن) ──
+  {
+    const probe = await ashAuthedGet(jar, "/api/properties");
+    stats.apiProbe = {
+      path: "/api/properties",
+      status: probe.status,
+      note: probe.status === 200 ? "با سشن پاسخ داد — خط JSON بررسی شد" : probe.status === 401 ? "حتی با سشن هم ۴۰۱ (احراز API مستقل از کوکی وب)" : `پاسخ ${probe.status}`,
+    };
+    await ashAudit("GET /api/properties", probe.status, 0, probe.durationMs, probe.error);
+  }
+
+  // ── M1 — /Dashboard/Properties (صفحه‌بندی؛ توقف در صفحهٔ خالی/رد نشناخته) ──
+  const seenM1 = new Map<string, AshDashboardListingRow>();
+  for (let page = 1; page <= MAX_DASHBOARD_PAGES; page++) {
+    const path = page === 1 ? "/Dashboard/Properties" : `/Dashboard/Properties?page=${page}`;
+    const res = await ashAuthedGet(jar, path);
+    await ashAudit(`GET ${path}`, res.status, 0, res.durationMs, res.error);
+    if (!res.sessionAlive) break; // ۳۰۲ به ورود — سشن مرده (صادقانه پایان)
+    const rows = parseAshDashboardListings(res.html);
+    if (rows.length === 0) break; // صفحهٔ خالی/الگوی ناشناخته — پایان صادقانه
+    for (const r of rows) {
+      const key = r.code ?? r.propertyUrlId ?? r.title ?? `${seenM1.size}`;
+      if (!seenM1.has(key)) seenM1.set(key, r);
+    }
+    await sleep(PAGE_DELAY_MS); // قانون ۱۳
+  }
+  stats.ownerRowsSeen = seenM1.size;
+
+  // وصلهٔ غیرتهی روی M1 (قانون ۴ + میراث وصلهٔ کشف مالک جهات)
+  for (const row of seenM1.values()) {
+    try {
+      // تطبیق: کد آگهی (ASH-{code}) → شناسهٔ URL جزئیات → عنوان
+      let existing: { id: string; rawOwnerName: string | null; rawOwnerMobile: string | null; ownerMobile: string | null; address: string | null; detailsJson: string | null; title: string | null } | null = null;
+      if (row.code) {
+        existing = (await db.propertyRecord.findFirst({ where: { tenantId: ASH_TENANT_ID, propertyCode: `ASH-${row.code}` } })) ?? null;
+      }
+      if (!existing && row.propertyUrlId) {
+        const candidates = await db.propertyRecord.findMany({
+          where: { tenantId: ASH_TENANT_ID, detailsJson: { contains: `"propertyUrlId":"${row.propertyUrlId}"` } },
+          take: 2,
+        });
+        if (candidates.length === 1) existing = candidates[0];
+      }
+      if (!existing && row.title) {
+        const candidates = await db.propertyRecord.findMany({ where: { tenantId: ASH_TENANT_ID, title: row.title }, take: 2 });
+        if (candidates.length === 1) existing = candidates[0];
+      }
+      if (existing) {
+        const patch: Record<string, unknown> = {};
+        if (!existing.rawOwnerName && row.ownerName) patch.rawOwnerName = row.ownerName;
+        if (!existing.rawOwnerMobile && row.ownerMobile) patch.rawOwnerMobile = row.ownerMobile;
+        if (!existing.ownerMobile && row.ownerMobile) patch.ownerMobile = row.ownerMobile;
+        if (!existing.address && row.address) patch.address = row.address;
+        if (Object.keys(patch).length > 0) {
+          patch.updatedAt = new Date();
+          patch.rawSourceVersion = "ashyaneh-dashboard-owner";
+          patch.extractionBatchId = runId;
+          await db.propertyRecord.update({ where: { id: existing.id }, data: patch as never });
+          stats.ownerPatched++;
+        }
+      } else if (row.code && (row.ownerName || row.ownerMobile || row.address)) {
+        // آگهی جدید داشبورد که در فهرست عمومی نبود — درج افزایشی
+        await db.propertyRecord.create({
+          data: {
+            id: `ash-dash-${row.code}`,
+            propertyCode: `ASH-${row.code}`,
+            tenantId: ASH_TENANT_ID,
+            title: row.title ?? `آگهی آشیانه ${row.code}`,
+            status: "فعال",
+            ownerName: null,
+            rawOwnerName: row.ownerName,
+            rawOwnerMobile: row.ownerMobile,
+            ownerMobile: row.ownerMobile,
+            address: row.address,
+            cityName: "تبریز",
+            publicUrl: row.propertyUrlId ? `${ASH_CONNECTOR_BASE}/Property/Detail/${row.propertyUrlId}` : null,
+            rawSourceVersion: "ashyaneh-dashboard-owner",
+            sourceRunId: runId,
+            extractedAt: new Date(),
+            detailsJson: JSON.stringify({ source: "ashyaneh-dashboard", propertyUrlId: row.propertyUrlId, code: row.code }),
+          },
+        });
+        stats.ownerCreated++;
+      }
+    } catch {
+      /* ردیف خراب تک‌ردیفی چرخه را نمی‌شکند (قانون ۱۸) */
+    }
+  }
+
+  // ── M2 — /Dashboard/VisitRequests (ستون متقاضی — قلب شاهکار) ──
+  const seenM2 = new Map<string, AshDashboardRequestRow>();
+  for (let page = 1; page <= MAX_DASHBOARD_PAGES; page++) {
+    const path = page === 1 ? "/Dashboard/VisitRequests" : `/Dashboard/VisitRequests?page=${page}`;
+    const res = await ashAuthedGet(jar, path);
+    await ashAudit(`GET ${path}`, res.status, 0, res.durationMs, res.error);
+    if (!res.sessionAlive) break;
+    const rows = parseAshDashboardRequests(res.html);
+    if (rows.length === 0) break;
+    for (const r of rows) {
+      const key = r.requestId ?? ashRequestFallbackCode(r);
+      if (!seenM2.has(key)) seenM2.set(key, r);
+    }
+    await sleep(PAGE_DELAY_MS); // قانون ۱۳
+  }
+  stats.requestRowsSeen = seenM2.size;
+
+  if (seenM2.size > 0) {
+    const mapped = [...seenM2.values()].map((r) => ({
+      id: `ash-req-${r.requestId ? r.requestId.replace(/^ash-visit-/, "") : ashRequestFallbackCode(r).toLowerCase()}`,
+      requestCode: r.requestId ? r.requestId.replace(/^ash-visit-/, "ASH-REQ-") : ashRequestFallbackCode(r),
+      source: ASH_TENANT_ID,
+      tenantId: ASH_TENANT_ID,
+      customerName: r.applicantName,
+      customerMobile: r.applicantMobile,
+      title: r.listingCode ? `درخواست بازدید آشیانه — آگهی ASH-${r.listingCode}` : (r.listingTitle ? `درخواست بازدید آشیانه — ${r.listingTitle}` : "درخواست بازدید آشیانه"),
+      areaNames: [] as string[],
+      propertyTypeName: null as string | null,
+      tradeTypeName: null as string | null,
+      priceFrom: null as number | null,
+      priceTo: null as number | null,
+      urgent: null as boolean | null,
+      status: "فعال",
+      actorCode: "ashyaneh-dashboard",
+      actorName: null as string | null,
+      createdAt: null as Date | null,
+      extractedAt: new Date(),
+      extractionBatchId: runId,
+      rawSourceVersion: "ashyaneh-dashboard-visit",
+      normalizationVersion: "ash-v1",
+    }));
+    try {
+      const written = await getRequestRepository().upsertArmBulk(mapped as never, { sourceRunId: runId });
+      stats.requestWritten = written.created + written.updated;
+    } catch {
+      /* ثبت انبوه M2 شکست خورد — شمار صادقانه صفر می‌ماند */
+    }
+  }
+
+  // جمع‌بندی صادقانه (قانون ۱۶)
+  if (stats.ownerPatched + stats.ownerCreated + stats.requestWritten > 0) {
+    stats.state = "ok";
+    stats.detail = `استخراج حساس آشیانه موفق — M1 مالک/آدرس: ${stats.ownerPatched} وصله + ${stats.ownerCreated} جدید · M2 متقاضی: ${stats.requestWritten} درخواست`;
+  } else if (stats.ownerRowsSeen + stats.requestRowsSeen > 0) {
+    stats.state = "no_data";
+    stats.detail = `داشبورد آشیانه ${stats.ownerRowsSeen} ردیف M1 و ${stats.requestRowsSeen} ردیف M2 داشت اما هیچ خانهٔ خالی برای وصله نبود (وصلهٔ غیرتهی — قانون ۴)`;
+  } else {
+    stats.state = "no_data";
+    stats.detail = "داشبورد آشیانه ردیف قابل‌پارس مالک/متقاضی نداشت — ساختار پنل برای این حساب خالی است یا الگوی جدیدی دارد (کاوش مجدد با HTML خام توصیه می‌شود)";
+  }
+  return finish();
+}
+
+/* ═════════════════════════ ۶) وضعیت کارت (صداقت — عین readMktStatus) ═════════════════════════ */
+
+export interface AshStatusView {
+  key: "ashyaneh";
+  fa: string;
+  short: string;
+  hasCredentials: boolean;
+  lastSyncState: string | null;
+  lastSyncDetail: string | null;
+  lastSyncAt: string | null;
+  rows: { listings: number; owners: number; requests: number };
+  website: string;
+}
+
+/** وضعیت کارت ASH — عین خزانه/DB؛ بدون هیچ تماس شبکه (سریع و صادقانه) */
+export async function readAshStatus(dbParam: PrismaClient | null): Promise<AshStatusView> {
+  const db = (dbParam ?? defaultDb) as unknown as PrismaClient;
+  const hasCredentials = await hasAshCredentials(db).catch(() => false);
+  let lastSyncState: string | null = null;
+  let lastSyncDetail: string | null = null;
+  let lastSyncAt: string | null = null;
+  try {
+    const row = await db.syncJobState.findUnique({ where: { jobId: ASH_SYNC_JOB_ID } });
+    const detail = row?.detailJson ? (JSON.parse(row.detailJson) as { stats?: { state?: string; detail?: string } }) : null;
+    lastSyncState = detail?.stats?.state ?? null;
+    lastSyncDetail = detail?.stats?.detail ?? null;
+    lastSyncAt = row?.updatedAt?.toISOString() ?? null;
+  } catch {
+    /* خواندن وضعیت هرگز throw نمی‌کند */
+  }
+  let listings = 0;
+  let owners = 0;
+  let requests = 0;
+  try {
+    listings = await db.propertyRecord.count({ where: { tenantId: ASH_TENANT_ID } });
+    owners = await db.propertyRecord.count({ where: { tenantId: ASH_TENANT_ID, NOT: { rawOwnerName: null } } });
+    requests = await db.requestRecord.count({ where: { tenantId: ASH_TENANT_ID } });
+  } catch {
+    /* شمارش‌ها صادقانه صفر می‌مانند */
+  }
+  return {
+    key: "ashyaneh",
+    fa: "آشیانه",
+    short: "ASH",
+    hasCredentials,
+    lastSyncState,
+    lastSyncDetail,
+    lastSyncAt,
+    rows: { listings, owners, requests },
+    website: ASH_CONNECTOR_BASE,
+  };
+}

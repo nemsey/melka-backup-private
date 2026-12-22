@@ -23,22 +23,20 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { Home as DummyIcon } from "lucide-react";
 
-/** DIR-TILES-DELETE-001 (دستور مالک — «تغییرات در کاشی‌ها/گام اول) — ترتیب الزامی هوم: هشت کاشی ریشه (تطبیق حذف شد — حذف نما) */
+/** DIR-TILES-PURGE-CUST-001 (گام اول مالک ۱۴۰۵/۱۰/۰۴ — حذف فراکامل کاشی مدیریت مشتری) — ترتیب الزامی هوم: هفت کاشی ریشه */
 const ROOT_EXPECTED = [
   "file-finder",            // فایل‌یابی (بازسازی — تمام ظرفیت‌های مغز + تمام‌ظرفیت ترموکس)
   "arm-listings",            // آگهی (M1)
   "arm-requests",            // درخواست (M2)
-  "customer-mgmt",           // مدیریت مشتری (DIR-CUST-LOG-001 — چهارم، عین ترتیب دسترسی سریع مالک)
   "transactions-contracts",  // معاملات (M3)
   "experts",                 // کارشناسان (M4)
   "changes",                 // تغییرات
   "settings",                // تنظیمات (مغز ملکا در آن ادغام شد — DIR-FF-TILE-003/ثانیاً)
 ];
 
-/** DIR-FF-TILE-003 + DIR-TILES-DELETE-001 — نام‌های کاشی‌ها (تطبیق حذف شد) */
+/** DIR-FF-TILE-003 + DIR-TILES-DELETE-001 + DIR-TILES-PURGE-CUST-001 — نام‌های کاشی‌ها (تطبیق و مدیریت مشتری حذف شدند) */
 const TITLES_EXPECTED: Record<string, string> = {
   "file-finder": "فایل یابی",
-  "customer-mgmt": "مدیریت مشتری", // DIR-CUST-LOG-001 — کاشی هوشمند مدیریت مشتری
   "arm-listings": "آگهی",
   "arm-requests": "درخواست",
   "transactions-contracts": "معاملات",
@@ -52,12 +50,14 @@ describe("معماری هوم یک‌پارچه (PN-038 + PN-086 + DIR-FF-TILE-0
     await import("@/core/tiles/bootstrap");
   });
 
-  test("DIR-FF-TILE-003 + DIR-TILES-DELETE-001 — هوم: هشت کاشی ریشه به ترتیب الزامی مالک (فایل‌یابی ← آگهی ← درخواست ← مدیریت مشتری ← معاملات ← کارشناسان ← تغییرات ← تنظیمات)", async () => {
+  test("DIR-FF-TILE-003 + DIR-TILES-PURGE-CUST-001 — هوم: هفت کاشی ریشه به ترتیب الزامی مالک (فایل‌یابی ← آگهی ← درخواست ← معاملات ← کارشناسان ← تغییرات ← تنظیمات)", async () => {
     const { tileRegistry } = await import("@/core/tiles/tile-registry");
     const root = tileRegistry.listRoot("OWNER").map((t) => t.id);
     expect(root).toEqual(ROOT_EXPECTED);
     // DIR-TILES-DELETE-001: کاشی «تطبیق» حذف نما شد — داده/موتور ماندگار (قانون دادهٔ مقدس)
     expect(tileRegistry.has("smart-matching")).toBe(false);
+    // DIR-TILES-PURGE-CUST-001: کاشی «مدیریت مشتری» حذف فراکامل شد — ستون «ثبت» نیز منحل
+    expect(tileRegistry.has("customer-mgmt")).toBe(false);
     // نمای مشاور: کاشی فقط-مالک (تغییرات) حذف می‌شود — ترتیب باقی حفظ می‌شود
     const rootConsultant = tileRegistry.listRoot("CONSULTANT").map((t) => t.id);
     expect(rootConsultant).toEqual(ROOT_EXPECTED.filter((id) => id !== "changes"));
@@ -119,7 +119,7 @@ describe("معماری هوم یک‌پارچه (PN-038 + PN-086 + DIR-FF-TILE-0
     expect(tile.agent!.insightDomains).toContain("VISIT_STATUS");
   });
 
-  test("PN-086 — هیچ کاشی گم نشده: هشت ریشه = کل رجیستری", async () => {
+  test("PN-086 — هیچ کاشی گم نشده: هفت ریشه = کل رجیستری", async () => {
     const { tileRegistry } = await import("@/core/tiles/tile-registry");
     const all = tileRegistry.listAll("OWNER").map((t) => t.id);
     expect(all.sort()).toEqual([...ROOT_EXPECTED].sort());

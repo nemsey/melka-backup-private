@@ -452,7 +452,6 @@ describe("P2-01 — Contract/Customer/Listing/Integration Repositories", () => {
     const updated = await repo.findById(listingId);
     expect(updated!.armPropertyId).toBe("arm-1");
 
-    expect(await repo.getInstagramConnection()).toBeDefined(); // null یا رکورد — نباید throw کند
 
     await c.listingRecord.deleteMany({ where: { id: listingId } });
   });

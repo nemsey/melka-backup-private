@@ -394,9 +394,6 @@ export interface ListingDTO {
   crmTransferJson: string | null;
   crmTransferredAt: Date | null;
   armPropertyId: string | null;
-  instagramPostJson: string | null;
-  instagramPublishedAt: Date | null;
-  instagramMediaId: string | null;
   actorCode: string;
   createdAt: Date;
   updatedAt: Date;
@@ -405,33 +402,7 @@ export interface ListingDTO {
   tenantId: string | null;
 }
 
-/** ردیف InstagramPostLog — گزارش محتوای اینستاگرام */
-export interface InstagramPostLogDTO {
-  id: string;
-  listingId: string;
-  kind: string;
-  caption: string;
-  mediaJson: string;
-  status: string;
-  resultJson: string | null;
-  publishedAt: Date | null;
-  actorCode: string;
-  createdAt: Date;
-}
-
-/** ردیف InstagramConnection — اتصال حساب اینستاگرام کسب‌وکار */
-export interface InstagramConnectionDTO {
-  id: string;
-  status: string;
-  igUserId: string | null;
-  username: string | null;
-  displayName: string | null;
-  tokenEnc: string | null;
-  lastCheckedAt: Date | null;
-  lastError: string | null;
-  createdAt: Date;
-  updatedAt: Date;
-}
+// DIR-IG-PURGE-001 — InstagramPostLogDTO و InstagramConnectionDTO حذف فراکامل شدند (۲۰۲۶-۱۲-۲۳)
 
 // ===================== لایه ایجنت — حافظه/بازخورد/سیاست =====================
 

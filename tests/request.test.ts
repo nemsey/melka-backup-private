@@ -275,9 +275,7 @@ const listingRecord = {
   crmTransferJson: null,
   crmTransferredAt: null,
   armPropertyId: null,
-  instagramPostJson: null,
-  instagramPublishedAt: null,
-  instagramMediaId: null,
+  // DIR-IG-PURGE-001 — فیلدهای اینستاگرام از نما حذف شدند
   actorCode: "24681357",
   createdAt: new Date(),
   updatedAt: new Date(),

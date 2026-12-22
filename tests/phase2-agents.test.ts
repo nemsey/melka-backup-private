@@ -325,11 +325,8 @@ function makeEmptyPredictionRepo(history: Array<{ areaName: string; category: st
 function makeEmptyListingRepo(): ListingRepository {
   return {
     listRecent: async () => [],
-    listRecentPostLogs: async () => [],
-    getInstagramConnection: async () => null,
     findById: async () => null,
     updateCrmTransfer: async () => undefined,
-    updateInstagramPublication: async () => undefined,
   };
 }
 
@@ -410,7 +407,6 @@ describe("P2-02-B — ایجنت‌های چندجدولی با Repository سا�
     const agent = new ListingAgent({ listings: makeEmptyListingRepo() });
     const cards = await agent["computeRawInsights"]();
     expect(cards.some((c) => c.key === "registry-empty")).toBe(true);
-    expect(cards.some((c) => c.key === "instagram-connection")).toBe(true);
   });
 
   test("CustomerClubAgent: فهرست مرجع از کش + جامعه از معاملات/قراردادها/مشاوران", async () => {

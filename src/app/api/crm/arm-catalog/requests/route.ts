@@ -48,8 +48,8 @@ import {
 } from "@/lib/request-status";
 import { resolveExpertBranch, TABRIZ_BRANCHES, BRANCH_UNSET, isMktBranch } from "@/lib/branches";
 import { readOwnerBranchMap, readPmBranchMap, readMktBranchMap } from "@/lib/branch-store";
-// DIR-CUST-LOG-001 — تجمع ثبت‌های ستون «ثبت» (شمار + آخرین) برای ستون ثبت فهرست درخواست
-import { customerLogRowAggregates } from "@/lib/request/customer-log";
+// DIR-TILES-PURGE-CUST-001 (گام اول مالک ۱۴۰۵/۱۰/۰۴ — حذف فراکامل): تجمع ثبت‌های
+// ستون «ثبت» از این روت حذف شد — ستون و ویژگی ثبت دیگر وجود ندارند.
 // DIR-EXPERT-PHONE-001 — رجیستری M4 کارشناسان هر چهار دپارتمان (منبع موبایل کارشناس)
 import { listExpertProfiles } from "@/lib/experts/profile-store";
 // DIR-MASTER-ECOSYSTEM-ORCHESTRATOR (اولاً) — شاخص مشترک موبایل کارشناس (تطبیق دقیق + نرمال‌شده)
@@ -297,14 +297,8 @@ export async function GET(request: NextRequest) {
 
     await witnessScopedRead(guard, "arm-request", total, access.isOwnerRead, ownerLoginPath(guard));
 
-    // ---- DIR-CUST-LOG-001 — تجمع ثبت‌های ستون ثبت (کل کدهای کدملک، بدون اعتبارسنجی DB) ----
-    // ثبت‌ها کم‌شمارند (ورودی دستی) — یک پرس‌وجوی سبک برای همهٔ ردیف‌های ثبت‌شده؛
-    // ردیف‌های بدون ثبت هیچ فیلدی اضافه نمی‌گیرند (پاسخ سنگین نمی‌شود).
-    const custLogs = await customerLogRowAggregates(filtered.map((r) => r.id));
-    const rowsWithCustLog = filtered.map((r) => {
-      const agg = custLogs.get(r.id);
-      return agg ? { ...r, custLogCount: agg.count, custLogLatest: agg.latest } : { ...r, custLogCount: 0, custLogLatest: null };
-    });
+    // DIR-TILES-PURGE-CUST-001 (گام اول مالک ۱۴۰۵/۱۰/۰۴): تجمع ثبت‌های ستون «ثبت» به‌طور
+    // کامل حذف شد — ستون و ویژگی ثبت منحل‌اند؛ ردیف‌های فهرست عین فیلترشده بازمی‌گردند.
 
     // PN-027 · ۵-پ-۶ — تجمع‌های کمکی از کش ۶۰ثانه (زیر چرخهٔ daemon)؛ در سرد = همان دو کوئری
     // PN-087 — تجمع‌های لایه‌های غنی‌سازی/وضعیت ARM مقدم بر منبع arm؛ دپارتمان‌ها فعلاً رکوردی ندارند
@@ -329,7 +323,7 @@ export async function GET(request: NextRequest) {
     return await compressedJson(
       {
         ok: true,
-        rows: rowsWithCustLog,
+        rows: filtered,
         total: trueTotal,
         rowsTotal: filtered.length,
         limit,

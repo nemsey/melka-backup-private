@@ -3,10 +3,11 @@
 /**
  * کاشی «درخواست ملک تبریز» — صفحه داخلی (P6.5-10 + P6521/M2 + P6530/گام ۲)
  * ------------------------------------------------------
- * فهرست ستون‌ها (PN-020/گام اول-ب — چهار اصلاح مالک · DIR-CUST-LOG-002 · DIR-EXPERT-PHONE-001):
+ * فهرست ستون‌ها (PN-020/گام اول-ب — چهار اصلاح مالک · DIR-EXPERT-PHONE-001 ·
+ * DIR-TILES-PURGE-CUST-001 — ستون «ثبت» به‌طور کامل حذف شد · گام اول مالک ۱۴۰۵/۱۰/۰۴):
  *   ردیف · کد درخواست · کارشناس (نام + موبایل زیر نام — ثانیاً دستور مالک) · شعبه · متقاضی (نام + موبایل زیر نام) ·
- *   قیمت از...تا... (کاما + تومان) · **ثبت (ستون عادی — مابین قیمت و مناطق ·
- *   دستور مالک ۱۴۰۵/۰۹/۱۵)** · مناطق (نکته ۲ — فقط نام مناطق؛
+ *   قیمت از...تا... (کاما + تومان) ·
+ *   مناطق (نکته ۲ — فقط نام مناطق؛
  *   >۳ منطقه = فایل مناطق P6526/ب) · نوع ملک · دسته‌بندی ·
  *   وضعیت (شش‌حالته) · سند · نوع ساخت · جهت · فوریت ·
  *   متراژ · اتاق · طبقه · ساخت · معاوضه · تاریخ ثبت · اطلاعات (آخرین ستون)
@@ -44,7 +45,7 @@ import { JalaliDatePicker } from "@/components/ui/jalali-date-picker";
 import { useToast } from "@/hooks/use-toast";
 import {
   Loader2, RotateCcw, Search, ClipboardList, Users, Phone, Hash, CheckCircle2, Zap, FileSpreadsheet,
-  Landmark, Banknote, Tag, CalendarDays, Network, Filter, Building2, Home, ClipboardCheck, Globe,
+  Landmark, Banknote, Tag, CalendarDays, Network, Filter, Building2, Home, Globe,
 } from "lucide-react";
 import { AgentPanel } from "@/components/app/AgentPanel";
 import { KpiCard, type KpiBreakdownItem, ExcelImportButton, FilterChip, FilterGroup, AreaLineFilter, type AreaLineSelection } from "@/components/app/shared";
@@ -53,7 +54,7 @@ import { InfoButton } from "@/components/info/InfoButton";
 // PN-011 ثالثاً — شعبه چندانتخابی چیپی؛ Select تک‌انتخابی حذف شد
 import type { TilePageProps } from "@/core/tiles/tile-contract";
 import { api, downloadExcelByTicket } from "@/lib/client/api";
-import { faDigits, tehranDayStartMs, isoToJalaliString } from "@/lib/jalali";
+import { faDigits, tehranDayStartMs } from "@/lib/jalali";
 import { faDateTime, faNumber, faAmountFull, formatPriceInput, parsePriceInput, compactRequestCode, isUuidRequestCode } from "@/lib/format";
 // P6547/گام پنجم-ب — نظام رنگ متمایز هر مقدار + هارمونی فیلتر↔فهرست
 import { valueSoftClass, valueSolidClass, branchBadgeClass, requestStateBadgeClass } from "@/lib/value-colors";
@@ -73,9 +74,8 @@ import { LISTING_BRANCH_FILTERS, BRANCH_UNSET } from "@/lib/branches";
 import { TENANT_KEYS, TENANT_FA, TENANT_CHIP_CLASS, TENANT_DB_VALUES, tenantFaToKey, tenantFullLabel, type TenantKey } from "@/lib/tenants";
 import { AreasFileCell } from "./AreasFileCell";
 import { SideFileCell, parseNameList } from "./SideFileCell";
-// DIR-CUST-LOG-001 — ستون «ثبت» (سه گزینهٔ پیش‌فرض + شمسی + کدملک آزاد) + دیالوگ ثبت
-import { CustomerLogDialog, type CustomerLogTarget } from "./CustomerLogDialog";
-import type { CustLogAction, CustLogEntry } from "@/lib/request/customer-log-types";
+// DIR-TILES-PURGE-CUST-001 (گام اول مالک ۱۴۰۵/۱۰/۰۴ — حذف فراکامل): ستون «ثبت» و
+// دیالوگ ثبت به‌طور کامل از این فهرست حذف شدند — بی کم و کاست.
 
 interface RequestRow {
   id: string;
@@ -137,11 +137,8 @@ interface RequestRow {
   luxury: boolean | null;
   changeable: boolean | null;
   paymentMethodName: string | null;
-  // ===================== DIR-CUST-LOG-001 — ستون «ثبت» (تجمع ثبت‌های ردیف) =====================
-  /** شمار ثبت‌های همین ردیف (ستون ثبت) — از POST /api/customer-log تازه می‌شود */
-  custLogCount?: number;
-  /** آخرین ثبت همین ردیف — نمای ستون ثبت */
-  custLogLatest?: { action: CustLogAction; date: string | null; hour: string | null; propertyCode: string | null; createdAt: string } | null;
+  // ===================== DIR-TILES-PURGE-CUST-001 — فیلدهای تجمع ثبت حذف شدند =====================
+  // (فیلدهای شمار/آخرین ثبتِ ستون «ثبت» بودند — گام اول مالک ۱۴۰۵/۱۰/۰۴؛ حذف فراکامل)
 }
 
 interface Enrichment {
@@ -247,9 +244,6 @@ export function ArmRequestsPage({ settings, onSettingsChange: _osc, userRole, on
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
   const [enriching, setEnriching] = useState(false);
-  // DIR-CUST-LOG-001 — ستون «ثبت»: دیالوگ ثبت (سه گزینهٔ پیش‌فرض + شمسی + کدملک آزاد)
-  const [logTarget, setLogTarget] = useState<CustomerLogTarget | null>(null);
-  const [logOpen, setLogOpen] = useState(false);
   const autoSliceCount = useRef(0);
   const autoSliceBusy = useRef(false);
   const showTitles = settings.showTitles !== false;
@@ -362,32 +356,7 @@ export function ArmRequestsPage({ settings, onSettingsChange: _osc, userRole, on
     setSelectedPropertyTypes((prev) => (prev.includes(t) ? prev.filter((x) => x !== t) : [...prev, t]));
   }, []);
 
-  /** DIR-CUST-LOG-001 — نمای اولِ نوشتن دوبل: ردیف فهرست همان‌جا تازه می‌شود (ستون ثبت)؛
-   * کاشی هوشمند مدیریت مشتری از همان منبع واحد می‌خواند (نمای دوم) — بی‌نیاز از بارگذاری مجدد. */
-  const applyCustLogSaved = useCallback((entry: CustLogEntry) => {
-    setData((prev) =>
-      prev
-        ? {
-            ...prev,
-            rows: prev.rows.map((r) =>
-              r.id === entry.requestId
-                ? {
-                    ...r,
-                    custLogCount: (r.custLogCount ?? 0) + 1,
-                    custLogLatest: {
-                      action: entry.action,
-                      date: entry.date,
-                      hour: entry.hour,
-                      propertyCode: entry.propertyCode,
-                      createdAt: entry.createdAt,
-                    },
-                  }
-                : r,
-            ),
-          }
-        : prev,
-    );
-  }, []);
+  /** DIR-TILES-PURGE-CUST-001 — applyCustLogSaved حذف شد (ستون «ثبت» منحل — گام اول مالک ۱۴۰۵/۱۰/۰۴) */
 
   /** PN-039 (گام ۶) — وجه نوع ملک برای چیپ‌ها: مقادیر یکتای فهرست بارخورده + انتخاب‌های جاری */
   const propertyTypeFacet = useMemo(() => {
@@ -1047,9 +1016,8 @@ export function ArmRequestsPage({ settings, onSettingsChange: _osc, userRole, on
                     <TableHead className="min-w-36">متقاضی</TableHead>
                     {/* P6546/گام پنجم-ت-۴ — ستون قیمت و قالب از/تا · ملکتون: بودجه خرید */}
                     <TableHead className="min-w-40">{"قیمت"}</TableHead>
-                    {/* DIR-CUST-LOG-002 (دستور مالک ۱۴۰۵/۰۹/۱۵): ستون «ثبت» — ستون عادی
-                        (غیرچسبنده — نیاز به ثابت‌ماندن هنگام اسکرول نیست) مابین «قیمت» و «مناطق» */}
-                    <TableHead className="min-w-36">ثبت</TableHead>
+                    {/* DIR-TILES-PURGE-CUST-001 (گام اول مالک ۱۴۰۵/۱۰/۰۴ — حذف فراکامل):
+                        ستون «ثبت» از فهرست درخواست به‌طور کامل حذف شد — بی کم و کاست. */}
                     {/* PN-046/گام اول-۱ — ملکتون: بودجهٔ رهن و اجاره (هر دو از دادهٔ واقعی CRM پُر) */}
                     
                     <TableHead className="min-w-36">مناطق</TableHead>
@@ -1195,39 +1163,8 @@ export function ArmRequestsPage({ settings, onSettingsChange: _osc, userRole, on
                             <span className="text-muted-foreground text-[10px]">در نوبت تکمیل</span>
                           )}
                         </TableCell>
-                        {/* ۶-ب — DIR-CUST-LOG-002 — ستون «ثبت» (عادی، غیرچسبنده — مابین قیمت و مناطق):
-                            آخرین ثبت این ردیف + دکمهٔ ثبت (سه گزینهٔ پیش‌فرض پیشنهاد/مذاکره/بازدید ·
-                            شمسی · کدملک آزاد بدون اعتبارسنجی دیتابیسی · پایدار در ریست سرور — ژورنال بقا) */}
-                        <TableCell className="whitespace-normal" data-cust-log-cell={r.id}>
-                          <div className="flex flex-col items-center gap-1">
-                            {(r.custLogCount ?? 0) > 0 && r.custLogLatest ? (
-                              <>
-                                <Badge variant="secondary" className={`text-[10px] border-0 ${valueSoftClass(r.custLogLatest.action)}`} title={`آخرین ثبت این ردیف: ${r.custLogLatest.action}`}>
-                                  {r.custLogLatest.action}
-                                </Badge>
-                                <span className="text-[9px] text-muted-foreground tabular-nums whitespace-nowrap" title="زمان شمسی آخرین ثبت">
-                                  {isoToJalaliString(r.custLogLatest.date ?? r.custLogLatest.createdAt)}
-                                  {r.custLogLatest.hour ? ` ${faDigits(r.custLogLatest.hour)}` : ""}
-                                </span>
-                                {r.custLogLatest.propertyCode ? (
-                                  <span className="text-[9px] font-mono text-sec-mgmt-700 dark:text-sec-mgmt-300 tabular-nums whitespace-nowrap" dir="ltr" title="کدملک آخرین ثبت — آزاد، بدون اعتبارسنجی">
-                                    {faDigits(r.custLogLatest.propertyCode)}
-                                  </span>
-                                ) : null}
-                                <Badge variant="outline" className="text-[8.5px] tabular-nums px-1 py-0" title="شمار ثبت‌های این ردیف (خط زمانی در کاشی مدیریت مشتری)">{faNumber(r.custLogCount ?? 0)} ثبت</Badge>
-                              </>
-                            ) : null}
-                            <Button
-                              size="sm"
-                              variant={(r.custLogCount ?? 0) > 0 ? "outline" : "default"}
-                              className="h-6 px-2 text-[10px] gap-1 whitespace-nowrap"
-                              onClick={() => { setLogTarget({ row: r }); setLogOpen(true); }}
-                              title="ثبت پیشنهاد/مذاکره/بازدید با کدملک — لحظه‌ای و محلی"
-                            >
-                              <ClipboardCheck className="w-3 h-3" aria-hidden /> ثبت
-                            </Button>
-                          </div>
-                        </TableCell>
+                        {/* DIR-TILES-PURGE-CUST-001 (گام اول مالک ۱۴۰۵/۱۰/۰۴ — حذف فراکامل):
+                            سلول ستون «ثبت» (آخرین ثبت + دکمهٔ ثبت) به‌طور کامل حذف شد — بی کم و کاست. */}
                         {/* PN-046/گام اول-۱ — ملکتون: بودجهٔ رهن/اجاره از CRM (هر دو از دادهٔ واقعی پُر) */}
                         
                         {/* ۷ — مناطق (نکته ۲: فقط نام مناطق؛ >۳ = فایل مناطق P6526/ب) */}
@@ -1397,17 +1334,6 @@ export function ArmRequestsPage({ settings, onSettingsChange: _osc, userRole, on
           </CardContent>
         </Card>
       )}
-
-      {/* DIR-CUST-LOG-001 — دیالوگ ثبت ستون «ثبت» (سه گزینهٔ پیش‌فرض + شمسی + کدملک آزاد) */}
-      <CustomerLogDialog
-        target={logTarget}
-        open={logOpen}
-        onOpenChange={(o) => {
-          setLogOpen(o);
-          if (!o) setLogTarget(null);
-        }}
-        onSaved={applyCustLogSaved}
-      />
     </div>
   );
 }

@@ -4,10 +4,12 @@
  * دامنه‌های بینش:
  *  REGISTRY    — سلامت ثبت فایل‌ها (دستی و خودکار دیوار) و رشد دفتر آگهی
  *  CRM         — وضعیت انتقال به سامانه آرم (گام‌به‌گام) و گلوگاه‌های ثبت
- *  INSTAGRAM   — انتشار محتوا در اینستاگرام (پست/رییلز) و سلامت اتصال
  *  COMPLETENESS— کامل‌بودن ۵ گامی فایل‌ها و گام‌های ناتمام پرتکرار
  *  SOURCE      — تحلیل منبع ثبت (مالک حضوری در برابر فایل‌های دیوار)
  *  LEARNING    — یادگیری از بازخوردها (پایه)
+ *
+ * DIR-IG-PURGE-001 (دستور مالک ۲۰۲۶-۱۲-۲۳): دامنه INSTAGRAM حذف فراکامل شد
+ * (بسته به حذف اتصال اینستاگرام — کارت‌ها/متریک‌ها/روت‌ها/کتابخانه).
  */
 
 import { getListingRepository, type ListingRepository } from "@/core/repositories";
@@ -21,7 +23,7 @@ export interface ListingAgentDeps {
 export class ListingAgent extends BaseLearningAgent {
   readonly tileId = "listings";
   readonly name = "ایجنت آگهی";
-  readonly insightDomains = ["REGISTRY", "CRM", "INSTAGRAM", "COMPLETENESS", "SOURCE"] as const;
+  readonly insightDomains = ["REGISTRY", "CRM", "COMPLETENESS", "SOURCE"] as const; // DIR-IG-PURGE-001 — INSTAGRAM حذف
 
   private readonly listingsRepo: ListingRepository;
 
@@ -33,16 +35,14 @@ export class ListingAgent extends BaseLearningAgent {
   protected async computeRawInsights(): Promise<InsightCard[]> {
     const cards: InsightCard[] = [];
 
-    const [listings, postLogs] = await Promise.all([
+    const [listings] = await Promise.all([
       this.listingsRepo.listRecent(500).catch(() => []),
-      this.listingsRepo.listRecentPostLogs(200).catch(() => []),
     ]);
 
     const total = listings.length;
     const manual = listings.filter((l) => l.source === "manual").length;
     const fromDivar = listings.filter((l) => l.source === "divar").length;
     const crmTransferred = listings.filter((l) => l.crmTransferredAt).length;
-    const instagramPublished = listings.filter((l) => l.instagramPublishedAt).length;
 
     // ===== دامنه REGISTRY — دفتر فایل آگهی =====
     if (total === 0) {
@@ -51,7 +51,7 @@ export class ListingAgent extends BaseLearningAgent {
         domain: "REGISTRY",
         title: "دفتر آگهی در حال راه‌اندازی است",
         body:
-          "هنوز فایلی ثبت نشده است. دو مسیر ثبت دارید: (۱) «ثبت دستی» برای مالکانی که حضوری درخواست ثبت دارند — با همان فرم ۵ گامی سامانه آرم؛ (۲) فایل‌های تأییدشده کاشی «فایل‌یابی» به‌صورت خودکار اینجا ثبت می‌شوند. هر فایل دو کلید انتقال دارد: «انتقال به CRM» برای ثبت در سامانه آرم و «انتقال به اینستاگرام» برای تولید و انتشار محتوا.",
+          "هنوز فایلی ثبت نشده است. دو مسیر ثبت دارید: (۱) «ثبت دستی» برای مالکانی که حضوری درخواست ثبت دارند — با همان فرم ۵ گامی سامانه آرم؛ (۲) فایل‌های تأییدشده کاشی «فایل‌یابی» به‌صورت خودکار اینجا ثبت می‌شوند. هر فایل کلید «انتقال به CRM» برای ثبت در سامانه آرم دارد.",
         severity: "info",
       });
     } else {
@@ -60,14 +60,13 @@ export class ListingAgent extends BaseLearningAgent {
         key: "registry-health",
         domain: "REGISTRY",
         title: `دفتر آگهی — ${total} فایل ثبت‌شده (${last7} فایل در ۷ روز اخیر)`,
-        body: `${manual} فایل دستی (مالک حضوری) و ${fromDivar} فایل خودکار از فایل‌یابی دیوار. ${crmTransferred} فایل به سامانه آرم منتقل شده و ${instagramPublished} فایل در اینستاگرام منتشر شده است. نسبت انتقال CRM ${total > 0 ? Math.round((crmTransferred / total) * 100) : 0}٪ است — فایل‌های کامل اما منتقل‌نشده را با کلید «انتقال به CRM» پیش ببرید.`,
+        body: `${manual} فایل دستی (مالک حضوری) و ${fromDivar} فایل خودکار از فایل‌یابی دیوار. ${crmTransferred} فایل به سامانه آرم منتقل شده است. نسبت انتقال CRM ${total > 0 ? Math.round((crmTransferred / total) * 100) : 0}٪ است — فایل‌های کامل اما منتقل‌نشده را با کلید «انتقال به CRM» پیش ببرید.`,
         severity: crmTransferred / Math.max(total, 1) >= 0.5 ? "positive" : "info",
         metrics: [
           { label: "کل فایل‌ها", value: String(total) },
           { label: "دستی", value: String(manual) },
           { label: "از دیوار", value: String(fromDivar) },
           { label: "انتقال CRM", value: String(crmTransferred) },
-          { label: "انتشار اینستاگرام", value: String(instagramPublished) },
         ],
       });
     }
@@ -94,7 +93,7 @@ export class ListingAgent extends BaseLearningAgent {
         body:
           topGap
             ? `${incomplete.length} فایل هنوز کامل نیست. گام ناتمام پرتکرار «${topGap[0]}» است؛ فایل‌های دیوار معمولاً نام/موبایل مالک را ندارند چون این داده در دیوار عمومی نیست — پس از تماس با آگهی‌دهنده، از «جزییات ← تکمیل» وارد کنید. فایل کامل، پیش‌نیاز انتقال بی‌وقفه به CRM است.`
-            : `هر ${total} فایل، هر ۵ گام (مالک، مکان، معامله، رسانه، توضیحات مشاوران) را کامل دارد — آمادهٔ انتقال به سامانه آرم و انتشار اینستاگرام.`,
+            : `هر ${total} فایل، هر ۵ گام (مالک، مکان، معامله، رسانه، توضیحات مشاوران) را کامل دارد — آمادهٔ انتقال به سامانه آرم.`,
         severity: incomplete.length === 0 ? "positive" : incomplete.length > total / 2 ? "warning" : "info",
         metrics: stepLabels.map((label, i) => ({ label, value: String(gaps.get(`گام ${i + 1} ${label.split(" ")[1] ?? ""}`) ?? 0) })),
       });
@@ -130,41 +129,7 @@ export class ListingAgent extends BaseLearningAgent {
       });
     }
 
-    // ===== دامنه INSTAGRAM — انتشار محتوا =====
-    const publishedLogs = postLogs.filter((p) => p.status === "published");
-    const failedLogs = postLogs.filter((p) => p.status === "failed");
-    const igConn = await this.listingsRepo.getInstagramConnection().catch(() => null);
-    if (!igConn || igConn.status !== "connected") {
-      cards.push({
-        key: "instagram-connection",
-        domain: "INSTAGRAM",
-        title: "اتصال اینستاگرام برقرار نیست",
-        body: "برای انتشار خودکار محتوای فایل‌ها در اینستاگرام، حساب کسب‌وکار را از «تنظیمات عمومی ← اتصال به اینستاگرام» متصل کنید (توکن Graph API + شناسه حساب). پس از اتصال، چراغ نشانگر اینستاگرام در صفحه خانه سبز می‌شود و کلید «انتقال به اینستاگرام» هر فایل فعال می‌گردد.",
-        severity: "warning",
-      });
-    } else if (postLogs.length === 0) {
-      cards.push({
-        key: "instagram-ready",
-        domain: "INSTAGRAM",
-        title: `اینستاگرام متصل است${igConn.username ? ` — «${igConn.username}»` : ""}؛ آمادهٔ نخستین انتشار`,
-        body: "حساب اینستاگرام کسب‌وکار متصل است اما هنوز محتوایی منتشر نشده. روی هر فایل کامل، کلید «انتقال به اینستاگرام» را بزنید: از اطلاعات فایل، کپشن حرفه‌ای با مشخصات، قیمت و هشتگ‌های هدفمند تولید می‌شود؛ پس از بازبینی و تأیید شما منتشر می‌شود.",
-        severity: "positive",
-      });
-    } else {
-      const reels = publishedLogs.filter((p) => p.kind === "reel").length;
-      cards.push({
-        key: "instagram-activity",
-        domain: "INSTAGRAM",
-        title: `اینستاگرام — ${publishedLogs.length} انتشار موفق${reels > 0 ? ` (${reels} رییلز)` : ""}${failedLogs.length > 0 ? ` و ${failedLogs.length} ناموفق` : ""}`,
-        body: `حساب «${igConn.username ?? "اینستاگرام"}» فعال است. مولد محتوا کپشن هر فایل را با لحن قابل انتخاب (رسمی/صمیمی/فوری) می‌سازد؛ ویدیوی فایل به رییلز و تصاویر به پست تبدیل می‌شود. ${failedLogs.length > 0 ? "انتشارهای ناموفق معمولاً به دلیل نشانی تصویر غیرعمومی یا محدودیت نرخ اینستاگرام است." : ""}`,
-        severity: failedLogs.length > 0 ? "warning" : "positive",
-        metrics: [
-          { label: "منتشرشده", value: String(publishedLogs.length) },
-          { label: "رییلز", value: String(reels) },
-          { label: "ناموفق", value: String(failedLogs.length) },
-        ],
-      });
-    }
+    // DIR-IG-PURGE-001 — دامنه INSTAGRAM (کارت‌های اتصال/آماده/فعالیت) حذف فراکامل شد (۲۰۲۶-۱۲-۲۳)
 
     // ===== دامنه SOURCE — منبع ثبت =====
     if (total >= 3) {

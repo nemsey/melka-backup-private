@@ -1,5 +1,5 @@
 {
-  "ranAt": "2026-12-22T16:52:11.969Z",
+  "ranAt": "2026-12-22T20:55:56.251Z",
   "tileId": "arm-listing",
   "predictions": 1152,
   "positiveOutcomes": 576,
@@ -10,7 +10,7 @@
     "windowDays": 3650,
     "sampleSize": 1152,
     "verdict": "ABOVE_BASELINE",
-    "computedAt": "2026-12-22T16:52:11.969Z",
+    "computedAt": "2026-12-22T20:55:56.251Z",
     "unresolvablePairs": 0,
     "target": "probability",
     "brierScore": 0.2385,
@@ -41,7 +41,7 @@
         "observed": 0
       }
     ],
-    "lift": 0.0461
+    "lift": 0.0462
   },
   "reproduction": {
     "source": "arm.melketabriz.ir (PropertyRecord واقعی)",

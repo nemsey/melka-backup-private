@@ -105,7 +105,7 @@ describe("PN-021 · ساخت کارشناس پنهان", () => {
     expect(u.visibility).toBe("HIDDEN");
     expect(u.role).toBe("EXPERT");
     const perms = await db.userPermission.findMany({ where: { userId: u.id } });
-    expect(perms.length).toBe(6); // DIR-CUST-LOG-001 + DIR-TILES-DELETE-001: ماتریس EXPERT شش کاشی (تطبیق حذف شد)
+    expect(perms.length).toBe(5); // DIR-TILES-PURGE-CUST-001: ماتریس EXPERT پنج کاشی (تطبیق و مدیریت مشتری حذف شدند)
     const acts = await db.userActivity.findMany({ where: { userId: u.id, action: "stealth-create" } });
     expect(acts.length).toBe(1);
     // منبع در metadata ثبت شده (کارشناس پنهان)

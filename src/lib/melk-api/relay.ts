@@ -1161,6 +1161,8 @@ export async function relayFetch(url: string, init: RequestInit, timeoutMs = REL
 export async function relayOverview(): Promise<{
   mode: string;
   active: boolean;
+  /** DIR-RELAY-WEBSOCKET-001 — وضعیت گیت‌وی WS (شمارنده‌ها؛ null = گیت‌وی غایب/قدیم) */
+  ws: ReturnType<typeof import("./relay-ws").relayWsStats> | null;
   devices: Array<{
     deviceId: string;
     label: string;
