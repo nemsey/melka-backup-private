@@ -37,12 +37,27 @@ export PATH="$PWD/node_modules/.bin:$PATH"
 PARK=".build-parking"
 
 # ─── خوددرمانی وابستگی‌ها: اگر next غایب است (حذف ناقص قبلی)، نصب تازه ───
-if [ ! -x node_modules/.bin/next ]; then
-  echo "[parking] node_modules ناقص است (next غایب) — bun install تازه (با پاکسازی کشِ احتمالاً خراب — DIR-BUNHEAL-001)…"
-  rm -rf node_modules
-  rm -rf "$HOME/.bun/install/cache"
-  bun install
-fi
+# DIR-BUNHEAL-002 (۲۰۲۶-۱۲-۲۳ · درس بیلد ۰۷:۰۴): تاربال @next/swc گاهی
+# خراب/ناقص دانلود می‌شود («Fail extracting tarball for @next/swc-linux-x64-gnu»)
+# → fallback به WASM → «turbo.createProject is not supported by the wasm
+# bindings» → شکست بیلد. پذیرش وابستگی‌ها فقط وقتی هم next و هم باینری بومی
+# SWC حاضر باشند؛ حداکثر ۳ تلاش با پاکسازی کش بین تلاش‌ها.
+ensure_deps() {
+  local attempt=0 swc_ok next_ok
+  while [ $attempt -lt 3 ]; do
+    attempt=$((attempt + 1))
+    next_ok=0; [ -x node_modules/.bin/next ] && next_ok=1
+    swc_ok=0
+    [ -e node_modules/@next/swc-linux-x64-gnu/next-swc.linux-x64-gnu.node ] && swc_ok=1
+    [ "$next_ok" = 1 ] && [ "$swc_ok" = 1 ] && return 0
+    echo "[parking] node_modules ناقص است (next=$next_ok swc=$swc_ok — تلاش $attempt/3) — bun install تازه (با پاکسازی کشِ احتمالاً خراب — DIR-BUNHEAL-001/002)…"
+    rm -rf node_modules
+    rm -rf "$HOME/.bun/install/cache"
+    bun install
+  done
+  [ -x node_modules/.bin/next ]
+}
+ensure_deps
 
 mkdir -p "$PARK"
 
