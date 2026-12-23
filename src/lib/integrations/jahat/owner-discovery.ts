@@ -879,6 +879,37 @@ function pickMobile(row: Record<string, unknown>, keys: readonly string[]): stri
   return null;
 }
 
+/* ═══ DIR-M2-APPLICANT-GUARD-001 (گام دوم مالک — نکتهٔ مهم) ═══
+ * گارد ضدسوگیری ستون متقاضی: «نام و موبایل کارشناس به اشتباه در ستون متقاضی
+ * ثبت نشود» — هویت‌های M4 همان دپارتمان (نام+موبایل) به‌صورت کلید نرمال
+ * («نام|موبایل») مقایسه می‌شوند. */
+function normalizeGuardName(name: string): string {
+  return name.replace(/[\u200c\s]+/g, " ").replace(/[ي]/g, "ی").replace(/[ك]/g, "ک").trim();
+}
+function normalizeGuardMobile(mobile: string): string {
+  return mobile.replace(/\D/g, "").replace(/^(98|0098)/, "0");
+}
+export function buildExpertGuardKey(name: string, mobile: string): string {
+  return `${normalizeGuardName(name)}|${normalizeGuardMobile(mobile)}`;
+}
+/** بارگیری هویت‌های کارشناسان یک دپارتمان از رجیستری M4 ملکا (ExpertProfile) */
+export async function loadDeptExpertIdentities(dbParam: PrismaClient | null, tenantKey: string): Promise<Set<string>> {
+  const db = (dbParam ?? defaultDb) as unknown as PrismaClient;
+  const guard = new Set<string>();
+  try {
+    const rows = await db.expertProfile.findMany({
+      where: { tenantId: tenantKey, fullName: { not: null }, mobile: { not: null } },
+      select: { fullName: true, mobile: true },
+    });
+    for (const r of rows) {
+      if (r.fullName && r.mobile) guard.add(buildExpertGuardKey(r.fullName, r.mobile));
+    }
+  } catch {
+    /* گارد خالی = بدون سوگیری شناخته‌شده — استخراج ادامه می‌کند (قانون ۱۸) */
+  }
+  return guard;
+}
+
 /* ═══════════════════════════ ۶) نگاشت ردیف‌های کشف‌شده → رکوردهای ملکا ═══════════════════════════ */
 
 /** نام/موبایل مالک کشف‌شده برای یک آگهی (کلید = کد estateCode منبع) */
@@ -977,8 +1008,17 @@ export function parseOwnerRegistryRows(rows: Record<string, unknown>[]): Discove
   return out;
 }
 
-/** ردیف درخواست کشف‌شده → ArmRequestBulkRow (برچسب دپارتمان: tenantId + source) */
-export function mapDiscoveredRequestRow(dept: JahatDepartment, row: Record<string, unknown>): ArmRequestBulkRowLite | null {
+/** ردیف درخواست کشف‌شده → ArmRequestBulkRow (برچسب دپارتمان: tenantId + source)
+ * DIR-M2-APPLICANT-GUARD-001 (گام دوم مالک — نکتهٔ مهم): expertGuard = مجموعهٔ
+ * «نام|موبایل» کارشناسان همان دپارتمان از رجیستری M4 ملکا؛ اگر متقاضیِ برداشته‌شده
+ * دقیقاً با هویت یک کارشناس بخواند (نام + موبایل هر دو)، هرگز در ستون متقاضی
+ * نمی‌نشیند → null صادقانه («در ستون متقاضی به اشتباه نام و موبایل کارشناس
+ * ثبت نشود و فقط نام درخواست‌دهنده + موبایل ثبت گردد»). */
+export function mapDiscoveredRequestRow(
+  dept: JahatDepartment,
+  row: Record<string, unknown>,
+  expertGuard?: Set<string>,
+): ArmRequestBulkRowLite | null {
   // DIR-KSH-RLM-MASTER-001 (گام سوم مالک — شاهکار AZM برای KSH/RLM): ردیف‌های v2
   // استخر ادعاپذیر تودرتو هستند — {estateRequest:{…},otherActiveAdvisors:[…]}؛
   // نگاشت روی خودِ estateRequest می‌رود (لهجهٔ v1 تخت است و بی‌تغییر می‌ماند).
@@ -1006,6 +1046,26 @@ export function mapDiscoveredRequestRow(dept: JahatDepartment, row: Record<strin
   const customerName = pickFullName(req, customerNameKeys) ?? pickFullName(row, customerNameKeys);
   const customerMobile = pickMobile(req, customerMobileKeys) ?? pickMobile(row, customerMobileKeys);
   if (!customerName && !customerMobile) return null;
+  // DIR-M2-APPLICANT-GUARD-001 — هویت کارشناس هرگز متقاضی نیست (نکتهٔ مهم مالک):
+  // تطابق دقیق نام+موبایل با رجیستری M4 همان دپارتمان = سوگیری منبع (شاهد زنده:
+  // ۱۰ ردیف AZM که متقاضی = کارشناسِ «رسول تقی‌زاده» ثبت شده بود) → تهی صادقانه.
+  if (expertGuard && customerName && customerMobile) {
+    const guardKey = `${normalizeGuardName(customerName)}|${normalizeGuardMobile(customerMobile)}`;
+    if (expertGuard.has(guardKey)) {
+      return {
+        id: String(req.id ?? req._id ?? code),
+        requestCode: `${dept.codePrefix}${code}`,
+        source: dept.key,
+        tenantId: TENANT_DB_VALUES[dept.key],
+        customerName: null,
+        customerMobile: null,
+        actorName: null,
+        tradeTypeName: null,
+        armUpdatedAt: typeof req.updatedAt === "string" && req.updatedAt ? new Date(req.updatedAt) : null,
+        createdAt: typeof req.createdAt === "string" && req.createdAt ? new Date(req.createdAt) : null,
+      };
+    }
+  }
   // DIR-KSH-RLM-MASTER-001: در شکل تودرتو، user «متقاضی» است نه کارشناس —
   // هرگز از قلم متقاضی به ستون کارشناس نمی‌رود (سوگیری ممنوع).
   const actorObj = (nestedV2
@@ -1235,6 +1295,9 @@ export async function runJahatDiscoveryForDept(
     // ── ب) کشف درخواست‌ها (M2 · اطلاعات متقاضی) ──
     // DIR-MASTER-ECOSYSTEM-ORCHESTRATOR: ردیف‌های شکارشده از تزریق سشن مادر
     // (پنل درخواست‌ها) حتی با REST ردشده وارد همان upsert می‌شوند — صادقانه.
+    // DIR-M2-APPLICANT-GUARD-001 (نکتهٔ مهم مالک): گارد هویت کارشناسان M4 همان
+    // دپارتمان — نام+موبایل کارشناس هرگز در ستون متقاضی نمی‌نشیند.
+    const expertGuard = await loadDeptExpertIdentities(db, TENANT_DB_VALUES[dept.key]).catch(() => new Set<string>());
     let requestAuthErr: DiscoveryApiError | null = null;
     try {
       let payload: unknown = null;
@@ -1286,7 +1349,7 @@ export async function runJahatDiscoveryForDept(
       const rows = [...probedRows, ...captured.requestRows];
       if (payload !== null || captured.requestRows.length > 0) {
         stats.endpoint = stats.endpoint ?? endpoint ?? "browser-capture";
-        const mapped = rows.map((r) => mapDiscoveredRequestRow(dept, r)).filter((r): r is NonNullable<typeof r> => r !== null);
+        const mapped = rows.map((r) => mapDiscoveredRequestRow(dept, r, expertGuard)).filter((r): r is NonNullable<typeof r> => r !== null);
         stats.requestCandidates = mapped.length;
         if (mapped.length > 0) {
           const repo = getRequestRepository();
@@ -1302,7 +1365,7 @@ export async function runJahatDiscoveryForDept(
         requestAuthErr = err;
         if (captured.requestRows.length > 0) {
           stats.endpoint = stats.endpoint ?? "browser-capture";
-          const mapped = captured.requestRows.map((r) => mapDiscoveredRequestRow(dept, r)).filter((r): r is NonNullable<typeof r> => r !== null);
+          const mapped = captured.requestRows.map((r) => mapDiscoveredRequestRow(dept, r, expertGuard)).filter((r): r is NonNullable<typeof r> => r !== null);
           stats.requestCandidates = mapped.length;
           if (mapped.length > 0) {
             const repo = getRequestRepository();

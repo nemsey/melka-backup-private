@@ -1278,8 +1278,14 @@ export function ArmListingsPage({ settings, onSettingsChange: _osc, userRole, on
                             <MapPin className="w-3 h-3 text-sec-m1-700 mt-0.5 shrink-0" aria-hidden />
                             <span className="text-[11px]">
                               {r.address ?? "ثبت نشده در سامانه"}
+                              {/* DIR-M1-ADDRESS-FOURPART-001 (گام اول/چهارم مالک): ترکیب کامل
+                                  منطقه+محله — هر بخشی که در متن آدرس منبع نیست، صادقانه
+                                  از رجیستری موقعیت همان رکورد ضمیمه می‌شود (کوی/پلاک
+                                  خودِ متن آدرس استخراج‌شده از جزئیات منبع است). */}
                               {r.areaName && !r.address?.includes(r.areaName) ? (
-                                <span className="text-muted-foreground"> ({r.areaName})</span>
+                                <span className="text-muted-foreground"> ({r.areaName}{r.lineName && !r.address?.includes(r.lineName) && r.lineName !== r.areaName ? `، ${r.lineName}` : ""})</span>
+                              ) : r.lineName && !r.address?.includes(r.lineName) ? (
+                                <span className="text-muted-foreground"> ({r.lineName})</span>
                               ) : null}
                             </span>
                           </span>

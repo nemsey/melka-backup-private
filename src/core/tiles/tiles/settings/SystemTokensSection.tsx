@@ -552,7 +552,7 @@ function MelketunSystemCard({ status, onConnected }: { status: MktStatus | null;
   );
 }
 
-/* ─────────────── کارت آشیانه ASH (حساب شخصی — موبایل + رمز عبور · DIR-ASH-SENSITIVE-EXTRACT-001) ─────────────── */
+/* ─────────────── کارت آشیانه ASH (توکن با موبایل مالک + کدپیامکی · گام سوم مالک — اصلاح) ─────────────── */
 
 /** وضعیت آشیانه از GET /api/settings/system-tokens → ashyaneh */
 interface AshStatus {
@@ -560,44 +560,69 @@ interface AshStatus {
   fa: string;
   short: string;
   hasCredentials: boolean;
+  /** گام سوم مالک — روش اتصال برقرارشده (otp = موبایل مالک + کدپیامکی) */
+  authKind?: "otp" | "password" | null;
+  /** گام سوم مالک — شمارهٔ متصل (موبایل مالک) */
+  phone?: string | null;
   lastSyncState: string | null;
   lastSyncDetail: string | null;
   lastSyncAt: string | null;
-  rows: { listings: number; owners: number; requests: number };
+  rows: { listings: number; owners: number; requests: number; experts?: number };
   website: string;
 }
 
 /** وضعیت فارسی استخراج حساس آشیانه (صداقت — عین الگوی MKT) */
 const ASH_SYNC_STATE_FA: Record<string, string> = {
   ok: "استخراج موفق",
-  auth_required: "در انتظار ثبت اعتبارنامه",
-  auth_failed: "اعتبارنامهٔ ردشده — ثبت مجدد",
+  auth_required: "در انتظار اتصال با کد پیامکی",
+  auth_failed: "سشن ردشده — اتصال مجدد با کد تازه",
   network: "سایت آشیانه از این سرور در دسترس نیست",
   no_data: "دادهٔ جدیدی برای ثبت نداشت",
 };
 
 /**
- * شاهکار ASH (الگوی AZM): کارت اتصال حساب شخصی آشیانه — پس از اتصال، استخراج
- * «اطلاعات مالک + آدرس» (M1) و «درخواست‌های بازدید با ستون متقاضی» (M2) از
- * داشبورد ahyaneh.co در پس‌زمینه انجام می‌شود (عین توضیح کارت‌های جهات).
+ * گام سوم مالک (اصلاح): کارت توکن ASH — «موبایل مالک + کد پیامکی» (عین کارت‌های
+ * جهات KSH/RLM/AZM): ۱) دریافت کد ۵ رقمی ۲) تأیید کد → سشن داشبورد در خزانه →
+ * استخراج «ستون مالک + ستون آدرس» (M1) و «درخواست‌های بازدید با ستون متقاضی» (M2)
+ * از داشبورد ashyaneh.co در پس‌زمینه (عین شاهکار آذرملک).
  */
 function AshyanehSystemCard({ status, onConnected }: { status: AshStatus | null; onConnected: () => void }) {
   const [phone, setPhone] = useState("");
-  const [password, setPassword] = useState("");
-  const [busy, setBusy] = useState<"" | "connect" | "reset" | "sync">("");
+  const [code, setCode] = useState("");
+  const [otpSent, setOtpSent] = useState(false);
+  const [busy, setBusy] = useState<"" | "otp" | "verify" | "reset" | "sync">("");
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
-  /** اتصال آشیانه — راز فقط به خزانهٔ AES-256 سرور می‌رود (هرگز ذخیرهٔ محلی/لاگ ندارد) */
-  const connect = async () => {
-    setBusy("connect");
+  /** گام ۱ — ارسال کد تایید ۵ رقمی به موبایل مالک (فرم رسمی «ارسال کد یکبار مصرف» سایت) */
+  const requestOtp = async () => {
+    setBusy("otp");
     setMsg(null);
     try {
-      const res = await api<{ ok: boolean; message?: string; code?: string }>("/api/settings/system-tokens", {
+      const res = await api<{ ok: boolean; message?: string }>("/api/settings/system-tokens", {
         method: "POST",
-        body: { action: "connect-ash", phone, password },
+        body: { action: "request-otp-ash", phone },
       });
-      setMsg({ ok: res.ok, text: res.message ?? "اتصال ASH ثبت شد." });
-      setPassword(""); // رمز هرگز در UI نمی‌ماند
+      setOtpSent(true);
+      setMsg({ ok: true, text: res.message ?? "کد پیامکی ارسال شد." });
+    } catch (err) {
+      setMsg({ ok: false, text: (err as ApiClientError).message });
+    } finally {
+      setBusy("");
+    }
+  };
+
+  /** گام ۲ — تأیید کد ۵ رقمی → توکن ASH برقرار + استخراج خودکار در پس‌زمینه */
+  const verify = async () => {
+    setBusy("verify");
+    setMsg(null);
+    try {
+      const res = await api<{ ok: boolean; message?: string }>("/api/settings/system-tokens", {
+        method: "POST",
+        body: { action: "verify-ash-otp", phone, code },
+      });
+      setMsg({ ok: true, text: `${res.message ?? "اتصال برقرار شد."} — استخراج M1 مالک/آدرس + M2 متقاضی در پس‌زمینه آغاز شد.` });
+      setCode("");
+      setOtpSent(false);
       setPhone("");
       onConnected();
     } catch (err) {
@@ -607,8 +632,9 @@ function AshyanehSystemCard({ status, onConnected }: { status: AshStatus | null;
     }
   };
 
-  /** کلید ریست مالک (عین الگوی MKT) */
+  /** کلید ریست مالک — سشن خزانه با فرمان صریح پاک می‌شود؛ ثبت مجدد با کد پیامکی تازه */
   const resetConnection = async () => {
+    if (!window.confirm("اتصال ASH ریست شود؟ برای ثبت مجدد، کد پیامکی تازه لازم است.")) return;
     setBusy("reset");
     setMsg(null);
     try {
@@ -617,6 +643,7 @@ function AshyanehSystemCard({ status, onConnected }: { status: AshStatus | null;
         body: { action: "reset-ash" },
       });
       setMsg({ ok: res.ok, text: res.message ?? (res.ok ? "اتصال ASH پاک شد." : "پاک‌سازی ناموفق بود.") });
+      setOtpSent(false);
       onConnected();
     } catch (err) {
       setMsg({ ok: false, text: (err as ApiClientError).message });
@@ -644,15 +671,17 @@ function AshyanehSystemCard({ status, onConnected }: { status: AshStatus | null;
   };
 
   const state: "connected" | "expired" | "disconnected" =
-    !status ? "disconnected" : status.hasCredentials ? (status.lastSyncState === "auth_failed" ? "expired" : "connected") : "disconnected";
+    !status ? "disconnected" : status.hasCredentials ? (status.lastSyncState === "auth_failed" || status.lastSyncState === "auth_required" ? "expired" : "connected") : "disconnected";
   const syncFa = status?.lastSyncState ? ASH_SYNC_STATE_FA[status.lastSyncState] ?? status.lastSyncState : null;
+  const digits = code.replace(/[^0-9۰-۹]/g, "");
+  const codeComplete = digits.length === 5;
 
   return (
     <div className="rounded-xl border bg-card p-4 space-y-3" data-testid="system-token-ashyaneh">
       <div className="flex items-center justify-between gap-2">
         <div>
           <h3 className="text-sm font-bold" title="ASH — املاک آشیانه تبریز">ASH</h3>
-          <p className="text-[11px] text-muted-foreground">املاک آشیانه تبریز (ashyaneh.co) — موبایل + رمز عبور</p>
+          <p className="text-[11px] text-muted-foreground">املاک آشیانه تبریز (ashyaneh.co) — موبایل مالک + کد پیامکی</p>
         </div>
         <div className="flex items-center gap-1.5">
           {state !== "disconnected" && (
@@ -662,7 +691,7 @@ function AshyanehSystemCard({ status, onConnected }: { status: AshStatus | null;
               disabled={busy !== ""}
               className="text-muted-foreground hover:text-destructive transition-colors disabled:opacity-50"
               aria-label="ریست اتصال ASH"
-              title="ریست اتصال (ثبت مجدد با موبایل و رمز عبور)"
+              title="ریست اتصال (ثبت مجدد با کد پیامکی)"
               data-testid="system-token-reset-ashyaneh"
             >
               {busy === "reset" ? <Loader2 className="w-3 h-3 animate-spin" aria-hidden /> : <RotateCcw className="w-3 h-3" aria-hidden />}
@@ -672,6 +701,12 @@ function AshyanehSystemCard({ status, onConnected }: { status: AshStatus | null;
         </div>
       </div>
 
+      {status?.phone && state !== "disconnected" && (
+        <p className="text-[10px] text-muted-foreground tabular-nums">
+          متصل با شماره {status.phone}
+          {status.authKind === "otp" ? " (کد پیامکی)" : ""}
+        </p>
+      )}
       {status?.rows && (
         <p className="text-[10px] text-muted-foreground tabular-nums">
           دادهٔ ثبت‌شدهٔ ASH: {faNumber(status.rows.listings)} آگهی · {faNumber(status.rows.owners)} با اطلاعات مالک · {faNumber(status.rows.requests)} درخواست
@@ -685,33 +720,49 @@ function AshyanehSystemCard({ status, onConnected }: { status: AshStatus | null;
       <div className="space-y-2">
         <Input
           inputMode="numeric"
-          placeholder="شماره تماس حساب آشیانه (۰۹…"
+          placeholder="موبایل مالک (۰۹…)"
           value={phone}
           onChange={(e) => setPhone(e.target.value)}
           className="text-xs h-9"
-          aria-label="شماره تماس حساب آشیانه"
+          aria-label="موبایل مالک برای توکن ASH"
           autoComplete="off"
           dir="ltr"
         />
-        <div className="flex gap-2">
-          <Input
-            type="password"
-            placeholder="رمز عبور حساب آشیانه"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            className="text-xs h-9"
-            aria-label="رمز عبور حساب آشیانه"
-            autoComplete="new-password"
-          />
-          <Button type="button" size="sm" className="h-9 shrink-0" disabled={busy !== "" || phone.trim().length < 11 || !password} onClick={connect}>
-            {busy === "connect" ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden /> : <Wifi className="w-4 h-4" aria-hidden />}
-            اتصال
+        {!otpSent ? (
+          <Button
+            type="button"
+            size="sm"
+            className="h-9 w-full"
+            disabled={busy !== "" || phone.trim().length < 11}
+            onClick={requestOtp}
+            data-testid="system-token-ash-otp"
+          >
+            {busy === "otp" ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden /> : <Send className="w-4 h-4" aria-hidden />}
+            دریافت کد پیامکی
           </Button>
-        </div>
+        ) : (
+          <div className="flex gap-2">
+            <Input
+              inputMode="numeric"
+              placeholder="کد ۵ رقمی پیامکی"
+              value={code}
+              onChange={(e) => setCode(e.target.value)}
+              className="text-xs h-9 text-center tabular-nums tracking-[0.35em]"
+              aria-label="کد تایید ۵ رقمی آشیانه"
+              autoComplete="one-time-code"
+              dir="ltr"
+              maxLength={5}
+            />
+            <Button type="button" size="sm" className="h-9 shrink-0" disabled={busy !== "" || !codeComplete} onClick={verify} data-testid="system-token-ash-verify">
+              {busy === "verify" ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden /> : <ShieldCheck className="w-4 h-4" aria-hidden />}
+              تأیید و اتصال
+            </Button>
+          </div>
+        )}
         {state !== "disconnected" && (
           <div className="flex items-center justify-between">
             <Button type="button" size="sm" variant="secondary" className="h-8 text-[11px]" disabled={busy !== ""} onClick={syncNow}>
-              {busy === "sync" ? <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden /> : <RefreshCw className="w-3.5 h-3.5" aria-hidden />}
+              {busy === "sync" ? <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden /> : <RefreshCw className="w-3.5 h-3.5 animate-spin" aria-hidden />}
               استخراج فوری ASH (M1 مالک/آدرس + M2 متقاضی)
             </Button>
             <span className="text-[10px] text-muted-foreground">منبع: داشبورد ashyaneh.co</span>
@@ -725,7 +776,7 @@ function AshyanehSystemCard({ status, onConnected }: { status: AshStatus | null;
         </p>
       )}
       <p className="text-[9.5px] leading-4 text-muted-foreground">
-        رمز عبور فقط در خزانهٔ رمزنگاری‌شدهٔ AES-256-GCM سرور ذخیره می‌شود (vault:department:ASH:credentials) — هرگز در env، کد یا لاگ نمی‌نشیند؛ پس از اتصال، استخراج حساس «ستون مالک + ستون آدرس» در فهرست آگهی (M1) و «درخواست‌های بازدید با ستون متقاضی» در فهرست درخواست (M2) از داشبورد ashyaneh.co در پس‌زمینه انجام می‌شود (عین شاهکار آذرملک).
+        سشن ورود کد یکبار مصرف فقط در خزانهٔ رمزنگاری‌شدهٔ AES-256-GCM سرور ذخیره می‌شود (vault:department:ASH) — هرگز در env، کد یا لاگ نمی‌نشیند؛ پس از اتصال، استخراج حساس «ستون مالک + ستون آدرس» در فهرست آگهی (M1) و «درخواست‌های بازدید با ستون متقاضی» در فهرست درخواست (M2) از داشبورد ashyaneh.co در پس‌زمینه انجام می‌شود (عین شاهکار آذرملک).
       </p>
     </div>
   );

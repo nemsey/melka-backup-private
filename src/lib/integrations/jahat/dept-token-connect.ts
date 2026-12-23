@@ -280,10 +280,18 @@ export async function readDeptTokenStatuses(): Promise<DeptTokenStatusView[]> {
     const effectiveHorizon = vaultEffectiveHorizonMs(s);
     const chainAlive = effectiveHorizon > Date.now();
     const horizonIso = chainAlive ? new Date(Math.max(effectiveHorizon, Date.now())).toISOString() : null;
+    // DIR-TOKEN-STABLE-001 (گام چهارم مالک — «توکن‌ها در تنظیمات ناپایدار بودند»):
+    // پیش از این: انقضای عمرِ کوتاهِ accessToken (دقایقی) کارت را به «منقضی»
+    // می‌انداخت در حالی که زنجیرهٔ تمدید (refreshToken تا ~۳۰ روز) زنده است و
+    // چرخهٔ تمدید خودکار هر گره توکن تازه می‌سازد — کارت بیشتر وقت‌ها «منقضی»
+    // می‌بود = حس «ناپایداری/به‌سختی اتصال». حال: زنجیرهٔ تمدید زنده = متصل
+    // (توکن دسترسی به‌صورت خودکار تازه می‌شود)؛ «منقضی» فقط وقتی زنجیرهٔ
+    // تمدید و accessToken هر دو واقعاً مرده باشند (صداقت — قانون ۱۶).
+    const state: DeptTokenStatusView["state"] = chainAlive || accessAlive ? "connected" : "expired";
     out.push({
       key,
       fa: dept.fa,
-      state: accessAlive || chainAlive ? (accessAlive ? "connected" : "expired") : "expired",
+      state,
       hasRefreshToken: hasRefresh,
       horizonIso,
       obtainedAtIso: new Date(s.obtainedAt).toISOString(),

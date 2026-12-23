@@ -162,7 +162,7 @@ export function extractOwnerFromHtml(html: string): { name?: string; mobile?: st
 /** اجرای فاز ۲ — خزش فهرست + جزئیات + درج افزایشی در PropertyRecord */
 export async function crawlMktPublicSite(
   db: PrismaClient,
-  opts: { withDetails?: boolean; maxPages?: number; audit?: (detail: Record<string, unknown>) => void } = {},
+  opts: { withDetails?: boolean; maxPages?: number; audit?: (detail: Record<string, unknown>) => void; patchExperts?: boolean } = {},
 ): Promise<MktPublicCrawlResult> {
   const withDetails = opts.withDetails ?? true;
   const maxPages = Math.min(opts.maxPages ?? MAX_PAGES, MAX_PAGES);
@@ -301,6 +301,37 @@ export async function crawlMktPublicSite(
     } catch (e) {
       result.errors.push(`upsert ${propertyCode}: ${e instanceof Error ? e.message.slice(0, 90) : String(e).slice(0, 90)}`);
     }
+  }
+
+  // ── مرحلهٔ D (DIR-M4-EXPERT-COMPLETE-001 · گام ششم مالک): موبایل کارشناسان MKT —
+  // «owner» صفحهٔ جزئیات سایت عمومی = کارشناس ثبت‌کننده {name, mobile} (کشف PN-055)؛
+  // هر جفت نام+موبایل تازه، موبایل خالی همان کارشناس را در رجیستری M4 (ExpertProfile)
+  // پر می‌کند — افزایشی، فقط خانهٔ خالی (قانون دادهٔ مقدس). ردیف‌های غیر-انسانی
+  // (نام آژانس/شعبه/سیستمی) هرگز کارشناس نیستند → نادیده.
+  if (opts.patchExperts !== false) {
+    let patchedExperts = 0;
+    try {
+      for (const row of byCode.values()) {
+        const name = row.ownerName?.trim();
+        const mobile = String(row.ownerMobile ?? "").replace(/\D/g, "");
+        if (!name || !/^09\d{9}$/.test(mobile)) continue;
+        // نام آژانس/شعبه/سیستمی کارشناس نیست (عین درس DIR-MKT-EXPERT-BRANCH-PURGE-001)
+        if (/شعبه|آژانس|سیستم|ملکتون|آسمان/.test(name)) continue;
+        const candidates = await db.expertProfile.findMany({
+          where: { tenantId: MKT_TENANT_ID, fullName: name },
+          take: 3,
+        });
+        for (const c of candidates) {
+          if (!c.mobile) {
+            await db.expertProfile.update({ where: { id: c.id }, data: { mobile, syncedAt: new Date() } as never }).catch(() => undefined);
+            patchedExperts++;
+          }
+        }
+      }
+    } catch {
+      /* گارد M4 هرگز خزش M1 را نمی‌شکند (قانون ۱۸) */
+    }
+    (result as { expertsMobilePatched?: number }).expertsMobilePatched = patchedExperts;
   }
   return result;
 }

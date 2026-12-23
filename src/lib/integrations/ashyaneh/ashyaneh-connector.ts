@@ -55,6 +55,57 @@ interface AshVaultPayloadV1 {
   ownerMobile?: string;
 }
 
+/**
+ * بار خزانه — v2 (گام سوم مالک — توکن ASH با «موبایل مالک + کدپیامکی»):
+ * سشن کوکی‌دار جفت‌شده از ورود کد یکبار مصرف سایت (فرم رسمی /Login)،
+ * به‌همراه اعتبارنامهٔ رمز عبور اگر قبلاً ثبت شده باشد (پشتیبانِ درون‌خزانه).
+ */
+interface AshVaultPayloadV2 {
+  v: 2;
+  kind: "ashyaneh-session";
+  phone: string;
+  /** کوکی‌های سشن داشبورد (خروجی verifyAshOtp — احیاگر استخراج بدون ورود مجدد) */
+  session?: { cookies: Record<string, string>; obtainedAt: number };
+  /** رمز عبور (پشتیبان — اگر مالک قبلاً با رمز وصل کرده بود) */
+  password?: string;
+  ownerMobile?: string;
+}
+
+/** کل موبایل‌های خزانه ASH — v1 و v2 */
+export interface AshVault {
+  phone: string;
+  password: string | null;
+  session: { cookies: Record<string, string>; obtainedAt: number } | null;
+}
+
+/** خواندن کل خزانهٔ ASH (v2 یکپارچه؛ v1 قدیمی هم خوانده می‌شود) — غایب/مخدوش = null صادقانه */
+export async function readAshVault(dbParam: PrismaClient | null): Promise<AshVault | null> {
+  const db = (dbParam ?? defaultDb) as unknown as PrismaClient;
+  try {
+    const row = await db.departmentSession.findUnique({ where: { department: ASH_VAULT_DEPARTMENT_KEY } });
+    if (!row?.payloadEnc) return null;
+    const plain = decryptSecret(row.payloadEnc);
+    if (!plain) return null;
+    const payload = JSON.parse(plain) as Record<string, unknown>;
+    const str = (v: unknown): string | null => (typeof v === "string" && v.trim() !== "" ? v : null);
+    if (payload?.v === 2 && str(payload.phone)) {
+      const session = payload.session as { cookies?: Record<string, string>; obtainedAt?: number } | undefined;
+      const cookies = session?.cookies && typeof session.cookies === "object" ? session.cookies : null;
+      return {
+        phone: str(payload.phone)!,
+        password: str(payload.password),
+        session: cookies && Object.keys(cookies).length > 0 ? { cookies, obtainedAt: session?.obtainedAt ?? 0 } : null,
+      };
+    }
+    if (str(payload?.phone as string) && str(payload?.password as string)) {
+      return { phone: str(payload.phone as string)!, password: str(payload.password as string), session: null };
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
 /** خواندن اعتبارنامهٔ ASH از خزانه — غایب/مخدوش = null صادقانه (هرگز throw) */
 export async function readAshCredentials(
   dbParam: PrismaClient | null,
@@ -122,6 +173,218 @@ export async function clearAshCredentials(dbParam: PrismaClient | null): Promise
   }
 }
 
+/**
+ * ذخیرهٔ سشن ورود کد یکبار مصرف (گام سوم مالک — «موبایل مالک + کدپیامکی»):
+ * سشن کوکی‌دار در همان ردیف خزانه (بار v2) می‌نشیند؛ رمز عبور پیشین (اگر
+ * بود) محفوظ می‌ماند (پشتیبان احیا) — هرگز دادهٔ خزینه از بین نمی‌رود.
+ */
+export async function storeAshOtpSession(
+  dbParam: PrismaClient | null,
+  session: { phone: string; cookies: Record<string, string>; ownerMobile?: string },
+): Promise<boolean> {
+  const db = (dbParam ?? defaultDb) as unknown as PrismaClient;
+  const existing = await readAshVault(db);
+  const payload: AshVaultPayloadV2 = {
+    v: 2,
+    kind: "ashyaneh-session",
+    phone: session.phone.trim(),
+    session: { cookies: session.cookies, obtainedAt: Date.now() },
+    ...(existing?.password ? { password: existing.password } : {}),
+    ...(session.ownerMobile ? { ownerMobile: session.ownerMobile } : existing?.phone ? { ownerMobile: session.phone } : {}),
+  };
+  const enc = encryptSecret(JSON.stringify(payload));
+  if (!enc) return false;
+  const now = new Date();
+  try {
+    await db.departmentSession.upsert({
+      where: { department: ASH_VAULT_DEPARTMENT_KEY },
+      create: {
+        department: ASH_VAULT_DEPARTMENT_KEY,
+        payloadEnc: enc,
+        via: "owner-otp",
+        obtainedAt: now,
+        expiresAt: new Date(now.getTime() + 90 * 24 * 3600 * 1000),
+      },
+      update: { payloadEnc: enc, via: "owner-otp", obtainedAt: now, updatedAt: now },
+    });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/* ═════════════════ ۲-ب) ورود کد یکبار مصرف (گام سوم مالک — توکن ASH با موبایل مالک + کدپیامکی) ═════════════════ */
+
+/**
+ * کش درون‌فرایندی دست‌دادن OTP — جار + توکن ضدجعلِ فرم تأیید را بین
+ * «دریافت کد» و «تأیید کد» زنده نگه می‌دارد (عین جریان واقعی مرورگر؛
+ * بدون آن باید کد دوم ارسال می‌شد). TTL = ۵ دقیقه (عمر معمول کد پیامکی).
+ */
+const ashOtpHandshakeCache = new Map<string, { jar: AshCookieJar; token: string; at: number }>();
+const ASH_OTP_TTL_MS = 5 * 60 * 1000;
+
+function pruneAshOtpCache(): void {
+  const now = Date.now();
+  for (const [k, v] of ashOtpHandshakeCache) if (now - v.at > ASH_OTP_TTL_MS) ashOtpHandshakeCache.delete(k);
+}
+
+export interface AshOtpRequestResult {
+  ok: boolean;
+  message: string;
+  code?: "INVALID_PHONE" | "NO_TOKEN" | "AUTH_FAILED" | "RATE_LIMITED" | "NETWORK" | "UNKNOWN";
+}
+
+/** گام ۱ ورود OTP — ارسال کد یکبار مصرف به موبایل (فرم رسمی سایت؛ بدون رمز عبور) */
+export async function requestAshOtp(phoneRaw: string): Promise<AshOtpRequestResult> {
+  const phone = phoneRaw.replace(/[۰-۹]/g, (d) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(d))).replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d))).replace(/\D/g, "");
+  if (!/^09\d{9}$/.test(phone)) {
+    return { ok: false, code: "INVALID_PHONE", message: "شماره موبایل معتبر نیست (۰۹XXXXXXXXX)." };
+  }
+  pruneAshOtpCache();
+  const jar = new AshCookieJar();
+  try {
+    // ۱) صفحهٔ ورود (حالت پیش‌فرض سایت = کد یکبار مصرف) — توکن ضدجعل + کوکی‌های پایه
+    const loginRes = await fetch(`${ASH_CONNECTOR_BASE}/Login`, {
+      headers: { "User-Agent": UA, "Accept-Language": "fa,fa-IR;q=0.9" },
+      redirect: "manual",
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    });
+    jar.absorb(loginRes);
+    const html = await loginRes.text();
+    const token = parseAntiforgeryToken(html);
+    if (!token) {
+      return { ok: false, code: "NO_TOKEN", message: "فرم ورود آشیانه توکن ضدجعل ندارد — ساختار سایت تغییر کرده؛ کاوش مجدد لازم است." };
+    }
+    // ۲) ارسال فرم «ارسال کد یکبار مصرف» (فقط شماره — عین فرم رسمی سایت)
+    const body = new URLSearchParams({
+      RequestedUrl: "/Dashboard",
+      PhoneNumber: phone,
+      __RequestVerificationToken: token,
+    });
+    const postRes = await fetch(`${ASH_CONNECTOR_BASE}/Login`, {
+      method: "POST",
+      headers: {
+        "User-Agent": UA,
+        "Content-Type": "application/x-www-form-urlencoded",
+        "Accept-Language": "fa,fa-IR;q=0.9",
+        Cookie: jar.header(),
+        Referer: `${ASH_CONNECTOR_BASE}/Login`,
+      },
+      body: body.toString(),
+      redirect: "manual",
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    });
+    jar.absorb(postRes);
+    const respHtml = postRes.status === 200 ? await postRes.text() : "";
+    // موفقیت = فرم تأیید کد ۵ رقمی (VerificationCode[0..4]) برگشت
+    const hasVerifyForm = respHtml.includes("VerificationCode[0]") || respHtml.includes("کد ارسال شده");
+    if (postRes.status === 200 && hasVerifyForm) {
+      const verifyToken = parseAntiforgeryToken(respHtml) ?? token;
+      ashOtpHandshakeCache.set(phone, { jar, token: verifyToken, at: Date.now() });
+      return { ok: true, message: `کد تایید ۵ رقمی آشیانه به موبایل ${phone} ارسال شد — کد را در همین کارت وارد کنید.` };
+    }
+    if (postRes.status === 200) {
+      return { ok: false, code: "AUTH_FAILED", message: "آشیانه این شماره را نمی‌شناسد یا ارسال کد را رد کرد (فرم ورود بازگشت)." };
+    }
+    if (postRes.status === 429) {
+      return { ok: false, code: "RATE_LIMITED", message: "سقف ارسال پیامک آشیانه پر شده — چند دقیقه بعد دوباره «دریافت کد» را بزنید." };
+    }
+    return { ok: false, code: "UNKNOWN", message: `ارسال کد ناموفق بود (HTTP ${postRes.status}).` };
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : String(e);
+    return {
+      ok: false,
+      code: "NETWORK",
+      message: msg.includes("timeout") || msg.includes("abort") ? "سایت آشیانه در مهلت پاسخ نداد" : `خطای شبکه در ارسال کد آشیانه: ${msg.slice(0, 120)}`,
+    };
+  }
+}
+
+export interface AshOtpVerifyResult {
+  ok: boolean;
+  message: string;
+  code?: "OTP_NOT_SENT" | "INVALID_OTP" | "AUTH_FAILED" | "NETWORK" | "VAULT_FAILED" | "UNKNOWN";
+}
+
+/** گام ۲ ورود OTP — تأیید کد ۵ رقمی → سشن داشبورد در خزانه (توکن ASH برقرار) */
+export async function verifyAshOtp(
+  dbParam: PrismaClient | null,
+  phoneRaw: string,
+  codeRaw: string,
+): Promise<AshOtpVerifyResult> {
+  const phone = phoneRaw.replace(/[۰-۹]/g, (d) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(d))).replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d))).replace(/\D/g, "");
+  const code = codeRaw.replace(/[۰-۹]/g, (d) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(d))).replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d))).replace(/\D/g, "");
+  if (!/^09\d{9}$/.test(phone)) return { ok: false, code: "INVALID_OTP", message: "شماره موبایل معتبر نیست." };
+  if (code.length !== 5) return { ok: false, code: "INVALID_OTP", message: "کد تایید آشیانه ۵ رقم است." };
+  pruneAshOtpCache();
+  const cached = ashOtpHandshakeCache.get(phone);
+  if (!cached || Date.now() - cached.at > ASH_OTP_TTL_MS) {
+    return { ok: false, code: "OTP_NOT_SENT", message: "کد ارسال‌شده منقضی شده — دوباره «دریافت کد» را بزنید و کد تازه را وارد کنید." };
+  }
+  const jar = cached.jar;
+  try {
+    // فرم رسمی تأیید: کد در پنج فیلد تک‌رقمی + فیلد پنهان otp (عین خود سایت)
+    const digits = code.split("");
+    const body = new URLSearchParams({
+      RequestedUrl: "/Dashboard",
+      PhoneNumber: phone,
+      "VerificationCode[0]": digits[0],
+      "VerificationCode[1]": digits[1],
+      "VerificationCode[2]": digits[2],
+      "VerificationCode[3]": digits[3],
+      "VerificationCode[4]": digits[4],
+      otp: code,
+      __RequestVerificationToken: cached.token,
+    });
+    const postRes = await fetch(`${ASH_CONNECTOR_BASE}/Login`, {
+      method: "POST",
+      headers: {
+        "User-Agent": UA,
+        "Content-Type": "application/x-www-form-urlencoded",
+        "Accept-Language": "fa,fa-IR;q=0.9",
+        Cookie: jar.header(),
+        Referer: `${ASH_CONNECTOR_BASE}/Login`,
+      },
+      body: body.toString(),
+      redirect: "manual",
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    });
+    jar.absorb(postRes);
+    if (postRes.status === 200) {
+      return { ok: false, code: "INVALID_OTP", message: "کد تایید آشیانه درست نیست یا منقضی شده — کد تازه بگیرید." };
+    }
+    if (postRes.status !== 302 && postRes.status !== 303) {
+      return { ok: false, code: "UNKNOWN", message: `پاسخ غیرمنتظرهٔ تأیید کد آشیانه: HTTP ${postRes.status}` };
+    }
+    const loc = postRes.headers.get("location") ?? "";
+    if (loc.includes("/Login")) {
+      return { ok: false, code: "AUTH_FAILED", message: "آشیانه ورود را رد کرد (بازگشت به صفحهٔ ورود)." };
+    }
+    // راستی‌آزمایی سشن — GET /Dashboard باید ۲۰۰ باشد
+    const check = await fetch(`${ASH_CONNECTOR_BASE}/Dashboard`, {
+      headers: { "User-Agent": UA, Cookie: jar.header(), "Accept-Language": "fa,fa-IR;q=0.9" },
+      redirect: "manual",
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    });
+    if (check.status !== 200) {
+      return { ok: false, code: "AUTH_FAILED", message: `کوکی سشن آشیانه پس از تأیید نپذیرفته شد (HTTP ${check.status}).` };
+    }
+    ashOtpHandshakeCache.delete(phone);
+    const stored = await storeAshOtpSession(dbParam, { phone, cookies: jar.toRecord() });
+    if (!stored) {
+      return { ok: false, code: "VAULT_FAILED", message: "ورود با کد پیامکی موفق بود اما ذخیرهٔ خزانه ناموفق بود (کلید رمزنگاری سرور)." };
+    }
+    return { ok: true, message: "توکن سامانه ASH با موبایل مالک + کد پیامکی برقرار شد — سشن داشبورد در خزانهٔ رمزنگاری‌شده ثبت و استخراج M1/M2 در پس‌زمینه آغاز شد." };
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : String(e);
+    return {
+      ok: false,
+      code: "NETWORK",
+      message: msg.includes("timeout") || msg.includes("abort") ? "سایت آشیانه در مهلت پاسخ نداد" : `خطای شبکه در تأیید کد آشیانه: ${msg.slice(0, 120)}`,
+    };
+  }
+}
+
 /* ═════════════════════════ ۲) موتور HTTP (کوکی‌جار + ضدجعل ASP.NET) ═════════════════════════ */
 
 /** کوکی‌جار سبک (بدون وابستگی خارجی — عین الگوی MKT) */
@@ -140,6 +403,14 @@ export class AshCookieJar {
   }
   header(): string {
     return [...this.jar.entries()].map(([k, v]) => `${k}=${v}`).join("; ");
+  }
+  /** خروجی جار به‌صورت رکورد (ذخیره در خزانه — گام سوم مالک) */
+  toRecord(): Record<string, string> {
+    return Object.fromEntries(this.jar.entries());
+  }
+  /** احیای جار از کوکی‌های خزانه (گام سوم مالک — سشن OTP ذخیره‌شده) */
+  absorbCookies(record: Record<string, string>): void {
+    for (const [k, v] of Object.entries(record)) this.jar.set(k, v);
   }
   get size(): number {
     return this.jar.size;
@@ -611,21 +882,44 @@ export async function runAshSensitiveExtraction(
     .catch(() => undefined);
 
   // صداقت (قانون ۱۶): بی‌اعتبارنامه = auth_required با راهنمای دقیق
-  const creds = await readAshCredentials(db);
-  if (!creds) {
-    stats.detail = "اعتبارنامهٔ ASH در خزانه ثبت نشده — از بخش «توکن سامانه‌ها» با شماره تماس و رمز عبور حساب آشیانه متصل کنید";
+  // گام سوم مالک (توکن ASH = موبایل مالک + کدپیامکی): نخست سشن OTP خزانه؛
+  // اگر مرده بود و رمز عبور در خزانه بود، ورود رمزی؛ وگرنه اتصال مجدد صادقانه.
+  const vault = await readAshVault(db);
+  if (!vault) {
+    stats.detail = "توکن سامانه ASH در خزانه ثبت نشده — از بخش «توکن سامانه‌ها» با شماره موبایل مالک + کد پیامکی متصل کنید";
     return finish();
   }
-
-  const login = await ashLogin(creds.phone, creds.password);
-  await ashAudit("POST /Login", login.ok ? 200 : 401, 0, Date.now() - t0);
-  if (!login.ok) {
-    const isNetwork = login.code === "NETWORK";
-    stats.state = isNetwork ? "network" : "auth_failed";
-    stats.detail = login.message;
+  let jar: AshCookieJar | null = null;
+  if (vault.session?.cookies) {
+    // احیای جار از کوکی‌های خزانه + راستی‌آزمایی زندهٔ سشن (GET /Dashboard = 200)
+    const revived = new AshCookieJar();
+    revived.absorbCookies(vault.session.cookies);
+    const check = await fetch(`${ASH_CONNECTOR_BASE}/Dashboard`, {
+      headers: { "User-Agent": UA, Cookie: revived.header(), "Accept-Language": "fa,fa-IR;q=0.9" },
+      redirect: "manual",
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    }).catch(() => null);
+    if (check?.status === 200) {
+      jar = revived;
+      await ashAudit("GET /Dashboard (otp-session)", 200, 0, Date.now() - t0);
+    }
+  }
+  if (!jar && vault.password) {
+    const login = await ashLogin(vault.phone, vault.password);
+    await ashAudit("POST /Login", login.ok ? 200 : 401, 0, Date.now() - t0);
+    if (login.ok) jar = login.jar;
+    else if (!vault.session) {
+      const isNetwork = login.code === "NETWORK";
+      stats.state = isNetwork ? "network" : "auth_failed";
+      stats.detail = login.message;
+      return finish();
+    }
+  }
+  if (!jar) {
+    stats.state = "auth_required";
+    stats.detail = "سشن ASH منقضی شده — از بخش «توکن سامانه‌ها» با شماره موبایل مالک + کد پیامکی تازه اتصال برقرار کنید";
     return finish();
   }
-  const jar = login.jar!;
 
   const runId = `ash-sensitive-${Date.now()}`;
 
@@ -736,13 +1030,37 @@ export async function runAshSensitiveExtraction(
   stats.requestRowsSeen = seenM2.size;
 
   if (seenM2.size > 0) {
-    const mapped = [...seenM2.values()].map((r) => ({
+    // DIR-M2-APPLICANT-GUARD-001 (گام دوم مالک — نکتهٔ مهم): نام/موبایل کارشناسان ASH
+    // (رجیستری M4) هرگز در ستون متقاضی نمی‌نشیند — تطابق دقیق نام+موبایل = تهی صادقانه.
+    const ashExpertGuard = new Set<string>();
+    try {
+      const guardRows = await db.expertProfile.findMany({
+        where: { tenantId: ASH_TENANT_ID, fullName: { not: null }, mobile: { not: null } },
+        select: { fullName: true, mobile: true },
+      });
+      for (const g of guardRows) {
+        if (g.fullName && g.mobile) {
+          const key = `${g.fullName.replace(/[\u200c\s]+/g, " ").replace(/ي/g, "ی").replace(/ك/g, "ک").trim()}|${g.mobile.replace(/\D/g, "").replace(/^(98|0098)/, "0")}`;
+          ashExpertGuard.add(key);
+        }
+      }
+    } catch {
+      /* گارد خالی — استخراج ادامه می‌کند (قانون ۱۸) */
+    }
+    const guardedApplicant = (name: string | null, mobile: string | null): { name: string | null; mobile: string | null } => {
+      if (!name || !mobile || ashExpertGuard.size === 0) return { name, mobile };
+      const key = `${name.replace(/[\u200c\s]+/g, " ").replace(/ي/g, "ی").replace(/ك/g, "ک").trim()}|${mobile.replace(/\D/g, "").replace(/^(98|0098)/, "0")}`;
+      return ashExpertGuard.has(key) ? { name: null, mobile: null } : { name, mobile };
+    };
+    const mapped = [...seenM2.values()].map((r) => {
+      const applicant = guardedApplicant(r.applicantName, r.applicantMobile);
+      return {
       id: `ash-req-${r.requestId ? r.requestId.replace(/^ash-visit-/, "") : ashRequestFallbackCode(r).toLowerCase()}`,
       requestCode: r.requestId ? r.requestId.replace(/^ash-visit-/, "ASH-REQ-") : ashRequestFallbackCode(r),
       source: ASH_TENANT_ID,
       tenantId: ASH_TENANT_ID,
-      customerName: r.applicantName,
-      customerMobile: r.applicantMobile,
+      customerName: applicant.name,
+      customerMobile: applicant.mobile,
       title: r.listingCode ? `درخواست بازدید آشیانه — آگهی ASH-${r.listingCode}` : (r.listingTitle ? `درخواست بازدید آشیانه — ${r.listingTitle}` : "درخواست بازدید آشیانه"),
       areaNames: [] as string[],
       propertyTypeName: null as string | null,
@@ -758,7 +1076,8 @@ export async function runAshSensitiveExtraction(
       extractionBatchId: runId,
       rawSourceVersion: "ashyaneh-dashboard-visit",
       normalizationVersion: "ash-v1",
-    }));
+      };
+    });
     try {
       const written = await getRequestRepository().upsertArmBulk(mapped as never, { sourceRunId: runId });
       stats.requestWritten = written.created + written.updated;
@@ -788,6 +1107,10 @@ export interface AshStatusView {
   fa: string;
   short: string;
   hasCredentials: boolean;
+  /** گام سوم مالک — روش اتصال برقرارشده: otp (موبایل مالک + کدپیامکی) | password | null */
+  authKind: "otp" | "password" | null;
+  /** گام سوم مالک — شمارهٔ متصل (موبایل مالک) */
+  phone: string | null;
   lastSyncState: string | null;
   lastSyncDetail: string | null;
   lastSyncAt: string | null;
@@ -800,7 +1123,10 @@ export interface AshStatusView {
 /** وضعیت کارت ASH — عین خزانه/DB؛ بدون هیچ تماس شبکه (سریع و صادقانه) */
 export async function readAshStatus(dbParam: PrismaClient | null): Promise<AshStatusView> {
   const db = (dbParam ?? defaultDb) as unknown as PrismaClient;
-  const hasCredentials = await hasAshCredentials(db).catch(() => false);
+  const vault = await readAshVault(db).catch(() => null);
+  const hasCredentials = vault !== null;
+  const authKind: "otp" | "password" | null = vault ? (vault.session ? "otp" : vault.password ? "password" : null) : null;
+  const phone = vault?.phone ?? null;
   let lastSyncState: string | null = null;
   let lastSyncDetail: string | null = null;
   let lastSyncAt: string | null = null;
@@ -830,6 +1156,8 @@ export async function readAshStatus(dbParam: PrismaClient | null): Promise<AshSt
     fa: "آشیانه",
     short: "ASH",
     hasCredentials,
+    authKind,
+    phone,
     lastSyncState,
     lastSyncDetail,
     lastSyncAt,
