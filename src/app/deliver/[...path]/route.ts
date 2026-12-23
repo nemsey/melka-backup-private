@@ -56,7 +56,12 @@ const MIME_BY_EXT: Record<string, string> = {
   ".log": "text/plain; charset=utf-8",
   ".html": "text/html; charset=utf-8",
   ".sha256": "text/plain; charset=utf-8",
+  ".apk": "application/vnd.android.package-archive",
 };
+
+/** پسوندهایی که «درون‌خطی» سرو می‌شوند (نه پیوست اجباری) — DIR-APK-MELKA-001:
+ *  QR دانلود APK باید در صفحهٔ تنظیمات دیده شود، نه اینکه مرورگر آن را دانلود کند */
+const INLINE_EXTS = new Set([".png", ".jpg", ".jpeg", ".html", ".txt", ".md", ".json", ".sha256"]);
 
 /** آیا مسیر نسبی امن است؟ (بدون پیمایش به بالای مخزن) */
 function isSafeRelative(rel: string): boolean {
@@ -77,12 +82,18 @@ function notFound(message: string): Response {
 
 async function serveFile(filePath: string, size: number, headOnly: boolean): Promise<Response> {
   const ext = filePath.slice(filePath.lastIndexOf(".")).toLowerCase();
+  /* DIR-APK-MELKA-001: تصاویر/متن‌ها درون‌خطی (QR در تنظیمات دیده می‌شود)؛
+     بقیه (APK/ZIP) پیوست دانلودی با نام لاتین امن */
+  const inline = INLINE_EXTS.has(ext);
+  const fileName = filePath.slice(filePath.lastIndexOf(sep) + 1);
   const headers = new Headers({
     "Content-Type": MIME_BY_EXT[ext] ?? "application/octet-stream",
     "Content-Length": String(size),
     "Cache-Control": "no-store",
     "X-Content-Type-Options": "nosniff",
-    "Content-Disposition": `attachment; filename="${encodeURIComponent(filePath.slice(filePath.lastIndexOf(sep) + 1))}"`,
+    "Content-Disposition": inline
+      ? "inline"
+      : `attachment; filename="${encodeURIComponent(fileName)}"`,
   });
   if (headOnly) return new Response(null, { status: 200, headers });
 

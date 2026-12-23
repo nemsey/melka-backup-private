@@ -1,0 +1,10 @@
+/home/z/my-project/melka-app-android/build/classes/com/melka/app/R$mipmap.class
+/home/z/my-project/melka-app-android/build/classes/com/melka/app/R$string.class
+/home/z/my-project/melka-app-android/build/classes/com/melka/app/R.class
+/home/z/my-project/melka-app-android/build/classes/com/melka/app/R$style.class
+/home/z/my-project/melka-app-android/build/classes/com/melka/app/R$drawable.class
+/home/z/my-project/melka-app-android/build/classes/com/melka/app/MainActivity.class
+/home/z/my-project/melka-app-android/build/classes/com/melka/app/MainActivity$MelkaWebViewClient.class
+/home/z/my-project/melka-app-android/build/classes/com/melka/app/R$color.class
+/home/z/my-project/melka-app-android/build/classes/com/melka/app/MainActivity$MelkaDownloadListener.class
+/home/z/my-project/melka-app-android/build/classes/com/melka/app/MainActivity$MelkaChromeClient.class

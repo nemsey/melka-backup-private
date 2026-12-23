@@ -43,6 +43,9 @@ import { OpportunityJobsSection } from "./OpportunityJobsSection";
 // DIR-SETTINGS-INSIGHTS-001 (اولاً): AccountGeneralSection و PersonnelAccessSection حذف شدند —
 // کامپوننت‌های پیشینِ «حساب کاربری و تنظیمات کلی» و «مدیریت دسترسی کارشناسان ملکا»
 // از این صفحه رندر نمی‌شوند و فایل‌هایشان حذف گردید (UI حذف · روت‌ها/داده محفوظ).
+// DIR-APK-MELKA-001 (گام دوم مالک · ۲ دی ۱۴۰۵): بخش «اپلیکیشن اندروید ملکا» —
+// کارت دانلود APK بومی + QR + ردیف اپ رله، از مخزن تحویل پایدار (/deliver).
+import { AndroidAppSection } from "./AndroidAppSection";
 // PN-031-B (شورا-ن۰۳۹): بنر تازگی سرور — «سرور روی HEAD است» / هشدار جبران خودکار
 import { BuildFreshnessBanner } from "./BuildFreshnessBanner";
 
@@ -83,6 +86,10 @@ export function SettingsPage({ onBack }: TilePageProps) {
 
       {/* ۴ — کارهای پس‌زمینه (پایدار در برابر ری‌استارت) — DIR-TILES-DELETE-001: کارت هشدار فرصت حذف شد */}
       <OpportunityJobsSection />
+
+      {/* ۵ — DIR-APK-MELKA-001 (گام دوم مالک): اپلیکیشن اندروید ملکا — APK قابل
+          دانلود + QR + اپ رلهٔ پس‌زمینه، از مخزن تحویل (قانون فایل v3) */}
+      <AndroidAppSection />
 
       {/* DIR-SETTINGS-INSIGHTS-001 (اولاً · دستور مالک ۲۰۲۶-۱۲-۱۳): بخش‌های
           «حساب کاربری و تنظیمات کلی» و «مدیریت دسترسی کارشناسان ملکا» به طور کلی

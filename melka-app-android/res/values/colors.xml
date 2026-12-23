@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="brand_bg">#142122</color>
+    <color name="brand_teal">#46CCC2</color>
+    <color name="brand_text">#DFEBE9</color>
+    <color name="brand_muted">#8B9898</color>
+    <color name="brand_deep">#012525</color>
+    <color name="launcher_bg">#0D9488</color>
+</resources>
