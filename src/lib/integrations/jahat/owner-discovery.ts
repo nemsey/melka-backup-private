@@ -56,6 +56,8 @@ import { mergeNonNullUpdate } from "@/core/repositories/prisma/base";
 import { db as defaultDb } from "@/lib/db";
 import { TENANT_DB_VALUES } from "@/lib/tenants";
 import { getJahatDepartment, JAHAT_DEPARTMENT_KEYS, type JahatDepartment } from "./departments";
+// DIR-KSH-RLM-MASTER-001 — تبدیل امن رشتهای قیمت فارسی/لاتین (minTotalPrice و…) در نگاشت درخواست
+import { toNum } from "./mappers";
 import type { HeadlessCapture } from "./headless-jahat";
 // DIR-MASTER-ECOSYSTEM-ORCHESTRATOR — خزانه سشن مادر (The Session Vault):
 // سشن مرورگر مالک (Cookies + LocalStorage) — AES-256-GCM — به‌جای رمز عبور.
@@ -343,6 +345,7 @@ async function vaultDirectSession(
   // سشن پلتفرمی = لهجهٔ v2 پلتفرم (Authorization: Bearer)؛ سهم دپارتمان = لهجهٔ خودش
   // DIR-USER-SCOPE-EXTRACTION فاز ۵: JWT سه‌بخشی = Bearer — لهجه نه، خودِ توکن ملاک است
   const authKind: JahatSession["authKind"] = platformBase || vaultAuthKind(dept, stored.token) === "bearer" ? "bearer" : "raw-authorization";
+  if (process.env.JAHAT_DEBUG) console.error(`[vault-debug] ${dept.key} direct? accessAlive=${accessAlive} accessExp=${accessExp ? new Date(accessExp).toISOString() : "none"} horizon=${new Date(effectiveHorizon).toISOString()}`);
   if (stored.token && accessAlive) {
     return {
       session: {
@@ -632,39 +635,49 @@ async function authedGet(
       ? "?" + Object.entries(opts.query).filter(([, v]) => v !== undefined && v !== null && v !== "")
           .map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(String(v))}`).join("&")
       : "";
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), opts.timeoutMs ?? 30_000);
-    try {
-      // DIR-TOKEN-EXTRACT-001 — خاستگاه پلتفرم: سشن سازمانی (مثل app.jahatcrm.ir)
-      // روی همان خاستگاه صدا زده می‌شود؛ سهمیه‌ای نه، فقط مسیر درست اندپوینت‌ها.
-      const base = sess.session.apiBaseOverride ?? dept.apiBase;
-      const res = await fetch(`${base}${path}${qs}`, {
-        signal: controller.signal,
-        cache: "no-store",
-        headers: authHeaders(sess.session, opts.kind ?? "api"),
-      });
-      if (res.ok) return (await res.json()) as unknown;
-      // DIR-TOKEN-EXTRACT-001 — ۴۰۲ = دیوار اشتراک (TENANT_SUSPENDED): احراز درست است،
-      // داده پشت پرداخت قفل شده — صداقت کامل با وضعیت اختصاصی و اقدام‌پذیر
-      if (res.status === 402) {
-        let faMessage = "";
-        try {
-          const j = (await res.clone().json().catch(() => null)) as { message?: string; code?: string } | null;
-          faMessage = j?.message ?? "";
-        } catch { /* بدنهٔ غیرJSON */ }
-        throw new DiscoveryApiError(
-          402,
-          "subscription_required",
-          faMessage || `${dept.fa}: اشتراک سامانه به پایان رسیده است (HTTP 402) — برای استخراج داده، اشتراک سامانهٔ مربوطه باید تمدید شود`,
-        );
+    // DIR-KSH-RLM-MASTER-001 (گام سوم مالک — اولاً «اتصال پایدار و بی‌عیب»):
+    // خاستگاه سشن (مثل app.jahatcrm.ir پلتفرم مادر) اگر در دسترس نبود، همان
+    // مسیر روی apiBase خود دپارتمان می‌آید — هر دو خاستگاه پلتفرم‌اند و همین
+    // اندپوینت‌ها را سرو می‌کنند (شاهد زندهٔ امروز: هر سه اندپوینت شاهکار AZM
+    // روی api.azarmelk.com هم ۲۰۰ می‌دهند؛ خاستگاه پلتفرم از این egress در
+    // دسترس نیست). بدون این سقوط، قطعیِ یک خاستگاه = مرگ کل چرخهٔ کشف.
+    const bases = [sess.session.apiBaseOverride ?? dept.apiBase];
+    if (sess.session.apiBaseOverride && sess.session.apiBaseOverride !== dept.apiBase) bases.push(dept.apiBase);
+    let lastNetErr: unknown = null;
+    for (const base of bases) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), opts.timeoutMs ?? 30_000);
+      try {
+        const res = await fetch(`${base}${path}${qs}`, {
+          signal: controller.signal,
+          cache: "no-store",
+          headers: authHeaders(sess.session, opts.kind ?? "api"),
+        });
+        if (process.env.JAHAT_DEBUG) console.error(`[jahat-debug] ${base}${path} → ${res.status} · via=${sess.session.via} · kind=${opts.kind ?? "api"} · authKind=${sess.session.authKind} · tokenExp=${new Date(sess.session.expiresAt).toISOString()}`);
+        if (res.ok) return (await res.json()) as unknown;
+        // DIR-TOKEN-EXTRACT-001 — ۴۰۲ = دیوار اشتراک (TENANT_SUSPENDED): احراز درست است،
+        // داده پشت پرداخت قفل شده — صداقت کامل با وضعیت اختصاصی و اقدام‌پذیر
+        if (res.status === 402) {
+          let faMessage = "";
+          try {
+            const j = (await res.clone().json().catch(() => null)) as { message?: string; code?: string } | null;
+            faMessage = j?.message ?? "";
+          } catch { /* بدنهٔ غیرJSON */ }
+          throw new DiscoveryApiError(
+            402,
+            "subscription_required",
+            faMessage || `${dept.fa}: اشتراک سامانه به پایان رسیده است (HTTP 402) — برای استخراج داده، اشتراک سامانهٔ مربوطه باید تمدید شود`,
+          );
+        }
+        throw new DiscoveryApiError(res.status, "http", `${dept.key} ${path}: HTTP ${res.status}`);
+      } catch (err) {
+        if (err instanceof DiscoveryApiError) throw err;
+        lastNetErr = err; // خطای شبکه — خاستگاه بعدی (اگر بود) آزموده می‌شود
+      } finally {
+        clearTimeout(timer);
       }
-      throw new DiscoveryApiError(res.status, "http", `${dept.key} ${path}: HTTP ${res.status}`);
-    } catch (err) {
-      if (err instanceof DiscoveryApiError) throw err;
-      throw new DiscoveryApiError(0, "network", `${dept.key} ${path}: ${err instanceof Error ? err.message : "شبکه"}`);
-    } finally {
-      clearTimeout(timer);
     }
+    throw new DiscoveryApiError(0, "network", `${dept.key} ${path}: ${lastNetErr instanceof Error ? lastNetErr.message : "شبکه"}`);
   };
 
   try {
@@ -758,8 +771,15 @@ const OWNER_ENDPOINT_CANDIDATES_V1 = [
 /** کاندیدهای فهرست درخواست — v1 آذرملک مسیر شاهد-دار؛ v2 پس از ورود پروب زنده
  *  DIR-DEPT-OWNER-DEEP-001 (کشف زندهٔ پنل‌های v2): فهرست درخواست‌های مشتری پنل
  *  مدیریت = clientEstateRequest/getList (+ admin/getList) — مسیر رسمی پنل
- *  panel.kalanshahr/royalmelk (باندل JS شاهد؛ public/account/requests هم موجود است) */
+ *  panel.kalanshahr/royalmelk (باندل JS شاهد؛ public/account/requests هم موجود است)
+ *  DIR-KSH-RLM-MASTER-001 (گام سوم مالک — شاهکار AZM برای KSH/RLM · کشف زندهٔ
+ *  ۱۴۰۵/۱۰/۰۲): استخر درخواست‌های ادعاپذیر «pending» و «atRisk» با توکن نقش USER
+ *  پاسخ می‌دهد (۲۰۰) — شاهد زندهٔ رویال‌ملک: ۸۱ درخواست کامل با متقاضی + قیمت.
+ *  ردیف‌ها {estateRequest:{…,user:{firstName,lastName,phoneNumber},minTotalPrice,
+ *  maxTotalPrice,categories[]},otherActiveAdvisors} — نقشهٔ تودرتو در mapDiscoveredRequestRow باز می‌شود. */
 const REQUEST_ENDPOINT_CANDIDATES_V2 = [
+  "/api/v1/clientEstateRequest/pending", // نخست — استخر ادعاپذیر (در دسترس نقش USER)
+  "/api/v1/clientEstateRequest/atRisk", // درخواست‌های در خطر — همان استخر برای مشاوران
   "/api/v1/clientEstateRequest/getList",
   "/api/v1/clientEstateRequest/admin/getList",
   "/api/v1/public/account/requests",
@@ -859,6 +879,37 @@ function pickMobile(row: Record<string, unknown>, keys: readonly string[]): stri
   return null;
 }
 
+/* ═══ DIR-M2-APPLICANT-GUARD-001 (گام دوم مالک — نکتهٔ مهم) ═══
+ * گارد ضدسوگیری ستون متقاضی: «نام و موبایل کارشناس به اشتباه در ستون متقاضی
+ * ثبت نشود» — هویت‌های M4 همان دپارتمان (نام+موبایل) به‌صورت کلید نرمال
+ * («نام|موبایل») مقایسه می‌شوند. */
+function normalizeGuardName(name: string): string {
+  return name.replace(/[\u200c\s]+/g, " ").replace(/[ي]/g, "ی").replace(/[ك]/g, "ک").trim();
+}
+function normalizeGuardMobile(mobile: string): string {
+  return mobile.replace(/\D/g, "").replace(/^(98|0098)/, "0");
+}
+export function buildExpertGuardKey(name: string, mobile: string): string {
+  return `${normalizeGuardName(name)}|${normalizeGuardMobile(mobile)}`;
+}
+/** بارگیری هویت‌های کارشناسان یک دپارتمان از رجیستری M4 ملکا (ExpertProfile) */
+export async function loadDeptExpertIdentities(dbParam: PrismaClient | null, tenantKey: string): Promise<Set<string>> {
+  const db = (dbParam ?? defaultDb) as unknown as PrismaClient;
+  const guard = new Set<string>();
+  try {
+    const rows = await db.expertProfile.findMany({
+      where: { tenantId: tenantKey, fullName: { not: null }, mobile: { not: null } },
+      select: { fullName: true, mobile: true },
+    });
+    for (const r of rows) {
+      if (r.fullName && r.mobile) guard.add(buildExpertGuardKey(r.fullName, r.mobile));
+    }
+  } catch {
+    /* گارد خالی = بدون سوگیری شناخته‌شده — استخراج ادامه می‌کند (قانون ۱۸) */
+  }
+  return guard;
+}
+
 /* ═══════════════════════════ ۶) نگاشت ردیف‌های کشف‌شده → رکوردهای ملکا ═══════════════════════════ */
 
 /** نام/موبایل مالک کشف‌شده برای یک آگهی (کلید = کد estateCode منبع) */
@@ -866,6 +917,10 @@ export interface DiscoveredOwnerInfo {
   estateCode: string;
   ownerName: string | null;
   ownerMobile: string | null;
+  /** DIR-KSH-RLM-MASTER-001 (گام چهارم مالک) — آدرس کامل عین منبع (رجیستری v1:
+   *  address کامل «منطقه،محله،کوچه/کوی» مثل «شهریار،تعاون اول شرقی ، نبش کوچه صادقی»؛
+   *  سقوط به approximateAddress) — وصلهٔ غیرتهی روی ستون آدرس M1. */
+  address?: string | null;
 }
 
 /** آیا مقدار شبیهٔ «کد آگهی» است؟ (کدهای آگهی عددی‌اند — id/UUID منبع هرگز جا نمی‌زنیم) */
@@ -920,6 +975,11 @@ export function parseOwnerRegistryRows(rows: Record<string, unknown>[]): Discove
       break;
     }
     if (!ownerName && !ownerMobile) continue;
+    // DIR-KSH-RLM-MASTER-001 (گام چهارم مالک) — آدرس کامل ردیف رجیستری (v1):
+    // address عین منبع (کامل‌ترین — کوچه/کوی) و در نبودش approximateAddress.
+    const address =
+      (typeof row.address === "string" && row.address.trim() !== "" ? row.address.trim() : null) ??
+      (typeof row.approximateAddress === "string" && row.approximateAddress.trim() !== "" ? row.approximateAddress.trim() : null);
     // ── ۱) پیوند مستقیم: کد آگهی صریح (estateCode هر شکلی · code فقط عددی‌شکل) ──
     const direct =
       row.estateCode !== undefined && row.estateCode !== null && String(row.estateCode).trim() !== ""
@@ -928,7 +988,7 @@ export function parseOwnerRegistryRows(rows: Record<string, unknown>[]): Discove
           ? String(row.code)
           : null;
     if (direct !== null) {
-      out.push({ estateCode: direct, ownerName, ownerMobile });
+      out.push({ estateCode: direct, ownerName, ownerMobile, ...(address ? { address } : {}) });
       continue;
     }
     // ── ۲) مالک‌محور: آگهی‌های تودرتو — گسترش به ازای هر کد آگهی ──
@@ -941,35 +1001,91 @@ export function parseOwnerRegistryRows(rows: Record<string, unknown>[]): Discove
             ? (e as Record<string, unknown>).estateCode ?? (e as Record<string, unknown>).code ?? null
             : e;
         if (ec === null || ec === undefined || String(ec).trim() === "") continue;
-        out.push({ estateCode: String(ec), ownerName, ownerMobile });
+        out.push({ estateCode: String(ec), ownerName, ownerMobile, ...(address ? { address } : {}) });
       }
     }
   }
   return out;
 }
 
-/** ردیف درخواست کشف‌شده → ArmRequestBulkRow (برچسب دپارتمان: tenantId + source) */
-export function mapDiscoveredRequestRow(dept: JahatDepartment, row: Record<string, unknown>): ArmRequestBulkRowLite | null {
-  const code = row.requestCode ?? row.code ?? row.id ?? row.number ?? null;
+/** ردیف درخواست کشف‌شده → ArmRequestBulkRow (برچسب دپارتمان: tenantId + source)
+ * DIR-M2-APPLICANT-GUARD-001 (گام دوم مالک — نکتهٔ مهم): expertGuard = مجموعهٔ
+ * «نام|موبایل» کارشناسان همان دپارتمان از رجیستری M4 ملکا؛ اگر متقاضیِ برداشته‌شده
+ * دقیقاً با هویت یک کارشناس بخواند (نام + موبایل هر دو)، هرگز در ستون متقاضی
+ * نمی‌نشیند → null صادقانه («در ستون متقاضی به اشتباه نام و موبایل کارشناس
+ * ثبت نشود و فقط نام درخواست‌دهنده + موبایل ثبت گردد»). */
+export function mapDiscoveredRequestRow(
+  dept: JahatDepartment,
+  row: Record<string, unknown>,
+  expertGuard?: Set<string>,
+): ArmRequestBulkRowLite | null {
+  // DIR-KSH-RLM-MASTER-001 (گام سوم مالک — شاهکار AZM برای KSH/RLM): ردیف‌های v2
+  // استخر ادعاپذیر تودرتو هستند — {estateRequest:{…},otherActiveAdvisors:[…]}؛
+  // نگاشت روی خودِ estateRequest می‌رود (لهجهٔ v1 تخت است و بی‌تغییر می‌ماند).
+  const req =
+    row.estateRequest && typeof row.estateRequest === "object" && !Array.isArray(row.estateRequest)
+      ? (row.estateRequest as Record<string, unknown>)
+      : row;
+  const code = req.requestCode ?? req.code ?? req.id ?? req.number ?? null;
   if (code === null || code === undefined) return null;
   // DIR-USER-SCOPE-EXTRACTION فاز ۵: آذرملک — درخواست مشتری با user:{} داخل ردیف
   // (admin/estate/getClientRequestList زنده: {title, min/max, user:{firstName,
   // lastName, phoneNumber}}) — کلیدهای متقاضی فقط برای لهجهٔ v1 «user/customer»
   // شیء-دار را می‌پذیرند (v2 همان قرارداد قبلی — سوگیری عامل/مشتری ممکن نشود).
-  const customerNameKeys = dept.dialect === "v1-client"
+  // DIR-KSH-RLM-MASTER-001 (گام سوم مالک): در شکل تودرتوی v2 (استخر ادعاپذیر
+  // pending/atRisk)، بلوک user داخل خودِ estateRequest «متقاضی» است (شاهد زندهٔ
+  // RLM: {firstName,lastName,phoneNumber,userCode} و adviserId تهی) — کلید
+  // «user» فقط برای همین شکل تودرتو می‌آید، نه ردیف تخت v2 قدیمی.
+  const nestedV2 = req !== row;
+  const customerNameKeys = dept.dialect === "v1-client" || nestedV2
     ? ["customerName", "requesterName", "clientName", "userName", "customer", "user", "fullName", "name"]
     : ["customerName", "requesterName", "clientName", "userName", "fullName", "name"];
-  const customerMobileKeys = dept.dialect === "v1-client"
+  const customerMobileKeys = dept.dialect === "v1-client" || nestedV2
     ? ["customerMobile", "customerPhone", "requesterPhone", "customer", "user", "phoneNumber", "mobile", "phone"]
     : ["customerMobile", "customerPhone", "requesterPhone", "phoneNumber", "mobile", "phone"];
-  const customerName = pickFullName(row, customerNameKeys);
-  const customerMobile = pickMobile(row, customerMobileKeys);
+  const customerName = pickFullName(req, customerNameKeys) ?? pickFullName(row, customerNameKeys);
+  const customerMobile = pickMobile(req, customerMobileKeys) ?? pickMobile(row, customerMobileKeys);
   if (!customerName && !customerMobile) return null;
-  const actorObj = (row.adviser ?? row.realtor ?? row.relatedRealtor ?? row.user ?? row.agent) as Record<string, unknown> | null;
-  const actorName = pickFullName(row, ["actorName", "adviserName", "realtorName"]) ?? (actorObj ? pickFullName(actorObj, ["firstName", "name"]) : null);
-  const tradeObj = (row.category ?? row.categoryTree?.[0]) as Record<string, unknown> | undefined;
+  // DIR-M2-APPLICANT-GUARD-001 — هویت کارشناس هرگز متقاضی نیست (نکتهٔ مهم مالک):
+  // تطابق دقیق نام+موبایل با رجیستری M4 همان دپارتمان = سوگیری منبع (شاهد زنده:
+  // ۱۰ ردیف AZM که متقاضی = کارشناسِ «رسول تقی‌زاده» ثبت شده بود) → تهی صادقانه.
+  if (expertGuard && customerName && customerMobile) {
+    const guardKey = `${normalizeGuardName(customerName)}|${normalizeGuardMobile(customerMobile)}`;
+    if (expertGuard.has(guardKey)) {
+      return {
+        id: String(req.id ?? req._id ?? code),
+        requestCode: `${dept.codePrefix}${code}`,
+        source: dept.key,
+        tenantId: TENANT_DB_VALUES[dept.key],
+        customerName: null,
+        customerMobile: null,
+        actorName: null,
+        tradeTypeName: null,
+        armUpdatedAt: typeof req.updatedAt === "string" && req.updatedAt ? new Date(req.updatedAt) : null,
+        createdAt: typeof req.createdAt === "string" && req.createdAt ? new Date(req.createdAt) : null,
+      };
+    }
+  }
+  // DIR-KSH-RLM-MASTER-001: در شکل تودرتو، user «متقاضی» است نه کارشناس —
+  // هرگز از قلم متقاضی به ستون کارشناس نمی‌رود (سوگیری ممنوع).
+  const actorObj = (nestedV2
+    ? (req.adviser ?? req.realtor ?? req.relatedRealtor ?? req.agent)
+    : (req.adviser ?? req.realtor ?? req.relatedRealtor ?? req.user ?? req.agent)) as Record<string, unknown> | null;
+  const actorName = pickFullName(req, ["actorName", "adviserName", "realtorName"]) ?? (actorObj ? pickFullName(actorObj, ["firstName", "name"]) : null);
+  const tradeObj = (req.category ?? req.categoryTree?.[0]) as Record<string, unknown> | undefined;
+  // DIR-KSH-RLM-MASTER-001 (گام سوم مالک) — «ستون متقاضی و قیمت» در M2:
+  // بازهٔ بودجهٔ خرید عین منبع (minTotalPrice/maxTotalPrice رشته‌ای → عدد) + عنوان
+  // درخواست + منطقه‌های منتخب (categories[].name — همان ستون‌های KPI فهرست M2).
+  const priceFrom = toNum(req.minTotalPrice ?? row.minTotalPrice);
+  const priceTo = toNum(req.maxTotalPrice ?? row.maxTotalPrice);
+  const title = typeof req.title === "string" && req.title.trim() !== "" ? req.title.trim() : null;
+  const areaNames = Array.isArray(req.categories)
+    ? (req.categories as Array<Record<string, unknown>>)
+        .map((c) => (typeof c?.name === "string" ? c.name.trim() : ""))
+        .filter(Boolean)
+    : null;
   return {
-    id: String(row.id ?? row._id ?? code),
+    id: String(req.id ?? req._id ?? code),
     requestCode: `${dept.codePrefix}${code}`,
     source: dept.key,
     tenantId: TENANT_DB_VALUES[dept.key],
@@ -977,8 +1093,13 @@ export function mapDiscoveredRequestRow(dept: JahatDepartment, row: Record<strin
     customerMobile,
     actorName,
     tradeTypeName: typeof tradeObj?.name === "string" ? (tradeObj.name as string) : null,
-    armUpdatedAt: typeof row.updatedAt === "string" && row.updatedAt ? new Date(row.updatedAt) : null,
-    createdAt: typeof row.createdAt === "string" && row.createdAt ? new Date(row.createdAt) : null,
+    // DIR-KSH-RLM-MASTER-001 — متقاضی + قیمت (گام سوم مالک · ثانیاً)
+    ...(title ? { title } : {}),
+    ...(priceFrom !== null ? { priceFrom } : {}),
+    ...(priceTo !== null ? { priceTo } : {}),
+    ...(areaNames && areaNames.length > 0 ? { areaNames } : {}),
+    armUpdatedAt: typeof req.updatedAt === "string" && req.updatedAt ? new Date(req.updatedAt) : null,
+    createdAt: typeof req.createdAt === "string" && req.createdAt ? new Date(req.createdAt) : null,
   };
 }
 
@@ -992,6 +1113,11 @@ interface ArmRequestBulkRowLite {
   customerMobile: string | null;
   actorName: string | null;
   tradeTypeName: string | null;
+  /** DIR-KSH-RLM-MASTER-001 (گام سوم مالک) — عنوان + بازهٔ قیمت متقاضی + منطقه‌ها */
+  title?: string | null;
+  priceFrom?: number | null;
+  priceTo?: number | null;
+  areaNames?: string[] | null;
   armUpdatedAt: Date | null;
   createdAt: Date | null;
 }
@@ -1099,7 +1225,7 @@ export async function runJahatDiscoveryForDept(
     const platformDialect = Boolean((sess.session as JahatSession).apiBaseOverride);
     const ownerCandidates = platformDialect || dept.dialect === "v2-public" ? OWNER_ENDPOINT_CANDIDATES_V2 : OWNER_ENDPOINT_CANDIDATES_V1;
     try {
-      const probe = await probeFirstResponding(dept, ownerCandidates, { query: { page: 1, limit: 50 }, kind: "account" });
+      const probe = await probeFirstResponding(dept, ownerCandidates, { query: { page: 1, limit: 50 }, kind: "api" });
       if (probe) {
         probePath = probe.path;
         probedOwnerRows = envelopeRows<Record<string, unknown>>(probe.data).rows;
@@ -1112,7 +1238,7 @@ export async function runJahatDiscoveryForDept(
         const seenRows = new Set(probedOwnerRows.map((r) => JSON.stringify(r)));
         for (let page = 2; page <= ownerPageCap; page++) {
           try {
-            const more = await authedGet(dept, probe.path, { query: { page, limit: 50 }, kind: "account" });
+            const more = await authedGet(dept, probe.path, { query: { page, limit: 50 }, kind: "api" });
             const moreRows = envelopeRows<Record<string, unknown>>(more).rows;
             if (moreRows.length === 0) break;
             const fresh = moreRows.filter((r) => {
@@ -1140,11 +1266,14 @@ export async function runJahatDiscoveryForDept(
       const owners = parseOwnerRegistryRows(ownerRows);
       stats.ownerCandidates = owners.length;
       // ثبت با برچسب دپارتمان — وصلهٔ غیرتهی (قانون ۴: merge non-null)
+      // DIR-KSH-RLM-MASTER-001 (گام چهارم مالک): آدرس کامل عین منبع نیز وصله
+      // می‌شود (منطقه+محله+کوچه/کوی — کامل‌ترین زنجیرهٔ خود رجیستری v1).
       for (const o of owners) {
         const patch = mergeNonNullUpdate({
           rawOwnerName: o.ownerName,
           rawOwnerMobile: o.ownerMobile,
           ownerMobile: o.ownerMobile,
+          ...(o.address ? { address: o.address } : {}),
           rawSourceVersion: "jahat-owner-discovery",
           extractedAt: new Date(),
           extractionBatchId: sourceRunId,
@@ -1166,6 +1295,9 @@ export async function runJahatDiscoveryForDept(
     // ── ب) کشف درخواست‌ها (M2 · اطلاعات متقاضی) ──
     // DIR-MASTER-ECOSYSTEM-ORCHESTRATOR: ردیف‌های شکارشده از تزریق سشن مادر
     // (پنل درخواست‌ها) حتی با REST ردشده وارد همان upsert می‌شوند — صادقانه.
+    // DIR-M2-APPLICANT-GUARD-001 (نکتهٔ مهم مالک): گارد هویت کارشناسان M4 همان
+    // دپارتمان — نام+موبایل کارشناس هرگز در ستون متقاضی نمی‌نشیند.
+    const expertGuard = await loadDeptExpertIdentities(db, TENANT_DB_VALUES[dept.key]).catch(() => new Set<string>());
     let requestAuthErr: DiscoveryApiError | null = null;
     try {
       let payload: unknown = null;
@@ -1179,7 +1311,7 @@ export async function runJahatDiscoveryForDept(
       const probe = await probeFirstResponding(
         dept,
         requestCandidates,
-        platformDialect || dept.dialect === "v2-public" ? { query: { page: 1, limit: 50 }, kind: "account" } : { query: { page: 1, limit: 50 } },
+        platformDialect || dept.dialect === "v2-public" ? { query: { page: 1, limit: 50 }, kind: "api" } : { query: { page: 1, limit: 50 } },
       );
       if (probe) { payload = probe.data; endpoint = probe.path; }
       // پیمایش صفحات بعدی همان مسیر پاسخ‌گو (تا سقف محافظ ۲۰ صفحه × ۵۰ = ۱۰۰۰ ردیف)
@@ -1193,7 +1325,7 @@ export async function runJahatDiscoveryForDept(
             const more = await authedGet(
               dept,
               endpoint,
-              platformDialect || dept.dialect === "v2-public" ? { query: { page, limit: 50 }, kind: "account" } : { query: { page, limit: 50 } },
+              platformDialect || dept.dialect === "v2-public" ? { query: { page, limit: 50 }, kind: "api" } : { query: { page, limit: 50 } },
             );
             const moreRows = envelopeRows<Record<string, unknown>>(more).rows;
             if (moreRows.length === 0) break;
@@ -1217,7 +1349,7 @@ export async function runJahatDiscoveryForDept(
       const rows = [...probedRows, ...captured.requestRows];
       if (payload !== null || captured.requestRows.length > 0) {
         stats.endpoint = stats.endpoint ?? endpoint ?? "browser-capture";
-        const mapped = rows.map((r) => mapDiscoveredRequestRow(dept, r)).filter((r): r is NonNullable<typeof r> => r !== null);
+        const mapped = rows.map((r) => mapDiscoveredRequestRow(dept, r, expertGuard)).filter((r): r is NonNullable<typeof r> => r !== null);
         stats.requestCandidates = mapped.length;
         if (mapped.length > 0) {
           const repo = getRequestRepository();
@@ -1233,7 +1365,7 @@ export async function runJahatDiscoveryForDept(
         requestAuthErr = err;
         if (captured.requestRows.length > 0) {
           stats.endpoint = stats.endpoint ?? "browser-capture";
-          const mapped = captured.requestRows.map((r) => mapDiscoveredRequestRow(dept, r)).filter((r): r is NonNullable<typeof r> => r !== null);
+          const mapped = captured.requestRows.map((r) => mapDiscoveredRequestRow(dept, r, expertGuard)).filter((r): r is NonNullable<typeof r> => r !== null);
           stats.requestCandidates = mapped.length;
           if (mapped.length > 0) {
             const repo = getRequestRepository();
@@ -1247,18 +1379,31 @@ export async function runJahatDiscoveryForDept(
     // دادهٔ شکارشدهٔ مرورگر مصرف شد — کش همان چرخه پاک می‌شود (تهی‌سازی صادقانه)
     headlessCaptureCache.delete(dept.key);
 
-    // ── وضعیت نهایی — صداقت کامل: دادهٔ ثبت‌شده؟ ok؛ REST ردشده بدون شکار؟ همان خطای احراز ──
+    // ── وضعیت نهایی — صداقت کامل: دادهٔ ثبت‌شده؟ ok؛ دادهٔ دیده‌شدهٔ هم‌اکنونِ
+    // به‌روز (دروازهٔ قانون ۱۹ رد کرد = تکراری) هم یعنی چرخه سالم است — DIR-KSH-RLM-MASTER-001:
+    // استخر درخواست‌های ادعاپذیر v2 (pending/atRisk) در چرخهٔ بعدی همان ردیف‌های
+    // دست‌نخورده را برمی‌گرداند (updatedAt مبدا تغییر نکرده) — candidates>0 با
+    // written=0 نباید به «role_limited» دروغ بگوید؛ واقعیت: داده هست و به‌روز است.
+    // REST ردشده بدون هیچ داده؟ همان خطای احراز صادقانه ──
     const authErr = requestAuthErr ?? ownerAuthErr;
     stats.state =
       stats.ownerPatched + stats.requestWritten > 0
         ? "ok"
-        : authErr
-          ? (authErr.state as DiscoveryStageStats["state"])
-          : stats.ownerCandidates + stats.requestCandidates > 0
-            ? "no_data"
-            : "endpoint_not_found";
-    if (stats.state === "ok") stats.detail = `کشف موفق (${sess.session.via})`;
-    else if (authErr && authErr.state === stats.state) stats.detail = authErr.message;
+        : stats.requestCandidates > 0
+          ? "ok"
+          : authErr
+            ? (authErr.state as DiscoveryStageStats["state"])
+            : stats.ownerCandidates + stats.requestCandidates > 0
+              ? "no_data"
+              : "endpoint_not_found";
+    if (stats.state === "ok") {
+      stats.detail =
+        stats.requestWritten > 0
+          ? `کشف موفق (${sess.session.via})`
+          : stats.requestCandidates > 0
+            ? `استخر درخواست‌های دیده‌شده هم‌اکنون به‌روز است (${sess.session.via} · ${stats.requestCandidates} ردیف — دروازهٔ قانون ۱۹ ردیف تکراری را بازنویسی نکرد)`
+            : `کشف موفق (${sess.session.via})`;
+    } else if (authErr && authErr.state === stats.state) stats.detail = authErr.message;
     stats.durationMs = Date.now() - t0;
     await jobs.upsert({
       jobId: discoveryJobId(dept.key), jobKind: "sync", status: "done",

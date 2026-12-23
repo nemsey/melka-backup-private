@@ -88,7 +88,7 @@ export async function POST(request: NextRequest) {
   if (role instanceof MelkApiError) return errorResponse(role);
   const guard = role.ctx;
 
-  let body: { action?: "request-otp" | "verify" | "discover" | "reset" | "connect-mkt" | "reset-mkt" | "sync-mkt" | "connect-ash" | "reset-ash" | "sync-ash"; system?: string; phone?: string; code?: string; username?: string; password?: string; ownerMobile?: string };
+  let body: { action?: "request-otp" | "verify" | "discover" | "reset" | "connect-mkt" | "reset-mkt" | "sync-mkt" | "connect-ash" | "reset-ash" | "sync-ash" | "request-otp-ash" | "verify-ash-otp"; system?: string; phone?: string; code?: string; username?: string; password?: string; ownerMobile?: string };
   try {
     body = (await request.json()) as typeof body;
   } catch {
@@ -130,8 +130,35 @@ export async function POST(request: NextRequest) {
     return Response.json({ ok: true, stats });
   }
 
-  // ── DIR-ASH-SENSITIVE-EXTRACT-001 (شاهکار ASH) — سامانهٔ آشیانه (ASH): موبایل + رمز ──
-  // راز فقط در خزانهٔ AES-256-GCM (DepartmentSession 'ashyaneh') — هرگز در env/کد/لاگ.
+  // ── DIR-ASH-SENSITIVE-EXTRACT-001 (شاهکار ASH) — سامانهٔ آشیانه (ASH) ──
+  // گام سوم مالک (اصلاح): توکن ASH با «موبایل مالک + کدپیامکی» (کد یکبار مصرف سایت).
+  // راز/سشن فقط در خزانهٔ AES-256-GCM (DepartmentSession 'ashyaneh') — هرگز در env/کد/لاگ.
+  if (body.action === "request-otp-ash") {
+    if (!body.phone?.trim()) {
+      return errorResponse(new MelkApiError("UNKNOWN", "شماره موبایل مالک الزامی است.", 400, false));
+    }
+    const ash = await import("@/lib/integrations/ashyaneh/ashyaneh-connector");
+    const result = await ash.requestAshOtp(body.phone.trim());
+    await audit("ASH_TOKEN_OTP_REQUEST", guard.personnelCode, `dept=ashyaneh; ok=${result.ok}; code=${result.code ?? ""}`);
+    if (!result.ok) {
+      return Response.json({ ok: false, code: result.code ?? "UNKNOWN", message: result.message }, { status: 422 });
+    }
+    return Response.json({ ok: true, message: result.message });
+  }
+  if (body.action === "verify-ash-otp") {
+    if (!body.phone?.trim() || !body.code) {
+      return errorResponse(new MelkApiError("UNKNOWN", "شماره موبایل مالک و کد پیامکی هر دو الزامی است.", 400, false));
+    }
+    const ash = await import("@/lib/integrations/ashyaneh/ashyaneh-connector");
+    const result = await ash.verifyAshOtp(null, body.phone.trim(), body.code);
+    await audit("ASH_TOKEN_OTP_VERIFY", guard.personnelCode, `dept=ashyaneh; ok=${result.ok}; code=${result.code ?? ""}`);
+    if (!result.ok) {
+      return Response.json({ ok: false, code: result.code ?? "UNKNOWN", message: result.message }, { status: 422 });
+    }
+    // توکن برقرار شد → استخراج حساس M1 مالک/آدرس + M2 متقاضی همان‌جا در پس‌زمینه (قانون ۱۸)
+    void ash.runAshSensitiveExtraction(null, { source: "manual" }).catch(() => undefined);
+    return Response.json({ ok: true, message: result.message });
+  }
   if (body.action === "connect-ash" || body.action === "reset-ash" || body.action === "sync-ash") {
     const ash = await import("@/lib/integrations/ashyaneh/ashyaneh-connector");
     if (body.action === "connect-ash") {

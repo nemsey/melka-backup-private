@@ -393,6 +393,10 @@ export interface MktPotentialRow {
   price?: string | number; rent?: number | string; prepayment?: number | string; areas?: string;
   contactName?: string; contactMobile?: string; agency?: string; assignedUser?: string; propertyType?: string;
   createdTime?: string; starred?: boolean; status?: string; source?: string;
+  /** DIR-M2-APPLICANT-FIX-001 — موبایل خودِ متقاضی (فیلد واقعی منبع؛ شاهد زندهٔ Potentials) */
+  mobile?: string;
+  /** نام کارشناس مشاور (هرگز در ستون متقاضی نمی‌نشیند — سوگیری ممنوع) */
+  consultantName?: string;
   [key: string]: unknown;
 }
 
@@ -477,13 +481,24 @@ export function mktPotentialToRequest(
   const areaNames = parseMktAreas(p.areas);
   const priceVal = toFloat(p.price);
   const customerType = p.customerType?.trim() || null;
+  // DIR-M2-APPLICANT-FIX-001 (گام دوم مالک — «ستون متقاضی: نام درخواست‌دهنده + موبایل»):
+  // شاهد زندهٔ منبع (ردیف‌های Potentials): contactName = نام متقاضی · mobile = موبایل
+  // خودِ متقاضی (کارشناسِ همان ردیف‌ها mobile متفاوت دارد — عین بهمن سرمستی‌القو
+  // با موبایل خودش در رجیستری M4) · consultantName = نام کارشناس. پس:
+  //   · متقاضی نام = contactName (هرگز consultantName)
+  //   · متقاضی موبایل = mobile (فیلد قدیمی contactMobile در منبع نیست)
+  // ⚠ سوگیری ممنوع: نام/موبایل کارشناس هرگز در ستون متقاضی نمی‌نشیند.
+  const applicantMobile =
+    String(p.mobile ?? "").replace(/\D/g, "") ||
+    String(p.contactMobile ?? "").replace(/\D/g, "") ||
+    null;
   return {
     id: p.id,
     requestCode: p.code?.trim() ? `MKT-${p.code.trim()}` : `MKT-${p.id}`,
     source: "melketun",
     tenantId: MKT_TENANT_ID,
     customerName: p.contactName?.trim() || null,
-    customerMobile: p.contactMobile?.replace(/\D/g, "") || null,
+    customerMobile: applicantMobile,
     title: p.potentialName?.trim() || null,
     areaNames,
     propertyTypeName: p.propertyType?.trim() || null,

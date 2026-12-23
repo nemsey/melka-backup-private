@@ -19,7 +19,12 @@ import "./globals.css";
  * ═══════════════════════════════════════════════════════════════════════════ */
 const CRITICAL_BOOT_CSS = `
 html{background:oklch(.978 .005 190)}
+/* DIR-SCROLL-ESCAPE-001 (گام پنجم مالک) — بومِ بوت هم تم را دنبال می‌کند:
+ * در تم تاریک پس‌زمینهٔ بوم/اسکرول هرگز سفید نمی‌شود (ریشهٔ «صفحهٔ سفید») */
+html.dark{background:oklch(.235 .018 205)}
+@media (prefers-color-scheme:dark){html:not(.light){background:oklch(.235 .018 205)}}
 [data-melka-boot]{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;background:oklch(.978 .005 190);font-family:Vazirmatn,system-ui,sans-serif}
+html.dark [data-melka-boot]{background:oklch(.235 .018 205)}
 [data-melka-boot] [role="status"]{display:flex;flex-direction:column;align-items:center;gap:12px}
 [data-melka-boot] h1{margin:0;font-size:1.5rem;line-height:2rem;font-weight:800;color:oklch(.51 .095 194)}
 [data-melka-boot] p{margin:0;font-size:14px;color:oklch(.5 .025 200)}

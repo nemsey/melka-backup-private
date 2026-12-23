@@ -172,22 +172,29 @@ describe("DIR-ASH-SENSITIVE-EXTRACT-001 — شاهکار ASH", () => {
   });
 
   /* ─────────── ۱۰) UI + روت + ارکستراتور ─────────── */
-  test("۱۰-الف) کارت ASH در «توکن سامانه‌ها» — موبایل + رمز + ریست + استخراج فوری", () => {
+  test("۱۰-الف) کارت ASH در «توکن سامانه‌ها» — موبایل مالک + کدپیامکی (گام سوم مالک — اصلاح) + ریست + استخراج فوری", () => {
     expect(TOKENS_UI).toContain('data-testid="system-token-ashyaneh"');
     expect(TOKENS_UI).toContain('data-testid="system-token-reset-ashyaneh"');
-    expect(TOKENS_UI).toContain('"connect-ash"');
+    // جریان OTP دومرحله‌ای: دریافت کد پیامکی + تأیید کد (عین کارت‌های جهات)
+    expect(TOKENS_UI).toContain('"request-otp-ash"');
+    expect(TOKENS_UI).toContain('"verify-ash-otp"');
+    expect(TOKENS_UI).toContain('data-testid="system-token-ash-otp"');
+    expect(TOKENS_UI).toContain('data-testid="system-token-ash-verify"');
+    expect(TOKENS_UI).toContain("موبایل مالک (۰۹…)");
     expect(TOKENS_UI).toContain('"reset-ash"');
     expect(TOKENS_UI).toContain('"sync-ash"');
     expect(TOKENS_UI).toContain("ashyaneh.co");
-    expect(TOKENS_UI).toContain("هفت سامانه");
   });
 
-  test("۱۰-ب) روت توکن سامانه‌ها — سه عملیات ASH + وضعیت در GET + گارد OWNER", () => {
+  test("۱۰-ب) روت توکن سامانه‌ها — عملیات OTP + رمزی + وضعیت در GET + گارد OWNER", () => {
+    expect(TOKENS_ROUTE).toContain('"request-otp-ash"');
+    expect(TOKENS_ROUTE).toContain('"verify-ash-otp"');
     expect(TOKENS_ROUTE).toContain('"connect-ash"');
     expect(TOKENS_ROUTE).toContain('"reset-ash"');
     expect(TOKENS_ROUTE).toContain('"sync-ash"');
     expect(TOKENS_ROUTE).toContain("ashyaneh: ash");
     expect(TOKENS_ROUTE).toContain("ASH_TOKEN_CONNECT");
+    expect(TOKENS_ROUTE).toContain("ASH_TOKEN_OTP_VERIFY");
     // راز هرگز در حسابرسی نمی‌نشیند
     expect(TOKENS_ROUTE).toContain("راز هرگز در حسابرسی نمی‌نشیند");
   });

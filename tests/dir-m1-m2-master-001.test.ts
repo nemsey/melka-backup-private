@@ -189,7 +189,10 @@ describe("گام اول-رابعاً + گام دوم-خامساً — بخش ف�
     expect(comp).toContain('data-testid="super-update-departments"');
     // DIR-SYNERGY-MASTER (اولاً) — اختصار دپارتمان‌ها در بینش کاشی‌ها
     // (پس از DIR-MKT-EXPAND-002 گام سوم: نوار، MKT ملکتون را نیز می‌گیرد)
-    expect(comp).toContain("دپارتمان‌های اکوسیستم: MTB + دپارتمان‌های جهات (KSH · RLM · AZM) + ملکتون");
+    // (پس از DIR-ASH-LISTS-001 گام دوم مالک: نوار شش‌گانه — ASH آشیانه هم می‌گیرد)
+    expect(comp).toContain("MTB + دپارتمان‌های جهات (KSH · RLM · AZM) + آشیانه");
+    expect(comp).toContain("دپارتمان‌های شش‌گانهٔ اکوسیستم (MTB · KSH · RLM · AZM · ASH · MKT)");
+    expect(comp).toContain("lg:grid-cols-6");
     expect(comp).toContain("{d.short}");
   });
 });

@@ -24,7 +24,7 @@
 import { NextRequest } from "next/server";
 import { MelkApiError } from "@/lib/melk-api/types";
 import { errorResponse, requireSessionAsync } from "@/lib/auth/guard";
-import { tenantDbValue, departmentDbValues, parseDepartmentParams, TENANT_DB_VALUES, tenantFaToKey, type TenantKey } from "@/lib/tenants";
+import { tenantDbValue, departmentDbValues, parseDepartmentParams, TENANT_KEYS, TENANT_DB_VALUES, tenantFaToKey, type TenantKey } from "@/lib/tenants";
 import { requireTileAccessFor } from "@/lib/access/personnel-access";
 import { ownerLoginPath, resolveEntityAccess, catalogUserScope } from "@/lib/access/scope";
 import { witnessScopedRead } from "@/lib/audit";
@@ -242,30 +242,25 @@ export async function GET(request: NextRequest) {
       if (e.tenantId !== "melk-tabriz") continue;
       businessByExpert.set(e.fullName, e.businessTitle);
     }
-    const tabrizExpertRows = experts
-      .filter((e) => e.tenantId === "melk-tabriz")
-      .map((e) => ({ fullName: e.fullName, mobile: (e as { mobile?: string | null }).mobile ?? null }));
-    const mktExpertRows = experts
-      .filter((e) => e.tenantId === "melketun")
-      .map((e) => ({ fullName: e.fullName, mobile: (e as { mobile?: string | null }).mobile ?? null }));
     const profileRowsOf = (tenantKey: TenantKey) =>
       expertProfiles
         .filter((p) => tenantFaToKey(p.department) === tenantKey)
         .map((p) => ({ fullName: p.fullName, mobile: p.mobile }));
-    const tabrizMobileIndex = buildExpertMobileIndex(tabrizExpertRows, profileRowsOf("tabriz"));
-    const mktMobileIndex = buildExpertMobileIndex(mktExpertRows, profileRowsOf("melketun"));
-    // DIR-ASHYANEH-EXTRACT-001 (فاز ۴) — شاخص موبایل مشاوران ASH از رجیستری M4 خودشان
-    const ashExpertRows = experts
-      .filter((e) => e.tenantId === "ashyaneh")
-      .map((e) => ({ fullName: e.fullName, mobile: (e as { mobile?: string | null }).mobile ?? null }));
-    const ashMobileIndex = buildExpertMobileIndex(ashExpertRows, profileRowsOf("ashyaneh"));
+    // DIR-M4-EXPERT-COMPLETE-001 (گام هفتم مالک — تکمیل ستون کارشناس M1/M2 از M4):
+    // شاخص موبایل برای «هر شش دپارتمان» — هر ردیف از رجیستری M4 دپارتمان خودش
+    // تغذیه می‌شود (ExpertRecord + ExpertProfile همان tenant؛ رجیستری‌های
+    // دپارتمان‌ها هرگز مخلوط نمی‌شوند — هم‌نامی بین دپارتمان‌ها ≠ هم‌شخص).
+    const deptMobileIndex = new Map<TenantKey, ReturnType<typeof buildExpertMobileIndex>>();
+    for (const key of TENANT_KEYS) {
+      const ownRows = experts
+        .filter((e) => e.tenantId === TENANT_DB_VALUES[key])
+        .map((e) => ({ fullName: e.fullName, mobile: (e as { mobile?: string | null }).mobile ?? null }));
+      deptMobileIndex.set(key, buildExpertMobileIndex(ownRows, profileRowsOf(key)));
+    }
+    const tabrizMobileIndex = deptMobileIndex.get("tabriz")!;
     /** شاخص موبایل ردیف — بر پایهٔ دپارتمان خود رکورد (نه رجیستری مخلوط) */
     const mobileIndexOf = (tenantKey: TenantKey | null): ReturnType<typeof buildExpertMobileIndex> =>
-      tenantKey === "melketun"
-        ? mktMobileIndex
-        : tenantKey === "ashyaneh"
-          ? ashMobileIndex // DIR-ASHYANEH-EXTRACT-001 — موبایل مشاور از رجیستری M4 آشیانه
-          : tabrizMobileIndex;
+      (tenantKey ? deptMobileIndex.get(tenantKey) : undefined) ?? tabrizMobileIndex;
     /** شعبهٔ ردیف — تفکیک دپارتمانی:
      *  · tabriz: زنجیرهٔ تفکیک PM ← نقشهٔ مالک ← کسب‌وکار (عین پیشین)
      *  · melketun: شعبهٔ کارشناس از رجیستری M4 ملکتون ← آژانس خود رکورد (اگر شعبهٔ معتبر MKT)

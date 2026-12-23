@@ -356,9 +356,16 @@
   html {
     direction: rtl;
     scroll-behavior: smooth;
+    /* DIR-SCROLL-ESCAPE-001 (گام پنجم مالک) — پس‌زمینهٔ بوم همیشه هم‌رنگ تم:
+     * در تم تاریک اسکرول/اوراسکرول هرگز صفحهٔ سفید نشان نمی‌دهد (ریشهٔ «وارد
+     * صفحهٔ سفید میشویم»). رنگ بوم = --background همان تم فعال. */
+    background-color: var(--background);
+    /* مرز اوراسکرول سند: فنر الاستیک مرورگر خاموش — خروج کشسان از صفحهٔ فهرست ممنوع */
+    overscroll-behavior-y: none;
   }
   body {
     @apply bg-background text-foreground;
+    overscroll-behavior-y: none;
     font-family: "Vazirmatn", "Segoe UI", Tahoma, sans-serif;
     letter-spacing: 0;
     text-rendering: optimizeLegibility;
@@ -372,6 +379,18 @@
   /* انتخاب متن با رنگ برند */
   ::selection {
     background: color-mix(in oklch, var(--primary) 24%, transparent);
+  }
+  /* بوم/رابط سیستمی مرورگر هم‌جهت با تم — در تم تاریک سطح‌های خود مرورگر
+   * (اوراسکرول، فرم‌ها، اسکرول‌بار) تیره می‌شوند، نه سفید */
+  html { color-scheme: light; }
+  html.dark { color-scheme: dark; }
+
+  /* DIR-SCROLL-ESCAPE-001 (گام پنجم مالک) — ظرف یگانهٔ اسکرول فهرست‌ها:
+   * زنجیره‌شدن اسکرول به صفحهٔ بیرون ممنوع (پایان فهرست = پایان اسکرول،
+   * نه خروج از صفحهٔ فهرست) — عین قدم ۲ قانون فهرست‌ها (ظرف max-h). */
+  [data-slot="table-container"] {
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
   }
 }
 

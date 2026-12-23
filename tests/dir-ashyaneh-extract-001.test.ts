@@ -61,9 +61,11 @@ describe("DIR-ASHYANEH-EXTRACT-001 · فاز ۴ — رجیستری دپارتم�
 
   test("۴) شاخص موبایل مشاوران ASH در مسیر M1 (تفکیک دپارتمانی — الگوی MKT)", () => {
     const route = read("src/app/api/crm/arm-catalog/listings/route.ts");
-    expect(route).toContain('tenantId === "ashyaneh"');
-    expect(route).toContain("ashMobileIndex");
-    expect(route).toContain("profileRowsOf(\"ashyaneh\")");
+    // DIR-M4-EXPERT-COMPLETE-001 — شاخص شش‌دپارتمانی از رجیستری M4 خود هر دپارتمان
+    expect(route).toContain("deptMobileIndex");
+    expect(route).toContain("TENANT_KEYS");
+    expect(route).toContain('profileRowsOf(key)');
+    expect(route).toContain("buildExpertMobileIndex(ownRows, profileRowsOf(key))");
   });
 });
 

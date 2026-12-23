@@ -24,7 +24,7 @@
 import { NextRequest } from "next/server";
 import { MelkApiError } from "@/lib/melk-api/types";
 import { errorResponse, requireSessionAsync } from "@/lib/auth/guard";
-import { tenantDbValue, departmentDbValues, parseDepartmentParams, tenantFaToKey, type TenantKey } from "@/lib/tenants";
+import { tenantDbValue, departmentDbValues, parseDepartmentParams, TENANT_KEYS, TENANT_DB_VALUES, tenantFaToKey, type TenantKey } from "@/lib/tenants";
 // PN-082 (فاز ۴-۲ · دستور مالک ۱۴۰۵/۰۹/۱۶) — کش ۶۰ثانیه‌ای KPI کل (unstable_cache)
 import { cachedKpi, cachedKpiServer, stableFilterKey } from "@/lib/http/kpi-cache";
 import { requireTileAccessFor } from "@/lib/access/personnel-access";
@@ -228,21 +228,24 @@ export async function GET(request: NextRequest) {
     }
     // DIR-MASTER-ECOSYSTEM-ORCHESTRATOR (اولاً) — شاخص مشترک با M1 (فهرست آگهی): تطبیق دو-سطحی
     // (دقیق + نرمال‌شدهٔ فاصله/ی/ک) — اما تفکیک‌شده بر پایهٔ tenant (هم‌نامی ≠ هم‌شخص).
-    const tabrizExpertRows = experts
-      .filter((e) => e.tenantId === "melk-tabriz")
-      .map((e) => ({ fullName: e.fullName, mobile: e.mobile ?? null }));
-    const mktExpertRows = experts
-      .filter((e) => e.tenantId === "melketun")
-      .map((e) => ({ fullName: e.fullName, mobile: e.mobile ?? null }));
     const profileRowsOf = (tenantKey: TenantKey) =>
       expertProfiles
         .filter((p) => tenantFaToKey(p.department) === tenantKey)
         .map((p) => ({ fullName: p.fullName, mobile: p.mobile }));
-    const tabrizMobileIndex = buildExpertMobileIndex(tabrizExpertRows, profileRowsOf("tabriz"));
-    const mktMobileIndex = buildExpertMobileIndex(mktExpertRows, profileRowsOf("melketun"));
+    // DIR-M4-EXPERT-COMPLETE-001 (گام هفتم مالک — تکمیل ستون کارشناس M2 از M4):
+    // شاخص موبایل برای «هر شش دپارتمان» از رجیستری M4 خودشان (عین M1) — پیش از
+    // این KSH/RLM/AZM/ASH در شاخص تبریز جست‌وجو می‌شدند و موبایلشان خالی می‌ماند.
+    const deptMobileIndex = new Map<TenantKey, ReturnType<typeof buildExpertMobileIndex>>();
+    for (const key of TENANT_KEYS) {
+      const ownRows = experts
+        .filter((e) => e.tenantId === TENANT_DB_VALUES[key])
+        .map((e) => ({ fullName: e.fullName, mobile: e.mobile ?? null }));
+      deptMobileIndex.set(key, buildExpertMobileIndex(ownRows, profileRowsOf(key)));
+    }
+    const tabrizMobileIndex = deptMobileIndex.get("tabriz")!;
     /** شاخص موبایل ردیف — بر پایهٔ دپارتمان خود رکورد (نه رجیستری مخلوط) */
     const mobileIndexOf = (tenantKey: TenantKey | null): ReturnType<typeof buildExpertMobileIndex> =>
-      tenantKey === "melketun" ? mktMobileIndex : tabrizMobileIndex;
+      (tenantKey ? deptMobileIndex.get(tenantKey) : undefined) ?? tabrizMobileIndex;
     /** شعبهٔ ردیف — تفکیک دپارتمانی:
      *  · tabriz: زنجیرهٔ تفکیک PM ← نقشهٔ مالک ← کسب‌وکار (عین پیشین)
      *  · melketun: شعبهٔ کارشناس از رجیستری M4 ملکتون ← آژانس خود رکورد (اگر شعبهٔ معتبر MKT)
