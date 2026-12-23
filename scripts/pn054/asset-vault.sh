@@ -37,6 +37,7 @@ SRC_BID="$REPO/.next/BUILD_ID"
 VAULT="$REPO/upload/.runtime/asset-vault"
 VAULT_TAR="$VAULT/melka-live.tar.gz"
 VAULT_TAR_PREV="$VAULT/melka-live.prev.tar.gz"
+VAULT_DELIVER="$VAULT/deliver-store"  # بیمهٔ APK/QR (مسیر قانون فایل نسخهٔ ۳)
 LOG="$VAULT/watch.log"
 BUILD_FLAG="$REPO/upload/.runtime/BUILD_RUNNING"
 
@@ -69,6 +70,11 @@ do_snapshot() {
     return 1
   fi
   printf '{"buildId":"%s","gitSha":"%s","snappedAt":"%s"}\n' "$bid" "$git_sha" "$(ts)" > "$LIVE/asset-vault-manifest.json"
+  # بیمهٔ deliver-store (APK ملکا + QR + رله — DIR-APK-MELKA-001): کپی کوچک روی مانت پایدار
+  if [ -d "$REPO/deliver-store" ]; then
+    mkdir -p "$VAULT_DELIVER"
+    rsync -a "$REPO/deliver-store/" "$VAULT_DELIVER/" 2>>"$LOG" || true
+  fi
   # خزانهٔ بیمه (فقط وقتی BUILD_ID عوض شد — نوشتن tar روی ossfs گران است)
   local vault_bid=""
   [ -f "$VAULT/build-id.txt" ] && vault_bid="$(tr -d ' \n\r' < "$VAULT/build-id.txt")"
@@ -124,9 +130,15 @@ do_restore() {
   return 1
 }
 
-# ─── watch: دیمن خودترمیم ───
+# ─── watch: دیمن خودترمیم (تک‌نمونه با flock — مسابقهٔ اسپاون را رد می‌کند) ───
 do_watch() {
-  note "دیمن watch آغاز شد (چرخهٔ ۱۰ ثانیه)"
+  mkdir -p "$VAULT" 2>/dev/null || true
+  exec 9>"$VAULT/watch.lock"
+  if ! flock -n 9; then
+    echo "[asset-vault $(ts)] دیمن watch دیگری زنده است — خروج (تک‌نمونه)" >> "$LOG" 2>/dev/null || true
+    exit 0
+  fi
+  note "دیمن watch آغاز شد (چرخهٔ ۱۰ ثانیه · تک‌نمونهٔ قفل‌دار)"
   local beat=0
   while true; do
     sleep 10
@@ -143,6 +155,12 @@ do_watch() {
     elif [ -z "$live_bid" ] || [ ! -f "$LIVE/server.js" ]; then
       # درخت زنده پاک شده — بازیابی از خزانه
       do_restore
+    fi
+    # بیمهٔ deliver-store — APK ملکا هرگز گم نشود (DIR-APK-MELKA-001)
+    if [ ! -f "$REPO/deliver-store/melka-app.apk" ] && [ -f "$VAULT_DELIVER/melka-app.apk" ]; then
+      mkdir -p "$REPO/deliver-store"
+      cp -a "$VAULT_DELIVER/." "$REPO/deliver-store/" 2>>"$LOG" || true
+      note "deliver-store بازیابی شد از خزانهٔ بیمه (APK/QR)"
     fi
     # ضربان هر ~۱۰ دقیقه (اکتشافپذیری در لاگ)
     if [ $((beat % 600)) -eq 0 ]; then
