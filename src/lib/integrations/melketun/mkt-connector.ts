@@ -37,6 +37,8 @@ import { TENANT_DB_VALUES } from "@/lib/tenants";
 import { jalaliToGregorian } from "@/lib/jalali";
 import { getPropertyRecordRepository, getRequestRepository } from "@/core/repositories";
 import type { PropertyBulkInput, ArmRequestBulkRow } from "@/core/repositories/interfaces/bulk-write.repository";
+// DIR-TRUST-CHARTER-001 (اقدام ۴) — پرچم شورا برای ادامهٔ مسیرهای بدون-اعتبارنامه
+import { isCouncilAuthorizedDepartment } from "../council-charter";
 // DIR-MKT-EXPERT-RESOLVE-001 — حل شناسهٔ خام vtiger کارشناس (19xNNN → نام واقعی):
 // برگِ خالص (بدون چرخه) — پل محلی M2 (actorCode→actorName) بدون تماس شبکه‌ای
 import {
@@ -615,6 +617,28 @@ export async function runMktSync(
 
   const creds = await readMktCredentials(db);
   if (!creds) {
+    // DIR-TRUST-CHARTER-001 (اقدام ۴) — «استخراج از هر مسیر فنی ممکن»: مجوز شورا
+    // (owner_shareholder_council_member) ثبت است → مسیر عمومی melketun.com (بدون
+    // اعتبارنامه — HTML scraping قانون‌مند/درج افزایشی) ادامه می‌یابد؛ نمای خصوصی
+    // CRM (مالک واقعی/متقاضی/کارشناسان) پشتِ ورود melketun.app است — صادقانه در detail.
+    if (await isCouncilAuthorizedDepartment(db, "MKT")) {
+      try {
+        const { crawlMktPublicSite } = await import("./mkt-public-site");
+        const crawl = await crawlMktPublicSite(db, { withDetails: false, maxPages: 8 });
+        if (crawl.pagesFetched > 0 && crawl.rowsExtracted > 0) {
+          stats.state = "ok";
+          stats.listingsCandidates = crawl.rowsExtracted;
+          stats.listingsWritten = crawl.created;
+          stats.detail =
+            `چارتر حاکمیتی ملکا (DIR-TRUST-CHARTER-001) — مسیر عمومی بدون-اعتبارنامه اجرا شد: ` +
+            `${crawl.rowsExtracted} آگهی عمومی melketun.com (${crawl.created} ایجاد · ${crawl.updated} به‌روز)؛ ` +
+            `نمای خصوصی CRM (مالک واقعی/متقاضی/کارشناسان) پشتِ ورود melketun.app است و با اعتبارنامهٔ بخش «توکن سامانه‌ها» فعال می‌شود`;
+          return finish();
+        }
+      } catch {
+        /* مسیر عمومی هم در دسترس نبود — صادقانه ادامه (قانون ۱۸) */
+      }
+    }
     stats.detail = "اعتبارنامهٔ MKT در خزانه ثبت نشده — از بخش «توکن سامانه‌ها» با نام کاربری و رمز عبور متصل کنید";
     stats.ran = true;
     stats.durationMs = Date.now() - t0;

@@ -1,0 +1,7 @@
+{
+  "directive": "DIR-TRUST-CHARTER-001 (اقدام ۲ — چارتر حاکمیتی ملکا / حکم شورای متخصصین ۱۴۰۵/۱۰/۱۱)",
+  "name": "equity_fields",
+  "createdAt": "2026-12-24T00:00:00Z",
+  "note": "افزودنی-تنها — ۴ ستون روی DepartmentRegistry (shareholderSince · councilMemberSince · equityPercentage · authorizationStatus) + ثبت پرچم owner_shareholder_council_member برای شش دپارتمان. اعمال رسمی پروژه از مسیر prisma db push است (سنت db push، بدون migrations table)؛ این پوشه شاهد SQL مهاجرت برای ممیزی است.",
+  "warmBackup": "db/custom.db.trust-charter-001-pre-migration"
+}

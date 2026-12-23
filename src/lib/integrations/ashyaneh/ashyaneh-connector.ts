@@ -25,6 +25,8 @@ import { encryptSecret, decryptSecret } from "@/lib/auth/crypto";
 import { audit } from "@/lib/auth/session";
 import { JobStateService } from "@/lib/melk-api/job-state";
 import { getPropertyRecordRepository, getRequestRepository } from "@/core/repositories";
+// DIR-TRUST-CHARTER-001 (اقدام ۴) — پرچم شورا برای ادامهٔ مسیرهای بدون-اعتبارنامه
+import { isCouncilAuthorizedDepartment } from "../council-charter";
 
 export const ASH_CONNECTOR_BASE = "https://ashyaneh.co";
 export const ASH_VAULT_DEPARTMENT_KEY = "ashyaneh";
@@ -839,6 +841,37 @@ async function ashAudit(endpoint: string, status: number, rowCount: number, dura
 }
 
 /**
+ * DIR-TRUST-CHARTER-001 (اقدام ۴) — «استخراج از هر مسیر فنی ممکن»:
+ * وقتی سشن/اعتبارنامهٔ داشبورد نیست و مجوز شورا (owner_shareholder_council_member)
+ * ثبت است، مسیر عمومی سایت آشیانه (بدون ورود — HTML scraping قانون‌مند: قانون ۱۳
+ * تأخیر · درج افزایشی قانون ۴) ادامه می‌یابد — M1 عمومی (آگهی‌ها) + M4 (مشاوران)
+ * زنده می‌ماند. ستون‌های محرمانهٔ داشبورد (مالک/آدرس M1 و متقاضی M2) پشتِ ورود
+ * سایت مبدأ است — واقعیت فنی مبدأ، صادقانه در detail (قانون ۱۶ — صفر جعل).
+ * خروجی: true = مسیر عمومی اجرا و گزارش شد؛ false = مسیر عمومی هم در دسترس نبود.
+ */
+const ASH_CHARTER_FALLBACK_PAGES = 12;
+async function runAshPublicSiteFallback(db: PrismaClient, stats: AshSyncStats): Promise<boolean> {
+  try {
+    const { crawlAshyanehListings, crawlAshyanehAdvisors } = await import("./ashyaneh-public-site");
+    const listings = await crawlAshyanehListings(db, { maxPages: ASH_CHARTER_FALLBACK_PAGES });
+    const advisors = await crawlAshyanehAdvisors(db, { fetchAdvisorDetails: false });
+    if (listings.pagesOk > 0 || advisors.listOk) {
+      stats.state = "ok";
+      stats.detail =
+        `چارتر حاکمیتی ملکا (DIR-TRUST-CHARTER-001) — مسیر عمومی بدون-اعتبارنامه اجرا شد: ` +
+        `${listings.uniqueListings} آگهی عمومی (${listings.created} ایجاد · ${listings.updated} به‌روز) و ` +
+        `${advisors.advisorsSeen} مشاور (${advisors.created} ایجاد · ${advisors.updated} به‌روز)؛ ` +
+        `ستون‌های داشبورد (مالک/آدرس/متقاضی) پشتِ ورود ashyaneh.co است و با اتصال مالک (موبایل + کدپیامکی) فعال می‌شود`;
+      await ashAudit("CHARTER public-site fallback", 200, listings.uniqueListings + advisors.advisorsSeen, 0);
+      return true;
+    }
+    return false; // مسیر عمومی هم در دسترس نبود — فراخواننده پیام صادقانه را می‌نویسد
+  } catch {
+    return false; // شکست مسیر عمومی هرگز چرخه را نمی‌شکند (قانون ۱۸)
+  }
+}
+
+/**
  * شاهکار ASH — استخراج دادهٔ حساس از داشبورد آشیانه:
  *   M1: /Dashboard/Properties (صفحه‌بندی ?page=1..N تا صفحهٔ خالی) → مالک + آدرس
  *   M2: /Dashboard/VisitRequests (همان الگو) → متقاضی (نام + موبایل) + کد آگهی
@@ -884,8 +917,13 @@ export async function runAshSensitiveExtraction(
   // صداقت (قانون ۱۶): بی‌اعتبارنامه = auth_required با راهنمای دقیق
   // گام سوم مالک (توکن ASH = موبایل مالک + کدپیامکی): نخست سشن OTP خزانه؛
   // اگر مرده بود و رمز عبور در خزانه بود، ورود رمزی؛ وگرنه اتصال مجدد صادقانه.
+  // DIR-TRUST-CHARTER-001 (اقدام ۴): مجوز شورا ثبت است → مسیر عمومی سایت
+  // (بدون-اعتبارنامه) پیش از گزارش ادامه می‌یابد — توقف فقط وقتی هیچ مسیری نماند.
   const vault = await readAshVault(db);
   if (!vault) {
+    if (await isCouncilAuthorizedDepartment(db, "ASH")) {
+      if (await runAshPublicSiteFallback(db, stats)) return finish();
+    }
     stats.detail = "توکن سامانه ASH در خزانه ثبت نشده — از بخش «توکن سامانه‌ها» با شماره موبایل مالک + کد پیامکی متصل کنید";
     return finish();
   }
@@ -917,6 +955,10 @@ export async function runAshSensitiveExtraction(
   }
   if (!jar) {
     stats.state = "auth_required";
+    // DIR-TRUST-CHARTER-001 (اقدام ۴) — سشن مرده: مسیر عمومی ادامه می‌یابد
+    if (await isCouncilAuthorizedDepartment(db, "ASH")) {
+      if (await runAshPublicSiteFallback(db, stats)) return finish();
+    }
     stats.detail = "سشن ASH منقضی شده — از بخش «توکن سامانه‌ها» با شماره موبایل مالک + کد پیامکی تازه اتصال برقرار کنید";
     return finish();
   }

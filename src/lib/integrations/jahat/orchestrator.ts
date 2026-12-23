@@ -109,6 +109,14 @@ export interface DepartmentRegistryRow {
   fallbackPolicy?: string | null;
   /** P0 | P1 | P2 — ترتیب اجرای حلقه */
   priorityLane?: string | null;
+  /** DIR-TRUST-CHARTER-001 (اقدام ۲) — تاریخ سهامدار شدن صاحب دپارتمان */
+  shareholderSince?: Date | null;
+  /** DIR-TRUST-CHARTER-001 (اقدام ۲) — تاریخ عضویت در شورای متخصصین */
+  councilMemberSince?: Date | null;
+  /** DIR-TRUST-CHARTER-001 (اقدام ۲) — درصد سهام (اختیاری) */
+  equityPercentage?: number | null;
+  /** DIR-TRUST-CHARTER-001 (اقدام ۲/۶) — "owner_shareholder_council_member" = مجوز دائمی چارتر */
+  authorizationStatus?: string | null;
 }
 
 /** یک گرهٔ اکوسیستم در ارکستراتور — قابل اجرا (jahat | ملک تبریز | خودکار | ملکتون) */
@@ -155,6 +163,16 @@ const REGISTRY_SEED: ReadonlyArray<DepartmentRegistryRow> = [
   },
 ];
 
+/** DIR-TRUST-CHARTER-001 (اقدام ۲) — سطرهای مالکیتی/شورایی چارتر برای هر کد seed:
+ * شش دپارتمان سهامدار و عضو شورای متخصصین (تاریخ اعتبار چارتر ۱۴۰۵/۱۰/۱۱).
+ * ensureRegistrySeeded فقط رکورد تازه می‌سازد — ویرایش مالک محترم است (update: {}). */
+const CHARTER_SEED_FIELDS = {
+  authorizationStatus: "owner_shareholder_council_member" as const,
+  shareholderSince: new Date("2027-01-01T00:00:00.000Z"),
+  councilMemberSince: new Date("2027-01-01T00:00:00.000Z"),
+} as const;
+const CHARTER_SEED_CODES = new Set(["MTB", "KSH", "RLM", "AZM", "ASH", "MKT"]);
+
 /**
  * بذر خودکار رجیستری (سبک): رکوردهای کانونیِ فاقد ساخته می‌شوند (حتی وقتی جدول
  * رکوردهای دیگر دارد — گرهٔ کانونی جدید مثل MKT در محیط‌های موجود خودکار اضافه
@@ -171,6 +189,8 @@ export async function ensureRegistrySeeded(dbParam: PrismaClient | null): Promis
           ...(row.connectorType ? { connectorType: row.connectorType } : {}),
           ...(row.publicSite ? { publicSite: row.publicSite } : {}),
           ...(row.authMethod ? { authMethod: row.authMethod } : {}),
+          // DIR-TRUST-CHARTER-001 (اقدام ۲) — دانهٔ چارتر برای گره‌های سهامدار/شورایی
+          ...(CHARTER_SEED_CODES.has(row.code) ? CHARTER_SEED_FIELDS : {}),
         },
         update: {}, // رکورد موجود = ویرایش مالک محترم است
       });
@@ -202,6 +222,11 @@ export async function readActiveDepartments(dbParam: PrismaClient | null): Promi
         healthCheckEndpoint: r.healthCheckEndpoint ?? null,
         fallbackPolicy: r.fallbackPolicy ?? "hybrid",
         priorityLane: r.priorityLane ?? "P1",
+        // DIR-TRUST-CHARTER-001 (اقدام ۲) — فیلدهای مالکیتی/شورایی
+        shareholderSince: r.shareholderSince ?? null,
+        councilMemberSince: r.councilMemberSince ?? null,
+        equityPercentage: typeof r.equityPercentage === "number" && Number.isFinite(r.equityPercentage) ? r.equityPercentage : null,
+        authorizationStatus: r.authorizationStatus ?? null,
       }))
       .sort((a, b) => (LANE_ORDER[a.priorityLane ?? "P1"] ?? 1) - (LANE_ORDER[b.priorityLane ?? "P1"] ?? 1));
   } catch {
