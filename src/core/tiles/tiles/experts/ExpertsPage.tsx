@@ -37,8 +37,7 @@ import {
   RotateCcw, Search, Users, Network, Banknote, FileSignature, MapPin, Filter,
   CheckCircle2, IdCard, CalendarClock, BriefcaseBusiness, FileSpreadsheet, UserCheck, Phone, Globe,
 } from "lucide-react";
-import { AgentPanel } from "@/components/app/AgentPanel";
-import { KpiCard, TileCoverageTable, FilterGroup, FilterChip, ExcelImportButton, type DataSourceInfo, type KpiBreakdownItem } from "@/components/app/shared";
+import { KpiCard, FilterGroup, FilterChip, ExcelImportButton, type DataSourceInfo, type KpiBreakdownItem } from "@/components/app/shared";
 // PN-087 (دپارتمان‌های چهارگانه) — رجیستری دپارتمان‌ها: ستون + فیلتر «دپارتمان»
 import { TENANT_KEYS, TENANT_FA, TENANT_CHIP_CLASS, TENANT_DB_VALUES, tenantFaToKey, tenantFullLabel, type TenantKey } from "@/lib/tenants";
 import type { TilePageProps } from "@/core/tiles/tile-contract";
@@ -330,8 +329,8 @@ export function ExpertsPage({ settings, onSettingsChange: _osc, userRole: _role,
       {/* نگین (PN-024) — میلهٔ گوهر yaghut-kabud */}
       <div className="negin-bar" aria-hidden />
       <PtrIndicator innerRef={ptrRef} spinning={ptrSpinning} />
-      {/* ایجنت هوشمند */}
-      <AgentPanel tileId="experts" />
+      {/* گام دوم (دستور مالک ۱۴۰۵/۱۰/۱۴ — حذفیات M4): پنل «بینش‌های ایجنت هوشمند»
+          از این کاشی حذف شد؛ شاخص «کل کارشناسان و کارکنان» (زیر) طبق همان دستور حفظ شد. */}
 
       {/* شاخص‌ها — رنگ بخش M4 (فیروزه‌ای) · ملکتون M10: شاخص‌های مختص CRM (PN-047)
           · DIR-ETERNAL-RESILIENCE-PROTOCOL (ثانیاً — دستور مالک): آمار بینش‌ها به
@@ -347,8 +346,8 @@ export function ExpertsPage({ settings, onSettingsChange: _osc, userRole: _role,
         )}
       </div>
 
-      {/* جدول پوشش اطلاعات فهرست (تمام ستون‌ها) */}
-      <TileCoverageTable tileKey="m4" accentClass="text-sec-m4-700" />
+      {/* گام دوم (دستور مالک ۱۴۰۵/۱۰/۱۴ — حذفیات M4): «جدول پوشش اطلاعات فهرست»
+          از این کاشی حذف شد (طبق همان دستور — بینش کل کارشناسان و کارکنان در شاخص‌های بالا حفظ شد). */}
 
       {/* DIR-SUPER-UPDATE-001 (گام دوم — ادغام): بخش بروزرسانی کارشناسان (زنجیرهٔ
           سه‌مرحله‌ای PM + گزارش صادقانهٔ هر مرحله) به «بخش فوق پیشرفته» بالای همین
