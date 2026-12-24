@@ -58,13 +58,32 @@ PRELOAD = os.path.join(REPO, "scripts", "pn054", "listen-patch.cjs")
 # درمان: درخت بیلد کامل به /home/z/melka-live (بیرون از پروژه — پایدار بین
 # فراخوانی‌ها) کپی می‌شود و socket-master ترجیحاً همان‌جا را اسپاون می‌کند؛
 # .next پروژه همچنان مسیر رسمی بیلد رسمی می‌ماند (فقط «جای پذیرش» تازه است).
-def _resolve_server_js() -> str:
+def _resolve_server_js() -> str | None:
+    """درخت اسپاون را «در لحظهٔ فراخوانی» تعیین می‌کند.
+
+    DIR-CSS-RESILIENCE-003 (2026-12-24 · ریشهٔ تکرارِ سیاه‌وسفید):
+    نسخه‌های قبل این مقدار را «یک‌بار در import» سنجاق می‌کردند. اگر در
+    لحظهٔ بوتِ socket-master درخت زندهٔ پایدار غایب بود (رِیس بوت: دیمن
+    خزانه هنوز restore نکرده)، مسیر برای همیشه به ‎.next/standalone
+    زودگذر سنجاق می‌شد؛ پلتفرم بین فراخوانی‌ها ‎.next را پاک می‌کند →
+    هر اسپاون سبز MODULE_NOT_FOUND → آبیِ شکسته (استاتیک ۵۰۰ =
+    سیاه‌وسفید) تا ابد سرو می‌ماند. درمان: تفکیک پویا در هر اسپاون +
+    بازگشت None وقتی هیچ درختی حاضر نیست (فراخواننده صبر می‌کند، نه
+    خروجِ پُرشتاب)."""
     live = "/home/z/melka-live/server.js"
     if os.path.exists(live):
         return live
-    return os.path.join(REPO, ".next", "standalone", "server.js")
+    proj = os.path.join(REPO, ".next", "standalone", "server.js")
+    if os.path.exists(proj):
+        return proj
+    return None
 
-SERVER_JS = _resolve_server_js()
+
+def _server_tree_candidates() -> list[str]:
+    """هر دو درخت ممکن به‌ترتیب ترجیح — برای تلاش پیاپی در Blue/Green."""
+    live = "/home/z/melka-live/server.js"
+    proj = os.path.join(REPO, ".next", "standalone", "server.js")
+    return [live, proj]
 
 # ─── DIR-STATIC-500-002: پایش drift ساختار (زیرساختِ همگرایی خودکار) ───
 # درس حادثهٔ 2026-11-20 14:00: هر سواپ درخت فروشگاه بدون ری‌استارت = مرگ
@@ -145,7 +164,15 @@ class SocketMaster:
         log(f"سوکت اصلی 0.0.0.0:{MASTER_PORT} بسته شد (fd={s.fileno()}, backlog=511)")
 
     # ─────────────────────────── اسپاون سرور ───────────────────────────
-    def spawn_server(self, health_port: int) -> subprocess.Popen:
+    def spawn_server(self, health_port: int, tree: str | None = None) -> subprocess.Popen | None:
+        """DIR-CSS-RESILIENCE-003: درخت در «هر» اسپاون دوباره تعیین می‌شود
+        (نه سنجاقِ import). اگر هیچ درختی حاضر نبود None برمی‌گردد تا حلقهٔ
+        اصلی پس از مهلت دوباره تلاش کند (درخت زنده توسط دیمن خزانه در
+        ≤۱۰ث restore می‌شود)."""
+        server_js = tree or _resolve_server_js()
+        if not server_js or not os.path.exists(server_js):
+            log(f"⏳ درخت اسپاون حاضر نیست (tree={tree or 'auto'}) — اسپاون به تعویق افتاد (css-res-003)")
+            return None
         assert self.master_sock is not None
         env = dict(os.environ)
         env = load_env_local(env)
@@ -162,7 +189,7 @@ class SocketMaster:
             NODE_BIN,
             f"--max-old-space-size={HEAP_CAP_MB}",   # دستور ۳: سقف heap
             "--require", PRELOAD,                     # دستور ۱: fd + health
-            SERVER_JS,
+            server_js,
         ]
         logf = open(LOG, "a")
         child = subprocess.Popen(
@@ -180,7 +207,7 @@ class SocketMaster:
         except OSError:
             pass
         log(f"فرزند سرور spawn شد (pid={child.pid}, health=127.0.0.1:{health_port}, "
-            f"heap-cap={HEAP_CAP_MB}MB, node)")
+            f"heap-cap={HEAP_CAP_MB}MB, tree={server_js})")
         return child
 
     # ─────────────────────────── سلامت فرزند ───────────────────────────
@@ -228,11 +255,23 @@ class SocketMaster:
     # ─────────────────────────── Blue/Green ───────────────────────────
     def blue_green(self) -> None:
         green_port = self.next_green_port
-        log(f"🔄 Blue/Green آغاز: فرزند سبز روی health:{green_port}")
-        green = self.spawn_server(green_port)
-        if not self.wait_green_healthy(green_port, green):
-            log("❌ سلامت فرزند سبیم برقرار نشد — سبز دور ریخته شد، آبی ادامه می‌دهد")
-            self.stop_child_graceful(green)
+        # DIR-CSS-RESILIENCE-003: هر دو درخت به‌ترتیب ترجیح امتحان می‌شوند —
+        # مرگ سبز از درخت اول دیگر «آبیِ شکسته را تا ابد سرو‌کننده» نیست؛
+        # درخت جایگزین (مثلاً melka-live وقتی .next پاک شده) نجات می‌دهد.
+        green: subprocess.Popen | None = None
+        for tree in _server_tree_candidates():
+            if not os.path.exists(tree):
+                continue
+            log(f"🔄 Blue/Green آغاز: فرزند سبز روی health:{green_port} از {tree}")
+            cand = self.spawn_server(green_port, tree)
+            if cand is None:
+                continue
+            if self.wait_green_healthy(green_port, cand):
+                green = cand
+                break
+            # این درخت مرد — درخت بعدی
+        if green is None:
+            log("❌ هیچ درختی فرزند سبز سالم نداد — آبی ادامه می‌دهد (css-guard/بیلد رسمی ترمیم می‌کنند)")
             return
         log(f"✅ فرزند سبز سالم است (pid={green.pid}) — SIGTERM به آبی (pid={self.child.pid if self.child else '?'})")
         if self.child is not None:
@@ -249,6 +288,14 @@ class SocketMaster:
                            "at": time.strftime("%F %T")}, f)
         except OSError:
             pass
+
+    def spawn_child_with_retry(self) -> None:
+        """DIR-CSS-RESILIENCE-003: اسپاون با تحملِ «درخت هنوز حاضر نیست» —
+        هر ۵ث تلاش می‌کند تا درخت (melka-live یا .next) ظاهر شود؛ هرگز
+        حلقهٔ پُرشتابِ واچ‌داگ نمی‌سازد و پورت را هرگز رها نمی‌کند."""
+        child = self.spawn_server(self.child_role_port)
+        if child is not None:
+            self.child = child
 
     # ─────────────────────────── مانیتور RAM (دستور ۳) ───────────────────────────
     def ram_monitor_tick(self) -> None:
@@ -315,10 +362,14 @@ class SocketMaster:
             return  # فرزند با پریلود قدیمی (بدون healthz v2) — رادار خاموش
         live_bid = info.get("buildId")
         tree_alive = info.get("treeAlive", True)
-        if (live_bid is not None and live_bid != disk) or tree_alive is False:
+        # DIR-CSS-RESILIENCE-003: فرزندان جدید staticOk هم گزارش می‌کنند —
+        # درخت زنده اما استاتیکِ خالی (پاک‌شدن جزئی) هم drift است (سیاه‌وسفید
+        # با چهرهٔ treeAlive=True). فرزندان قدیمی این کلید را ندارند → نادیده.
+        static_ok = info.get("staticOk", True)
+        if (live_bid is not None and live_bid != disk) or tree_alive is False or static_ok is False:
             self._drift_fails += 1
             log(f"⚠️ drift {self._drift_fails}/{DRIFT_CONFIRM_N}: "
-                f"live={live_bid} treeAlive={tree_alive} disk={disk}")
+                f"live={live_bid} treeAlive={tree_alive} staticOk={static_ok} disk={disk}")
             if self._drift_fails >= DRIFT_CONFIRM_N:
                 self._drift_fails = 0
                 log("🔄 drift پایدار — Blue/Green خودکار برای همگرایی با دیسک (DIR-STATIC-500-002)")
@@ -346,6 +397,7 @@ class SocketMaster:
         self.child = self.spawn_server(self.child_role_port)
         last_ram_check = 0.0
         last_respawn_notice = 0.0
+        last_spawn_wait = 0.0
         while not self.stopping:
             # فلگ توقف تمیز (سازگار با واچ‌داگ/resurrect قبلی)
             if os.path.exists(STOP_FLAG):
@@ -365,6 +417,15 @@ class SocketMaster:
                 continue
 
             # مرگ فرزند → ری‌اسپاون سریع (سقف خواب = ۱ ثانیه — دستور ۱)
+            # DIR-CSS-RESILIENCE-003: درخت غایب → اسپاون None → تلاش هر ۵ث
+            # (پورت در دست ماست؛ دیمن خزانه درخت را برمی‌گرداند)
+            if self.child is None:
+                now = time.monotonic()
+                if now - last_spawn_wait >= 5.0:
+                    last_spawn_wait = now
+                    self.spawn_child_with_retry()
+                time.sleep(0.5)
+                continue
             if self.child and self.child.poll() is not None:
                 now = time.monotonic()
                 if now - last_respawn_notice > 60:
@@ -390,9 +451,9 @@ class SocketMaster:
 
 
 def main() -> int:
-    if not os.path.exists(SERVER_JS):
-        print(f"[socket-master] CRITICAL: {SERVER_JS} وجود ندارد", flush=True)
-        return 1
+    # DIR-CSS-RESILIENCE-003: گیت «server.js موجود نیست» حذف شد — تفکیک اکنون
+    # پویاست؛ اگر در لحظهٔ بوت هیچ درختی حاضر نباشد، سوکت را می‌بندیم و در
+    # حلقهٔ اصلی هر ۵ث تلاش می‌کنیم (دیمن خزانه درخت را restore می‌کند).
     sm = SocketMaster()
 
     def on_term(signum, frame):  # noqa: ARG001 — خاموشی تمیز (resurrect/pkill سازگار)

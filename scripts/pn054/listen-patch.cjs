@@ -87,16 +87,25 @@ if (LISTEN_FD > 0) {
 //   treeAlive— آیا درختِ CWD هنوز روی دیسک زنده است؟ (حادثهٔ ۱۴:۰۰: سواپ
 //              درختِ زنده را next.old+rmtree کرد — سرور تا مرگ بعدی از حافظه
 //              جواب می‌داد؛ این سنجه آن حالت را در لحظه آشکار می‌کند)
-const { readFileSync } = require('fs');
+// DIR-CSS-RESILIENCE-003 (2026-12-24): staticOk — آیا حداقل یک فایل CSS
+// در ‎.next/static/chunks روی دیسک هست؟ پاک‌شدن «جزئی» (درخت زنده اما
+// استاتیک غایب → همهٔ چانک‌ها ۵۰۰ → سیاه‌وسفید) با این سنجه در
+// healthz آشکار و توسط drift پایش socket-master خودترمیم می‌شود.
+const { readFileSync, readdirSync } = require('fs');
 const { join } = require('path');
 
 function readTreeIdentity() {
   try {
     const p = join(process.cwd(), '.next', 'BUILD_ID');
     const bid = readFileSync(p, 'utf8').trim();
-    return { buildId: bid || null, treeAlive: true };
+    let staticOk = false;
+    try {
+      const chunksDir = join(process.cwd(), '.next', 'static', 'chunks');
+      staticOk = readdirSync(chunksDir).some((n) => n.endsWith('.css'));
+    } catch (_) { /* static غایب = staticOk false */ }
+    return { buildId: bid || null, treeAlive: true, staticOk };
   } catch {
-    return { buildId: null, treeAlive: false };
+    return { buildId: null, treeAlive: false, staticOk: false };
   }
 }
 
@@ -117,6 +126,7 @@ if (HEALTH_PORT > 0) {
           uptimeSec: Math.round(process.uptime()),
           buildId: tree.buildId,
           treeAlive: tree.treeAlive,
+          staticOk: tree.staticOk,
           ts: new Date().toISOString(),
         }));
         return;
