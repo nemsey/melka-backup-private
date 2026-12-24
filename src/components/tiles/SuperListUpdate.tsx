@@ -267,7 +267,9 @@ export function SuperListUpdate({ listId }: { listId: FourListId }) {
           title: "بروزرسانی فهرست کارشناسان انجام شد",
           description: s.registryError
             ? `رجیستری PM خطا داد: ${s.registryError.slice(0, 90)}`
-            : `رجیستری: ${faNumber(s.registryRows)} نفر · عمق تازه: ${faNumber(s.deepEnriched)} نفر (باقی‌مانده: ${faNumber(s.deepRemaining)}) · شمارش: مبایعه ${faNumber(s.counts?.sale ?? 0)} / اجاره ${faNumber(s.counts?.rent ?? 0)}`,
+            : `رجیستری: ${faNumber(s.registryRows)} نفر · عمق تازه: ${faNumber(s.deepEnriched)} نفر (باقی‌مانده: ${faNumber(s.deepRemaining)})`,
+          // گام دوم (DIR-COUNCIL-VERIFY-2026-12-25 — حذف فراکامل مبایعه/اجاره از M4):
+          // «شمارش: مبایعه X / اجاره Y» از گزارش حذف شد — ستون‌ها دیگر در فهرست M4 نیستند.
         });
       } else {
         // m3 — مسیر پس‌زمینه‌ای: پاسخ فوری + پایش مرحله‌به‌مرحله تا پایان

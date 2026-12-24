@@ -89,11 +89,10 @@ export interface ExpertProfileFilter {
   actives?: boolean[];
   hireFrom?: string;
   hireTo?: string;
-  saleFrom?: number;
-  saleTo?: number;
-  rentFrom?: number;
-  rentTo?: number;
-  sort?: "name" | "sale" | "rent" | "hire" | "branch";
+  /** گام دوم (حذف فراکامل مبایعه/اجاره از M4 — DIR-COUNCIL-VERIFY-2026-12-25):
+   *  فیلترهای بازه‌ای saleFrom/saleTo/rentFrom/rentTo و مرتب‌سازی sale/rent
+   *  از فهرست M4 حذف شدند (ستون‌های شمارش دیگر فهرست نیستند). */
+  sort?: "name" | "hire" | "branch";
   sortDir?: "asc" | "desc";
   limit?: number;
   offset?: number;
@@ -484,12 +483,7 @@ export async function listExpertProfiles(filter: ExpertProfileFilter): Promise<{
   if (filter.telephone) where.telephone = { contains: filter.telephone };
   if (filter.postalCode) where.postalCode = { contains: filter.postalCode };
   if (filter.voipExtension) where.voipExtension = { contains: filter.voipExtension };
-  if (filter.saleFrom !== undefined || filter.saleTo !== undefined) {
-    where.saleCount = { ...(filter.saleFrom !== undefined ? { gte: filter.saleFrom } : {}), ...(filter.saleTo !== undefined ? { lte: filter.saleTo } : {}) };
-  }
-  if (filter.rentFrom !== undefined || filter.rentTo !== undefined) {
-    where.rentCount = { ...(filter.rentFrom !== undefined ? { gte: filter.rentFrom } : {}), ...(filter.rentTo !== undefined ? { lte: filter.rentTo } : {}) };
-  }
+  // (گام دوم — فیلترهای بازه‌ای مبایعه/اجاره حذف شدند)
   if (filter.q) {
     const q = filter.q;
     where.OR = [
@@ -507,9 +501,7 @@ export async function listExpertProfiles(filter: ExpertProfileFilter): Promise<{
   }
 
   const orderBy: Record<string, string> =
-    filter.sort === "sale" ? { saleCount: filter.sortDir ?? "desc" }
-    : filter.sort === "rent" ? { rentCount: filter.sortDir ?? "desc" }
-    : filter.sort === "hire" ? { hireDate: filter.sortDir ?? "asc" }
+    filter.sort === "hire" ? { hireDate: filter.sortDir ?? "asc" }
     : filter.sort === "branch" ? { branchTitle: filter.sortDir ?? "asc" }
     : { fullName: filter.sortDir === "desc" ? "desc" : "asc" };
 
@@ -575,7 +567,7 @@ export async function findExpertNameByPersonnelCode(code: string): Promise<strin
 
 // ─────────────────────── ۶) آمار تفکیکی دپارتمان‌ها (ثانیاً — دستور مالک) ───────────────────────
 
-/** سطر آمار کارشناسان یک دپارتمان — چهار شاخص KPI کاشی M4 به تفکیک دپارتمان */
+/** سطر آمار کارشناسان یک دپارتمان — شاخص‌های KPI کاشی M4 به تفکیک دپارتمان */
 export interface ExpertDepartmentStat {
   /** مقدار DB tenant (منبع یگانه tenants.ts) */
   tenantId: string;
@@ -583,10 +575,6 @@ export interface ExpertDepartmentStat {
   total: number;
   /** دارای شعبه (branchTitle پر) */
   withBranch: number;
-  /** مجموع مبایعه‌نامه‌های کارشناسان دپارتمان */
-  saleTotal: number;
-  /** مجموع اجاره‌نامه‌های کارشناسان دپارتمان */
-  rentTotal: number;
 }
 
 /**
@@ -597,6 +585,8 @@ export interface ExpertDepartmentStat {
  * جاری فهرست؛ شمارش صادقانهٔ میدانی از ستون‌های واقعی رکورد.
  * (نقش همین یکسان‌سازی در اختلاف آماری اولاً: جمع چهار ردیف = کل کاشی M4 —
  * ۱۶۶+۲۹+۶+۳۴ = ۲۳۵ — همان عددی که ردیف‌های وضعیت دپارتمان‌ها نشان می‌دهند.)
+ * گام دوم (DIR-COUNCIL-VERIFY-2026-12-25 — حذف فراکامل مبایعه/اجاره از M4):
+ * saleTotal/rentTotal حذف شدند — شاخص‌های «مجموع مبایعه‌نامه/اجاره‌نامه» از کاشی M4 برداشته شدند.
  */
 export async function expertDepartmentStats(dbParam?: PrismaClient): Promise<ExpertDepartmentStat[]> {
   const dbParam1 = dbParam ?? db;
@@ -606,18 +596,6 @@ export async function expertDepartmentStats(dbParam?: PrismaClient): Promise<Exp
     dbParam1.expertProfile.groupBy({ by: ["tenantId"], where, _count: { _all: true } }),
     dbParam1.expertProfile.groupBy({ by: ["tenantId"], where: { ...where, branchTitle: { not: null } }, _count: { _all: true } }),
   ]);
-  // مجموع مبایعه/اجاره هر دپارتمان — aggregation روی همهٔ ردیف‌ها (SQLite: جمع در JS)
-  const profiles = await dbParam1.expertProfile.findMany({
-    where,
-    select: { tenantId: true, saleCount: true, rentCount: true },
-  });
-  const saleByTenant = new Map<string, number>();
-  const rentByTenant = new Map<string, number>();
-  for (const p of profiles) {
-    const t = p.tenantId ?? "";
-    saleByTenant.set(t, (saleByTenant.get(t) ?? 0) + (p.saleCount ?? 0));
-    rentByTenant.set(t, (rentByTenant.get(t) ?? 0) + (p.rentCount ?? 0));
-  }
   const totalByTenant = new Map(totals.map((g) => [g.tenantId ?? "", g._count._all]));
   const branchByTenant = new Map(branches.map((g) => [g.tenantId ?? "", g._count._all]));
   const tenants = [...new Set([...totalByTenant.keys(), ...branchByTenant.keys()])].filter((t) => t !== "");
@@ -625,7 +603,5 @@ export async function expertDepartmentStats(dbParam?: PrismaClient): Promise<Exp
     tenantId: t,
     total: totalByTenant.get(t) ?? 0,
     withBranch: branchByTenant.get(t) ?? 0,
-    saleTotal: saleByTenant.get(t) ?? 0,
-    rentTotal: rentByTenant.get(t) ?? 0,
   }));
 }

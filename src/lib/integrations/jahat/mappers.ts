@@ -272,6 +272,13 @@ export function mapEstateV1DetailPatch(dept: JahatDepartment, d: JahatEstateV1):
   if (d.rahnPrice !== undefined && d.rahnPrice !== null) patch.depositPrice = toNum(d.rahnPrice);
   if (d.ejarePrice !== undefined && d.ejarePrice !== null) patch.rentPrice = toNum(d.ejarePrice);
   if (Array.isArray(d.files)) patch.imageCount = d.files.length;
+  // DIR-COUNCIL-VERIFY-2026-12-25 (گام ۳-د) — تاریخ ثبت واقعی از جزئیات estate/get:
+  // منبع v1 آذرملک createdAt را فقط در اندپوینت جزئیات می‌دهد (نه فهرست)؛ وصلهٔ
+  // عمق اکنون تاریخ ثبت را هم می‌نویسد (منبع صاحب داده — قانون ۱۹).
+  if (d.createdAt) {
+    const created = new Date(d.createdAt);
+    if (!Number.isNaN(created.getTime())) patch.createdAt = created;
+  }
   return {
     patch,
     adviserPhone: adviser?.phoneNumber ?? null,

@@ -24,6 +24,29 @@ import { PrismaClient } from "@prisma/client";
 import { appendFileSync, existsSync, readFileSync, writeFileSync } from "fs";
 import { mktFetch } from "../../src/lib/integrations/melketun/mkt-relay-transport";
 import { extractInertiaProps } from "../../src/lib/integrations/melketun/mkt-connector";
+import { jalaliToGregorian } from "../../src/lib/jalali";
+
+/** DIR-COUNCIL-VERIFY-2026-12-25 (گام ۳-ب) — پارس تاریخ شمسی سایت عمومی ملکتون
+ *  («۲۱ آذر ۱۴۰۵ - ساعت: ۱۲:۴۱») → Date — همان الگوی parseMktJalali خود کانکتور؛
+ *  تا امروز فقط متن خام در detailsJson.site_created_at می‌نشست و ستون
+ *  «تاریخ ثبت» فهرست M1 خالی می‌ماند (۶۰۱ ردیف — شاهد DB). */
+const MKT_JALALI_MONTHS: Record<string, number> = {
+  "فروردین": 1, "اردیبهشت": 2, "خرداد": 3, "تیر": 4, "مرداد": 5, "شهریور": 6,
+  "مهر": 7, "آبان": 8, "آذر": 9, "دی": 10, "بهمن": 11, "اسفند": 12,
+};
+function parseMktSiteDate(raw: unknown): Date | null {
+  if (typeof raw !== "string" || !raw.trim()) return null;
+  const m = raw.match(/(\d{1,2})\s+([\u0600-\u06FF]+)\s+(\d{4})/);
+  if (!m) return null;
+  const day = Number(m[1]);
+  const month = MKT_JALALI_MONTHS[m[2]];
+  const year = Number(m[3]);
+  if (!month || !day || !year) return null;
+  const tm = raw.match(/(\d{1,2}):(\d{2})/);
+  const [gYear, gMonth, gDay] = jalaliToGregorian(year, month, day);
+  const d = new Date(Date.UTC(gYear, gMonth - 1, gDay, tm ? Number(tm[1]) : 0, tm ? Number(tm[2]) : 0));
+  return Number.isFinite(d.getTime()) ? d : null;
+}
 
 const db = new PrismaClient();
 const OUT = "/home/z/my-project/download/mkt-public-004"; // مطلق — نسبت به CWD هرگز ENOENT نگیرد (درس کرش ۰۹:۱۲)
@@ -150,6 +173,8 @@ async function upsertM1(row: PubRow): Promise<"created" | "updated" | "skip"> {
         rawSourceVersion: "melketun-public-site-004",
         sourceRunId: SOURCE_RUN,
         extractedAt: new Date(),
+        // گام ۳-ب — تاریخ ثبت واقعی شمسی سایت عمومی (پارس زنده — دیگر فقط متن خام نیست)
+        ...(parseMktSiteDate(row.created_at) ? { createdAt: parseMktSiteDate(row.created_at)! } : {}),
         detailsJson: JSON.stringify({
           source: "melketun-public-site-004",
           owner_kind: "کارشناس ثبت‌کننده (نه مالک واقعی)",
@@ -188,6 +213,11 @@ async function upsertM1(row: PubRow): Promise<"created" | "updated" | "skip"> {
   if (!existing.publicUrl && publicUrl) patch.publicUrl = publicUrl;
   if (!existing.stateName && provName) patch.stateName = provName;
   if (existing.cityName == null && cityName) patch.cityName = cityName;
+  // گام ۳-ب — تاریخ ثبت خالی؟ از تاریخ شمسی سایت عمومی پر می‌شود (افزایشی)
+  if (existing.createdAt == null) {
+    const siteDate = parseMktSiteDate(row.created_at);
+    if (siteDate) patch.createdAt = siteDate;
+  }
 
   // GPS در detailsJson (ادغام محترمانه با فرمت قدیمی — آرایه یا آبجکت)
   if (gps && !(existing.detailsJson ?? "").includes('"lat"')) {

@@ -137,14 +137,26 @@ export function parseAshPrice(raw: string): {
   return { price: totalM ? parseAmount(totalM[1]) : null, depositPrice: null, rentPrice: null };
 }
 
-/** «5 روز پیش» / «امروز» / «دیروز» → تاریخ تقریبی (صادقانهٔ تقریبی) */
+/** «5 روز پیش» / «امروز» / «دیروز» / «یک سال پیش» / «چند روز پیش» → تاریخ تقریبی (صادقانهٔ تقریبی)
+ *  DIR-COUNCIL-VERIFY-2026-12-25 (گام سوم) — پشتیبانی از اعداد واژه‌ای فارسی:
+ *  منبع آشیانه گاهی زمان ثبت را با واژه می‌دهد («یک سال پیش» · «دو ماه پیش» · «چند روز پیش»)؛
+ *  پیش از این این ردیف‌ها بدون تاریخ می‌ماندند (۱۷۴۴ ردیف — شواهد DB). عین منبع، تقریبی صادقانه. */
+const PERSIAN_WORD_NUMBERS: Record<string, number> = {
+  "یک": 1, "یک‌": 1, "دو": 2, "سه": 3, "چهار": 4, "پنج": 5, "شش": 6, "هفت": 7, "هشت": 8, "نه": 9, "ده": 10,
+  "چند": 3, // «چند روز پیش» — تقریب محافظه‌کارانهٔ ۳ (صادقانهٔ تقریبی)
+  "۱۲": 12, "۱۱": 11, "۱۰": 10, "۹": 9, "۸": 8, "۷": 7, "۶": 6, "۵": 5, "۴": 4, "۳": 3, "۲": 2, "۱": 1,
+};
+
 export function parseAshRelativeDate(raw: string, now = new Date()): Date | null {
   const t = raw.trim();
   if (t.includes("امروز")) return new Date(now.getTime() - 12 * 3600_000);
   if (t.includes("دیروز")) return new Date(now.getTime() - 36 * 3600_000);
-  const m = t.match(/(\d+)\s*(ثانیه|دقیقه|ساعت|روز|هفته|ماه|سال)\s*پیش/);
+  const m = t.match(/(\d+|[ء-ۿ]+)\s*(ثانیه|دقیقه|ساعت|روز|هفته|ماه|سال)\s*پیش/);
   if (!m) return null;
-  const n = Number(m[1]);
+  const rawNum = m[1];
+  const n = /^\d+$/.test(rawNum)
+    ? Number(rawNum)
+    : PERSIAN_WORD_NUMBERS[rawNum] ?? (/[۰-۹]/.test(rawNum) ? Number(rawNum.replace(/[۰-۹]/g, (d) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(d)))) : NaN);
   const unitMs: Record<string, number> = {
     ثانیه: 1_000,
     دقیقه: 60_000,
