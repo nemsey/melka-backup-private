@@ -1,0 +1,225 @@
+{
+  "directive": "DIR-DEEP-DISCOVERY-001",
+  "phase": "3 — ASH",
+  "at": "2026-12-24T00:17:56.864Z",
+  "otp": {
+    "connected": false,
+    "blocker": "ASH_OTP_REQUIRED",
+    "messageToOwner": "ASH_OTP_REQUIRED — برای تکمیل ASH، لطفاً از تنظیمات ← توکن سامانه‌ها ← کارت ASH، با شمارهٔ 09148412583 و کد پیامکی، یک‌بار اتصال بفرمایید."
+  },
+  "publicDiscovery": {
+    "probed": 15,
+    "live200": [
+      "/Advisors",
+      "/Dashboard/Properties",
+      "/Dashboard/VisitRequests"
+    ],
+    "redirectLogin": [],
+    "notFound404": [
+      "/sitemap.xml",
+      "/robots.txt",
+      "/Property/Search",
+      "/Property/Latest",
+      "/Property/Featured",
+      "/Advisors/Search",
+      "/Advisors/Top",
+      "/Request",
+      "/Request/List",
+      "/Request/Search",
+      "/Property/List"
+    ],
+    "sitemapStructure": [],
+    "probes": [
+      {
+        "path": "/sitemap.xml",
+        "status": 404,
+        "ms": 1062,
+        "size": 31759,
+        "title": "چیزی پیدا نشد | املاک آشیانه",
+        "listingCards": null,
+        "advisorCards": null,
+        "note": "موجود نیست",
+        "urlCount": 0
+      },
+      {
+        "path": "/robots.txt",
+        "status": 404,
+        "ms": 657,
+        "size": 31759,
+        "title": "چیزی پیدا نشد | املاک آشیانه",
+        "listingCards": null,
+        "advisorCards": null,
+        "note": "موجود نیست"
+      },
+      {
+        "path": "/Property/Search",
+        "status": 404,
+        "ms": 330,
+        "size": 31759,
+        "title": "چیزی پیدا نشد | املاک آشیانه",
+        "listingCards": null,
+        "advisorCards": null,
+        "note": "موجود نیست"
+      },
+      {
+        "path": "/Property/Latest",
+        "status": 404,
+        "ms": 338,
+        "size": 31759,
+        "title": "چیزی پیدا نشد | املاک آشیانه",
+        "listingCards": null,
+        "advisorCards": null,
+        "note": "موجود نیست"
+      },
+      {
+        "path": "/Property/Featured",
+        "status": 404,
+        "ms": 585,
+        "size": 31759,
+        "title": "چیزی پیدا نشد | املاک آشیانه",
+        "listingCards": null,
+        "advisorCards": null,
+        "note": "موجود نیست"
+      },
+      {
+        "path": "/Advisors/Search",
+        "status": 404,
+        "ms": 335,
+        "size": 31759,
+        "title": "چیزی پیدا نشد | املاک آشیانه",
+        "listingCards": null,
+        "advisorCards": null,
+        "note": "موجود نیست"
+      },
+      {
+        "path": "/Advisors/Top",
+        "status": 404,
+        "ms": 659,
+        "size": 31759,
+        "title": "چیزی پیدا نشد | املاک آشیانه",
+        "listingCards": null,
+        "advisorCards": null,
+        "note": "موجود نیست"
+      },
+      {
+        "path": "/Advisors",
+        "status": 200,
+        "ms": 1560,
+        "size": 82151,
+        "title": "مشاورین و کارشناسان املاک آشیانه | املاک آشیانه",
+        "listingCards": 1,
+        "advisorCards": null,
+        "note": "صفحهٔ زنده (۸۲٬۱۵۱ نویسه)"
+      },
+      {
+        "path": "/Request",
+        "status": 404,
+        "ms": 339,
+        "size": 31759,
+        "title": "چیزی پیدا نشد | املاک آشیانه",
+        "listingCards": null,
+        "advisorCards": null,
+        "note": "موجود نیست"
+      },
+      {
+        "path": "/Request/List",
+        "status": 404,
+        "ms": 743,
+        "size": 31759,
+        "title": "چیزی پیدا نشد | املاک آشیانه",
+        "listingCards": null,
+        "advisorCards": null,
+        "note": "موجود نیست"
+      },
+      {
+        "path": "/Request/Search",
+        "status": 404,
+        "ms": 328,
+        "size": 31759,
+        "title": "چیزی پیدا نشد | املاک آشیانه",
+        "listingCards": null,
+        "advisorCards": null,
+        "note": "موجود نیست"
+      },
+      {
+        "path": "/Property",
+        "status": 500,
+        "ms": 475,
+        "size": 31759,
+        "title": "چیزی پیدا نشد | املاک آشیانه",
+        "listingCards": null,
+        "advisorCards": null,
+        "note": "HTTP 500"
+      },
+      {
+        "path": "/Property/List",
+        "status": 404,
+        "ms": 575,
+        "size": 31759,
+        "title": "چیزی پیدا نشد | املاک آشیانه",
+        "listingCards": null,
+        "advisorCards": null,
+        "note": "موجود نیست"
+      },
+      {
+        "path": "/Dashboard/Properties",
+        "status": 200,
+        "ms": 1131,
+        "size": 6487,
+        "title": "ورود |  سامانه جامع املاک آشیانه",
+        "listingCards": null,
+        "advisorCards": null,
+        "note": "صفحهٔ زنده (۶٬۴۸۷ نویسه)"
+      },
+      {
+        "path": "/Dashboard/VisitRequests",
+        "status": 200,
+        "ms": 1527,
+        "size": 6490,
+        "title": "ورود |  سامانه جامع املاک آشیانه",
+        "listingCards": null,
+        "advisorCards": null,
+        "note": "صفحهٔ زنده (۶٬۴۹۰ نویسه)"
+      }
+    ]
+  },
+  "enrichment": {
+    "before": 4757,
+    "after": 4757,
+    "total": 4777,
+    "coveragePercent": 99.6,
+    "batchResult": {
+      "scanned": 20,
+      "patched": 0,
+      "failed": 20,
+      "errors": [
+        "ASH-10262: HTTP 500",
+        "ASH-11095: HTTP 500",
+        "ASH-11577: HTTP 500",
+        "ASH-13155: HTTP 500",
+        "ASH-13239: HTTP 500",
+        "ASH-15267: HTTP 500",
+        "ASH-15670: HTTP 500",
+        "ASH-15869: HTTP 500",
+        "ASH-15942: HTTP 500",
+        "ASH-15986: HTTP 500",
+        "ASH-16040: HTTP 500",
+        "ASH-16041: HTTP 500",
+        "ASH-16067: HTTP 500",
+        "ASH-16076: HTTP 500",
+        "ASH-16078: HTTP 500",
+        "ASH-16146: HTTP 500",
+        "ASH-16184: HTTP 500",
+        "ASH-16899: HTTP 500",
+        "ASH-16979: HTTP 500",
+        "ASH-17754: HTTP 500"
+      ],
+      "done": false
+    }
+  },
+  "honestNotes": [
+    "M2 (درخواست‌های بازدید) پشت login است (/Dashboard/VisitRequests) — تا اتصال OTP مالک بلاک (قانون ۱۶)",
+    "M1 مالک واقعی پشت login است (/Dashboard/Properties) — همان قید",
+    "غنی‌سازی عمومی جزئیات — مسیر مجاز و زنده"
+  ]
+}
