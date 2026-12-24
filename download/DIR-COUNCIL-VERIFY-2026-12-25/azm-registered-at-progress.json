@@ -1,0 +1,12 @@
+{
+  "directive": "DIR-COUNCIL-VERIFY-2026-12-25",
+  "step": "گام ۳-د — آذرملک (پایان)",
+  "at": "2026-12-24T19:11:12.964Z",
+  "result": {
+    "filled": 2324,
+    "httpError": 0,
+    "noDate": 0,
+    "coverage": "2324/2324"
+  },
+  "elapsedMin": 74
+}

@@ -1,0 +1,16 @@
+{
+  "directive": "DIR-COUNCIL-VERIFY-2026-12-25",
+  "at": "2026-12-24T17:47:53.150Z",
+  "regression": "ادغام ۱۴۰۵/۱۰/۱۴ ۰۰:۲۸ با سینک ۱۶:xx بازنویسی شد — این اجرا بازگردانی است",
+  "pool": {
+    "fetched": 705,
+    "withOwnerships": 705
+  },
+  "restore": {
+    "matched": 705,
+    "patched": 705,
+    "alreadyPatched": 0,
+    "noMatch": 0
+  },
+  "inDb": 705
+}

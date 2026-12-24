@@ -1,0 +1,46 @@
+======= A) DIR-TRUST-CHARTER-001 =======
+PASS A1: سند MELKA-EQUITY-CHARTER.md → size=17247B
+PASS A2: council-charter.ts + CHARTER_AUTH_STATUS → CHARTER_AUTH_STATUS=True
+   council-related cols: ['shareholderSince', 'councilMemberSince']
+PASS A3: شش دپارتمان عضو شورا در DB + تاریخ ۱۴۰۵/۱۰/۱۱ (=2027-01-01) → 6/6 · dates=1405/10/11 OK → [('ASH', '2027-01-01'), ('آذر ملک', '2027-01-01'), ('کلانشهر', '2027-01-01'), ('ملکتون', '2027-01-01'), ('ملک تبریز', '2027-01-01'), ('رویال ملک', '2027-01-01')]
+PASS A4: بخش ۹ چارتر در AGENTS.md → موجود
+PASS A5: گارد رگرسیون tests/dir-trust-charter-001.test.ts → exists=True
+PASS A6: مسیرهای عمومی بدون-اعتبارنامه ASH + MKT → ASH=True MKT=True
+
+======= B) DIR-DEEP-DISCOVERY-001 =======
+   M1: {'ashyaneh': 4810, 'azarmelk': 2324, 'kalanshahr': 753, 'melk-tabriz': 29842, 'melketun': 5790, 'royalmelk': 315}
+   M2: {'azarmelk': 233, 'kalanshahr': 2, 'melk-tabriz': 26676, 'melketun': 4008, 'royalmelk': 85}
+   M4: {'ashyaneh': 62, 'azarmelk': 34, 'kalanshahr': 33, 'melk-tabriz': 167, 'melketun': 92, 'royalmelk': 6}
+PASS B1: M1 کلانشهر >= 740 → KSH M1=753
+PASS B1b: ownerships روی استخر authed KSH → rows with ownership in detailsJson=705
+PASS B2: M2 رویال‌ملک = 85 کامل → RLM M2=85
+PASS B2b: RLM M2 نام 100% + موبایل 100% → name=85/85 mobile=85/85
+PASS B3: M1 آشیانه ~4810 (غنی‌سازی 99.6%) → ASH M1=4810
+PASS B3b: غنی‌سازی جزئیات ASH → detailEnriched=4757
+PASS B4: M1 ملکتون >= 5790 → MKT M1=5790
+PASS B5: AuditLog KSH_DEEP_DISCOVERY >= 100 → count=183
+PASS B5: AuditLog RLM_DEEP_DISCOVERY >= 100 → count=137
+PASS B5: AuditLog ASH_DEEP_DISCOVERY >= 30 → count=38
+PASS B5: AuditLog MKT_DEEP_DISCOVERY >= 50 → count=130
+PASS B5: AuditLog KSH_ESTATE_POOL >= 10 → count=17
+
+======= C) DIR-KSH-RLM-AZM-MIRROR-001 =======
+PASS C1: KSH M2=2 · نام 2/2 · قیمت 2/2 → total=2 name=2 price=2
+PASS C2: RLM M2 قیمت = سقف کامل منبع (۶۲/۶۲) → db=62 · source=62 (سقف ۶۲ · «۶۴» گزارش = KSH۲+RLM۶۲)
+PASS C3: KSH M4>=32 موبایل 100% · RLM M4=6 موبایل 100% → KSH=33/33 · RLM=6/6
+PASS C4: AuditLog MIRROR_001_* >= 100 → count=151
+       ('MIRROR_001_P1_E', 82)
+       ('MIRROR_001_P1_D', 35)
+       ('MIRROR_001_P1_B', 18)
+       ('MIRROR_001_P1_C', 6)
+       ('MIRROR_001_P1_A', 5)
+       ('MIRROR_001_PHASE0', 2)
+       ('MIRROR_001_M2_KSH_NEW', 2)
+       ('MIRROR_001_M4_KSH_NEW', 1)
+PASS C5b: شاخص «کل کارشناسان و کارکنان» حفظ → KPI موجود
+PASS C6: MIRROR_001_M2_KSH_NEW در AuditLog → count=2
+
+======= D) سرور زنده =======
+PASS D1: سرور زنده + بیلد == HEAD → buildId=ec8e843-20261224-1824 gitSha=ec8e843 HEAD=ec8e8436
+
+======= نتیجه: 25/25 بررسی سبز =======

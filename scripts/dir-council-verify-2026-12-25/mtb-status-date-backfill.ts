@@ -17,7 +17,15 @@ import { refreshArmTokenPairFromVault } from "@/lib/integrations/jahat/tabriz-no
 import { PrismaClient } from "@prisma/client";
 
 const OUT = "download/DIR-COUNCIL-VERIFY-2026-12-25/mtb-status-date-backfill.json";
-const PAGE_SIZE = Number(process.env.MTB_PAGE_SIZE ?? 200);
+const SWEEP_PATH = "download/DIR-COUNCIL-VERIFY-2026-12-25/mtb-swept-pages.json";
+/** صفحاتی که در اجراهای قبلی کامل جاروب شده‌اند — ازسرگیری بدون اسکن مجدد (رله کند است) */
+async function loadSwept(): Promise<Set<number>> {
+  try { return new Set(JSON.parse(await Bun.file(SWEEP_PATH).text()) as number[]); } catch { return new Set(); }
+}
+async function saveSwept(set: Set<number>): Promise<void> {
+  await Bun.write(SWEEP_PATH, JSON.stringify([...set].sort((a, b) => a - b)));
+}
+const PAGE_SIZE = Number(process.env.MTB_PAGE_SIZE ?? 50);
 const PAGE_DELAY_MS = 400; // مؤدب به مبدأ (عین سینک رسمی)
 
 type ArmRow = { code?: string; propertyCode?: string; status?: Array<{ date?: string }> | null };
@@ -58,19 +66,35 @@ async function main() {
     select: { id: true, propertyCode: true },
   });
   const missingByCode = new Map(missing.map((m) => [m.propertyCode, m.id]));
-  console.log(`ردیف‌های فاقد تاریخ وضعیت (با متن وضعیت): ${missingByCode.size}`);
+  const swept = await loadSwept();
+  console.log(`ردیف‌های فاقد تاریخ وضعیت (با متن وضعیت): ${missingByCode.size} · صفحات جاروب‌شدهٔ قبلی: ${swept.size}`);
 
   /* ۳) جاروی صفحات — وصلهٔ افزایشی */
   let patched = 0, seen = 0, pages = 0, withDateRows = 0, noDateInSource = 0;
   const samples: Array<{ code: string; date: string }> = [];
-  for (let page = 1; page <= totalPages + 2; page++) {
-    const res = await armCall<unknown>({
-      path: "properties/list", baseUrl: cfg.armApiBase, token,
-      query: { page, limit: PAGE_SIZE }, timeoutMs: 60_000, maxRetries: 1,
-    }).catch(() => null);
-    if (!res) break;
-    const rows = ((res as { data?: unknown }).data ?? []) as ArmRow[];
+  // صفحات: مقاوم به خطای رله — هر صفحه دو تلاش، سپس پرش (دور بعدی همان‌جا را می‌گیرد)
+  const pageMax = Math.max(Math.ceil(total / PAGE_SIZE), 1);
+  let consecutiveFail = 0;
+  const failedPages: number[] = [];
+  for (let page = 1; page <= pageMax + 2; page++) {
+    if (swept.has(page)) continue; // ازسرگیری — این صفحه در اجرای قبلی کامل جاروب شد
+    let res: unknown = null;
+    let got = false;
+    for (let attempt = 0; attempt < 2 && !got; attempt++) {
+      res = await armCall<unknown>({
+        path: "properties/list", baseUrl: cfg.armApiBase, token,
+        query: { page, limit: PAGE_SIZE }, timeoutMs: 60_000, maxRetries: 0,
+      }).catch(() => null);
+      if (res) got = true;
+      else await new Promise((r) => setTimeout(r, 3_000));
+    }
+    if (!res) { consecutiveFail++; failedPages.push(page); if (consecutiveFail >= 5) { console.log(`  پنج صفحهٔ پیاپی ناموفق — دور پایان یافت (صفحهٔ ${page})`); break; } continue; }
+    consecutiveFail = 0;
+    const dPage = ((res as { data?: Record<string, unknown> }).data ?? {}) as { list?: unknown };
+    const rows = (dPage.list ?? []) as ArmRow[];
     if (!Array.isArray(rows) || rows.length === 0) break;
+    swept.add(page);
+    if (swept.size % 5 === 0) await saveSwept(swept);
     pages++;
     for (const row of rows) {
       seen++;
@@ -106,19 +130,20 @@ async function main() {
     directive: "DIR-COUNCIL-VERIFY-2026-12-25",
     step: "گام ۳-ه — تاریخ وضعیت ملک تبریز از properties/list اهرم‌دار ARM",
     at: new Date().toISOString(),
-    result: { pages, seen, patched, noDateInSource, remainingMissing: missingByCode.size, coverage: `${withDate}/${totalMtb}` },
+    result: { pages, seen, patched, noDateInSource, remainingMissing: missingByCode.size, failedPages, coverage: `${withDate}/${totalMtb}` },
     samples,
   }, null, 2));
 
-  console.log(`═══ نتیجه: pages=${pages} · seen=${seen} · patched=${patched} · مانده=${missingByCode.size}`);
+  await saveSwept(swept);
+  console.log(`═══ نتیجه: pages=${pages} · seen=${seen} · patched=${patched} · مانده=${missingByCode.size} · جاروب‌شده=${swept.size}`);
   console.log(`پوشش تاریخ وضعیت ملک تبریز: ${withDate}/${totalMtb}`);
   await db.$disconnect();
 }
 
 /* مبدأ ARM گاهی خاموش/کند است (شاهد زنده: پروب ۲۰۲۶-۱۲-۲۵) — ازسرگیری با
  * پس‌عزیمت: تا ۱۲ دورِ ۵دقیقه‌ای (≈۱ ساعت) — هر دور فقط ردیف‌های مانده را می‌خواند. */
-const MAX_ROUNDS = Number(process.env.MTB_MAX_ROUNDS ?? 12);
-const ROUND_GAP_MS = 5 * 60_000;
+const MAX_ROUNDS = Number(process.env.MTB_MAX_ROUNDS ?? 20);
+const ROUND_GAP_MS = 3 * 60_000;
 let round = 0;
 async function runWithRetry() {
   for (;;) {

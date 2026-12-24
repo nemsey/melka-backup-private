@@ -1,0 +1,14 @@
+{
+  "directive": "DIR-COUNCIL-VERIFY-2026-12-25",
+  "step": "گام ۳-ه — تاریخ وضعیت ملک تبریز از properties/list اهرم‌دار ARM",
+  "at": "2026-12-24T18:51:22.129Z",
+  "result": {
+    "pages": 0,
+    "seen": 0,
+    "patched": 0,
+    "noDateInSource": 0,
+    "remainingMissing": 3884,
+    "coverage": "25958/29842"
+  },
+  "samples": []
+}

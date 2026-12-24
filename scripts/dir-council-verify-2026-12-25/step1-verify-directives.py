@@ -82,7 +82,13 @@ t, nm, pr = cur.fetchone()
 check("C1: KSH M2=2 · نام 2/2 · قیمت 2/2", t == 2 and nm == 2 and pr == 2, f"total={t} name={nm} price={pr}")
 cur.execute("SELECT COUNT(*) FROM RequestRecord WHERE tenantId='royalmelk' AND (priceFrom IS NOT NULL OR priceTo IS NOT NULL)")
 rp = cur.fetchone()[0]
-check("C2: RLM M2 قیمت >= 64", rp >= 64, f"price rows={rp}")
+# DIR-COUNCIL-VERIFY-2026-12-25 — راستی‌آزمایی سقف منبع: ۸۵ جزئیات خام clientEstateRequest/get
+# فقط برای ۶۲ ردیف RLM قیمت دارد؛ DB باید همان ۶۲/۶۲ را کامل داشته باشد
+# (عدد «قیمت ۶۲→۶۴» گزارش DIR-KSH-RLM-AZM-MIRROR-001 مجموع KSH+RLM بود — برچسب‌گذاری نادقیق، نه شکاف داده)
+import json as _json
+_raw = _json.load(open("/home/z/my-project/download/DIR-KSH-RLM-AZM-MIRROR-001/phase234-request-details.raw.json"))
+_rlm_src = [x for x in _raw if x.get("dept") == "royalmelk" and ((x.get("er") or {}).get("minTotalPrice") or (x.get("er") or {}).get("maxTotalPrice"))]
+check("C2: RLM M2 قیمت = سقف کامل منبع (۶۲/۶۲)", rp == len(_rlm_src) == 62, f"db={rp} · source={len(_rlm_src)} (سقف ۶۲ · «۶۴» گزارش = KSH۲+RLM۶۲)")
 cur.execute("SELECT COUNT(*), SUM(CASE WHEN mobile IS NOT NULL THEN 1 ELSE 0 END) FROM ExpertProfile WHERE tenantId='kalanshahr'")
 kt, km = cur.fetchone()
 cur.execute("SELECT COUNT(*), SUM(CASE WHEN mobile IS NOT NULL THEN 1 ELSE 0 END) FROM ExpertProfile WHERE tenantId='royalmelk'")
@@ -105,7 +111,10 @@ print("======= D) سرور زنده =======")
 try:
     with urllib.request.urlopen("http://localhost:3000/api/version", timeout=8) as resp:
         v = json.loads(resp.read().decode())
-    check("D1: سرور زنده + بیلد == HEAD", v.get("gitSha", "").startswith("97059bf6"), f"buildId={v.get('buildId')} gitSha={v.get('gitSha')}")
+    import subprocess as _sp
+    _head = _sp.run(["git", "-C", "/home/z/my-project", "rev-parse", "--short", "HEAD"], capture_output=True, text=True).stdout.strip()
+    _live = str(v.get("gitSha", "")); _ok = _head.startswith(_live) or _live.startswith(_head)
+    check("D1: سرور زنده + بیلد == HEAD", _ok, f"buildId={v.get('buildId')} gitSha={_live} HEAD={_head}")
 except Exception as e:
     check("D1: سرور زنده", False, str(e))
 
