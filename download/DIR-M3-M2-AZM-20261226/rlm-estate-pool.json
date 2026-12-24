@@ -1,0 +1,19 @@
+استخر RLM: 213 املاک (meta.total=213)
+{
+ "directive": "DIR-RLM-ESTATE-POOL-2026-12-26",
+ "step": "گام سوم مالک — همان مسیر M2 برای M1",
+ "at": "2026-12-24T23:19:10.890Z",
+ "endpoint": "/api/v1/estate/getList (Bearer USER)",
+ "pool": {
+  "metaTotal": 213,
+  "fetched": 213,
+  "withOwnerships": 213,
+  "patched": 213,
+  "noTarget": 0
+ },
+ "m4Advisers": {
+  "distinctAdvisers": 6,
+  "mobilesFilled": 0
+ },
+ "honestNote": "تماس متن مالک (نام/موبایل) پشت اندپوینت‌های نقش مشاور است (user/owner/getList → 403) — مالکیت با userId+percentage در detailsJson ثبت شد؛ عین وضعیت کلانشهر"
+}

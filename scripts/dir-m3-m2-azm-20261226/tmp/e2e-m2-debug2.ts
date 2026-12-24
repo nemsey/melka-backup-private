@@ -1,0 +1,20 @@
+import { chromium } from "playwright";
+const code = String(process.env.MASTER_ACCESS_CODE ?? "80211186");
+const browser = await chromium.launch();
+const page = await (await browser.newContext({ viewport: { width: 420, height: 900 } })).newPage();
+await page.goto("http://127.0.0.1:3000/", { waitUntil: "networkidle", timeout: 60_000 });
+await page.waitForTimeout(1200);
+await page.locator('input[type="password"]').first().fill(code);
+await page.locator("button", { hasText: "ورود به ملکا" }).click();
+await page.waitForTimeout(7000);
+await page.locator('button[aria-label*="درخواست"]').first().click();
+// صبر برای پنل ایجنت + جست‌وجوی کل متن
+await page.waitForFunction(() => document.body.innerText.includes("حجم کاتالوگ درخواست") || document.body.innerText.includes("تازگی جریان ثبت درخواست"), { timeout: 45000 }).catch(() => null);
+const t = await page.evaluate(() => document.body.innerText);
+console.log("بینش حجم:", t.includes("حجم کاتالوگ درخواست"));
+console.log("بینش تازگی:", t.includes("تازگی جریان ثبت درخواست"));
+console.log("پنل ایجنت هوشمند:", t.includes("ایجنت هوشمند"));
+const agentHeaders = t.split("\n").filter((l: string) => l.includes("بینش") || l.includes("ایجنت")).slice(0, 6);
+console.log("سطرهای مرتبط:", JSON.stringify(agentHeaders));
+await page.screenshot({ path: "/home/z/my-project/download/DIR-M3-M2-AZM-20261226/screens/02b-m2-agent-panel.png" });
+await browser.close();

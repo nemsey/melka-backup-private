@@ -1,0 +1,10 @@
+import { db } from "@/lib/db";
+import { getJahatDepartment } from "@/lib/integrations/jahat/departments";
+import { readMotherSession } from "@/lib/integrations/jahat/session-vault";
+const dept = getJahatDepartment("royalmelk")!;
+const sess = await readMotherSession(db, "royalmelk");
+const token = sess?.token ?? null;
+const res = await fetch(`${dept.apiBase}/api/v1/public/estate/ab7b65ec-7038-4bbd-9c5c-03b68dab86a2`, { headers: { Accept: "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) }, cache: "no-store" });
+const j = await res.json() as { data?: Record<string, unknown> };
+console.log(JSON.stringify(j.data, null, 1).slice(0, 4000));
+await db.$disconnect();

@@ -1,0 +1,7 @@
+{
+ "m3_mtb_request_codes": 572,
+ "m3_mtb_property_codes": 474,
+ "live_probe_verdict": "همهٔ کدهای غایب با requests/list?code=X و properties/list?code=X پروب شدند: NOT-FOUND — ARM رکورد را پس از معامله حذف می‌کند (استخر فعال منبع ۲۱٬۹۴۱؛ کاتالوگ محلی ۲۶٬۶۷۶ ابرمجموعه است)",
+ "tx_creator_fallback": 884,
+ "azm_junk_cleaned": 144
+}
