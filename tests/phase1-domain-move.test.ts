@@ -161,7 +161,10 @@ describe("P1-02 / ادعاهای ساختاری — پنج صفحه فقط فر�
     const checks: Array<[string, string]> = [
       ["transactions-contracts/TransactionsTab.tsx", "txTypeMonthlySeries"],
       // P6530/گام ۴ — cooperationDegree با حذف تعاملات رفت؛ آمار خانواده‌ای M4 از expertFamilyStats
-      ["experts/ExpertsPage.tsx", "expertFamilyStats"],
+      // گام دوم (DIR-COUNCIL-VERIFY-2026-12-25 — حذف فراکامل مبایعه/اجاره از M4):
+      // شاخص‌های مبایعه/اجاره از کاشی M4 حذف شدند → expertFamilyStats دیگر در صفحه نیست؛
+      // باقی‌ماندهٔ آماری M4 (دارای شعبه) از expertWithBranchCount همان ماژول می‌آید.
+      ["experts/ExpertsPage.tsx", "expertWithBranchCount"],
     ];
     for (const [page, fn] of checks) {
       const c = readFileSync(join(TILES, page), "utf8");
