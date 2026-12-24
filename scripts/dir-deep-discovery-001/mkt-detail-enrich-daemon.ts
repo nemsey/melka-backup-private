@@ -65,7 +65,8 @@ function parseAdvert(html: string): AdvertDetail | null {
   };
   const label = (v: unknown): string | undefined => {
     if (v == null || typeof v !== "object") return undefined;
-    const l = (v as Record<string, unknown>).label;
+    const o = v as Record<string, unknown>;
+    const l = o.label ?? o.name; // برچسب (enumها) یا نام (neighborhood/city/province)
     return typeof l === "string" && l.trim() !== "" ? l.trim() : undefined;
   };
   return {
