@@ -37,7 +37,12 @@ def prepare_ws():
     (درس 20:50: git archive تازه وصلهٔ cd را بازمی‌گرداند → هر بار دوباره وصله می‌زنیم)
     (درس DIR-STATIC-500-002 14:00: فضای کاری هرگز «تمیز فرض» نمی‌شود — هر
      پسماندی از اجراهای قبلی (به‌ویژه سیم‌لینک/دایرکتوری WS/.next که گارد پوسته
-     بیلد رسمی را برای همیشه می‌بندد) پیش از بیلد پاک می‌شود.)"""
+     بیلد رسمی را برای همیشه می‌بندد) پیش از بیلد پاک می‌شود.)
+    (درس DIR-CSS-RESILIENCE-003 15:44: پلتفرم ‎/home/z را بین فراخوانی‌ها پاک
+     می‌کند → WS غایب = tar فوراً می‌میرد (BrokenPipe روی stdin.write) و دیمن
+     بی‌صدا می‌مُرد. درمان: makedirs پیش از tar + منبع node_modules = REPO.)"""
+    import os as _os
+    _os.makedirs(WS, exist_ok=True)  # DIR-CSS-RESILIENCE-003 — پاک‌شدن فرا-پروژه
     # ── پاکسازی پسماند فرا-مهم: WS/.next از هر نوعی (سیم‌لینک/دایرکتوری/فایل) ──
     # حادثهٔ 2026-11-20 14:03-14:40: سیم‌لینک یتیم WS/.next → store/next باعث شد
     # گارد پوسته build-with-parking.sh هر بیلد رسمی را در همان ۲ ثانیهٔ اول
@@ -88,11 +93,14 @@ def prepare_ws():
         open(f"{WS}/.git/config", "w").write(
             "[core]\n\trepositoryformatversion = 0\n\tfilemode = true\n\tbare = false\n")
     # node_modules: هاردلینک از فروشگاه اگر غایب/ناقص است
-    if not os.path.exists(f"{WS}/node_modules/.bin/next") and os.path.exists(f"{STORE}/node_modules/.bin/next"):
-        shutil.rmtree(f"{WS}/node_modules", ignore_errors=True)
-        subprocess.run(["cp", "-al", f"{STORE}/node_modules", f"{WS}/node_modules"],
-                       check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        log("ws node_modules restored from store")
+    # DIR-CSS-RESILIENCE-003: فروشگاه هم پاک شده؟ → از ریشهٔ پروژه (هرگز پاک نمی‌شود)
+    for nm_src in (f"{STORE}/node_modules", f"{REPO}/node_modules"):
+        if not _os.path.exists(f"{WS}/node_modules/.bin/next") and _os.path.exists(f"{nm_src}/.bin/next"):
+            shutil.rmtree(f"{WS}/node_modules", ignore_errors=True)
+            subprocess.run(["cp", "-al", nm_src, f"{WS}/node_modules"],
+                           check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            log(f"ws node_modules restored from {nm_src}")
+            break
     return sha
 
 

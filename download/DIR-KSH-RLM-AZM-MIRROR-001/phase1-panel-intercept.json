@@ -1,0 +1,943 @@
+{
+  "at": "2026-12-24T15:24:37.168Z",
+  "all": {
+    "KSH": [
+      {
+        "page": "/dashboard",
+        "method": "GET",
+        "url": "https://api.kalanshahr.com/api/v1/crm/getAllAgenda?from=2026-12-19T00%3A00%3A00.000%2B03%3A30&to=2026-12-25T23%3A59%3A59.999%2B03%3A30&page=1&limit=2000",
+        "status": 401,
+        "rows": "?",
+        "ms": 0
+      },
+      {
+        "page": "/dashboard",
+        "method": "GET",
+        "url": "https://api.kalanshahr.com/api/v1/guide/me",
+        "status": 401,
+        "rows": "?",
+        "ms": 0
+      },
+      {
+        "page": "/dashboard",
+        "method": "GET",
+        "url": "https://api.kalanshahr.com/api/v1/crm/undatedTasks?",
+        "status": 401,
+        "rows": "?",
+        "ms": 0
+      },
+      {
+        "page": "/dashboard",
+        "method": "GET",
+        "url": "https://api.kalanshahr.com/api/v1/user/getUser",
+        "status": 401,
+        "rows": "?",
+        "ms": 0
+      },
+      {
+        "page": "/dashboard",
+        "method": "GET",
+        "url": "https://api.kalanshahr.com/api/v1/collab/inbox",
+        "status": 401,
+        "rows": "?",
+        "ms": 0
+      },
+      {
+        "page": "/dashboard",
+        "method": "GET",
+        "url": "https://api.kalanshahr.com/api/v1/crm/nextWork?",
+        "status": 401,
+        "rows": "?",
+        "ms": 0
+      },
+      {
+        "page": "/dashboard",
+        "method": "GET",
+        "url": "https://api.kalanshahr.com/api/v1/crm/getAllAgenda?from=2026-09-25T00%3A00%3A00.000%2B03%3A30&to=2026-12-24T23%3A59%3A59.999%2B03%3A30&statuses=OVERDUE&page=1&limit=1000",
+        "status": 401,
+        "rows": "?",
+        "ms": 0
+      },
+      {
+        "page": "/dashboard",
+        "method": "GET",
+        "url": "https://api.kalanshahr.com/api/v1/notifications?page=1&limit=20",
+        "status": 401,
+        "rows": "?",
+        "ms": 0
+      },
+      {
+        "page": "/dashboard",
+        "method": "GET",
+        "url": "https://api.kalanshahr.com/api/v1/notifications/count?read=false",
+        "status": 401,
+        "rows": "?",
+        "ms": 0
+      },
+      {
+        "page": "/dashboard",
+        "method": "GET",
+        "url": "https://api.kalanshahr.com/api/v1/crm/agendaOrder?day=2026-12-24",
+        "status": 401,
+        "rows": "?",
+        "ms": 0
+      },
+      {
+        "page": "/dashboard",
+        "method": "POST",
+        "url": "https://api.kalanshahr.com/api/v1/user/requestNewAccessTokenWithRefreshToken",
+        "status": 201,
+        "rows": "?",
+        "ms": 0
+      },
+      {
+        "page": "/dashboard",
+        "method": "POST",
+        "url": "https://api.kalanshahr.com/api/v1/user/requestNewAccessTokenWithRefreshToken",
+        "status": 201,
+        "rows": "?",
+        "ms": 0
+      },
+      {
+        "page": "/dashboard",
+        "method": "POST",
+        "url": "https://api.kalanshahr.com/api/v1/user/requestNewAccessTokenWithRefreshToken",
+        "status": 201,
+        "rows": "?",
+        "ms": 0
+      },
+      {
+        "page": "/dashboard",
+        "method": "POST",
+        "url": "https://api.kalanshahr.com/api/v1/user/requestNewAccessTokenWithRefreshToken",
+        "status": 201,
+        "rows": "?",
+        "ms": 0
+      },
+      {
+        "page": "/dashboard",
+        "method": "POST",
+        "url": "https://api.kalanshahr.com/api/v1/user/requestNewAccessTokenWithRefreshToken",
+        "status": 201,
+        "rows": "?",
+        "ms": 0
+      },
+      {
+        "page": "/dashboard",
+        "method": "POST",
+        "url": "https://api.kalanshahr.com/api/v1/user/requestNewAccessTokenWithRefreshToken",
+        "status": 201,
+        "rows": "?",
+        "ms": 0
+      },
+      {
+        "page": "/dashboard",
+        "method": "POST",
+        "url": "https://api.kalanshahr.com/api/v1/user/requestNewAccessTokenWithRefreshToken",
+        "status": 201,
+        "rows": "?",
+        "ms": 0
+      },
+      {
+        "page": "/dashboard",
+        "method": "POST",
+        "url": "https://api.kalanshahr.com/api/v1/user/requestNewAccessTokenWithRefreshToken",
+        "status": 201,
+        "rows": "?",
+        "ms": 0
+      },
+      {
+        "page": "/dashboard",
+        "method": "POST",
+        "url": "https://api.kalanshahr.com/api/v1/user/requestNewAccessTokenWithRefreshToken",
+        "status": 201,
+        "rows": "?",
+        "ms": 0
+      },
+      {
+        "page": "/dashboard",
+        "method": "POST",
+        "url": "https://api.kalanshahr.com/api/v1/user/requestNewAccessTokenWithRefreshToken",
+        "status": 201,
+        "rows": "?",
+        "ms": 0
+      },
+      {
+        "page": "/dashboard",
+        "method": "GET",
+        "url": "https://api.kalanshahr.com/api/v1/crm/getAllAgenda?from=2026-12-19T00%3A00%3A00.000%2B03%3A30&to=2026-12-25T23%3A59%3A59.999%2B03%3A30&page=1&limit=2000",
+        "status": 200,
+        "rows": 0,
+        "ms": 0
+      },
+      {
+        "page": "/dashboard",
+        "method": "GET",
+        "url": "https://api.kalanshahr.com/api/v1/crm/undatedTasks?",
+        "status": 200,
+        "rows": 0,
+        "ms": 0
+      },
+      {
+        "page": "/dashboard",
+        "method": "GET",
+        "url": "https://api.kalanshahr.com/api/v1/guide/me",
+        "status": 200,
+        "rows": "obj",
+        "ms": 0,
+        "keys": "state,isManager,createdAt,setup,missions"
+      },
+      {
+        "page": "/dashboard",
+        "method": "GET",
+        "url": "https://api.kalanshahr.com/api/v1/clientEstateRequest/atRisk",
+        "status": 200,
+        "rows": 0,
+        "ms": 0
+      },
+      {
+        "page": "/dashboard",
+        "method": "GET",
+        "url": "https://api.kalanshahr.com/api/v1/user/getUser",
+        "status": 200,
+        "rows": "obj",
+        "ms": 0,
+        "keys": "id,email,firstName,lastName,phoneNumber,isActive,accessPerms,birthDate,education,avatar,currentResidence,job"
+      },
+      {
+        "page": "/dashboard",
+        "method": "GET",
+        "url": "https://api.kalanshahr.com/api/v1/collab/inbox",
+        "status": 403,
+        "rows": "?",
+        "ms": 0
+      },
+      {
+        "page": "/dashboard",
+        "method": "GET",
+        "url": "https://api.kalanshahr.com/api/v1/crm/nextWork?",
+        "status": 200,
+        "rows": 0,
+        "ms": 0
+      },
+      {
+        "page": "/dashboard",
+        "method": "GET",
+        "url": "https://api.kalanshahr.com/api/v1/crm/getAllAgenda?from=2026-09-25T00%3A00%3A00.000%2B03%3A30&to=2026-12-24T23%3A59%3A59.999%2B03%3A30&statuses=OVERDUE&page=1&limit=1000",
+        "status": 200,
+        "rows": 0,
+        "ms": 0
+      },
+      {
+        "page": "/dashboard",
+        "method": "GET",
+        "url": "https://api.kalanshahr.com/api/v1/notifications?page=1&limit=20",
+        "status": 200,
+        "rows": "obj",
+        "ms": 0,
+        "keys": "data,total,page,limit,totalPages"
+      },
+      {
+        "page": "/dashboard",
+        "method": "GET",
+        "url": "https://api.kalanshahr.com/api/v1/notifications/count?read=false",
+        "status": 200,
+        "rows": "obj",
+        "ms": 0,
+        "keys": "message,count"
+      },
+      {
+        "page": "/dashboard",
+        "method": "GET",
+        "url": "https://api.kalanshahr.com/api/v1/crm/agendaOrder?day=2026-12-24",
+        "status": 200,
+        "rows": "obj",
+        "ms": 0,
+        "keys": "day,keys"
+      },
+      {
+        "page": "/dashboard",
+        "method": "GET",
+        "url": "https://api.kalanshahr.com/api/v1/collab/inbox",
+        "status": 403,
+        "rows": "?",
+        "ms": 0
+      },
+      {
+        "page": "/dashboard",
+        "method": "GET",
+        "url": "https://api.kalanshahr.com/api/v1/collab/inbox",
+        "status": 403,
+        "rows": "?",
+        "ms": 0
+      },
+      {
+        "page": "/dashboard",
+        "method": "GET",
+        "url": "https://api.kalanshahr.com/api/v1/crm/agendaOrder?day=2026-12-24",
+        "status": 200,
+        "rows": "obj",
+        "ms": 0,
+        "keys": "day,keys"
+      },
+      {
+        "page": "/dashboard",
+        "method": "GET",
+        "url": "https://api.kalanshahr.com/api/v1/collab/inbox",
+        "status": 403,
+        "rows": "?",
+        "ms": 0
+      },
+      {
+        "page": "/dashboard",
+        "method": "GET",
+        "url": "https://api.kalanshahr.com/api/v1/notifications/count?read=false",
+        "status": 200,
+        "rows": "obj",
+        "ms": 0,
+        "keys": "message,count"
+      },
+      {
+        "page": "/dashboard",
+        "method": "GET",
+        "url": "https://api.kalanshahr.com/api/v1/notifications?page=1&limit=20",
+        "status": 200,
+        "rows": "obj",
+        "ms": 0,
+        "keys": "data,total,page,limit,totalPages"
+      },
+      {
+        "page": "/dashboard",
+        "method": "GET",
+        "url": "https://api.kalanshahr.com/api/v1/crm/getAllAgenda?from=2026-12-19T00%3A00%3A00.000%2B03%3A30&to=2026-12-25T23%3A59%3A59.999%2B03%3A30&page=1&limit=2000",
+        "status": 200,
+        "rows": 0,
+        "ms": 0
+      },
+      {
+        "page": "/dashboard",
+        "method": "GET",
+        "url": "https://api.kalanshahr.com/api/v1/guide/me",
+        "status": 200,
+        "rows": "obj",
+        "ms": 0,
+        "keys": "state,isManager,createdAt,setup,missions"
+      },
+      {
+        "page": "/dashboard",
+        "method": "GET",
+        "url": "https://api.kalanshahr.com/api/v1/user/getUser",
+        "status": 200,
+        "rows": "obj",
+        "ms": 0,
+        "keys": "id,email,firstName,lastName,phoneNumber,isActive,accessPerms,birthDate,education,avatar,currentResidence,job"
+      },
+      {
+        "page": "/dashboard",
+        "method": "GET",
+        "url": "https://api.kalanshahr.com/api/v1/crm/undatedTasks?",
+        "status": 200,
+        "rows": 0,
+        "ms": 0
+      },
+      {
+        "page": "/dashboard",
+        "method": "GET",
+        "url": "https://api.kalanshahr.com/api/v1/crm/getAllAgenda?from=2026-09-25T00%3A00%3A00.000%2B03%3A30&to=2026-12-24T23%3A59%3A59.999%2B03%3A30&statuses=OVERDUE&page=1&limit=1000",
+        "status": 200,
+        "rows": 0,
+        "ms": 0
+      },
+      {
+        "page": "/dashboard",
+        "method": "GET",
+        "url": "https://api.kalanshahr.com/api/v1/crm/nextWork?",
+        "status": 200,
+        "rows": 0,
+        "ms": 0
+      },
+      {
+        "page": "/dashboard",
+        "method": "GET",
+        "url": "https://api.kalanshahr.com/api/v1/clientEstateRequest/atRisk",
+        "status": 200,
+        "rows": 0,
+        "ms": 0
+      },
+      {
+        "page": "/dashboard",
+        "method": "GET",
+        "url": "https://api.kalanshahr.com/api/v1/collab/inbox",
+        "status": 403,
+        "rows": "?",
+        "ms": 0
+      },
+      {
+        "page": "/dashboard",
+        "method": "GET",
+        "url": "https://api.kalanshahr.com/api/v1/collab/inbox",
+        "status": 403,
+        "rows": "?",
+        "ms": 0
+      }
+    ],
+    "RLM": [
+      {
+        "page": "/dashboard",
+        "method": "GET",
+        "url": "https://api.royalmelk.com/api/v1/notifications?page=1&limit=20",
+        "status": 401,
+        "rows": "?",
+        "ms": 0
+      },
+      {
+        "page": "/dashboard",
+        "method": "GET",
+        "url": "https://api.royalmelk.com/api/v1/collab/inbox",
+        "status": 401,
+        "rows": "?",
+        "ms": 0
+      },
+      {
+        "page": "/dashboard",
+        "method": "GET",
+        "url": "https://api.royalmelk.com/api/v1/crm/agendaOrder?day=2026-12-24",
+        "status": 401,
+        "rows": "?",
+        "ms": 0
+      },
+      {
+        "page": "/dashboard",
+        "method": "GET",
+        "url": "https://api.royalmelk.com/api/v1/crm/nextWork?",
+        "status": 401,
+        "rows": "?",
+        "ms": 0
+      },
+      {
+        "page": "/dashboard",
+        "method": "GET",
+        "url": "https://api.royalmelk.com/api/v1/user/getUser",
+        "status": 401,
+        "rows": "?",
+        "ms": 0
+      },
+      {
+        "page": "/dashboard",
+        "method": "GET",
+        "url": "https://api.royalmelk.com/api/v1/notifications/count?read=false",
+        "status": 401,
+        "rows": "?",
+        "ms": 0
+      },
+      {
+        "page": "/dashboard",
+        "method": "GET",
+        "url": "https://api.royalmelk.com/api/v1/crm/undatedTasks?",
+        "status": 401,
+        "rows": "?",
+        "ms": 0
+      },
+      {
+        "page": "/dashboard",
+        "method": "GET",
+        "url": "https://api.royalmelk.com/api/v1/crm/getAllAgenda?from=2026-12-19T00%3A00%3A00.000%2B03%3A30&to=2026-12-25T23%3A59%3A59.999%2B03%3A30&page=1&limit=2000",
+        "status": 401,
+        "rows": "?",
+        "ms": 0
+      },
+      {
+        "page": "/dashboard",
+        "method": "GET",
+        "url": "https://api.royalmelk.com/api/v1/guide/me",
+        "status": 401,
+        "rows": "?",
+        "ms": 0
+      },
+      {
+        "page": "/dashboard",
+        "method": "GET",
+        "url": "https://api.royalmelk.com/api/v1/crm/getAllAgenda?from=2026-09-25T00%3A00%3A00.000%2B03%3A30&to=2026-12-24T23%3A59%3A59.999%2B03%3A30&statuses=OVERDUE&page=1&limit=1000",
+        "status": 401,
+        "rows": "?",
+        "ms": 0
+      },
+      {
+        "page": "/dashboard",
+        "method": "POST",
+        "url": "https://api.royalmelk.com/api/v1/user/requestNewAccessTokenWithRefreshToken",
+        "status": 201,
+        "rows": "?",
+        "ms": 0
+      },
+      {
+        "page": "/dashboard",
+        "method": "POST",
+        "url": "https://api.royalmelk.com/api/v1/user/requestNewAccessTokenWithRefreshToken",
+        "status": 201,
+        "rows": "?",
+        "ms": 0
+      },
+      {
+        "page": "/dashboard",
+        "method": "POST",
+        "url": "https://api.royalmelk.com/api/v1/user/requestNewAccessTokenWithRefreshToken",
+        "status": 201,
+        "rows": "?",
+        "ms": 0
+      },
+      {
+        "page": "/dashboard",
+        "method": "POST",
+        "url": "https://api.royalmelk.com/api/v1/user/requestNewAccessTokenWithRefreshToken",
+        "status": 201,
+        "rows": "?",
+        "ms": 0
+      },
+      {
+        "page": "/dashboard",
+        "method": "POST",
+        "url": "https://api.royalmelk.com/api/v1/user/requestNewAccessTokenWithRefreshToken",
+        "status": 201,
+        "rows": "?",
+        "ms": 0
+      },
+      {
+        "page": "/dashboard",
+        "method": "POST",
+        "url": "https://api.royalmelk.com/api/v1/user/requestNewAccessTokenWithRefreshToken",
+        "status": 201,
+        "rows": "?",
+        "ms": 0
+      },
+      {
+        "page": "/dashboard",
+        "method": "POST",
+        "url": "https://api.royalmelk.com/api/v1/user/requestNewAccessTokenWithRefreshToken",
+        "status": 201,
+        "rows": "?",
+        "ms": 0
+      },
+      {
+        "page": "/dashboard",
+        "method": "POST",
+        "url": "https://api.royalmelk.com/api/v1/user/requestNewAccessTokenWithRefreshToken",
+        "status": 201,
+        "rows": "?",
+        "ms": 0
+      },
+      {
+        "page": "/dashboard",
+        "method": "POST",
+        "url": "https://api.royalmelk.com/api/v1/user/requestNewAccessTokenWithRefreshToken",
+        "status": 201,
+        "rows": "?",
+        "ms": 0
+      },
+      {
+        "page": "/dashboard",
+        "method": "POST",
+        "url": "https://api.royalmelk.com/api/v1/user/requestNewAccessTokenWithRefreshToken",
+        "status": 201,
+        "rows": "?",
+        "ms": 0
+      },
+      {
+        "page": "/dashboard",
+        "method": "GET",
+        "url": "https://api.royalmelk.com/api/v1/notifications?page=1&limit=20",
+        "status": 200,
+        "rows": "obj",
+        "ms": 0,
+        "keys": "data,total,page,limit,totalPages"
+      },
+      {
+        "page": "/dashboard",
+        "method": "GET",
+        "url": "https://api.royalmelk.com/api/v1/collab/inbox",
+        "status": 403,
+        "rows": "?",
+        "ms": 0
+      },
+      {
+        "page": "/dashboard",
+        "method": "GET",
+        "url": "https://api.royalmelk.com/api/v1/notifications?page=1&limit=20",
+        "status": 200,
+        "rows": "obj",
+        "ms": 0,
+        "keys": "data,total,page,limit,totalPages"
+      },
+      {
+        "page": "/dashboard",
+        "method": "GET",
+        "url": "https://api.royalmelk.com/api/v1/user/getUser",
+        "status": 200,
+        "rows": "obj",
+        "ms": 0,
+        "keys": "id,email,firstName,lastName,phoneNumber,isActive,accessPerms,birthDate,education,avatar,currentResidence,job"
+      },
+      {
+        "page": "/dashboard",
+        "method": "GET",
+        "url": "https://api.royalmelk.com/api/v1/collab/inbox",
+        "status": 403,
+        "rows": "?",
+        "ms": 0
+      },
+      {
+        "page": "/dashboard",
+        "method": "GET",
+        "url": "https://api.royalmelk.com/api/v1/crm/nextWork?",
+        "status": 200,
+        "rows": 0,
+        "ms": 0
+      },
+      {
+        "page": "/dashboard",
+        "method": "GET",
+        "url": "https://api.royalmelk.com/api/v1/crm/undatedTasks?",
+        "status": 200,
+        "rows": 0,
+        "ms": 0
+      },
+      {
+        "page": "/dashboard",
+        "method": "GET",
+        "url": "https://api.royalmelk.com/api/v1/notifications/count?read=false",
+        "status": 200,
+        "rows": "obj",
+        "ms": 0,
+        "keys": "message,count"
+      },
+      {
+        "page": "/dashboard",
+        "method": "GET",
+        "url": "https://api.royalmelk.com/api/v1/crm/agendaOrder?day=2026-12-24",
+        "status": 200,
+        "rows": "obj",
+        "ms": 0,
+        "keys": "day,keys"
+      },
+      {
+        "page": "/dashboard",
+        "method": "GET",
+        "url": "https://api.royalmelk.com/api/v1/crm/getAllAgenda?from=2026-12-19T00%3A00%3A00.000%2B03%3A30&to=2026-12-25T23%3A59%3A59.999%2B03%3A30&page=1&limit=2000",
+        "status": 200,
+        "rows": 0,
+        "ms": 0
+      },
+      {
+        "page": "/dashboard",
+        "method": "GET",
+        "url": "https://api.royalmelk.com/api/v1/guide/me",
+        "status": 200,
+        "rows": "obj",
+        "ms": 0,
+        "keys": "state,isManager,createdAt,setup,missions"
+      },
+      {
+        "page": "/dashboard",
+        "method": "GET",
+        "url": "https://api.royalmelk.com/api/v1/crm/getAllAgenda?from=2026-09-25T00%3A00%3A00.000%2B03%3A30&to=2026-12-24T23%3A59%3A59.999%2B03%3A30&statuses=OVERDUE&page=1&limit=1000",
+        "status": 200,
+        "rows": 0,
+        "ms": 0
+      },
+      {
+        "page": "/dashboard",
+        "method": "GET",
+        "url": "https://api.royalmelk.com/api/v1/collab/inbox",
+        "status": 403,
+        "rows": "?",
+        "ms": 0
+      },
+      {
+        "page": "/dashboard",
+        "method": "PATCH",
+        "url": "https://api.royalmelk.com/api/v1/guide/me",
+        "status": 200,
+        "rows": "obj",
+        "ms": 0,
+        "keys": "whatsNew,tours,seen"
+      },
+      {
+        "page": "/dashboard",
+        "method": "GET",
+        "url": "https://api.royalmelk.com/api/v1/clientEstateRequest/atRisk",
+        "status": 200,
+        "rows": 0,
+        "ms": 0
+      },
+      {
+        "page": "/dashboard",
+        "method": "GET",
+        "url": "https://api.royalmelk.com/api/v1/collab/inbox",
+        "status": 403,
+        "rows": "?",
+        "ms": 0
+      }
+    ]
+  },
+  "endpoints": [
+    {
+      "endpoint": "GET https://api.kalanshahr.com/api/v1/crm/getAllAgenda",
+      "depts": [
+        "KSH"
+      ],
+      "statuses": [
+        401,
+        200
+      ],
+      "bestRows": 0
+    },
+    {
+      "endpoint": "GET https://api.kalanshahr.com/api/v1/guide/me",
+      "depts": [
+        "KSH"
+      ],
+      "statuses": [
+        401,
+        200
+      ],
+      "bestRows": 0,
+      "keys": "state,isManager,createdAt,setup,missions"
+    },
+    {
+      "endpoint": "GET https://api.kalanshahr.com/api/v1/crm/undatedTasks",
+      "depts": [
+        "KSH"
+      ],
+      "statuses": [
+        401,
+        200
+      ],
+      "bestRows": 0
+    },
+    {
+      "endpoint": "GET https://api.kalanshahr.com/api/v1/user/getUser",
+      "depts": [
+        "KSH"
+      ],
+      "statuses": [
+        401,
+        200
+      ],
+      "bestRows": 0,
+      "keys": "id,email,firstName,lastName,phoneNumber,isActive,accessPerms,birthDate,education,avatar,currentResidence,job"
+    },
+    {
+      "endpoint": "GET https://api.kalanshahr.com/api/v1/crm/nextWork",
+      "depts": [
+        "KSH"
+      ],
+      "statuses": [
+        401,
+        200
+      ],
+      "bestRows": 0
+    },
+    {
+      "endpoint": "GET https://api.kalanshahr.com/api/v1/notifications",
+      "depts": [
+        "KSH"
+      ],
+      "statuses": [
+        401,
+        200
+      ],
+      "bestRows": 0,
+      "keys": "data,total,page,limit,totalPages"
+    },
+    {
+      "endpoint": "GET https://api.kalanshahr.com/api/v1/notifications/count",
+      "depts": [
+        "KSH"
+      ],
+      "statuses": [
+        401,
+        200
+      ],
+      "bestRows": 0,
+      "keys": "message,count"
+    },
+    {
+      "endpoint": "GET https://api.kalanshahr.com/api/v1/crm/agendaOrder",
+      "depts": [
+        "KSH"
+      ],
+      "statuses": [
+        401,
+        200
+      ],
+      "bestRows": 0,
+      "keys": "day,keys"
+    },
+    {
+      "endpoint": "GET https://api.kalanshahr.com/api/v1/clientEstateRequest/atRisk",
+      "depts": [
+        "KSH"
+      ],
+      "statuses": [
+        200
+      ],
+      "bestRows": 0
+    },
+    {
+      "endpoint": "GET https://api.royalmelk.com/api/v1/notifications",
+      "depts": [
+        "RLM"
+      ],
+      "statuses": [
+        401,
+        200
+      ],
+      "bestRows": 0,
+      "keys": "data,total,page,limit,totalPages"
+    },
+    {
+      "endpoint": "GET https://api.royalmelk.com/api/v1/crm/agendaOrder",
+      "depts": [
+        "RLM"
+      ],
+      "statuses": [
+        401,
+        200
+      ],
+      "bestRows": 0,
+      "keys": "day,keys"
+    },
+    {
+      "endpoint": "GET https://api.royalmelk.com/api/v1/crm/nextWork",
+      "depts": [
+        "RLM"
+      ],
+      "statuses": [
+        401,
+        200
+      ],
+      "bestRows": 0
+    },
+    {
+      "endpoint": "GET https://api.royalmelk.com/api/v1/user/getUser",
+      "depts": [
+        "RLM"
+      ],
+      "statuses": [
+        401,
+        200
+      ],
+      "bestRows": 0,
+      "keys": "id,email,firstName,lastName,phoneNumber,isActive,accessPerms,birthDate,education,avatar,currentResidence,job"
+    },
+    {
+      "endpoint": "GET https://api.royalmelk.com/api/v1/notifications/count",
+      "depts": [
+        "RLM"
+      ],
+      "statuses": [
+        401,
+        200
+      ],
+      "bestRows": 0,
+      "keys": "message,count"
+    },
+    {
+      "endpoint": "GET https://api.royalmelk.com/api/v1/crm/undatedTasks",
+      "depts": [
+        "RLM"
+      ],
+      "statuses": [
+        401,
+        200
+      ],
+      "bestRows": 0
+    },
+    {
+      "endpoint": "GET https://api.royalmelk.com/api/v1/crm/getAllAgenda",
+      "depts": [
+        "RLM"
+      ],
+      "statuses": [
+        401,
+        200
+      ],
+      "bestRows": 0
+    },
+    {
+      "endpoint": "GET https://api.royalmelk.com/api/v1/guide/me",
+      "depts": [
+        "RLM"
+      ],
+      "statuses": [
+        401,
+        200
+      ],
+      "bestRows": 0,
+      "keys": "state,isManager,createdAt,setup,missions"
+    },
+    {
+      "endpoint": "PATCH https://api.royalmelk.com/api/v1/guide/me",
+      "depts": [
+        "RLM"
+      ],
+      "statuses": [
+        200
+      ],
+      "bestRows": 0,
+      "keys": "whatsNew,tours,seen"
+    },
+    {
+      "endpoint": "GET https://api.royalmelk.com/api/v1/clientEstateRequest/atRisk",
+      "depts": [
+        "RLM"
+      ],
+      "statuses": [
+        200
+      ],
+      "bestRows": 0
+    },
+    {
+      "endpoint": "GET https://api.kalanshahr.com/api/v1/collab/inbox",
+      "depts": [
+        "KSH"
+      ],
+      "statuses": [
+        401,
+        403
+      ],
+      "bestRows": 0
+    },
+    {
+      "endpoint": "POST https://api.kalanshahr.com/api/v1/user/requestNewAccessTokenWithRefreshToken",
+      "depts": [
+        "KSH"
+      ],
+      "statuses": [
+        201
+      ],
+      "bestRows": 0
+    },
+    {
+      "endpoint": "GET https://api.royalmelk.com/api/v1/collab/inbox",
+      "depts": [
+        "RLM"
+      ],
+      "statuses": [
+        401,
+        403
+      ],
+      "bestRows": 0
+    },
+    {
+      "endpoint": "POST https://api.royalmelk.com/api/v1/user/requestNewAccessTokenWithRefreshToken",
+      "depts": [
+        "RLM"
+      ],
+      "statuses": [
+        201
+      ],
+      "bestRows": 0
+    }
+  ]
+}

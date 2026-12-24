@@ -1,0 +1,12 @@
+import { chromium } from "playwright";
+const browser = await chromium.launch();
+const page = await (await browser.newContext({ viewport: { width: 420, height: 900 } })).newPage();
+await page.goto("http://127.0.0.1:3000/", { waitUntil: "networkidle", timeout: 60000 });
+await page.waitForTimeout(1500);
+const body = await page.evaluate(() => document.body.innerText.slice(0, 400));
+console.log("BODY:", body.replace(/\n/g, " | "));
+const inputs = await page.evaluate(() => Array.from(document.querySelectorAll("input")).map((i: any) => ({ type: i.type, name: i.name, placeholder: i.placeholder })));
+console.log("INPUTS:", JSON.stringify(inputs));
+const buttons = await page.evaluate(() => Array.from(document.querySelectorAll("button")).map((b: any) => b.textContent?.trim()).slice(0, 5));
+console.log("BUTTONS:", JSON.stringify(buttons));
+await browser.close();

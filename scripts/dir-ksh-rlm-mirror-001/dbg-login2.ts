@@ -1,0 +1,14 @@
+import { chromium } from "playwright";
+const code = process.env.MASTER_ACCESS_CODE ?? "80211186";
+console.log("code from env:", code ? `present (${String(code).length} chars)` : "MISSING → default");
+const browser = await chromium.launch();
+const page = await (await browser.newContext({ viewport: { width: 420, height: 900 } })).newPage();
+await page.goto("http://127.0.0.1:3000/", { waitUntil: "networkidle", timeout: 60000 });
+await page.waitForTimeout(1200);
+await page.locator('input[type="password"]').first().fill(String(code));
+await page.locator("button", { hasText: "ورود به ملکا" }).click();
+await page.waitForTimeout(6000);
+const body = await page.evaluate(() => document.body.innerText.slice(0, 600));
+console.log("AFTER-LOGIN BODY:", body.replace(/\n/g, " | "));
+await page.screenshot({ path: "/tmp/render/after-login.png" });
+await browser.close();

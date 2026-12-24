@@ -1,0 +1,12 @@
+import { chromium } from "playwright";
+const code = String(process.env.MASTER_ACCESS_CODE ?? "80211186");
+const browser = await chromium.launch();
+const page = await (await browser.newContext({ viewport: { width: 420, height: 900 } })).newPage();
+await page.goto("http://127.0.0.1:3000/", { waitUntil: "networkidle", timeout: 60000 });
+await page.waitForTimeout(1500);
+await page.locator('input[type="password"]').first().fill(code);
+await page.locator("button", { hasText: "ورود به ملکا" }).click();
+await page.waitForTimeout(8000);
+const labels = await page.evaluate(() => Array.from(document.querySelectorAll("button[aria-label]")).map(b => b.getAttribute("aria-label")).slice(0, 15));
+console.log("ARIA-LABELS:", JSON.stringify(labels, null, 1));
+await browser.close();
