@@ -41,6 +41,6 @@ PASS C5b: شاخص «کل کارشناسان و کارکنان» حفظ → KPI 
 PASS C6: MIRROR_001_M2_KSH_NEW در AuditLog → count=2
 
 ======= D) سرور زنده =======
-PASS D1: سرور زنده + بیلد == HEAD → buildId=ec8e843-20261224-1824 gitSha=ec8e843 HEAD=ec8e8436
+PASS D1: سرور زنده + بیلد == HEAD → buildId=5650844-20261224-1940 gitSha=5650844 HEAD=5650844b
 
 ======= نتیجه: 25/25 بررسی سبز =======
