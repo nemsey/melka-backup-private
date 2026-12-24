@@ -7,8 +7,12 @@
  * P6.5-14 (ملکا-شورا-۱۴۰۵-۰۱۷ — BLOCK A — بازنویسی بخش بینش معاملات):
  *   · دو بینش پیشینِ حوزهٔ ترکیب گزارش و نرخ تبدیل، بطور کلی حذف شدند
  *   · «روند ماهانه» → سه‌سری: مبایعه‌نامه / اجاره / مجموع (مجموع = مبایعه + اجاره + سایر)
- *   · بینش پوشش → «پوشش اطلاعات فهرست معاملات» با ۷ معیار
- *   · تازه: کارشناسان برتر سه‌ستونی (۱۰ برتر مبایعه / اجاره / مجموع)
+ *
+ * DIR-M3-DELETIONS-2026-12-26 (دستور مالک — حذفیات M3 · فراکامل):
+ *   · بینش «کارشناسان برتر بر اساس تعداد معاملات — مبایعه‌نامه، اجاره و مجموع» حذف شد
+ *   · بینش «قراردادهای بدون هولوگرام» حذف شد
+ *   · بینش «پوشش اطلاعات فهرست معاملات» حذف شد
+ *   (جدول‌های هم‌نام در تب معاملات و جدول پوشش نیز حذف شدند — دستور همان جلسه)
  *
  * حافظهٔ ایجنت‌های قبلی (transactions/contracts/finance-commission) دست‌نخورده
  * در DB می‌ماند (نکتهٔ بسیار مهم ۲ — حفاظت کامل داده).
@@ -34,9 +38,9 @@ import { saleCommissionBase } from "@/lib/melk-api/commission";
 import { enrichTransactionRows } from "@/lib/melk-api/tx-enrichment";
 import { CONTRACT_FUNNEL_ORDER, CONTRACT_STATUS_FA, type ContractRealtorShare } from "@/lib/melk-api/types";
 // P6547/گام سوم-۵ — detectAnomalies حذف شد (بینش ناهنجاری آماری حذف شد)
-import { growthRate, topMonths, visitMonthlySeries, visitStats, txTypeMonthlySeries, topExpertsByTxType, type SharedTxRow } from "./analyzers";
+// DIR-M3-DELETIONS-2026-12-26 — topExpertsByTxType حذف شد (بینش/جدول کارشناسان برتر حذف)
+import { growthRate, topMonths, visitMonthlySeries, visitStats, txTypeMonthlySeries, type SharedTxRow } from "./analyzers";
 import { classifyContract } from "@/lib/contract-classify";
-import { computeTxInfoCoverage } from "@/lib/melk-api/tx-enrichment";
 import { faNumber, faPercent, faToman, faMonthLabel } from "@/lib/format";
 import { dateToJalali } from "@/lib/jalali";
 
@@ -66,10 +70,11 @@ export interface TransactionsContractsAgentDeps {
 export class TransactionsContractsAgent extends BaseLearningAgent {
   readonly tileId = "transactions-contracts";
   readonly name = "ایجنت تحلیل معاملات و قراردادهای MTB";
-  /** P6.5-14 — دو دامنهٔ پیشینِ گزارش ترکیبی/تبدیلی حذف شدند (دستور A.۱)؛
-   *  INFO_COVERAGE جای CONTACT_COVERAGE نشست و TOP_EXPERTS تازه آمد (A.۴/A.۵) */
+  /** P6.5-14 — دو دامنهٔ پیشینِ گزارش ترکیبی/تبدیلی حذف شدند (دستور A.۱).
+   *  DIR-M3-DELETIONS-2026-12-26 — DOCUMENT · TOP_EXPERTS · INFO_COVERAGE نیز بنا بر
+   *  حذفیات فراکامل مالک حذف شدند (بینش‌های هم‌نام از این ایجنت برداشته شدند). */
   readonly insightDomains = [
-    "VOLUME", "TREND", "DOCUMENT", "TOP_EXPERTS", "INFO_COVERAGE",
+    "VOLUME", "TREND",
     "FUNNEL", "BOTTLENECK", "STALLED", "REJECT",
     "TARIFF", "REVENUE", "SETTLEMENT", "BRANCH", "PIPELINE",
     "SHARE_AGGREGATE",
@@ -187,6 +192,9 @@ export class TransactionsContractsAgent extends BaseLearningAgent {
       }
 
       // P6547/گام سوم-۵ — بینش «ناهنجاری آماری در روند معاملات» حذف شد (دستور مالک)
+      // DIR-M3-DELETIONS-2026-12-26 — بینش «کارشناسان برتر بر اساس تعداد معاملات»
+      // (tc-top-experts) بنا بر حذفیات فراکامل مالک حذف شد؛ سهم‌ها همچنان در ستون
+      // «تجمیع حق‌السهم مشاوران» فهرست معاملات و بینش tc-share-aggregate زنده‌اند.
 
       const peak = topMonths(series.map((p) => ({ key: p.key, count: p.total })), 1);
       if (peak.length > 0 && series.length >= 3) {
@@ -200,63 +208,17 @@ export class TransactionsContractsAgent extends BaseLearningAgent {
         });
       }
 
-      // ---- TOP_EXPERTS (P6.5-15 C.۱ — ملکا-شورا-۱۴۰۵-۰۱۸) — سه ستون با منطق خانواده‌ای ----
-      {
-        const top = topExpertsByTxType(typedRows, 10);
-        const topSale = top.sale[0];
-        const topRent = top.rent[0];
-        const topTotal = top.total[0];
-        cards.push({
-          key: "tc-top-experts",
-          domain: "TOP_EXPERTS",
-          title: "کارشناسان برتر بر اساس تعداد معاملات — مبایعه‌نامه، اجاره و مجموع",
-          body: `بر پایهٔ حق‌السهم‌های ثبت‌شده در صورت‌وضعیت‌های سامانه (منطق خانواده‌ای): ${topSale ? `پیشتاز مبایعه‌نامه «${topSale.name}» با ${faNumber(topSale.count)} معامله (مبایعه‌نامه + پیش‌فروش)` : "معاملهٔ مبایعه‌نامه‌ای با مشاور ثبت‌شده نیست"}؛ ${topRent ? `پیشتاز اجاره «${topRent.name}» با ${faNumber(topRent.count)} معامله (اجاره + تمدید)` : "معاملهٔ اجاره‌ای با مشاور ثبت‌شده نیست"}؛ ${topTotal ? `پیشتاز مجموع «${topTotal.name}» با ${faNumber(topTotal.count)} معامله` : "داده‌ای نیست"}. فهرست کامل سه‌ستونی (۱۰ نفر هر ستون — فقط نام و تعداد) در تب «معاملات» همین کاشی نمایش داده می‌شود — مجموع هر کارشناس = مبایعه‌نامه + اجاره + ثبت‌نشده او.`,
-          severity: "info",
-          metrics: [
-            ...(topSale ? [{ label: "برتر مبایعه‌نامه", value: `${topSale.name} — ${faNumber(topSale.count)}` }] : []),
-            ...(topRent ? [{ label: "برتر اجاره", value: `${topRent.name} — ${faNumber(topRent.count)}` }] : []),
-            ...(topTotal ? [{ label: "برتر مجموع", value: `${topTotal.name} — ${faNumber(topTotal.count)}` }] : []),
-          ],
-        });
-      }
-
       // ---- DOCUMENT ----
-      if (comp.holoShare < 95 && comp.totalCount >= 10) {
-        cards.push({
-          key: "tc-document",
-          domain: "DOCUMENT",
-          title: "قراردادهای بدون هولوگرام",
-          body: `${faNumber(comp.totalCount - txs.filter((t) => t.contractHolo).length)} معامله بدون شماره هولوگرام ثبت شده‌اند (${faNumber(100 - comp.holoShare)}٪ از کل). شماره هولوگرام شناسه رسمی سند است؛ نبودش می‌تواند به معنای ثبت ناقص قرارداد در سامانه باشد — بررسی و تکمیل پرونده توصیه می‌شود.`,
-          severity: comp.holoShare < 80 ? "warning" : "info",
-          metrics: [
-            { label: "دارای هولوگرام", value: `${faNumber(comp.holoShare)}٪` },
-            { label: "بدون هولوگرام", value: `${faNumber(100 - comp.holoShare)}٪` },
-          ],
-        });
-      }
+      // DIR-M3-DELETIONS-2026-12-26 — بینش «قراردادهای بدون هولوگرام» (tc-document)
+      // بنا بر حذفیات فراکامل مالک حذف شد؛ شمار «دارای هولوگرام» در بینش حجم (tc-volume)
+      // و ستون «شماره هولوگرام» فهرست زنده‌اند (قانون دادهٔ مقدس).
 
-      // ---- INFO_COVERAGE (P6.5-14 A.۴) — پوشش اطلاعات فهرست معاملات · ۷ معیار ----
-      {
-        const cov = computeTxInfoCoverage(enriched);
-        const avgPct = cov.criteria.length > 0 ? Math.round((cov.criteria.reduce((s, c) => s + c.pct, 0) / cov.criteria.length) * 10) / 10 : 0;
-        const weakest = [...cov.criteria].sort((a, b) => a.pct - b.pct)[0];
-        cards.push({
-          key: "tc-info-coverage",
-          domain: "INFO_COVERAGE",
-          title: "پوشش اطلاعات فهرست معاملات",
-          body: `پوشش هفت معیار اطلاعات برای ${faNumber(cov.total)} ردیف فهرست معاملات (میانگین ${faNumber(avgPct)}٪): ${cov.criteria.map((c) => `${c.label} ${faNumber(c.pct)}٪`).join("، ")}. ${weakest && weakest.pct < 95 ? `ضعیف‌ترین معیار «${weakest.label}» با ${faNumber(weakest.pct)}٪ است — با «بروزرسانی از سامانه» و غنی‌سازی معامله‌محور (صورت‌وضعیت هر معامله) این پوشش کامل‌تر می‌شود.` : "همهٔ معیارها در آستانهٔ کامل‌اند."} هیچ ردیفی از چرخهٔ غنی‌سازی حذف نمی‌شود.`,
-          severity: avgPct >= 95 ? "positive" : avgPct >= 70 ? "info" : "warning",
-          metrics: cov.criteria.map((c) => ({
-            label: c.label,
-            value: `${faNumber(c.pct)}٪`,
-            progress: c.pct,
-          })),
-        });
-      }
-
+      // ---- INFO_COVERAGE (P6.5-14 A.۴) ----
+      // DIR-M3-DELETIONS-2026-12-26 — بینش «پوشش اطلاعات فهرست معاملات»
+      // (tc-info-coverage) بنا بر حذفیات فراکامل مالک حذف شد؛ پوشش ستون‌ها از
+      // سایر کاشی‌ها (M1/M2) در دسترس است و دادهٔ زیرین دست‌نخورده ماند.
       // ---- CONTRACT_TEXT: پوشش متن قرارداد ----
-      // P6546/گام سوم-۲ — این بینش بنا بر دستور مالک از کاشی معاملات حذف شد
-      // (بینش پوشش اطلاعات فهرست در tc-info-coverage با پوشش تمام ستون‌ها ادامه دارد).
+      // P6546/گام سوم-۲ — این بینش بنا بر دستور مالک از کاشی معاملات حذف شد.
 
       // ---- SHARE_AGGREGATE: تجمیع حق‌السهم ----
       const rowsWithShare = enriched.filter((r) => r.consultantsShareSummary);

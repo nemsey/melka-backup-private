@@ -67,7 +67,7 @@ export function resetMktDirectCircuit(): void {
   directBlockedUntil = 0;
 }
 
-/** وضعیت انتقال برای گزارش وضعیت (توکن سامانه‌ها/سینک) */
+/** وضعیت انتقال برای گزارش وضعیت (حساب مالک/سینک) */
 export function mktTransportStatus(): { directBlocked: boolean; directRetryAtMs: number | null } {
   return {
     directBlocked: directBlocked(),

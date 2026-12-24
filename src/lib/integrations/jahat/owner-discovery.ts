@@ -441,7 +441,7 @@ async function loginJahatDepartment(
     // صداقت (قانون ۱۶) — DIR-TOKEN-EXTRACT-001: حدس هیوریستی مرورگر («ردشدگی») دیگر
     // خزانه را پاک نمی‌کند (شاهد: سشن کلانشهر با JWT معتبرِ تا ۳۰ روز، با یک قضاوت
     // اشتباه مرورگر پاک شده بود). پاک‌سازی خزانه فقط با ردِّ صریح REST/انقضای واقعی
-    // رخ می‌دهد؛ وضعیت منقضی صادقانه در UI «توکن سامانه‌ها» دیده می‌شود.
+    // رخ می‌دهد؛ وضعیت منقضی صادقانه در UI «حساب مالک» دیده می‌شود.
     // headless_unavailable / session_expired / session_invalid → ادامه به مسیرهای بعدی (Worker متوقف نمی‌شود)
   }
 
@@ -731,7 +731,7 @@ async function authedGet(
             throw new DiscoveryApiError(
               0,
               "auth_required",
-              `توکن خزانهٔ ${dept.fa} رد شد (HTTP ${retryErr.status}) — سشن سامانه منقضی شده است؛ از بخش «توکن سامانه‌ها» در تنظیمات با «موبایل + کد پیامکی» دوباره متصل کنید`,
+              `توکن خزانهٔ ${dept.fa} رد شد (HTTP ${retryErr.status}) — سشن سامانه منقضی شده است؛ از بخش «حساب مالک» در تنظیمات با «موبایل + کد پیامکی» دوباره متصل کنید`,
             );
           }
         }
@@ -1072,9 +1072,13 @@ export function mapDiscoveredRequestRow(
   }
   // DIR-KSH-RLM-MASTER-001: در شکل تودرتو، user «متقاضی» است نه کارشناس —
   // هرگز از قلم متقاضی به ستون کارشناس نمی‌رود (سوگیری ممنوع).
-  const actorObj = (nestedV2
-    ? (req.adviser ?? req.realtor ?? req.relatedRealtor ?? req.agent)
-    : (req.adviser ?? req.realtor ?? req.relatedRealtor ?? req.user ?? req.agent)) as Record<string, unknown> | null;
+  // DIR-AZM-REGISTRAR-CLEANUP-2026-12-26 (گام چهارم مالک — ریشه‌یابی فراژرف):
+  //   در لهجهٔ v1 نیز «user» همیشه متقاضی است (admin/estate/getClientRequestList:
+  //   user:{firstName,lastName,phoneNumber} = مشتری). پیش‌تر req.user در زنجیرهٔ
+  //   actorObj بود و عنوان‌های متقاضی («آقای»، «خانم»، «دکتر»، نام کوچک) در ستون
+  //   کارشناس M2 آذرملک می‌نشست (۱۴۴ ردیف آلوده — ترمیم داده جداگانه). از این پس
+  //   کارشناس فقط از فیلدهای واقعی مشاور می‌آید: adviser/realtor/relatedRealtor/agent.
+  const actorObj = (req.adviser ?? req.realtor ?? req.relatedRealtor ?? req.agent) as Record<string, unknown> | null;
   const actorName = pickFullName(req, ["actorName", "adviserName", "realtorName"]) ?? (actorObj ? pickFullName(actorObj, ["firstName", "name"]) : null);
   const tradeObj = (req.category ?? req.categoryTree?.[0]) as Record<string, unknown> | undefined;
   // DIR-KSH-RLM-MASTER-001 (گام سوم مالک) — «ستون متقاضی و قیمت» در M2:

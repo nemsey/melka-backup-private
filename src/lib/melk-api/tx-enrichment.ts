@@ -197,10 +197,27 @@ export type EnrichedTxRow<R extends TxSourceRow = TxSourceRow> = R & {
   // ==========================================================================
   // PN-060 (دستورات الف و ب مالک) — کارشناس ثبت‌کننده زیر کدملک و کددرخواست
   // ==========================================================================
-  /** نام کارشناس ثبت‌کنندهٔ آگهی (زیر کد ملک — PropertyRecord.ownerName/relatedRealtor) */
+  /** PN-060 (دستورات الف و ب مالک) — کارشناس ثبت‌کننده زیر کدملک/کددرخواست فهرست معاملات
+   *  DIR-M3-REGISTRAR-COMPLETE-2026-12-26 (گام دوم مالک — فراکامل): نام کارشناس
+   *  ثبت‌کننده + «موبایل او» (از رجیستری M4 همان دپارتمان — ExpertRecord/ExpertProfile)
+   *  + مسیر پشتیبان صادقانه: وقتی رکورد آگهی/درخواست در مبدأ حذف شده باشد (ARM پس
+   *  از انجام معامله رکورد را حذف می‌کند — شاهد زندهٔ ۵۷۲ کد درخواست/۴۷۴ کد ملک)،
+   *  نام «ثبت‌کنندهٔ معامله» از صورت‌وضعیت خود معامله (creator.identifier.fullName)
+   *  می‌آید و منبع با registrarSource صادقانه برچسب می‌خورد. */
+  /** نام کارشناس ثبت‌کنندهٔ آگهی (زیر کد ملک — PropertyRecord.ownerName/relatedRealtor؛
+   *  پشتیبان: ثبت‌کنندهٔ معامله از صورت‌وضعیت MTB) */
   propertyRegistrarName: string | null;
-  /** نام کارشناس ثبت‌کنندهٔ درخواست (زیر کد درخواست — RequestRecord.actorName/relatedRealtor) */
+  /** موبایل کارشناس ثبت‌کنندهٔ آگهی (رجیستری M4 — تطبیق دو‌سطحی نام) */
+  propertyRegistrarMobile: string | null;
+  /** منبع نام ثبت‌کنندهٔ آگهی — catalog (رجیستری آگهی) | tx-creator (صورت‌وضعیت) */
+  propertyRegistrarSource: "catalog" | "tx-creator" | null;
+  /** نام کارشناس ثبت‌کنندهٔ درخواست (زیر کد درخواست — RequestRecord.actorName/relatedRealtor؛
+   *  پشتیبان: ثبت‌کنندهٔ معامله از صورت‌وضعیت MTB) */
   requestRegistrarName: string | null;
+  /** موبایل کارشناس ثبت‌کنندهٔ درخواست (رجیستری M4 — تطبیق دو‌سطحی نام) */
+  requestRegistrarMobile: string | null;
+  /** منبع نام ثبت‌کنندهٔ درخواست — catalog | tx-creator */
+  requestRegistrarSource: "catalog" | "tx-creator" | null;
 };
 
 // ==========================================================================
@@ -290,6 +307,21 @@ function parseCashList(list: unknown): TxCashPayment[] {
 /** فهرست چک‌های یک طرف → فقط تعداد معتبر (آیتم‌ها شناسهٔ محض در مبدأند؛ جزئیات در سند نیست) */
 function parseChequeCount(list: unknown): number {
   return Array.isArray(list) ? list.length : 0;
+}
+
+/* DIR-M3-REGISTRAR-COMPLETE-2026-12-26 (گام دوم مالک) — نام «ثبت‌کنندهٔ معامله» از
+ * صورت‌وضعیت خام ARM: creator.identifier.fullName (شاهد زندهٔ ۸۸۴/۸۸۵ ردیف دارای
+ * creator). وقتی رکورد آگهی/درخواستِ مرتبط در مبدأ حذف شده باشد، همین فیلدِ خودِ
+ * معامله تنها منبع صادقانهٔ نام ثبت‌کننده است. */
+export function parseTxCreatorFullName(rawInfoJson: string | null | undefined): string | null {
+  if (!rawInfoJson) return null;
+  try {
+    const d = JSON.parse(rawInfoJson) as { creator?: { identifier?: { fullName?: unknown } } };
+    const name = d?.creator?.identifier?.fullName;
+    return typeof name === "string" && name.trim() !== "" ? name.trim() : null;
+  } catch {
+    return null;
+  }
 }
 
 /**
@@ -501,6 +533,10 @@ export interface EnrichContext {
   propertyRegistrars?: PropertyRegistrarLookup[];
   /** PN-060 (دستور ب) — کارشناس ثبت‌کنندهٔ درخواست بر اساس کد درخواست (دسته‌ای) */
   requestRegistrars?: RequestRegistrarLookup[];
+  /** DIR-M3-REGISTRAR-COMPLETE-2026-12-26 (گام دوم مالک) — موبایل کارشناس ثبت‌کننده
+   *  از رجیستری M4 همان دپارتمان (تطبیق دو‌سطحی نام — ExpertRecord/ExpertProfile)؛
+   *  غایب = null صادقانه (موبایل در هیچ رجیستری نیست) */
+  registrarMobileLookup?: (name: string) => string | null;
   /** P6547/گام سوم-۴ — نقشهٔ نام→شعبهٔ مشاوران (branchId.title سامانهٔ PM)
    *  برای درج شعبه در هر رکورد ستون «تجمیع حق‌السهم مشاوران» (قالب: نام + شعبه + درصد) */
   branchByConsultant?: Record<string, string> | null;
@@ -586,14 +622,28 @@ export function enrichTransactionRows<R extends TxSourceRow>(rows: R[], ctx: Enr
   return rows.map((tx) => {
     const owner = tx.propertyCode ? ownerByCode.get(tx.propertyCode) : undefined;
     const requester = tx.requestCode ? requesterByCode.get(tx.requestCode) : undefined;
-    // PN-060 — کارشناس ثبت‌کنندهٔ آگهی/درخواست (فقط خواندن؛ نام عین سامانه ARM)
-    const propertyRegistrar = tx.propertyCode ? propertyRegistrarByCode.get(tx.propertyCode) : undefined;
-    const requestRegistrar = tx.requestCode ? requestRegistrarByCode.get(tx.requestCode) : undefined;
-    const propertyRegistrarName = propertyRegistrar?.registrarName?.trim() || null;
-    const requestRegistrarName = requestRegistrar?.registrarName?.trim() || null;
     const { contract, by } = matchContractForTx(tx, contractIndex);
     const agency = tx.propertyCode ? agencyByProperty.get(tx.propertyCode) ?? null : null;
     const info = txInfoById.get(tx.id) ?? null;
+    // PN-060 — کارشناس ثبت‌کنندهٔ آگهی/درخواست (فقط خواندن؛ نام عین سامانه ARM)
+    // DIR-M3-REGISTRAR-COMPLETE-2026-12-26 — پشتیبان صادقانه: وقتی رکورد آگهی/درخواست
+    // در مبدأ حذف شده باشد (ARM پس از انجام معامله رکورد مربوطه را از فهرست حذف می‌کند)،
+    // نام «ثبت‌کنندهٔ معامله» از صورت‌وضعیت خود معامله (creator.identifier.fullName)
+    // می‌آید — منبع با registrarSource برچسب می‌خورد (صفر جعل — قانون ۱۶).
+    const propertyRegistrar = tx.propertyCode ? propertyRegistrarByCode.get(tx.propertyCode) : undefined;
+    const requestRegistrar = tx.requestCode ? requestRegistrarByCode.get(tx.requestCode) : undefined;
+    const txCreatorName = parseTxCreatorFullName(info?.rawInfoJson ?? null);
+    const propertyRegistrarName = propertyRegistrar?.registrarName?.trim() || txCreatorName;
+    const propertyRegistrarSource: EnrichedTxRow["propertyRegistrarSource"] = propertyRegistrar?.registrarName?.trim()
+      ? "catalog"
+      : txCreatorName ? "tx-creator" : null;
+    const requestRegistrarName = requestRegistrar?.registrarName?.trim() || txCreatorName;
+    const requestRegistrarSource: EnrichedTxRow["requestRegistrarSource"] = requestRegistrar?.registrarName?.trim()
+      ? "catalog"
+      : txCreatorName ? "tx-creator" : null;
+    // موبایل ثبت‌کننده — رجیستری M4 همان دپارتمان (تطبیق دو‌سطحی نام)
+    const propertyRegistrarMobile = ctx.registrarMobileLookup ? (propertyRegistrarName ? ctx.registrarMobileLookup(propertyRegistrarName) : null) : null;
+    const requestRegistrarMobile = ctx.registrarMobileLookup ? (requestRegistrarName ? ctx.registrarMobileLookup(requestRegistrarName) : null) : null;
 
     // P6.5-14 (BLOCK C) — طرفین مستقل از صورت‌وضعیت خود معامله (بالاترین اولویت):
     // فروشنده = sellerList · خریدار = buyerList؛ مالک/درخواست‌دهنده از رجیستری‌ها.
@@ -718,8 +768,13 @@ export function enrichTransactionRows<R extends TxSourceRow>(rows: R[], ctx: Enr
       propertyAddress: info?.propertyAddress?.trim() || contract?.propertyAddress?.trim() || null,
       ...financial,
       // PN-060 (دستورات الف و ب) — کارشناس ثبت‌کننده زیر کدملک/کددرخواست فهرست معاملات
+      // DIR-M3-REGISTRAR-COMPLETE-2026-12-26 — نام + موبایل + منبع (catalog/tx-creator)
       propertyRegistrarName,
+      propertyRegistrarMobile,
+      propertyRegistrarSource,
       requestRegistrarName,
+      requestRegistrarMobile,
+      requestRegistrarSource,
     };
   });
 }

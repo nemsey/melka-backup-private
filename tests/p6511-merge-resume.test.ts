@@ -269,14 +269,16 @@ describe("P6.5-11 پ-۶ — ایجنت کاشی ادغامی (≥۱۵ بینش)"
     const { getAgent } = await import("@/core/agent");
     const agent = getAgent("transactions-contracts");
     expect(agent).not.toBeNull();
-    expect(agent!.insightDomains.length).toBeGreaterThanOrEqual(15);
-    // P6.5-14 (A.۱) — COMPOSITION/CONVERSION حذف؛ INFO_COVERAGE/TOP_EXPERTS تازه
+    expect(agent!.insightDomains.length).toBeGreaterThanOrEqual(12);
+    // P6.5-14 (A.۱) — COMPOSITION/CONVERSION حذف
     // P6546/گام سوم-۲ — CONTRACT_TEXT (پوشش متن قرارداد) حذف شد
-    for (const d of ["VOLUME", "TREND", "FUNNEL", "BOTTLENECK", "REVENUE", "SETTLEMENT", "INFO_COVERAGE", "SHARE_AGGREGATE", "TOP_EXPERTS"]) {
+    // DIR-M3-DELETIONS-2026-12-26 (حذفیات فراکامل مالک) — DOCUMENT · TOP_EXPERTS ·
+    // INFO_COVERAGE حذف شدند (بینش‌های هم‌نام از ایجنت برداشته شدند)
+    for (const d of ["VOLUME", "TREND", "FUNNEL", "BOTTLENECK", "REVENUE", "SETTLEMENT", "SHARE_AGGREGATE"]) {
       expect(agent!.insightDomains as readonly string[]).toContain(d);
     }
     expect(agent!.insightDomains as readonly string[]).not.toContain("CONTRACT_TEXT");
-    for (const removed of ["COMPOSITION", "CONVERSION", "CONTACT_COVERAGE"]) {
+    for (const removed of ["COMPOSITION", "CONVERSION", "CONTACT_COVERAGE", "DOCUMENT", "TOP_EXPERTS", "INFO_COVERAGE"]) {
       expect(agent!.insightDomains as readonly string[]).not.toContain(removed);
     }
   });

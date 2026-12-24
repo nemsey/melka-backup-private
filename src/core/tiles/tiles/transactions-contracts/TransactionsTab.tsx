@@ -8,7 +8,6 @@
  * همیشه با department=tabriz سنجاق است؛ سایر دپارتمان‌ها از این کاشی حذف شدند.
  * قانون انواع معاملات ملکا (چهارگانه + ثبت‌نشده) در همه‌جا از classifyContract:
  *   · روند ماهانهٔ سه‌سری: مبایعه‌نامه (شامل پیش‌فروش) / اجاره (شامل تمدید) / مجموع
- *   · کارشناسان برتر سه‌ستونی — فقط نام + تعداد (BLOCK C)
  *   · فیلتر نوع قرارداد: ۵ گزینهٔ چندانتخابی (BLOCK D)
  *   · ۱۱ ستون به ترتیب دقیق دستور + ساده‌سازی کد ملک/کد درخواست (دستور ۱ و ۲ مالک)
  *     PN-060 (دستورات الف و ب مالک): زیر کد ملک نام کارشناس ثبت‌کنندهٔ آگهی +
@@ -56,11 +55,12 @@ import {
   Tooltip as RTooltip,
   Legend,
 } from "recharts";
-import { KpiCard, useTileData, TileCoverageTable, ExcelImportButton, FilterChip, type DataSourceInfo } from "@/components/app/shared";
+import { KpiCard, useTileData, ExcelImportButton, FilterChip, type DataSourceInfo } from "@/components/app/shared";
 import { api, downloadExcelByTicket } from "@/lib/client/api";
 // PN-002 گام ۶-۲ — اعلان‌های خروجی اکسل
 import { useToast } from "@/hooks/use-toast";
-import { categorizeTxType, txTypeMonthlySeries, topExpertsByTxType } from "@/core/agent/analyzers";
+// DIR-M3-DELETIONS-2026-12-26 — topExpertsByTxType حذف شد (حذفیات مالک)
+import { categorizeTxType, txTypeMonthlySeries } from "@/core/agent/analyzers";
 import { classifyContract, CONTRACT_KIND_FILTER_LABELS, CONTRACT_KIND_FILTER_VALUES } from "@/lib/contract-classify";
 import { faNumber, faJalaliShort, faMonthLabel, faPercent, faAmountFull, formatPriceInput, parsePriceInput } from "@/lib/format";
 // P6547/گام پنجم — نظام رنگ مشترک فیلتر↔فهرست (هارمونی تضمینی) + شعبهٔ PM در حق‌السهم
@@ -103,10 +103,20 @@ interface TxRow {
   requesterName: string | null;
   requesterMobile: string | null;
   // ---- PN-060 (دستورات الف و ب مالک) — کارشناس ثبت‌کننده زیر کدملک/کددرخواست ----
-  /** نام کارشناس ثبت‌کنندهٔ آگهی (زیر کد ملک — relatedRealtor رجیستری آگهی‌ها) */
+  /** نام کارشناس ثبت‌کنندهٔ آگهی (زیر کد ملک — relatedRealtor رجیستری آگهی‌ها؛
+   *  پشتیبان: ثبت‌کنندهٔ معامله از صورت‌وضعیت MTB) */
   propertyRegistrarName: string | null;
-  /** نام کارشناس ثبت‌کنندهٔ درخواست (زیر کد درخواست — actorName کاتالوگ ARM) */
+  /** DIR-M3-REGISTRAR-COMPLETE-2026-12-26 — موبایل ثبت‌کنندهٔ آگهی (رجیستری M4) */
+  propertyRegistrarMobile: string | null;
+  /** منبع نام — catalog | tx-creator */
+  propertyRegistrarSource: "catalog" | "tx-creator" | null;
+  /** نام کارشناس ثبت‌کنندهٔ درخواست (زیر کد درخواست — actorName کاتالوگ ARM؛
+   *  پشتیبان: ثبت‌کنندهٔ معامله از صورت‌وضعیت MTB) */
   requestRegistrarName: string | null;
+  /** DIR-M3-REGISTRAR-COMPLETE-2026-12-26 — موبایل ثبت‌کنندهٔ درخواست (رجیستری M4) */
+  requestRegistrarMobile: string | null;
+  /** منبع نام — catalog | tx-creator */
+  requestRegistrarSource: "catalog" | "tx-creator" | null;
   // ---- P6.5-14 (BLOCK C) — فروشنده/خریدار مستقل از صورت‌وضعیت خود معامله ----
   sellerName: string | null;
   sellerMobile: string | null;
@@ -311,17 +321,10 @@ export function TransactionsTab({ sortBy, showCharts, updateSection, syncDoneSig
     return { sale, rent, other, total: sale + rent + other };
   }, [rows]);
 
-  // P6.5-15 (C.۱) — کارشناسان برتر سه‌ستونی (۱۰ نفر هر ستون — فقط نام + تعداد)
-  const topExperts = useMemo(() => {
-    const shared = (rows ?? []).map((t) => ({
-      contractDate: t.contractDate,
-      contractType: t.contractType,
-      propertyTitle: null,
-      realtorSharesJson: null,
-      shareNames: t.consultantsShareSummary?.names ?? [],
-    }));
-    return topExpertsByTxType(shared, 10);
-  }, [rows]);
+  // P6.5-15 (C.۱) — کارشناسان برتر سه‌ستونی
+  // DIR-M3-DELETIONS-2026-12-26 (حذفیات مالک — فراکامل): «کارشناسان برتر بر اساس
+  // تعداد معاملات» از این تب حذف شد؛ دادهٔ سهم‌ها در ستون «تجمیع حق‌السهم مشاوران»
+  // فهرست و ایجنت زنده است (قانون دادهٔ مقدس — فقط نما حذف شد).
 
   const setF = (k: keyof Filters, v: string) => setFilters((f) => ({ ...f, [k]: v }));
   /** تغییر انتخاب یک گزینهٔ نوع قرارداد (multi-select — D.۱) */
@@ -431,72 +434,35 @@ export function TransactionsTab({ sortBy, showCharts, updateSection, syncDoneSig
         </div>
       )}
 
-      {/* نمودار روند سه‌سری (B.۱ — منطق خانواده‌ای) + کارشناسان برتر (C.۱ — فقط نام + تعداد) */}
+      {/* نمودار روند سه‌سری (B.۱ — منطق خانواده‌ای) — DIR-M3-DELETIONS-2026-12-26:
+          کارت «کارشناسان برتر بر اساس تعداد معاملات» از همین گرید حذف شد (حذفیات مالک) */}
       {showCharts && rows && rows.length > 0 && (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          <Card>
-            <CardHeader className="py-4">
-              <CardTitle className="text-base flex items-center gap-2">
-                <BarChart3 className="w-5 h-5 text-primary" aria-hidden /> روند ماهانه معاملات — مبایعه‌نامه، اجاره و مجموع (فروردین ۱۴۰۴ تاکنون)
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="chart-ltr h-72">
-              <ResponsiveContainer width="100%" height="100%">
-                <ComposedChart data={monthly} margin={{ top: 8, right: 8, bottom: 0, left: 8 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
-                  <XAxis dataKey="month" tick={{ fontSize: 10, fill: "var(--muted-foreground)" }} interval="preserveStartEnd" angle={-20} textAnchor="end" height={48} />
-                  <YAxis tick={{ fontSize: 10, fill: "var(--muted-foreground)" }} width={32} />
-                  <RTooltip formatter={(value: number, name: string) => [faNumber(value), SERIES_FA[name as "sale" | "rent" | "total"] ?? name]} contentStyle={{ direction: "rtl", borderRadius: 12, fontSize: 12 }} />
-                  <Legend formatter={(v: string) => SERIES_FA[v as "sale" | "rent" | "total"] ?? v} wrapperStyle={{ direction: "rtl", fontSize: 12 }} />
-                  <Line type="monotone" dataKey="sale" stroke={saleChartVar} strokeWidth={2} dot={{ r: 2.5, fill: saleChartVar }} />
-                  <Line type="monotone" dataKey="rent" stroke={rentChartVar} strokeWidth={2} dot={{ r: 2.5, fill: rentChartVar }} />
-                  <Line type="monotone" dataKey="total" stroke="var(--primary)" strokeWidth={3.5} dot={{ r: 3.5, fill: "var(--primary)" }} activeDot={{ r: 6 }} />
-                </ComposedChart>
-              </ResponsiveContainer>
-            </CardContent>
-          </Card>
-          {/* سه ستون کارشناسان برتر (C.۱) — فقط نام کارشناس + تعداد؛ مرتب‌سازی نزولی */}
-          <Card>
-            <CardHeader className="py-4">
-              <CardTitle className="text-base flex items-center gap-2">
-                <Users className="w-5 h-5 text-primary" aria-hidden /> کارشناسان برتر بر اساس تعداد معاملات
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="grid grid-cols-3 gap-3 text-xs">
-                {([
-                  ["مبایعه‌نامه", topExperts.sale, `${saleTone.wrapper} ${saleTone.icon}`],
-                  ["اجاره", topExperts.rent, `${rentTone.wrapper} ${rentTone.icon}`],
-                  ["مجموع", topExperts.total, "bg-primary/10 text-primary"],
-                ] as const).map(([title, list, toneClass]) => (
-                  <div key={title} className="min-w-0">
-                    <div className={`text-center text-[11px] font-bold rounded-md py-1 mb-2 ${toneClass}`}>۱۰ برتر — {title}</div>
-                    {list.length === 0 ? (
-                      <p className="text-[10px] text-muted-foreground text-center leading-relaxed">معامله‌ای با مشاور ثبت‌شده نیست</p>
-                    ) : (
-                      <ol className="space-y-1">
-                        {list.map((e, i) => (
-                          <li key={`${title}-${e.name}`} className="flex items-center justify-between gap-1 border-b border-border/40 pb-0.5">
-                            {/* C.۱ — فقط نام + تعداد (نه کد پرسنلی، نه چیز دیگر) */}
-                            <span className="truncate" title={e.name}>
-                              <span className="text-muted-foreground text-[10px] ml-0.5">{faNumber(i + 1)}.</span> {e.name}
-                            </span>
-                            <span className="font-bold shrink-0 tabular-nums">{faNumber(e.count)}</span>
-                          </li>
-                        ))}
-                      </ol>
-                    )}
-                  </div>
-                ))}
-              </div>
-            </CardContent>
-          </Card>
-        </div>
+        <Card>
+          <CardHeader className="py-4">
+            <CardTitle className="text-base flex items-center gap-2">
+              <BarChart3 className="w-5 h-5 text-primary" aria-hidden /> روند ماهانه معاملات — مبایعه‌نامه، اجاره و مجموع (فروردین ۱۴۰۴ تاکنون)
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="chart-ltr h-72">
+            <ResponsiveContainer width="100%" height="100%">
+              <ComposedChart data={monthly} margin={{ top: 8, right: 8, bottom: 0, left: 8 }}>
+                <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
+                <XAxis dataKey="month" tick={{ fontSize: 10, fill: "var(--muted-foreground)" }} interval="preserveStartEnd" angle={-20} textAnchor="end" height={48} />
+                <YAxis tick={{ fontSize: 10, fill: "var(--muted-foreground)" }} width={32} />
+                <RTooltip formatter={(value: number, name: string) => [faNumber(value), SERIES_FA[name as "sale" | "rent" | "total"] ?? name]} contentStyle={{ direction: "rtl", borderRadius: 12, fontSize: 12 }} />
+                <Legend formatter={(v: string) => SERIES_FA[v as "sale" | "rent" | "total"] ?? v} wrapperStyle={{ direction: "rtl", fontSize: 12 }} />
+                <Line type="monotone" dataKey="sale" stroke={saleChartVar} strokeWidth={2} dot={{ r: 2.5, fill: saleChartVar }} />
+                <Line type="monotone" dataKey="rent" stroke={rentChartVar} strokeWidth={2} dot={{ r: 2.5, fill: rentChartVar }} />
+                <Line type="monotone" dataKey="total" stroke="var(--primary)" strokeWidth={3.5} dot={{ r: 3.5, fill: "var(--primary)" }} activeDot={{ r: 6 }} />
+              </ComposedChart>
+            </ResponsiveContainer>
+          </CardContent>
+        </Card>
       )}
 
-      {/* P6546/گام پنجم-الف-۲ — جدول پوشش اطلاعات فهرست (تمام ستون‌های فهرست معاملات)
-          ترتیب الزامی: بینش‌ها → جداول و نمودارها → پوشش → بروزرسانی → فیلتر → فهرست */}
-      <TileCoverageTable tileKey="m3" accentClass="text-sec-m3-700" />
+      {/* DIR-M3-DELETIONS-2026-12-26 (حذفیات مالک — فراکامل): «جدول پوشش اطلاعات
+          فهرست» (TileCoverageTable) از این کاشی حذف شد؛ دادهٔ پوشش در /api/coverage
+          برای M1/M2 زنده ماند و رجیستری دادهٔ مقدس دست‌نخورده است. */}
 
       {/* P6546/گام سوم + گام پنجم-الف-۳ — بخش بروزرسانی (از صفحه به همین‌جا منتقل شد:
           بعد از جداول/نمودارها و پوشش، قبل از فیلتر و فهرست) */}
@@ -738,7 +704,7 @@ export function TransactionsTab({ sortBy, showCharts, updateSection, syncDoneSig
                     {/* ترتیب الزامی E.۱ — ۱۶ ستون (۱۱ اصلی + ۵ تازهٔ PN-020/گام اول-ج) */}
                     <TableHead className="w-12">ردیف</TableHead>
                     <TableHead>تاریخ معامله</TableHead>
-                    {/* ۳ — کد ملک: کد + نام کارشناس ثبت‌کنندهٔ آگهی زیر کد (E.۲ + PN-060 دستور الف مالک) */}
+                    {/* ۳ — کد ملک: کد + نام کارشناس ثبت‌کننده + موبایل زیر آن (E.۲ + PN-۰۶۰ + DIR-M3-REGISTRAR-COMPLETE) */}
                     <TableHead className="min-w-28">
                       <span className="inline-flex items-center gap-1"><Home className="w-3.5 h-3.5" aria-hidden /> کد ملک</span>
                     </TableHead>
@@ -791,18 +757,29 @@ export function TransactionsTab({ sortBy, showCharts, updateSection, syncDoneSig
                       {/* ۲ — تاریخ معامله (جلالی) */}
                       <TableCell className="whitespace-nowrap text-xs font-medium">{faJalaliShort(t.contractDate)}</TableCell>
                       {/* DIR-M3-MTB-ONLY-001 — سلول «دپارتمان» حذف شد (کاشی فقط MTB) */}
-                      {/* ۳ — کد ملک: کد + نام کارشناس ثبت‌کنندهٔ آگهی زیر کد (E.۲؛ PN-060 دستور الف مالک:
-                          «در زیر کدملک نام کارشناس ثبت کننده آگهی» — قالب: کد / نام زیر آن) */}
+                      {/* ۳ — کد ملک: کد + نام کارشناس ثبت‌کنندهٔ آگهی + موبایل او زیر کد (E.۲؛
+                          PN-060 دستور الف مالک + DIR-M3-REGISTRAR-COMPLETE-2026-12-26 گام دوم:
+                          «نام کارشناس + موبایل» — پشتیبان صادقانه: ثبت‌کنندهٔ معامله از صورت‌وضعیت)
+                          قالب: کد / نام زیر آن / موبایل زیر نام */}
                       <TableCell className="text-xs whitespace-normal">
                         <div className="flex flex-col items-center gap-0.5">
                           <code className="font-mono font-semibold" dir="ltr">{faDigits(t.propertyCode)}</code>
                           {t.propertyRegistrarName ? (
-                            <span
-                              className="truncate max-w-32 text-[10px] font-medium leading-tight text-foreground/75"
-                              title={`کارشناس ثبت‌کنندهٔ آگهی: ${t.propertyRegistrarName}`}
-                            >
-                              {t.propertyRegistrarName}
-                            </span>
+                            <>
+                              <span
+                                className="truncate max-w-32 text-[10px] font-medium leading-tight text-foreground/75"
+                                title={`کارشناس ثبت‌کنندهٔ آگهی: ${t.propertyRegistrarName}${t.propertyRegistrarSource === "tx-creator" ? " (ثبت‌کنندهٔ معامله از صورت‌وضعیت MTB — رکورد آگهی در مبدأ حذف شده است)" : ""}`}
+                              >
+                                {t.propertyRegistrarName}
+                              </span>
+                              {t.propertyRegistrarMobile ? (
+                                <a href={`tel:${t.propertyRegistrarMobile}`} dir="ltr" className="font-mono text-[10px] text-primary hover:underline" title={`تماس با کارشناس ثبت‌کننده: ${t.propertyRegistrarMobile}`}>
+                                  {faDigits(t.propertyRegistrarMobile)}
+                                </a>
+                              ) : (
+                                <span className="text-[9px] leading-tight text-muted-foreground/60" title="موبایل این کارشناس در رجیستری M4 ثبت نشده است">موبایل ثبت‌نشده</span>
+                              )}
+                            </>
                           ) : (
                             <span className="text-[9px] leading-tight text-muted-foreground/60" title="کارشناس ثبت‌کنندهٔ آگهی در کاتالوگ موجود نیست">—</span>
                           )}
@@ -838,19 +815,29 @@ export function TransactionsTab({ sortBy, showCharts, updateSection, syncDoneSig
                           <span className="text-muted-foreground text-[10px]">در انتظار غنی‌سازی</span>
                         )}
                       </TableCell>
-                      {/* ۵ — کد درخواست: کد + نام کارشناس ثبت‌کنندهٔ درخواست زیر کد (E.۳؛ PN-060 دستور ب مالک:
-                          «در زیر کددرخواست نام کارشناس ثبت کننده درخواست» — قالب: کد / نام زیر آن) */}
+                      {/* ۵ — کد درخواست: کد + نام کارشناس ثبت‌کنندهٔ درخواست + موبایل او زیر کد (E.۳؛
+                          PN-060 دستور ب مالک + DIR-M3-REGISTRAR-COMPLETE-2026-12-26 گام دوم:
+                          «نام کارشناس + موبایل» — پشتیبان صادقانه: ثبت‌کنندهٔ معامله از صورت‌وضعیت) */}
                       <TableCell className="text-xs whitespace-normal">
                         {t.requestCode ? (
                           <div className="flex flex-col items-center gap-0.5">
                             <code className="font-mono font-semibold" dir="ltr">{faDigits(t.requestCode)}</code>
                             {t.requestRegistrarName ? (
-                              <span
-                                className="truncate max-w-32 text-[10px] font-medium leading-tight text-foreground/75"
-                                title={`کارشناس ثبت‌کنندهٔ درخواست: ${t.requestRegistrarName}`}
-                              >
-                                {t.requestRegistrarName}
-                              </span>
+                              <>
+                                <span
+                                  className="truncate max-w-32 text-[10px] font-medium leading-tight text-foreground/75"
+                                  title={`کارشناس ثبت‌کنندهٔ درخواست: ${t.requestRegistrarName}${t.requestRegistrarSource === "tx-creator" ? " (ثبت‌کنندهٔ معامله از صورت‌وضعیت MTB — رکورد درخواست در مبدأ حذف شده است)" : ""}`}
+                                >
+                                  {t.requestRegistrarName}
+                                </span>
+                                {t.requestRegistrarMobile ? (
+                                  <a href={`tel:${t.requestRegistrarMobile}`} dir="ltr" className="font-mono text-[10px] text-primary hover:underline" title={`تماس با کارشناس ثبت‌کننده: ${t.requestRegistrarMobile}`}>
+                                    {faDigits(t.requestRegistrarMobile)}
+                                  </a>
+                                ) : (
+                                  <span className="text-[9px] leading-tight text-muted-foreground/60" title="موبایل این کارشناس در رجیستری M4 ثبت نشده است">موبایل ثبت‌نشده</span>
+                                )}
+                              </>
                             ) : (
                               <span className="text-[9px] leading-tight text-muted-foreground/60" title="کارشناس ثبت‌کنندهٔ درخواست در کاتالوگ موجود نیست">—</span>
                             )}

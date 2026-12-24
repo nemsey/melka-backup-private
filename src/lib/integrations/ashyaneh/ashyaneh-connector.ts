@@ -6,7 +6,7 @@
  * (دستور مالک ۲۰۲۶-۱۲-۲۳ · گام سوم — عین سبک شاهکار DIR-USER-SCOPE-EXTRACTION آذرملک)
  *
  * معماری (عین زنجیرهٔ AZM — DIR-TOKEN-EXTRACT-001 + DIR-USER-SCOPE-EXTRACTION):
- *   · کارت ASH در «توکن سامانه‌ها»: موبایل + رمز عبور (فرم رسمی سایت /Login)
+ *   · کارت ASH در «حساب مالک»: موبایل + رمز عبور (فرم رسمی سایت /Login)
  *   · راز فقط در خزانهٔ AES-256-GCM (DepartmentSession 'ashyaneh') — هرگز env/کد/لاگ
  *   · ورود کامل ASP.NET Core: GET /Login (توکن ضدجعل تازه) → POST فرم → کوکی سشن
  *   · M1: GET /Dashboard/Properties — ستون مالک (نام + موبایل) + ستون آدرس
@@ -775,7 +775,7 @@ export function ashRequestFallbackCode(row: AshDashboardRequestRow): string {
   return `ASH-REQ-V${Math.abs(h).toString(36)}`;
 }
 
-/* ═════════════════════════ ۴) اتصال زنده (کارت «توکن سامانه‌ها») ═════════════════════════ */
+/* ═════════════════════════ ۴) اتصال زنده (کارت «حساب مالک») ═════════════════════════ */
 
 export interface AshConnectResult {
   ok: boolean;
@@ -924,7 +924,7 @@ export async function runAshSensitiveExtraction(
     if (await isCouncilAuthorizedDepartment(db, "ASH")) {
       if (await runAshPublicSiteFallback(db, stats)) return finish();
     }
-    stats.detail = "توکن سامانه ASH در خزانه ثبت نشده — از بخش «توکن سامانه‌ها» با شماره موبایل مالک + کد پیامکی متصل کنید";
+    stats.detail = "توکن سامانه ASH در خزانه ثبت نشده — از بخش «حساب مالک» با شماره موبایل مالک + کد پیامکی متصل کنید";
     return finish();
   }
   let jar: AshCookieJar | null = null;
@@ -959,7 +959,7 @@ export async function runAshSensitiveExtraction(
     if (await isCouncilAuthorizedDepartment(db, "ASH")) {
       if (await runAshPublicSiteFallback(db, stats)) return finish();
     }
-    stats.detail = "سشن ASH منقضی شده — از بخش «توکن سامانه‌ها» با شماره موبایل مالک + کد پیامکی تازه اتصال برقرار کنید";
+    stats.detail = "سشن ASH منقضی شده — از بخش «حساب مالک» با شماره موبایل مالک + کد پیامکی تازه اتصال برقرار کنید";
     return finish();
   }
 

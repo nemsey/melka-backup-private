@@ -133,7 +133,7 @@ describe("DIR-MKT-EXPAND-002 · گام چهارم — حروف اختصاری د
     expect(TENANT_FA.melketun).toBe("MKT");
   });
 
-  test("۴-ب: کارت‌های «توکن سامانه‌ها» عنوان اختصاری دارند (نام کامل فقط در hint/تولتیپ)", () => {
+  test("۴-ب: کارت‌های «حساب مالک» عنوان اختصاری دارند (نام کامل فقط در hint/تولتیپ)", () => {
     const src = require("fs").readFileSync("src/core/tiles/tiles/settings/SystemTokensSection.tsx", "utf8");
     expect(src).toMatch(/fa: "KSH"/);
     expect(src).toMatch(/fa: "RLM"/);

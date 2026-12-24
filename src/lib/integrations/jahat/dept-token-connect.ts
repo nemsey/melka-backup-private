@@ -1,7 +1,7 @@
 /**
- * اتصال‌دهندهٔ توکن سامانه‌های دپارتمانی — DIR-TOKEN-EXTRACT-001
+ * اتصال‌دهندهٔ حساب مالکی دپارتمانی — DIR-TOKEN-EXTRACT-001
  * ---------------------------------------------------------------------------
- * «توکن سامانه‌ها» در تنظیمات: اتصال حساب شخصی مالک به سامانه‌های
+ * «حساب مالک» در تنظیمات: اتصال حساب شخصی مالک به سامانه‌های
  * کلانشهر (KSH) · رویال‌ملک (RLM) · آذرملک (AZM) با «موبایل + کد پیامکی».
  *
  * کشف زندهٔ ۱۴۰۵/۰۹/۲۵ (تحلیل باندل JS پنل‌ها + پروب‌های زندهٔ REST — شواهد:
@@ -232,7 +232,7 @@ async function storeDeptSession(
   return { ok: stored, horizonIso: d.toISOString(), horizonFa };
 }
 
-/** نمای وضعیت اتصال یک دپارتمان برای کارت «توکن سامانه‌ها» */
+/** نمای وضعیت اتصال یک دپارتمان برای کارت «حساب مالک» */
 export interface DeptTokenStatusView {
   key: string;
   fa: string;
@@ -301,7 +301,7 @@ export async function readDeptTokenStatuses(): Promise<DeptTokenStatusView[]> {
   return out;
 }
 
-/** وضعیت آخرین کشف یک دپارتمان (SyncJobState) — شفافیت کارت «توکن سامانه‌ها» */
+/** وضعیت آخرین کشف یک دپارتمان (SyncJobState) — شفافیت کارت «حساب مالک» */
 export interface DeptDiscoveryStateView {
   state: string | null;
   detail: string | null;
