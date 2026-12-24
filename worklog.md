@@ -6412,3 +6412,21 @@ published_build_id: 9f96b9e-20261110-0605 (بیلد رسمی از HEAD همین 
 **حادثهٔ محیطی (بار پنجم DIR-BUNHEAL-001):** عامل پلتفرم دوباره node_modules+.next را پاک کرد (ساعت ~۰۱:۳۳ — CSS چانک ۵۰۰ شد). درمان مستند: bun install (۶۴۴ بسته · ۱۵ث) + prisma generate + نصب جراحی playwright@1.57.0 (کرومیم-1200 موجود) + بیلد و دیپلوی مجدد — همهٔ گاردهای ۱۸۴تایی سبز. خزش MKT (صفحهٔ ۴۸+) و سرور در تمام مدت زنده ماندند.
 
 **وظیفهٔ ماندهٔ مالک (گام سوم):** کارت ASH آمادهٔ ورود کد ۵ رقمی است — تنظیمات ← توکن سامانه‌ها ← کارت ASH ← «دریافت کد پیامکی» ← کد را وارد و تأیید؛ استخراج M1 مالک/آدرس + M2 متقاضی خودکار آغاز می‌شود. کد آزمایشی ارسال‌شدهٔ ۰۱:۲۰ منقضی شده — دکمهٔ تازه بزنید.
+
+## ۲۰۲۶-۲۴-۱۲ — DIR-DEEP-DISCOVERY-001 (شورا · P0): تجسس فراژرف چهار دپارتمان KSH·RLM·ASH·MKT
+
+**فاز ۰ (گیت):** رلهٔ ترموکس زنده (lastSeen < ۲دقیقه · ۱۶۴۷ سرویس) · سشن‌های KSH/RLM/MKT تازه · Playwright آماده · پرچم چارتر ۴/۴ فعال · ASH_OTP_REQUIRED تنها بلاکر (صادقانه) — شاهد phase0-tool-status.json.
+
+**فاز ۱ (KSH):** جاروی کامل ۱۲۸ اندپوینتِ اسپک ۲۴۷مسیری با «Bearer خالص» (ترمیم ریشه‌ای: X-Site-Token چسبیده = ۴۰۳ کاذب) + کشف حیاتی: **accessToken عمرِ دقایقی دارد** — پیش از چرخش refresh: ۵۲×۴۰۱ پیاپی؛ پس از چرخش زنده: ۶۳×۲۰۰ · ۱۶ داده‌دار. کشف طلایی: estate/getList authed = استخر ۶۹۳/۶۹۳ با ownerships (userId+درصد) → ksh-estate-pool.ts + ادغام صفرتکرار (ksh-estate-merge.ts — وصبهٔ label/value در detailsJson اصلی). M2=۰ صادقانه: pending/getList/atRisk همگی ۲۰۰-خالی (استخر حساب مالک) · ۴۰۳های role_limited مستند (user/owner · crm/settings · collab · report/team). M4: ۲۹→۳۱ (public/advisor). GPS: فیلد در API v2 نیست — سقف منبع.
+
+**فاز ۲ (RLM):** همان جارو (۶۶×۲۰۰) + ویژه‌های حکم: pending?page=1&limit=100 = **۸۵ ردیف (کل)** · page=2=۰ (استخر تمام) · status=→۴۰۰. سینک رسمی runJahatOwnerDiscovery: state=ok · ۸۵/۸۵ · نام ۸۵ · موبایل ۸۵. **M2 رویال‌ملک کامل است.**
+
+**فاز ۳ (ASH):** صفحات پنهان همه ۴۰۴ (sitemap/robots/Search/Latest/Featured/Request) · داشبوردها=فرم ورود (عنوان «ورود») · غنی‌سازی ۴٬۷۵۷/۴٬۷۷۷=۹۹.۶٪ (آخرین ۲۰=HTTP ۵۰۰ خود منبع) — ASH-discovery-report.json + پیام یک‌خطی مالک.
+
+**فاز ۴ (MKT):** مستقیم TLS-بلاک (شاهد) → کل مسیر از رلهٔ گوشی: ورود CRM Sarmasti موفق · کشف /Potentials=۲۸۶ فعال · /contacts/potentials=۲۶ · /contacts/filings=۲۶ · myFilings/specialists=۴۰۴ · deals/contracts/transactions=۴۰۴/timeout (M3=۲۸۸ موجود مستند) · runMktSync state=ok (۳۱۵ث). **کشف مسیر canonical /advert/{id}/{slug}** (آگهی فارسی ۳۰۱→انگلیسی): address.latitude/longitude + محله + قیمت + متراژ + سال ساخت + طبقه + سند + owner — دیمن mkt-detail-enrich-daemon.ts (v2: قالب دوگانه detailsJson — آرایهٔ CRM filings با label/value «GPS (جزئیات)» + شیء سایت عمومی با lat/lng) در حال اجرای خودکار + خزش ۲۲۰صفحه‌ای در جریان — پیشرفت زنده: mkt-enrich-progress.json + AuditLog MKT_DETAIL_ENRICH.
+
+**گارد ضدسوگیری:** صفر آلودگی — متقاضی همیشه از سند متقاضی خود منبع؛ owner عمومی MKT = کارشناس ثبت‌کننده (label owner_kind).
+
+**تثبیت:** کامیت‌های 1304a4d8 + 88e24188 پوش شدند (قانون تثبیت — تجربهٔ reset-guard). حادثهٔ node_modules×۶: درمان پایدار run-resilient.sh (هاردلینک فروشگاه + retry).
+
+**خروجی:** download/DIR-DEEP-DISCOVERY-001/ (FINAL-REPORT.md + ۷ شاهد JSON + اسکریپت‌های بازاجراکردنی) · وظیفهٔ ماندهٔ مالک: اتصال ASH-OTP.
