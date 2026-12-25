@@ -214,8 +214,9 @@ export interface ExpertBaseStats {
   activeRate: number;
 }
 
-/** آمار پایه کاربران — عین ستون «فعال» users-list */
-export function expertBaseStats(experts: ExRow[]): ExpertBaseStats {
+/** آمار پایه کاربران — عین ستون «فعال» users-list
+ *  DIR-AGENT-VERIFY-2026-12-26 — نوع ساختاری مینیمال {active} (منبع M4/ExpertProfile هم‌شکل است) */
+export function expertBaseStats(experts: Array<{ active: boolean }>): ExpertBaseStats {
   const total = experts.length;
   const active = experts.filter((e) => e.active).length;
   return {

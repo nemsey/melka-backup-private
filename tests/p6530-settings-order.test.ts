@@ -242,13 +242,15 @@ describe("گام ۶ §۳ — مرتب‌سازی فارسی فهرست‌ها", 
     expect(faCompare("علي", "علی")).toBe(0); // ي عربی = ی فارسی
   });
 
-  test("۳-۶) فهرست کارشناسان M4 با اولویت سه‌گانهٔ P6546 مرتب می‌شود (مبایعه‌نامه ← اجاره‌نامه ← کدپرسنلی/شعبه)", async () => {
+  test("۳-۶) فهرست کارشناسان M4 با اولویت P6546 مرتب می‌شود (کدپرسنلی/شعبه ← نام)", async () => {
     const s = readFileSync(`${TILES}/experts/ExpertsPage.tsx`, "utf8");
     // P6546/گام چهارم-۱ — مرتب‌سازی الفبایی جای خود را به سه‌اولویتهٔ دستور داد
+    // گام دوم (DIR-COUNCIL-VERIFY-2026-12-25 — حذف فراکامل مبایعه/اجاره از M4):
+    // دو اولویت نخست (مبایعه/اجاره) با ستون‌هایشان از فهرست حذف شدند.
     expect(s).not.toContain("faSortBy");
-    expect(s).toContain("b.saleCount - a.saleCount"); // اولویت ۱
-    expect(s).toContain("b.rentCount - a.rentCount"); // اولویت ۲
-    expect(s).toContain("a.personnelCode && a.branchTitle ? 1 : 0"); // اولویت ۳ — فیلدهای نسل تازهٔ PN-008
+    expect(s).not.toContain("b.saleCount - a.saleCount"); // حذف‌شده — گام دوم
+    expect(s).not.toContain("b.rentCount - a.rentCount"); // حذف‌شده — گام دوم
+    expect(s).toContain("a.personnelCode && a.branchTitle ? 1 : 0"); // اولویت ۱ — فیلدهای نسل تازهٔ PN-008
   });
 
   test("۳-۷) فیلترها از قبل هم‌ارزند (شاهد به‌روز): normalizeFilterInput منبع یگانه", async () => {

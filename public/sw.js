@@ -15,6 +15,11 @@
    (رفتار عین نسخهٔ قبل). HTML همچنان هرگز کش نمی‌شود (network-only). */
 const BASE_VERSION = "melk-dash-v7";
 
+/* DIR-CSS-RESILIENCE-001 — کش runtime چانک‌های هش‌محور (/_next/static/):
+ * پایدار و هرگز در activate پاک نمی‌شود (آدرس چانک = هش محتوا ⇒ بایت‌های کش
+ * همیشه معتبرند). یک‌بار لود موفق = دیگر هرگز صفحهٔ بی‌استایل، حتی با پراکسی خراب. */
+const RUNTIME_CHUNK_CACHE = "melk-dash-rt-chunks-v1";
+
 /* نام کش ایستا — پس از نخستین resolveVersionTag با BUILD_ID واقعی جایگزین می‌شود */
 let STATIC_CACHE = `${BASE_VERSION}-unknown-static`;
 
@@ -80,7 +85,7 @@ self.addEventListener("activate", (event) => {
       .then((keys) =>
         Promise.all(
           keys
-            .filter((k) => k !== STATIC_CACHE)
+            .filter((k) => k !== STATIC_CACHE && k !== RUNTIME_CHUNK_CACHE)
             .map((k) => caches.delete(k))
         )
       )
@@ -104,6 +109,39 @@ self.addEventListener("fetch", (event) => {
      (PN-031-E: پاسخ ساختگی آفلاین 503 حذف شد — خطای واقعی شبکه دیده می‌شود) */
   if (url.pathname.startsWith("/api/")) {
     /* عمداً respondWith نمی‌کنیم — درخواست مستقیم به شبکه می‌رود */
+    return;
+  }
+
+  /* DIR-CSS-RESILIENCE-001 (لایهٔ ۱) — چانک‌های هش‌محور Next: شبکه‌اول + کش پشتیبان.
+   * ریشهٔ «اپ سیاه‌وسفید + به‌هم‌ریخته»: چانک CSS اصلی (۲۶۱KB) در مسیر پراکسی
+   * پیش‌نمایش گاه‌بار می‌شکند (403 FCCommonError گذرا — هم‌خانوادهٔ
+   * ERR_INVALID_RESPONSE). آدرس چانک = هش محتوا ⇒ پاسخ کش همیشه معتبر است:
+   * شبکه سالم → پاسخ تازه + ذخیره در کش؛ شبکه شکسته → سرو از کش پایدار.
+   * (نه پاسخ ساختگی آفلاین — قانون PN-031-E؛ خطای واقعی 504 تا نگهبان
+   * layout خودش تلاش مجدد کند — لایهٔ ۲). */
+  if (url.pathname.startsWith("/_next/static/")) {
+    event.respondWith(
+      fetch(request)
+        .then((res) => {
+          if (res && res.ok) {
+            const clone = res.clone();
+            caches.open(RUNTIME_CHUNK_CACHE)
+              .then((cache) => cache.put(request, clone))
+              .catch(() => {});
+          }
+          return res;
+        })
+        .catch(() =>
+          caches.match(request).then(
+            (cached) =>
+              cached ||
+              new Response("", {
+                status: 504,
+                statusText: "chunk unavailable (DIR-CSS-RESILIENCE-001)",
+              })
+          )
+        )
+    );
     return;
   }
 

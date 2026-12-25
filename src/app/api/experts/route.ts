@@ -2,11 +2,12 @@
  * GET /api/experts — فهرست تازهٔ کارشناسان (PN-008 ثانیاً — بازنویسی کامل)
  * ---------------------------------------------------------------------------
  * ستون‌ها عین کشف سرد سامانهٔ PM (download/pn008/pm-exploration.json):
- *   کارشناس (نام + موبایل) · کدپرسنلی · شعبه · مبایعه‌نامه (+پیش‌فروش) ·
- *   اجاره‌نامه (+تمدید) · تاریخ استخدام · آدرس + کشف‌شده‌ها:
+ *   کارشناس (نام + موبایل) · کدپرسنلی · شعبه · تاریخ استخدام · آدرس + کشف‌شده‌ها:
  *   سمت · نوع همکاری · مدیر · تلفن · کد پستی · داخلی · شهر · استان · وضعیت
  * فیلتر بر اساس تمام ستون‌ها؛ گزینه‌های فیلتر از دادهٔ زنده (بروزرسانی فیلتر).
  * رکورد بدون داده = null — UI صادقانه «-» نمایش می‌دهد.
+ * گام دوم (DIR-COUNCIL-VERIFY-2026-12-25 — حذف فراکامل مبایعه/اجاره از M4):
+ *   فیلترهای بازه‌ای saleFrom/saleTo/rentFrom/rentTo و مرتب‌سازی sale/rent حذف شدند.
  */
 
 import { NextRequest } from "next/server";
@@ -76,11 +77,8 @@ export async function GET(request: NextRequest) {
       actives: actives.length > 0 ? actives : undefined,
       hireFrom: str(sp.get("hireFrom")),
       hireTo: str(sp.get("hireTo")),
-      saleFrom: num(sp.get("saleFrom")),
-      saleTo: num(sp.get("saleTo")),
-      rentFrom: num(sp.get("rentFrom")),
-      rentTo: num(sp.get("rentTo")),
-      sort: (["name", "sale", "rent", "hire", "branch"] as const).includes(sp.get("sort") as never) ? (sp.get("sort") as ExpertProfileFilter["sort"]) : "name",
+      // گام دوم — فیلترهای بازه‌ای مبایعه/اجاره از فهرست M4 حذف شدند (DIR-COUNCIL-VERIFY-2026-12-25)
+      sort: (["name", "hire", "branch"] as const).includes(sp.get("sort") as never) ? (sp.get("sort") as ExpertProfileFilter["sort"]) : "name",
       sortDir: sp.get("sortDir") === "desc" ? "desc" : "asc",
       limit: num(sp.get("limit")) ?? 500,
       offset: num(sp.get("offset")) ?? 0,

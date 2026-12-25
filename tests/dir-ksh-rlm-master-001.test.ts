@@ -58,8 +58,12 @@ describe("DIR-KSH-RLM-MASTER-001 · گام سوم-ثانیاً — M2 متقاض
     expect(DISCOVERY).toContain("dept.dialect === \"v1-client\" || nestedV2");
   });
 
-  test("۲-۴) سوگیری ممنوع: بلوک user (متقاضی) هرگز کارشناس (actorName) نمی‌شود", () => {
-    expect(DISCOVERY).toContain("nestedV2\n    ? (req.adviser ?? req.realtor ?? req.relatedRealtor ?? req.agent)");
+  test("۲-۴) سوگیری ممنوع: بلوک user (متقاضی) هرگز کارشناس (actorName) نمی‌شود — در هر دو لهجه", () => {
+    // DIR-KSH-RLM-MASTER-001 (شکل تودرتو v2) + DIR-AZM-REGISTRAR-CLEANUP-2026-12-26
+    // (لهجهٔ v1 تخت نیز همان قاعده — user همیشه متقاضی است)
+    expect(DISCOVERY).toContain("req.adviser ?? req.realtor ?? req.relatedRealtor ?? req.agent");
+    expect(DISCOVERY).not.toContain("req.user ?? req.agent");
+    expect(DISCOVERY).not.toContain("relatedRealtor ?? req.user");
   });
 
   test("۲-۵) قیمت متقاضی — minTotalPrice/maxTotalPrice به priceFrom/priceTo + toNum ایمپورت‌شده", () => {

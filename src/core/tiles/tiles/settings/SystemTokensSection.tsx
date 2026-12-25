@@ -1,8 +1,11 @@
 "use client";
 
 /**
- * بخش «توکن سامانه‌ها» — نخستین بخش تنظیمات (DIR-TOKEN-EXTRACT-001 · نکتهٔ ۱ حکم)
+ * بخش «حساب مالک» — نخستین بخش تنظیمات (DIR-TOKEN-EXTRACT-001 · نکتهٔ ۱ حکم)
  * ---------------------------------------------------------------------------
+ * DIR-OWNER-ACCOUNT-RENAME-2026-12-26 (گام پنجم مالک — ثانیاً):
+ * نام بخش از «توکن سامانه‌ها» به «حساب مالک» تغییر یافت و این تغییر در کلیهٔ
+ * بخش‌ها و اسناد ملکا اعمال شد (UI · پیام‌های راهنما · اسناد چارتر).
  * اتصال حساب شخصی مالک به پنج سامانه از همین تنظیمات:
  *   · ARM ملک تبریز  ← «کدپرسنلی + کدپیامکی» (روت /api/arm/connection — الگوی async رله)
  *   · PM ملک تبریز   ← «کدپرسنلی + کدپیامکی» (روت /api/pm/connection)
@@ -111,7 +114,12 @@ function JahatSystemCard({
   status?: JahatStatus;
   onConnected: () => void;
 }) {
-  const [phone, setPhone] = useState("");
+  /**
+   * DIR-OWNER-ACCOUNT-RENAME-2026-12-26 (گام پنجم مالک — ثانیاً) — موبایل مالک
+   * به صورت پیش‌فرض در دپارتمان‌های AZM/KSH/RLM پر می‌شود تا هر دفع نیاز به
+   * تایپ شمارهٔ موبایل مالک نباشد (۰۹۱۴۸۴۱۲۵۸۳). قابل ویرایش است.
+   */
+  const [phone, setPhone] = useState("09148412583");
   const [code, setCode] = useState("");
   const [otpSent, setOtpSent] = useState(false);
   const [busy, setBusy] = useState<"" | "otp" | "verify" | "reset">("");
@@ -404,8 +412,13 @@ interface MktStatus {
 }
 
 function MelketunSystemCard({ status, onConnected }: { status: MktStatus | null; onConnected: () => void }) {
-  const [username, setUsername] = useState("");
-  const [password, setPassword] = useState("");
+  /**
+   * DIR-OWNER-ACCOUNT-RENAME-2026-12-26 (گام پنجم مالک — ثالثاً) — یوزر و پسورد
+   * MKT به صورت پیش‌فرض پر می‌شود تا هر بار نیاز به تایپ یوزر و پسورد نباشد
+   * (User: Sarmasti · Password: sar@3381 — عین حکم مالک؛ قابل ویرایش).
+   */
+  const [username, setUsername] = useState("Sarmasti");
+  const [password, setPassword] = useState("sar@3381");
   const [busy, setBusy] = useState<"" | "connect" | "reset" | "sync">("");
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
@@ -831,7 +844,7 @@ export function SystemTokensSection() {
         <div className="flex items-center gap-2">
           <KeyRound className="w-5 h-5 text-primary" aria-hidden />
           <div>
-            <h2 className="text-sm font-bold">توکن سامانه‌ها</h2>
+            <h2 className="text-sm font-bold">حساب مالک</h2>
             <p className="text-[11px] text-muted-foreground">
               اتصال حساب شخصی به هفت سامانه — پس از اتصال، استخراج «اطلاعات مالک» در فهرست آگهی و «اطلاعات درخواست» در فهرست درخواست هر دپارتمان در پس‌زمینه انجام می‌شود
             </p>
@@ -844,7 +857,7 @@ export function SystemTokensSection() {
             void load();
           }}
           className="text-muted-foreground hover:text-foreground transition-colors"
-          aria-label="بازخوانی وضعیت توکن سامانه‌ها"
+          aria-label="بازخوانی وضعیت حساب مالک"
         >
           <RefreshCw className={`w-4 h-4 ${refreshing ? "animate-spin" : ""}`} aria-hidden />
         </button>

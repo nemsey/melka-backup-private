@@ -133,6 +133,33 @@ ensure_hot_mirror() {
     </dev/null >>/home/z/my-project/db/.mirror/hot-mirror.log 2>&1 &
   echo "[hot-mirror] $(date '+%F %T') دیمن آینهٔ داغ spawn شد" >> "$LOG"
 }
+# ═══ DIR-CSS-RESILIENCE-002 · DIR-ASSET-VAULT-001: دیمن خزانهٔ دارایی‌ها ═══
+# ریشهٔ «سیاه‌وسفید»: پلتفرم بین فراخوانی‌های ابزار ‎.next پروژه را پاک می‌کند
+# و سرورِ زنده از حافظه HTML می‌سازد اما استاتیک‌ها را از دیسک سرو می‌کند →
+# ۵۰۰/۴۰۴ → صفحهٔ بی‌استایل (نوشتار/تصاویر به‌هم‌ریخته). درمان: درخت زندهٔ
+# پایدار /home/z/melka-live (مسیر ترجیحی اسپاون socket-master از
+# DIR-CUST-LIST-002) + خزانهٔ بیمه tar روی مانت پایدار + دیمن watch ۱۰ثانیه‌ای
+# (snapshot در فرود بیلد تازه · restore در پاک‌شدن — بدون ری‌استارت سرور).
+ensure_asset_vault() {
+  pgrep -f "pn054/asset-vault.sh" >/dev/null 2>&1 && return 0
+  [ -f /home/z/my-project/scripts/pn054/asset-vault.sh ] || return 0
+  setsid nohup bash /home/z/my-project/scripts/pn054/asset-vault.sh watch \
+    </dev/null >>/home/z/my-project/upload/.runtime/asset-vault/watch.log 2>&1 &
+  echo "[asset-vault] $(date '+%F %T') دیمن خزانهٔ دارایی‌ها spawn شد" >> "$LOG"
+}
+# ═══ DIR-CSS-RESILIENCE-003: نگهبان E2E سیاه‌وسفید ═══
+# حلقهٔ نهایی: هر ۶۰ث مثل کاربر واقعی صفحهٔ اصلی + اولین CSS را fetch می‌کند؛
+# دو شکست پیاپی → فرمان restart به socket-master (که با تفکیک پویای درخت
+# از همین اصلاح، فرزند سبز را از melka-live سالم بالا می‌آورد). این لایه
+# مستقل از healthzِ فرزند است — حتی اگر سرور دروغ بگوید، مرورگرِ واقعی را
+# راستی‌آزمایی می‌کند.
+ensure_css_guard() {
+  pgrep -f "pn054/css-guard.sh" >/dev/null 2>&1 && return 0
+  [ -f /home/z/my-project/scripts/pn054/css-guard.sh ] || return 0
+  setsid nohup bash /home/z/my-project/scripts/pn054/css-guard.sh watch \
+    </dev/null >>/home/z/my-project/upload/.runtime/css-guard/watch.log 2>&1 &
+  echo "[css-guard] $(date '+%F %T') نگهبان E2E سیاه‌وسفید spawn شد" >> "$LOG"
+}
 final_hot_mirror() {
   # فرود تمیز — بهترین-تلاش: یک چرخهٔ نهایی همگام (قفل مشترک با دیمن)
   if [ -f /home/z/my-project/scripts/pn055/hot-mirror.sh ]; then
@@ -142,6 +169,7 @@ final_hot_mirror() {
 }
 trap 'final_hot_mirror' EXIT
 ensure_hot_mirror
+ensure_asset_vault
 
 # ═══ PN-011 اولاً — لنگر تعیینی ریشهٔ مخزن ═══
 # درس زندهٔ دو-مرحله‌ای: خروجی file-tracing خودِ Next کل مخزن (package.json،
@@ -151,6 +179,8 @@ export MELKA_REPO_DIR="/home/z/my-project"
 
 while true; do
   ensure_hot_mirror   # PN-055: دیمن آینه زنده بماند (باب‌سیت در هر دور)
+  ensure_asset_vault  # DIR-ASSET-VAULT-001: دیمن خزانهٔ استاتیک زنده بماند
+  ensure_css_guard    # DIR-CSS-RESILIENCE-003: نگهبان E2E سیاه‌وسفید زنده بماند
   if [ -f "$STOP_FLAG" ]; then
     echo "[watchdog] $(date '+%F %T') فلگ توقف دیده شد — خروج" >> "$LOG"
     rm -f "$STOP_FLAG"

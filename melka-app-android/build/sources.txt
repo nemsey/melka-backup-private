@@ -1,0 +1,2 @@
+/home/z/my-project/melka-app-android/build/gen/com/melka/app/R.java
+/home/z/my-project/melka-app-android/java/com/melka/app/MainActivity.java

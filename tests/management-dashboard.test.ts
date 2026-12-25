@@ -103,15 +103,16 @@ describe("معماری هوم یک‌پارچه (PN-038 + PN-086 + DIR-FF-TILE-0
     expect(tileRegistry.get("requests")).toBeUndefined();
   });
 
-  test("P6.5-12 + P6526/الف — کاشی «معاملات» با ایجنت بیست‌دامنه‌ای (≥۱۵) — قرارداد تازه P6.5-14", async () => {
+  test("P6.5-12 + P6526/الف — کاشی «معاملات» با ایجنت پانزده‌دامنه‌ای — قرارداد تازه P6.5-14 + حذفیات ۲۰۲۶-۱۲-۲۶", async () => {
     const { tileRegistry } = await import("@/core/tiles/tile-registry");
     const tile = tileRegistry.get("transactions-contracts")!;
     expect(tile).toBeDefined();
     expect(tile.title).toBe("معاملات");
     expect(tile.agent).not.toBeNull();
-    expect(tile.agent!.insightDomains.length).toBeGreaterThanOrEqual(15);
-    expect(tile.agent!.insightDomains).toContain("INFO_COVERAGE");
-    expect(tile.agent!.insightDomains).toContain("TOP_EXPERTS");
+    // DIR-M3-DELETIONS-2026-12-26 — DOCUMENT · TOP_EXPERTS · INFO_COVERAGE حذف شدند
+    expect(tile.agent!.insightDomains.length).toBeGreaterThanOrEqual(12);
+    expect(tile.agent!.insightDomains).not.toContain("INFO_COVERAGE");
+    expect(tile.agent!.insightDomains).not.toContain("TOP_EXPERTS");
     expect(tile.agent!.insightDomains).not.toContain("CONTRACT_TEXT");
     expect(tile.agent!.insightDomains).toContain("SHARE_AGGREGATE");
     expect(tile.agent!.insightDomains).toContain("VISIT_VOLUME");

@@ -67,6 +67,65 @@ export function mergeNonNullUpdate(data: Record<string, unknown>): Record<string
 }
 
 // ==========================================================================
+// DIR-COUNCIL-VERIFY-2026-12-25 — ادغام افزایشی detailsJson (قانون دادهٔ مقدس)
+// ==========================================================================
+
+/**
+ * شواهد زندهٔ ۱۴۰۵/۱۰/۱۴: وصلهٔ استخر authed کلانشهر (ownerships و…) در
+ * detailsJson ردیف‌های اصلی نشسته بود؛ یک سینک کاتالوگ بعدی detailsJson را
+ * عیناً بازنویسی کرد و افزودنی‌ها پاک شدند (۷۰۵ ردیف · شاهد AuditLog
+ * KSH_ESTATE_POOL merge=693 در ۰۰:۲۸ و بازنویسی ۱۶:xx). این تابع آن رگرسیون
+ * را برای همیشه می‌بندد: سینک‌ها برچسب‌های خودشان را تازه می‌کنند اما هرگز
+ * برچسب‌های افزوده‌شدهٔ مراحل دیگر (استخر authed · غنی‌سازی عمق) را حذف نمی‌کنند.
+ *
+ * دو قالب پشتیبانی می‌شود:
+ *   · آرایه [{label,value}] (کاتالوگ ARM/جهات) — اجتماع برچسب‌ها؛ مقدار ورودی
+ *     برای برچسب هم‌نام برنده است (سینک صاحب برچسب خودش می‌ماند)
+ *   · شیء JSON (سایت‌های عمومی ASH/MKT) — اسپرد کلیدها؛ کلید ورودی برنده
+ * قالب ناهمگون/نامعتبر = مقدم (موجود) — هرگز داده‌ای حذف نمی‌شود.
+ */
+export function mergeDetailsJsonAdditive(existingRaw: unknown, incomingRaw: unknown): unknown {
+  if (incomingRaw == null) return existingRaw;
+  if (existingRaw == null) return incomingRaw;
+  const ex = typeof existingRaw === "string" ? parseJsonSafe(existingRaw) : existingRaw;
+  const inc = typeof incomingRaw === "string" ? parseJsonSafe(incomingRaw) : incomingRaw;
+  // هر دو آرایهٔ label/value → اجتماع برچسب‌ها (ورودی برنده در برچسب هم‌نام)
+  if (Array.isArray(ex) && Array.isArray(inc)) {
+    const byLabel = new Map<string, unknown>();
+    for (const item of ex) {
+      if (isLabelValue(item)) byLabel.set(String(item.label), item);
+      else byLabel.set(`\u0000idx:${byLabel.size}`, item); // عنصر بدون برچسب — عیناً محفوظ
+    }
+    for (const item of inc) {
+      if (isLabelValue(item) && item.label != null) byLabel.set(String(item.label), item);
+    }
+    return Array.from(byLabel.values());
+  }
+  // هر دو شیء → اسپرد (کلید ورودی برنده)
+  if (isPlainObject(ex) && isPlainObject(inc)) {
+    return { ...(ex as Record<string, unknown>), ...(inc as Record<string, unknown>) };
+  }
+  // قالب ناهمگون: موجود پابرجا (بدون حذف)
+  return ex;
+}
+
+function parseJsonSafe(raw: string): unknown {
+  try {
+    return JSON.parse(raw) as unknown;
+  } catch {
+    return raw;
+  }
+}
+
+function isLabelValue(v: unknown): v is { label: unknown; value: unknown } {
+  return typeof v === "object" && v !== null && "label" in (v as Record<string, unknown>);
+}
+
+function isPlainObject(v: unknown): v is Record<string, unknown> {
+  return typeof v === "object" && v !== null && !Array.isArray(v);
+}
+
+// ==========================================================================
 // CONSTITUTION-2.1 · قانون ۱۹ — حاکمیت اراده کارشناس (برنده در تصادم)
 // ==========================================================================
 
@@ -240,6 +299,13 @@ export async function runBulkUpsert<TInput>(params: {
         stats.created += 1;
       } else {
         const payload = mergeNonNullUpdate(mapped);
+        // DIR-COUNCIL-VERIFY-2026-12-25 — detailsJson افزایشی: برچسب‌های افزودهٔ
+        // مراحل دیگر (استخر authed/غنی‌سازی عمق) در بازنویسی سینک محفوظ می‌مانند
+        // (رگرسیون ۱۴۰۵/۱۰/۱۴: پاک‌شدن ownerships کلانشهر با سینک کاتالوگ).
+        if (payload["detailsJson"] != null && existing["detailsJson"] != null) {
+          const mergedDetails = mergeDetailsJsonAdditive(existing["detailsJson"], payload["detailsJson"]);
+          payload["detailsJson"] = typeof mergedDetails === "string" ? mergedDetails : JSON.stringify(mergedDetails);
+        }
         // ─── قانون ۱۹ · دروازهٔ برنده در تصادم (CONSTITUTION-2.1 · شرط ۱/۲/۳) ───
         const gate = params.authority
           ? law19Gate(params.authority.rowTimestamp(row), existing)

@@ -257,7 +257,7 @@ export function ConnectionIndicators({ variant = "full" }: { variant?: "full" | 
             (ind) => {
               // DIR-SYNERGY-MASTER (گام تکمیلی · «اختصار در صفحهٔ خانه») — چیپ‌های
               // صفحهٔ خانه نیز برچسب اختصاری می‌گیرند (عین نوار فشردهٔ کاشی‌ها)؛
-              // توضیح کامل در تولتیپ همان الگوی کارت‌های «توکن سامانه‌ها» است.
+              // توضیح کامل در تولتیپ همان الگوی کارت‌های «حساب مالک» است.
               const label = LABELS_SHORT_FA[ind.key] ?? ind.label;
               const fullLabel = LABELS_FA[ind.key] ?? ind.label;
               const isPlaceholder = ind.key.startsWith("ph-");

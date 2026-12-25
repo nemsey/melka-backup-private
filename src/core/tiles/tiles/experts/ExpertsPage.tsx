@@ -8,10 +8,13 @@
  *
  * ستون‌های الزامی مالک:
  *   کارشناس (موبایل زیر نام) · کدپرسنلی (مثل 410031320) · شعبه ·
- *   مبایعه نامه (تعداد + پیش‌فروش) · اجاره نامه (تعداد + تمدید) ·
  *   تاریخ استخدام · آدرس دقیق
  * ستون‌های کشف‌شده از PM: سمت پرسنلی · نوع همکاری · مدیر · تلفن ثابت ·
  *   کد پستی · شماره داخلی · شهر · وضعیت
+ *
+ * DIR-COUNCIL-VERIFY-2026-12-25 (گام دوم — دستور مالک: حذف فراکامل ستون‌های
+ * «مبایعه نامه» و «اجاره نامه» از فهرست M4): ستون‌های جدول · فیلترهای بازه‌ای ·
+ * شاخص‌های «مجموع مبایعه‌نامه/اجاره‌نامه» و مرتب‌سازی بر پایهٔ آن‌ها حذف شدند.
  *
  * قواعد:
  *   · رکورد فاقد داده = «-» (لاغیر)
@@ -34,11 +37,10 @@ import { usePullToRefresh, PtrIndicator } from "@/hooks/use-pull-to-refresh";
 import { EmptyState } from "@/components/app/shared/list-states";
 import { useToast } from "@/hooks/use-toast";
 import {
-  RotateCcw, Search, Users, Network, Banknote, FileSignature, MapPin, Filter,
+  RotateCcw, Search, Users, Network, MapPin, Filter,
   CheckCircle2, IdCard, CalendarClock, BriefcaseBusiness, FileSpreadsheet, UserCheck, Phone, Globe,
 } from "lucide-react";
-import { AgentPanel } from "@/components/app/AgentPanel";
-import { KpiCard, TileCoverageTable, FilterGroup, FilterChip, ExcelImportButton, type DataSourceInfo, type KpiBreakdownItem } from "@/components/app/shared";
+import { KpiCard, FilterGroup, FilterChip, ExcelImportButton, type DataSourceInfo, type KpiBreakdownItem } from "@/components/app/shared";
 // PN-087 (دپارتمان‌های چهارگانه) — رجیستری دپارتمان‌ها: ستون + فیلتر «دپارتمان»
 import { TENANT_KEYS, TENANT_FA, TENANT_CHIP_CLASS, TENANT_DB_VALUES, tenantFaToKey, tenantFullLabel, type TenantKey } from "@/lib/tenants";
 import type { TilePageProps } from "@/core/tiles/tile-contract";
@@ -46,7 +48,7 @@ import { api, apiBlob, downloadBlob, ApiClientError } from "@/lib/client/api";
 import { faNumber, faJalaliShort } from "@/lib/format";
 import { branchBadgeClass, valueSoftClass, valueSolidClass } from "@/lib/value-colors";
 import { faDigits } from "@/lib/jalali";
-import { expertFamilyStats, expertWithBranchCount } from "@/core/agent/analyzers";
+import { expertWithBranchCount } from "@/core/agent/analyzers";
 // PN-046/گام اول-۲ (دستور مالک: ستون اطلاعات در «تمامی» فهرست‌ها) — فهرست کارشناسان (M4)
 import { InfoButton } from "@/components/info/InfoButton";
 
@@ -72,8 +74,6 @@ interface ExRow {
   state: string | null;
   businessTitle: string | null;
   active: boolean;
-  saleCount: number;
-  rentCount: number;
   syncedAt: string;
 }
 
@@ -82,8 +82,6 @@ interface ExDeptStat {
   tenantId: string;
   total: number;
   withBranch: number;
-  saleTotal: number;
-  rentTotal: number;
 }
 
 interface ExResponse {
@@ -110,10 +108,6 @@ const EMPTY_FILTERS = {
   postalCode: "",
   hireFrom: "",
   hireTo: "",
-  saleFrom: "",
-  saleTo: "",
-  rentFrom: "",
-  rentTo: "",
 };
 type Filters = typeof EMPTY_FILTERS;
 
@@ -168,10 +162,6 @@ export function ExpertsPage({ settings, onSettingsChange: _osc, userRole: _role,
     set("voipExtension", applied.voipExtension);
     set("hireFrom", applied.hireFrom);
     set("hireTo", applied.hireTo);
-    set("saleFrom", applied.saleFrom);
-    set("saleTo", applied.saleTo);
-    set("rentFrom", applied.rentFrom);
-    set("rentTo", applied.rentTo);
     // PN-011 ثالثاً — فیلترهای چندانتخابی چیپی (تکرار پارامتر = OR درون گروه)
     for (const b of chips.branchTitle) params.append("branchTitle", b);
     for (const r of chips.roleTitle) params.append("roleTitle", r);
@@ -236,12 +226,10 @@ export function ExpertsPage({ settings, onSettingsChange: _osc, userRole: _role,
     void refetch();
   }, [refetch]);
 
-  /** اولویت ترتیب عین دستور پیشین مالک: مبایعه ↓ · اجاره ↓ · دارای کدپرسنلی+شعبه · نام */
+  /** اولویت ترتیب (پس از حذف ستون‌های مبایعه/اجاره — گام دوم): دارای کدپرسنلی+شعبه · نام */
   const rows = useMemo(() => {
     const list = [...(data?.rows ?? [])];
     list.sort((a, b) => {
-      if (b.saleCount !== a.saleCount) return b.saleCount - a.saleCount;
-      if (b.rentCount !== a.rentCount) return b.rentCount - a.rentCount;
       const aHas = a.personnelCode && a.branchTitle ? 1 : 0;
       const bHas = b.personnelCode && b.branchTitle ? 1 : 0;
       if (bHas !== aHas) return bHas - aHas;
@@ -251,10 +239,7 @@ export function ExpertsPage({ settings, onSettingsChange: _osc, userRole: _role,
   }, [data?.rows]);
 
   const total = data?.total ?? 0;
-  const kpis = useMemo(
-    () => ({ ...expertFamilyStats(rows), withBranch: expertWithBranchCount(rows) }),
-    [rows]
-  );
+  const withBranchPage = useMemo(() => expertWithBranchCount(rows), [rows]);
   // DIR-ETERNAL-RESILIENCE-PROTOCOL (ثانیاً — دستور مالک): آمار بینش‌های کاشی M4
   // به تفکیک پنج دپارتمان — همان الگوی M1/M2 (departmentCatalogStats): چیپ‌ها
   // همیشه از شمارش سمت سرور روی کل رجیستری می‌آیند و ارزش اصلی کارت وقتی
@@ -270,11 +255,7 @@ export function ExpertsPage({ settings, onSettingsChange: _osc, userRole: _role,
   const scopeKeys: TenantKey[] = selectedDepartments.length > 0 ? selectedDepartments : [...TENANT_KEYS];
   const deptScopeRows = scopeKeys.map((k) => deptStatBy(k)).filter((s): s is ExDeptStat => s !== null);
   const withBranchServer = deptScopeRows.reduce((acc, s) => acc + s.withBranch, 0);
-  const saleTotalServer = deptScopeRows.reduce((acc, s) => acc + s.saleTotal, 0);
-  const rentTotalServer = deptScopeRows.reduce((acc, s) => acc + s.rentTotal, 0);
-  const withBranch = deptStats.length > 0 ? withBranchServer : kpis.withBranch;
-  const saleTotal = deptStats.length > 0 ? saleTotalServer : kpis.saleTotal;
-  const rentTotal = deptStats.length > 0 ? rentTotalServer : kpis.rentTotal;
+  const withBranch = deptStats.length > 0 ? withBranchServer : withBranchPage;
   const deptTotalBreakdown: KpiBreakdownItem[] = TENANT_KEYS.map((k) => ({
     label: TENANT_FA[k],
     value: faNumber(deptStatBy(k)?.total ?? 0),
@@ -291,18 +272,6 @@ export function ExpertsPage({ settings, onSettingsChange: _osc, userRole: _role,
       title: `دارای شعبه ${TENANT_FA[k]}: ${faNumber(s?.withBranch ?? 0)} از ${faNumber(s?.total ?? 0)} پرسنل`,
     };
   });
-  const deptSaleBreakdown: KpiBreakdownItem[] = TENANT_KEYS.map((k) => ({
-    label: TENANT_FA[k],
-    value: faNumber(deptStatBy(k)?.saleTotal ?? 0),
-    chipClass: TENANT_CHIP_CLASS[k],
-    title: `مجموع مبایعه‌نامه‌های کارشناسان ${TENANT_FA[k]} (شامل پیش‌فروش)`,
-  }));
-  const deptRentBreakdown: KpiBreakdownItem[] = TENANT_KEYS.map((k) => ({
-    label: TENANT_FA[k],
-    value: faNumber(deptStatBy(k)?.rentTotal ?? 0),
-    chipClass: TENANT_CHIP_CLASS[k],
-    title: `مجموع اجاره‌نامه‌های کارشناسان ${TENANT_FA[k]} (شامل تمدید اجاره)`,
-  }));
   const options = data?.filterOptions ?? { branches: [], employmentTypes: [], managers: [], roles: [], cities: [] };
   const anyFilterActive = Object.values(applied).some((v) => v !== "") || Object.values(chips).some((a) => a.length > 0);
   // PN-009 مرحله F — شمارندهٔ فیلترهای فعال (الگوی [فیلترها ۵] بند ۶.۱) + چیپ‌های PN-011
@@ -330,25 +299,21 @@ export function ExpertsPage({ settings, onSettingsChange: _osc, userRole: _role,
       {/* نگین (PN-024) — میلهٔ گوهر yaghut-kabud */}
       <div className="negin-bar" aria-hidden />
       <PtrIndicator innerRef={ptrRef} spinning={ptrSpinning} />
-      {/* ایجنت هوشمند */}
-      <AgentPanel tileId="experts" />
+      {/* گام دوم (دستور مالک ۱۴۰۵/۱۰/۱۴ — حذفیات M4): پنل «بینش‌های ایجنت هوشمند»
+          از این کاشی حذف شد؛ شاخص «کل کارشناسان و کارکنان» (زیر) طبق همان دستور حفظ شد. */}
 
       {/* شاخص‌ها — رنگ بخش M4 (فیروزه‌ای) · ملکتون M10: شاخص‌های مختص CRM (PN-047)
           · DIR-ETERNAL-RESILIENCE-PROTOCOL (ثانیاً — دستور مالک): آمار بینش‌ها به
           تفکیک پنج دپارتمان (چیپ‌های تفکیکی + ارزش از شمارش سمت سرور — عین الگوی M1/M2) */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+      {/* گام دوم (دستور مالک ۱۴۰۵/۱۰/۱۴ — حذف فراکامل مبایعه/اجاره از M4):
+          شاخص‌های «مجموع مبایعه‌نامه» و «مجموع اجاره‌نامه» از این کاشی حذف شدند. */}
+      <div className="grid grid-cols-2 gap-3 sm:gap-4">
         <KpiCard label={"کل کارشناسان و کارکنان"} value={loading ? undefined : faNumber(total)} sub={loading ? undefined : "پرسنل ثبت‌شده — تفکیک دپارتمانی در چیپ‌ها"} icon={Users} iconWrapperClassName="bg-sec-m4-50" iconColorClassName="text-sec-m4-700" breakdown={loading || deptStats.length === 0 ? undefined : deptTotalBreakdown} />
         <KpiCard label={"دارای شعبه"} value={loading ? undefined : faNumber(withBranch)} sub={loading ? undefined : "پرسنل دارای شعبهٔ ثبت‌شده"} icon={Network} iconWrapperClassName="bg-sec-m4-50" iconColorClassName="text-sec-m4-700" breakdown={loading || deptStats.length === 0 ? undefined : deptBranchBreakdown} />
-        {(
-          <>
-            <KpiCard label="مجموع مبایعه‌نامه" value={loading ? undefined : faNumber(saleTotal)} sub="شامل پیش‌فروش" icon={FileSignature} iconWrapperClassName="bg-sec-m4-50" iconColorClassName="text-sec-m4-700" breakdown={loading || deptStats.length === 0 ? undefined : deptSaleBreakdown} />
-            <KpiCard label="مجموع اجاره‌نامه" value={loading ? undefined : faNumber(rentTotal)} sub="شامل تمدید اجاره" icon={Banknote} iconWrapperClassName="bg-sec-m4-50" iconColorClassName="text-sec-m4-700" breakdown={loading || deptStats.length === 0 ? undefined : deptRentBreakdown} />
-          </>
-        )}
       </div>
 
-      {/* جدول پوشش اطلاعات فهرست (تمام ستون‌ها) */}
-      <TileCoverageTable tileKey="m4" accentClass="text-sec-m4-700" />
+      {/* گام دوم (دستور مالک ۱۴۰۵/۱۰/۱۴ — حذفیات M4): «جدول پوشش اطلاعات فهرست»
+          از این کاشی حذف شد (طبق همان دستور — بینش کل کارشناسان و کارکنان در شاخص‌های بالا حفظ شد). */}
 
       {/* DIR-SUPER-UPDATE-001 (گام دوم — ادغام): بخش بروزرسانی کارشناسان (زنجیرهٔ
           سه‌مرحله‌ای PM + گزارش صادقانهٔ هر مرحله) به «بخش فوق پیشرفته» بالای همین
@@ -553,9 +518,11 @@ export function ExpertsPage({ settings, onSettingsChange: _osc, userRole: _role,
             </div>
           </FilterGroup>
           )}
-          {/* بازهٔ استخدام + شمارش قرارداد — تبریز؛ ملکتون CRM این مفاهیم را ندارد (PN-047) */}
+          {/* بازهٔ استخدام — تبریز؛ ملکتون CRM این مفاهیم را ندارد (PN-047).
+              گام دوم (حذف فراکامل مبایعه/اجاره از M4): فیلترهای بازه‌ای
+              «مبایعه‌نامه» و «اجاره‌نامه» از این فهرست حذف شدند. */}
           {(
-          <FilterGroup label="بازهٔ استخدام و شمارش قرارداد">
+          <FilterGroup label="بازهٔ استخدام">
             {/* PN-028/خامساً-ف — دوتایی */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="space-y-1.5">
@@ -563,20 +530,6 @@ export function ExpertsPage({ settings, onSettingsChange: _osc, userRole: _role,
                 <div className="grid grid-cols-2 gap-2">
                   <Input id="exf-hire-from" type="date" value={filters.hireFrom} onChange={(e) => setF("hireFrom", e.target.value)} dir="ltr" aria-label="استخدام از" />
                   <Input id="exf-hire-to" type="date" value={filters.hireTo} onChange={(e) => setF("hireTo", e.target.value)} dir="ltr" aria-label="استخدام تا" />
-                </div>
-              </div>
-              <div className="space-y-1.5">
-                <Label>مبایعه‌نامه</Label>
-                <div className="grid grid-cols-2 gap-2">
-                  <Input id="exf-sale-from" inputMode="numeric" value={filters.saleFrom} onChange={(e) => setF("saleFrom", e.target.value)} placeholder="از" dir="ltr" aria-label="مبایعه‌نامه از" />
-                  <Input id="exf-sale-to" inputMode="numeric" value={filters.saleTo} onChange={(e) => setF("saleTo", e.target.value)} placeholder="تا" dir="ltr" aria-label="مبایعه‌نامه تا" />
-                </div>
-              </div>
-              <div className="space-y-1.5">
-                <Label>اجاره‌نامه</Label>
-                <div className="grid grid-cols-2 gap-2">
-                  <Input id="exf-rent-from" inputMode="numeric" value={filters.rentFrom} onChange={(e) => setF("rentFrom", e.target.value)} placeholder="از" dir="ltr" aria-label="اجاره‌نامه از" />
-                  <Input id="exf-rent-to" inputMode="numeric" value={filters.rentTo} onChange={(e) => setF("rentTo", e.target.value)} placeholder="تا" dir="ltr" aria-label="اجاره‌نامه تا" />
                 </div>
               </div>
             </div>
@@ -647,8 +600,7 @@ export function ExpertsPage({ settings, onSettingsChange: _osc, userRole: _role,
                   <TableHead className="min-w-24">{"شعبه"}</TableHead>
                   {(
                     <>
-                      <TableHead className="min-w-24">مبایعه نامه</TableHead>
-                      <TableHead className="min-w-24">اجاره نامه</TableHead>
+                      {/* گام دوم (حذف فراکامل مبایعه/اجاره از M4): این دو ستون حذف شدند */}
                       <TableHead className="min-w-24">تاریخ استخدام</TableHead>
                       <TableHead className="min-w-36">آدرس کارشناس</TableHead>
                       <TableHead className="min-w-24">سمت پرسنلی</TableHead>
@@ -719,17 +671,11 @@ export function ExpertsPage({ settings, onSettingsChange: _osc, userRole: _role,
                         <span className="text-muted-foreground font-bold">-</span>
                       )}
                     </TableCell>
-                    {/* مبایعه/اجاره/استخدام/آدرس/سمت/همکاری/مدیر/تلفن/پستی/داخلی — فقط تبریز
-                        ملکتون M10: سمت در CRM + شهر (دادهٔ واقعی specialists — PN-047) */}
+                    {/* استخدام/آدرس/سمت/همکاری/مدیر/تلفن/پستی/داخلی — فقط تبریز
+                        ملکتون M10: سمت در CRM + شهر (دادهٔ واقعی specialists — PN-047)
+                        گام دوم (حذف فراکامل مبایعه/اجاره از M4): ستون‌های شمارش
+                        مبایعه‌نامه و اجاره‌نامه از این فهرست حذف شدند. */}
                     {(<>
-                    {/* مبایعه نامه = تعداد + پیش‌فروش (الزامی مالک) */}
-                    <TableCell className="text-center font-bold tabular-nums">
-                      <span className={r.saleCount > 0 ? "text-sec-m4-700" : "text-muted-foreground"}>{faNumber(r.saleCount)}</span>
-                    </TableCell>
-                    {/* اجاره نامه = تعداد + تمدید (الزامی مالک) */}
-                    <TableCell className="text-center font-bold tabular-nums">
-                      <span className={r.rentCount > 0 ? "text-sec-m4-700" : "text-muted-foreground"}>{faNumber(r.rentCount)}</span>
-                    </TableCell>
                     {/* تاریخ استخدام (الزامی مالک) */}
                     <TableCell className="whitespace-nowrap">
                       {r.hireDate && /\d{4}-\d{2}-\d{2}/.test(r.hireDate) ? (

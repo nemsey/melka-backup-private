@@ -29,7 +29,9 @@ import { getContractRepository, getExpertRepository, getPropertyRecordRepository
 import { ensureSeeded, getSyncState } from "@/lib/melk-api/sync";
 import { MelkApiError } from "@/lib/melk-api/types";
 import { enrichTransactionRows, type ContractLookup, type AgencyLookup } from "@/lib/melk-api/tx-enrichment";
-import { findExpertNameByPersonnelCode } from "@/lib/experts/profile-store";
+import { findExpertNameByPersonnelCode, listExpertProfiles } from "@/lib/experts/profile-store";
+// DIR-M3-REGISTRAR-COMPLETE-2026-12-26 — موبایل کارشناس ثبت‌کننده از رجیستری M4 (MTB)
+import { buildExpertMobileIndex, expertMobileFor } from "@/lib/experts/expert-mobile-index";
 // P6547/گام سوم-۴ — شعبهٔ مشاوران از سامانهٔ PM برای ستون تجمیع حق‌السهم
 import { readPmBranchMap } from "@/lib/branch-store";
 import { errorResponse, requireSessionAsync } from "@/lib/auth/guard";
@@ -175,6 +177,21 @@ export async function GET(request: NextRequest) {
       detailsJson: a.detailsJson,
       createdAt: a.createdAt,
     }));
+    // DIR-M3-REGISTRAR-COMPLETE-2026-12-26 (گام دوم مالک) — موبایل کارشناس ثبت‌کننده از
+    // رجیستری M4 تبریز (ExpertRecord PM + ExpertProfile M4 — تطبیق دو‌سطحی نام).
+    // کاشی معاملات فقط MTB است (DIR-M3-MTB-ONLY-001) — شاخص همان دپارتمان؛ یک‌بار ساخته می‌شود.
+    const [tabrizExperts, tabrizProfiles] = await Promise.all([
+      getExpertRepository()
+        .findAll()
+        .catch(() => [] as Array<{ fullName: string; mobile: string | null; tenantId: string | null }>),
+      listExpertProfiles({ departmentIn: ["melk-tabriz"] })
+        .then((r) => r.rows.map((p) => ({ fullName: p.fullName, mobile: p.mobile })))
+        .catch(() => [] as Array<{ fullName: string | null; mobile: string | null }>),
+    ]);
+    const registrarMobileIndex = buildExpertMobileIndex(
+      tabrizExperts.filter((e) => !e.tenantId || e.tenantId === "melk-tabriz").map((e) => ({ fullName: e.fullName, mobile: e.mobile ?? null })),
+      tabrizProfiles.map((p) => ({ fullName: p.fullName, mobile: p.mobile })),
+    );
     let enrichedRows = enrichTransactionRows(rows, {
       owners,
       requesters,
@@ -184,6 +201,8 @@ export async function GET(request: NextRequest) {
       // PN-060 (دستورات الف و ب) — کارشناس ثبت‌کننده زیر کدملک/کددرخواست
       propertyRegistrars,
       requestRegistrars,
+      // DIR-M3-REGISTRAR-COMPLETE-2026-12-26 — موبایل زیر نام ثبت‌کننده (رجیستری M4)
+      registrarMobileLookup: (name: string) => expertMobileFor(registrarMobileIndex, name),
       // P6547/گام سوم-۴ — شعبهٔ هر مشاور از branchId.title واقعی سامانهٔ PM (قالب: نام + شعبه + درصد)
       branchByConsultant: await readPmBranchMap().catch(() => ({} as Record<string, string>)),
     });

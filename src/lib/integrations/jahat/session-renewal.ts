@@ -110,7 +110,7 @@ async function renewJahatNode(db: PrismaClient, key: string, fa: string, target:
       department: key,
       fa,
       state: "auth_required",
-      detail: "سشن مادر هنوز در خزانه ثبت نشده — از بخش «توکن سامانه‌ها» با «موبایل + کد پیامکی» متصل شوید (هر سه توکن شامل زنجیرهٔ تمدید ذخیره می‌شود)",
+      detail: "سشن مادر هنوز در خزانه ثبت نشده — از بخش «حساب مالک» با «موبایل + کد پیامکی» متصل شوید (هر سه توکن شامل زنجیرهٔ تمدید ذخیره می‌شود)",
       durationMs: Date.now() - t0,
     };
   }
@@ -143,7 +143,7 @@ async function renewJahatNode(db: PrismaClient, key: string, fa: string, target:
     }
     // DIR-TOKEN-EXTRACT-001 — قانون عدم‌پاک‌سازی مخرب: حدس مرورگر («ردشدگی»)
     // خزانه را پاک نمی‌کند؛ سشن موجود دست‌نخورده می‌ماند و ردِّ صریح REST/انقضای
-    // واقعی در چرخهٔ کشف، حقیقت را ثبت می‌کند (وضعیت در UI «توکن سامانه‌ها»).
+    // واقعی در چرخهٔ کشف، حقیقت را ثبت می‌کند (وضعیت در UI «حساب مالک»).
     return {
       department: key,
       fa,

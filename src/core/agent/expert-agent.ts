@@ -129,7 +129,11 @@ export class ExpertAgent extends BaseLearningAgent {
       }
     }
 
-    const base = expertBaseStats(experts);
+    // DIR-AGENT-VERIFY-2026-12-26 (گام پنجم-پ مالک — یکسان‌سازی منبع آمار):
+    // بینش ACTIVITY پیش‌تر از ExpertRecord می‌شمرد (۴۴۰) در حالی که فهرست M4 از
+    // ExpertProfile تغذیه می‌شود (۳۹۴) — دو عدد ناهم‌خوان برای «همان کاربران».
+    // از این پس عین فهرست M4 از پروفایل‌های همان رجیستری شمرده می‌شود.
+    const base = expertBaseStats(profiles.map((p) => ({ active: p.active === true })));
     const degrees = realtorDegrees(interactions);
 
     // ---- ACTIVITY: وضعیت فعال/غیرفعال ----

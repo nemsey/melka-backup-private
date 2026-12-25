@@ -33,10 +33,10 @@ export const transactionsContractsTile = defineTile({
   order: 4, // DIR-FF-TILE-003 (دستور مالک ۱۴۰۵/۰۸/۳۰) — ترتیب هشت‌تایی هوم: معاملات چهارم
   agent: {
     tileId: "transactions-contracts",
-    // P6526/پ — عین ایجنت واقعی (P6.5-14: INFO_COVERAGE جای CONTACT_COVERAGE نشست؛
-    // TOP_EXPERTS تازه آمد؛ COMPOSITION/CONVERSION حذف شدند) — قرارداد کاشی ↔ ایجنت یکسان
+    // P6526/پ — عین ایجنت واقعی. DIR-M3-DELETIONS-2026-12-26 (حذفیات فراکامل مالک):
+    // DOCUMENT · TOP_EXPERTS · INFO_COVERAGE (و ANOMALY قدیمی) حذف شدند — قرارداد کاشی ↔ ایجنت یکسان
     insightDomains: [
-      "VOLUME", "TREND", "DOCUMENT", "ANOMALY", "TOP_EXPERTS", "INFO_COVERAGE",
+      "VOLUME", "TREND",
       "FUNNEL", "BOTTLENECK", "STALLED", "REJECT",
       "TARIFF", "REVENUE", "SETTLEMENT", "BRANCH", "PIPELINE",
       "SHARE_AGGREGATE",

@@ -123,14 +123,8 @@ describe("PN-008 ثانیاً — فیلتر بر اساس تمام ستون‌�
     expect(rows.some((r) => r.id === `${P}3`)).toBe(false); // بدون تاریخ = خارج از بازه
   });
 
-  test("بازهٔ مبایعه‌نامه و اجاره‌نامه", async () => {
-    const sale = await listExpertProfiles({ saleFrom: 1, saleTo: 10 });
-    expect(sale.rows.some((r) => r.id === `${P}1`)).toBe(true);
-    expect(sale.rows.some((r) => r.id === `${P}2`)).toBe(false);
-    const rent = await listExpertProfiles({ rentFrom: 4 });
-    expect(rent.rows.some((r) => r.id === `${P}2`)).toBe(true);
-    expect(rent.rows.some((r) => r.id === `${P}1`)).toBe(false);
-  });
+  // گام دوم (DIR-COUNCIL-VERIFY-2026-12-25 — حذف فراکامل مبایعه/اجاره از M4):
+  // فیلترهای بازه‌ای مبایعه‌نامه/اجاره‌نامه و مرتب‌سازی آن‌ها حذف شدند — تست‌ها هم برداشته شدند.
 
   test("جستجوی آزاد q در همهٔ ستون‌ها", async () => {
     expect((await listExpertProfiles({ q: "9141110003" })).rows.some((r) => r.id === `${P}3`)).toBe(true);
@@ -146,13 +140,7 @@ describe("PN-008 ثانیاً — فیلتر بر اساس تمام ستون‌�
     expect(rows[0].employmentTypeFa).toBeNull();
   });
 
-  test("مرتب‌سازی: مبایعه نزولی", async () => {
-    const { rows } = await listExpertProfiles({ sort: "sale", sortDir: "desc", limit: 5000 });
-    const idx1 = rows.findIndex((r) => r.id === `${P}1`);
-    const idx3 = rows.findIndex((r) => r.id === `${P}3`);
-    expect(idx1).toBeGreaterThan(-1);
-    if (idx3 > -1) expect(idx1).toBeLessThan(idx3);
-  });
+  // گام دوم (DIR-COUNCIL-VERIFY-2026-12-25): مرتب‌سازی مبایعه/اجاره حذف شد — تست آن هم برداشته شد
 });
 
 describe("PN-008 ثانیاً — گزینه‌های فیلتر از دادهٔ زندهٔ ستون‌ها (بروزرسانی فیلتر)", () => {

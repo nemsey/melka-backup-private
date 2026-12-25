@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">ملکا</string>
+    <string name="app_subtitle">اکوسیستم هوشمند ملک ایران</string>
+    <string name="owner_credit">مالک و برنامه‌نویس و طراح: سید نعمت اله سیدی</string>
+    <string name="err_title">اتصال برقرار نشد</string>
+    <string name="err_hint">نشانی سرور در دسترس نیست یا اینترنت قطع است. پس از برقراری اتصال دوباره تلاش کنید.</string>
+    <string name="btn_retry">تلاش مجدد</string>
+    <string name="btn_change_url">تغییر نشانی سرور</string>
+    <string name="url_dialog_title">نشانی سرور ملکا</string>
+    <string name="url_dialog_hint">https://…</string>
+    <string name="url_dialog_ok">ذخیره و اتصال</string>
+    <string name="url_dialog_cancel">انصراف</string>
+    <string name="downloading">در حال دانلود…</string>
+    <string name="pull_refresh">برای تازه‌سازی بکشید</string>
+</resources>

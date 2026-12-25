@@ -142,27 +142,31 @@ describe("DIR-ETERNAL-RESILIENCE · ثانیاً — کاشی M4 با تفکیک
       expect(mtb).toBeTruthy();
       expect(azm).toBeTruthy();
       expect(mtb!.withBranch).toBe(1); // فقط «آزمون یک» شعبه دارد
-      expect(mtb!.saleTotal).toBe(4); // ۳ + ۱
-      expect(mtb!.rentTotal).toBe(2);
+      // گام دوم (DIR-COUNCIL-VERIFY-2026-12-25 — حذف فراکامل مبایعه/اجاره از M4):
+      // saleTotal/rentTotal از ExpertDepartmentStat حذف شدند (شاخص‌های مربوطه از کاشی M4 برداشته شدند)
       expect(azm!.withBranch).toBe(0);
-      expect(azm!.saleTotal).toBe(4);
-      expect(azm!.rentTotal).toBe(5);
     } finally {
       await db.expertProfile.deleteMany({ where: { id: { contains: `eternal-${stamp}` } } });
       await db.$disconnect?.();
     }
   });
 
-  test("۲-۴) UI — چهار کارت KPI کاشی M4 چیپ‌های تفکیکی دپارتمان دارند", () => {
+  test("۲-۴) UI — کارت‌های KPI کاشی M4 چیپ‌های تفکیکی دپارتمان دارند", () => {
     expect(M4_PAGE).toContain("deptTotalBreakdown");
     expect(M4_PAGE).toContain("deptBranchBreakdown");
-    expect(M4_PAGE).toContain("deptSaleBreakdown");
-    expect(M4_PAGE).toContain("deptRentBreakdown");
     expect(M4_PAGE).toContain("پرسنل ثبت‌شده — تفکیک دپارتمانی در چیپ‌ها");
     // ارزش کارت نیز وقتی stats حاضر است از سرور می‌آید (عین الگوی M1/M2)
-    expect(M4_PAGE).toContain("deptStats.length > 0 ? withBranchServer : kpis.withBranch");
-    expect(M4_PAGE).toContain("deptStats.length > 0 ? saleTotalServer : kpis.saleTotal");
-    expect(M4_PAGE).toContain("deptStats.length > 0 ? rentTotalServer : kpis.rentTotal");
+    expect(M4_PAGE).toContain("deptStats.length > 0 ? withBranchServer : withBranchPage");
+    // گام دوم (DIR-COUNCIL-VERIFY-2026-12-25 — حذف فراکامل مبایعه/اجاره از M4):
+    // الگوهای رندر واقعی ستون/فیلتر/شاخص مبایعه/اجاره از کاشی حذف شدند
+    expect(M4_PAGE).not.toContain('label="مجموع مبایعه‌نامه"');
+    expect(M4_PAGE).not.toContain('label="مجموع اجاره‌نامه"');
+    expect(M4_PAGE).not.toContain("<Label>مبایعه‌نامه</Label>");
+    expect(M4_PAGE).not.toContain("<Label>اجاره‌نامه</Label>");
+    expect(M4_PAGE).not.toContain(">مبایعه نامه</TableHead>");
+    expect(M4_PAGE).not.toContain(">اجاره نامه</TableHead>");
+    expect(M4_PAGE).not.toContain("r.saleCount");
+    expect(M4_PAGE).not.toContain("r.rentCount");
   });
 });
 

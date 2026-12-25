@@ -172,7 +172,7 @@ describe("DIR-ASH-SENSITIVE-EXTRACT-001 — شاهکار ASH", () => {
   });
 
   /* ─────────── ۱۰) UI + روت + ارکستراتور ─────────── */
-  test("۱۰-الف) کارت ASH در «توکن سامانه‌ها» — موبایل مالک + کدپیامکی (گام سوم مالک — اصلاح) + ریست + استخراج فوری", () => {
+  test("۱۰-الف) کارت ASH در «حساب مالک» — موبایل مالک + کدپیامکی (گام سوم مالک — اصلاح) + ریست + استخراج فوری", () => {
     expect(TOKENS_UI).toContain('data-testid="system-token-ashyaneh"');
     expect(TOKENS_UI).toContain('data-testid="system-token-reset-ashyaneh"');
     // جریان OTP دومرحله‌ای: دریافت کد پیامکی + تأیید کد (عین کارت‌های جهات)
@@ -186,7 +186,7 @@ describe("DIR-ASH-SENSITIVE-EXTRACT-001 — شاهکار ASH", () => {
     expect(TOKENS_UI).toContain("ashyaneh.co");
   });
 
-  test("۱۰-ب) روت توکن سامانه‌ها — عملیات OTP + رمزی + وضعیت در GET + گارد OWNER", () => {
+  test("۱۰-ب) روت حساب مالک — عملیات OTP + رمزی + وضعیت در GET + گارد OWNER", () => {
     expect(TOKENS_ROUTE).toContain('"request-otp-ash"');
     expect(TOKENS_ROUTE).toContain('"verify-ash-otp"');
     expect(TOKENS_ROUTE).toContain('"connect-ash"');

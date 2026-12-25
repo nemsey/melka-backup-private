@@ -1,0 +1,298 @@
+{
+  "directive": "DIR-KSH-RLM-AZM-MIRROR-001",
+  "phase": "0 — گیت شروع",
+  "at": "2026-12-24T15:07:47.524Z",
+  "vault": {
+    "kalanshahr": {
+      "present": true,
+      "via": "rest-login",
+      "obtainedAt": "2026-12-24T14:34:27.153Z",
+      "refreshTokenUntil": "2027-01-23T14:34:27.000Z",
+      "accessTokenExp": "2026-12-24T14:49:27.000Z",
+      "accessTokenAlive": false,
+      "claims": {
+        "exp": 1798123767,
+        "iat": 1798122867,
+        "userId": "0c006c53-5321-4a9f-9b1a-ba2d8c12446d",
+        "accessPerms": [
+          "USER"
+        ]
+      },
+      "cookies": [
+        "accessToken@panel.kalanshahr.com",
+        "refreshToken@panel.kalanshahr.com"
+      ]
+    },
+    "royalmelk": {
+      "present": true,
+      "via": "rest-login",
+      "obtainedAt": "2026-12-24T14:34:28.125Z",
+      "refreshTokenUntil": "2027-01-23T14:34:27.000Z",
+      "accessTokenExp": "2026-12-24T14:49:27.000Z",
+      "accessTokenAlive": false,
+      "claims": {
+        "exp": 1798123767,
+        "iat": 1798122867,
+        "userId": "d6d14907-41c6-40c4-937b-cee9a24ece00",
+        "accessPerms": [
+          "USER"
+        ]
+      },
+      "cookies": [
+        "accessToken@panel.royalmelk.com",
+        "refreshToken@panel.royalmelk.com"
+      ]
+    },
+    "azarmelk": {
+      "present": true,
+      "via": "rest-login",
+      "obtainedAt": "2026-12-22T16:47:23.709Z",
+      "refreshTokenUntil": "2026-12-29T15:27:23.000Z",
+      "accessTokenExp": "2026-12-27T13:27:23.000Z",
+      "accessTokenAlive": true,
+      "claims": {
+        "exp": 1798378043,
+        "iat": 1797958043,
+        "userId": "87864e93-4398-4c2c-8062-9308311793f8",
+        "accessPerms": [
+          "USER"
+        ]
+      },
+      "cookies": [
+        "accessToken@azarmelk.com",
+        "refreshToken@azarmelk.com"
+      ]
+    }
+  },
+  "hotBackup": {
+    "path": "/home/z/my-project/backups/backup-mirror-001-phase0-2026-12-24T15-07-47-527Z.db",
+    "bytes": 482189312,
+    "ok": true
+  },
+  "relay": {
+    "devices": [
+      {
+        "deviceId": "poco-f3-cda0…",
+        "label": "Poco F3",
+        "lastSeenAt": "2026-12-24T15:07:30.215Z",
+        "seenAgoSec": 17,
+        "fresh2min": true,
+        "roundtripMs": 5411,
+        "revoked": false
+      },
+      {
+        "deviceId": "poco-f3-2771…",
+        "label": "Poco F3",
+        "lastSeenAt": "2026-12-24T12:55:25.165Z",
+        "seenAgoSec": 7942,
+        "fresh2min": false,
+        "roundtripMs": 5174,
+        "revoked": false
+      },
+      {
+        "deviceId": "poco-f3-5a83…",
+        "label": "Poco F3",
+        "lastSeenAt": "2026-12-24T04:14:46.051Z",
+        "seenAgoSec": 39181,
+        "fresh2min": false,
+        "roundtripMs": 8151,
+        "revoked": false
+      },
+      {
+        "deviceId": "poco-f3-a643…",
+        "label": "Poco F3",
+        "lastSeenAt": "2026-12-23T22:39:56.185Z",
+        "seenAgoSec": 59271,
+        "fresh2min": false,
+        "roundtripMs": 4735,
+        "revoked": false
+      },
+      {
+        "deviceId": "poco-f3-937b…",
+        "label": "Poco F3",
+        "lastSeenAt": "2026-12-23T21:55:31.855Z",
+        "seenAgoSec": 61936,
+        "fresh2min": false,
+        "roundtripMs": 5632,
+        "revoked": false
+      },
+      {
+        "deviceId": "poco-f3-fbb4…",
+        "label": "Poco F3",
+        "lastSeenAt": "2026-12-23T13:56:14.029Z",
+        "seenAgoSec": 90693,
+        "fresh2min": false,
+        "roundtripMs": 3573,
+        "revoked": false
+      },
+      {
+        "deviceId": "poco-f3-c9b8…",
+        "label": "Poco F3",
+        "lastSeenAt": "2026-12-23T13:22:00.902Z",
+        "seenAgoSec": 92747,
+        "fresh2min": false,
+        "roundtripMs": 70793,
+        "revoked": false
+      },
+      {
+        "deviceId": "poco-f3-a7b0…",
+        "label": "Poco F3",
+        "lastSeenAt": "2026-12-23T07:04:45.383Z",
+        "seenAgoSec": 115382,
+        "fresh2min": false,
+        "roundtripMs": 13437,
+        "revoked": false
+      },
+      {
+        "deviceId": "poco-f3-edd1…",
+        "label": "Poco F3",
+        "lastSeenAt": "2026-12-22T17:08:51.273Z",
+        "seenAgoSec": 165536,
+        "fresh2min": false,
+        "roundtripMs": 19224,
+        "revoked": false
+      },
+      {
+        "deviceId": "poco-f3-fef4…",
+        "label": "Poco F3",
+        "lastSeenAt": "2026-12-22T16:33:34.718Z",
+        "seenAgoSec": 167653,
+        "fresh2min": false,
+        "roundtripMs": 133934,
+        "revoked": false
+      }
+    ],
+    "anyFresh2min": true
+  },
+  "deepDiscoveryReview": {
+    "KSH": {
+      "found": true,
+      "sweep": {
+        "specPaths": 247,
+        "probed": 128,
+        "ok200": 62,
+        "withData": 16,
+        "roleLimited": 35,
+        "notFound": 2,
+        "durationSec": 475
+      },
+      "sessionRole": "USER (حساب مالک)",
+      "dataEndpoints": [
+        "/api/v1/category/getList",
+        "/api/v1/public/category/list",
+        "/api/v1/public/category/regions",
+        "/api/v1/public/category/region-tree",
+        "/api/v1/accessRole/getList",
+        "/api/v1/estate/getList",
+        "/api/v1/public/estate/search",
+        "/api/v1/public/estate/recent",
+        "/api/v1/public/estate/bcd8404c-5812-41a9-bd47-101a77fbbc7c/similar",
+        "/api/v1/property/getList",
+        "/api/v1/property/getGroupList",
+        "/api/v1/public/property/filterable",
+        "/api/v1/note/getList",
+        "/api/v1/label/getList",
+        "/api/v1/crm/taskTitleSuggestions",
+        "/api/v1/public/advisor"
+      ],
+      "estatePoolFile": true
+    },
+    "RLM": {
+      "found": true,
+      "sweep": {
+        "specPaths": 247,
+        "probed": 128,
+        "ok200": 62,
+        "withData": 16,
+        "roleLimited": 35,
+        "notFound": 2,
+        "durationSec": 485
+      },
+      "sessionRole": "USER (حساب مالک)",
+      "dataEndpoints": [
+        "/api/v1/category/getList",
+        "/api/v1/public/category/list",
+        "/api/v1/public/category/regions",
+        "/api/v1/public/category/region-tree",
+        "/api/v1/accessRole/getList",
+        "/api/v1/estate/getList",
+        "/api/v1/public/estate/search",
+        "/api/v1/public/estate/recent",
+        "/api/v1/public/estate/2cbcd8a6-2c9c-4929-a701-6ec680de0663/similar",
+        "/api/v1/property/getList",
+        "/api/v1/property/getGroupList",
+        "/api/v1/public/property/filterable",
+        "/api/v1/note/getList",
+        "/api/v1/label/getList",
+        "/api/v1/clientEstateRequest/pending",
+        "/api/v1/public/advisor"
+      ],
+      "estatePoolFile": false
+    }
+  },
+  "charter": {
+    "departments": [
+      {
+        "code": "MTB",
+        "name": "ملک تبریز",
+        "isActive": true,
+        "authorizationStatus": "owner_shareholder_council_member",
+        "charterActive": true,
+        "shareholderSince": "2027-01-01 00:00:00",
+        "councilMemberSince": "2027-01-01 00:00:00",
+        "equityPercentage": null
+      },
+      {
+        "code": "KSH",
+        "name": "کلانشهر",
+        "isActive": true,
+        "authorizationStatus": "owner_shareholder_council_member",
+        "charterActive": true,
+        "shareholderSince": "2027-01-01 00:00:00",
+        "councilMemberSince": "2027-01-01 00:00:00",
+        "equityPercentage": null
+      },
+      {
+        "code": "RLM",
+        "name": "رویال ملک",
+        "isActive": true,
+        "authorizationStatus": "owner_shareholder_council_member",
+        "charterActive": true,
+        "shareholderSince": "2027-01-01 00:00:00",
+        "councilMemberSince": "2027-01-01 00:00:00",
+        "equityPercentage": null
+      },
+      {
+        "code": "AZM",
+        "name": "آذر ملک",
+        "isActive": true,
+        "authorizationStatus": "owner_shareholder_council_member",
+        "charterActive": true,
+        "shareholderSince": "2027-01-01 00:00:00",
+        "councilMemberSince": "2027-01-01 00:00:00",
+        "equityPercentage": null
+      },
+      {
+        "code": "MKT",
+        "name": "ملکتون",
+        "isActive": true,
+        "authorizationStatus": "owner_shareholder_council_member",
+        "charterActive": true,
+        "shareholderSince": "2027-01-01 00:00:00",
+        "councilMemberSince": "2027-01-01 00:00:00",
+        "equityPercentage": null
+      },
+      {
+        "code": "ASH",
+        "name": "ASH",
+        "isActive": true,
+        "authorizationStatus": "owner_shareholder_council_member",
+        "charterActive": true,
+        "shareholderSince": "2027-01-01 00:00:00",
+        "councilMemberSince": "2027-01-01 00:00:00",
+        "equityPercentage": null
+      }
+    ],
+    "kshRlmCharterActive": true
+  }
+}

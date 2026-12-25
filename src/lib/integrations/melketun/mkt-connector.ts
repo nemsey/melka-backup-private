@@ -37,6 +37,8 @@ import { TENANT_DB_VALUES } from "@/lib/tenants";
 import { jalaliToGregorian } from "@/lib/jalali";
 import { getPropertyRecordRepository, getRequestRepository } from "@/core/repositories";
 import type { PropertyBulkInput, ArmRequestBulkRow } from "@/core/repositories/interfaces/bulk-write.repository";
+// DIR-TRUST-CHARTER-001 (اقدام ۴) — پرچم شورا برای ادامهٔ مسیرهای بدون-اعتبارنامه
+import { isCouncilAuthorizedDepartment } from "../council-charter";
 // DIR-MKT-EXPERT-RESOLVE-001 — حل شناسهٔ خام vtiger کارشناس (19xNNN → نام واقعی):
 // برگِ خالص (بدون چرخه) — پل محلی M2 (actorCode→actorName) بدون تماس شبکه‌ای
 import {
@@ -105,13 +107,13 @@ export async function hasMktCredentials(dbParam: PrismaClient | null): Promise<b
 /** ذخیرهٔ اعتبارنامه در خزانهٔ رمزنگاری‌شده — راز هرگز به صورت متن ساده نمی‌نشیند */
 export async function storeMktCredentials(
   dbParam: PrismaClient | null,
-  creds: { username: string; password: string; ownerMobile?: string },
+  creds: { username: string; password: string; ownerMobile?: string; crmSession?: MktVaultPayloadV1["crmSession"] },
 ): Promise<boolean> {
   const db = (dbParam ?? defaultDb) as unknown as PrismaClient;
   // سشن قبلی را حفظ می‌کنیم (کوکی‌ها) — فقط اعتبارنامه تازه
   const prev = await db.departmentSession.findUnique({ where: { department: MKT_VAULT_DEPARTMENT_KEY } }).catch(() => null);
-  let crmSession: MktVaultPayloadV1["crmSession"];
-  if (prev?.payloadEnc) {
+  let crmSession: MktVaultPayloadV1["crmSession"] = creds.crmSession ?? undefined;
+  if (!crmSession && prev?.payloadEnc) {
     const plain = decryptSecret(prev.payloadEnc);
     if (plain) {
       try {
@@ -155,6 +157,51 @@ export async function clearMktCredentials(dbParam: PrismaClient | null): Promise
   }
 }
 
+/* ═══ DIR-MKT-SESSION-STABLE-2026-12-26 (گام پنجم مالک — ثالثاً) — سشن CRM پایدار ═══
+ * «اتصال به توکن MKT بسیار دشوار است و پس از اتصال در مدت کوتاهی منقضی می‌شود» —
+ * ریشه: هر سینک ورودِ کامل تازه می‌کرد (۳ رفت‌وبرگشت روی رلهٔ کند ~۱۰-۷۰ث) و هر
+ * لغزش گذرای شبکه = auth_failed کاذب روی کارت. درمان: سشن کوکی (crmSession)
+ * در خزانهٔ رمزنگاری‌شده ذخیره می‌شود؛ سینک بعدی ابتدا همان سشن را می‌آزماید
+ * (GET /dashboard) و فقط در ردِ واقعی (۳۰۲/۴۰۱ به ورود) ورود تازه می‌کند. */
+
+/** خواندن سشن CRM ذخیره‌شده — غایب/مخدوش = null */
+export async function readMktCrmSession(dbParam: PrismaClient | null): Promise<{ cookies: Record<string, string>; at: number } | null> {
+  const db = (dbParam ?? defaultDb) as unknown as PrismaClient;
+  try {
+    const row = await db.departmentSession.findUnique({ where: { department: MKT_VAULT_DEPARTMENT_KEY } });
+    if (!row?.payloadEnc) return null;
+    const payload = JSON.parse(decryptSecret(row.payloadEnc) ?? "null") as MktVaultPayloadV1 | null;
+    if (!payload?.crmSession?.cookies || Object.keys(payload.crmSession.cookies).length === 0) return null;
+    return payload.crmSession;
+  } catch {
+    return null;
+  }
+}
+
+/** ذخیرهٔ سشن CRM (افزایشی — اعتبارنامهٔ موجود حفظ می‌شود) */
+export async function storeMktCrmSession(dbParam: PrismaClient | null, cookies: Record<string, string>): Promise<void> {
+  const db = (dbParam ?? defaultDb) as unknown as PrismaClient;
+  try {
+    const creds = await readMktCredentials(db);
+    if (!creds) return; // بدون اعتبارنامه، سشن بی‌معناست
+    await storeMktCredentials(db, { username: creds.username, password: creds.password, crmSession: { cookies, at: Date.now() } });
+  } catch {
+    /* خزانه در دسترس نیست — سینک ادامه می‌یابد (قانون ۱۸) */
+  }
+}
+
+/** آیا سشن ذخیره‌شده هنوز زنده است؟ (GET /dashboard با همان کوکی‌ها) */
+export async function mktSessionAlive(jar: MktCookieJar): Promise<boolean> {
+  try {
+    const verify = await mktFetch(`${MKT_CRM_BASE}/dashboard`, {
+      headers: { Cookie: jar.header() }, redirect: "manual", timeoutMs: REQUEST_TIMEOUT_MS,
+    });
+    return verify.status === 200;
+  } catch {
+    return false;
+  }
+}
+
 /* ═════════════════════════ ۳) موتور HTTP (کوکی‌جار + Inertia) ═════════════════════════ */
 
 /** کوکی‌جار سبک (بدون وابستگی خارجی) — عین موتور تاریخی */
@@ -190,6 +237,12 @@ export class MktCookieJar {
     try { return decodeURIComponent(v); } catch { return v; }
   }
   toRecord(): Record<string, string> { return Object.fromEntries(this.jar.entries()); }
+  /** DIR-MKT-SESSION-STABLE-2026-12-26 — بازسازی جار از رکورد ذخیره‌شده (خزانه) */
+  static fromRecord(record: Record<string, string>): MktCookieJar {
+    const jar = new MktCookieJar();
+    for (const [k, v] of Object.entries(record)) jar.jar.set(k, v);
+    return jar;
+  }
 }
 
 function unescapeHtml(s: string): string {
@@ -215,7 +268,12 @@ export function mktNetworkErrorMessage(err: unknown): string {
   return `سامانهٔ MKT (melketun.app) از این سرور در دسترس نیست — اگر مسیر عبوری (melka-proxy) برای MKT فعال شود رفع می‌شود (${raw.slice(0, 70)})`;
 }
 
-/** ورود به CRM ملکتون — POST /login-store + تأیید dashboard */
+/** ورود به CRM ملکتون — POST /login-store + تأیید dashboard
+ *  DIR-MKT-SESSION-STABLE-2026-12-26 (گام پنجم مالک — ریشه‌ای «اتصال دشوار/منقضی زودهنگام"):
+ *  · خطای وضعیت ۰ (شبکه — مستقیم و رله هر دو نافراموش) صادقانه «در دسترس نیست» است،
+ *    نه «اعتبارنامهٔ ردشده» — پیش‌تر HTTP 0 در auth_failed می‌نشست و کارت بی‌دلیل
+ *    «منقضی» می‌شد (شاهد زندهٔ SyncJobState: GET /login → HTTP 0 بعد از اتصال موفق).
+ *  · سشن کوکی در خزانه ذخیره/بازیابی می‌شود (crmSession) — ورود کامل فقط وقتی لازم باشد. */
 export async function mktCrmLogin(
   username: string,
   password: string,
@@ -228,6 +286,12 @@ export async function mktCrmLogin(
     const loginPage = await mktFetch(`${baseUrl}/login`, { redirect: "follow", timeoutMs: REQUEST_TIMEOUT_MS });
     jar.absorbLines(loginPage.setCookieLines);
     if (!loginPage.ok || loginPage.status >= 400) {
+      // DIR-MKT-SESSION-STABLE-2026-12-26 — وضعیت ۰ = خطای شبکه (مستقیم+رله)؛
+      // پیام صادقانهٔ «در دسترس نیست» تا auth_failed کاذب نباشد
+      if (loginPage.status === 0 || loginPage.networkError) {
+        errors.push(`سامانهٔ MKT (melketun.app) از این سرور در دسترس نیست (مسیر مستقیم و رلهٔ گوشی هر دو نافراموش — GET /login → HTTP ${loginPage.status})`);
+        return null;
+      }
       errors.push(`GET /login → HTTP ${loginPage.status}`);
       return null;
     }
@@ -521,7 +585,7 @@ export function mktPotentialToRequest(
   };
 }
 
-/* ═════════════════════════ ۵) اتصال زنده (کارت «توکن سامانه‌ها») ═════════════════════════ */
+/* ═════════════════════════ ۵) اتصال زنده (کارت «حساب مالک») ═════════════════════════ */
 
 export interface MktConnectResult {
   ok: boolean;
@@ -541,7 +605,8 @@ export async function connectMkt(
   const jar = await mktCrmLogin(creds.username.trim(), creds.password, errors);
   if (!jar) {
     const isAuth = errors.some((e) => e.includes("رد شد") || e.includes("/login-store") || e.includes("/dashboard"));
-    const isNetwork = errors.some((e) => e.includes("در دسترس نیست"));
+    // DIR-MKT-SESSION-STABLE-2026-12-26 — HTTP 0/«در دسترس نیست» = شبکه، نه اعتبارنامهٔ ردشده
+    const isNetwork = errors.some((e) => e.includes("در دسترس نیست") || e.includes("HTTP 0"));
     // در خطای شبکه هم اعتبارنامه را ذخیره می‌کنیم — چرخهٔ خودکار به‌محض دسترس‌پذیری متصل می‌شود
     if (isNetwork) {
       const stored = await storeMktCredentials(dbParam, { username: creds.username.trim(), password: creds.password, ownerMobile: creds.ownerMobile });
@@ -558,6 +623,8 @@ export async function connectMkt(
       message: errors[0] ?? "خطای ناشناخته در اتصال MKT",
     };
   }
+  // DIR-MKT-SESSION-STABLE-2026-12-26 — سشن تازه نیز ذخیره می‌شود (چرخهٔ بعدی بی‌ورود ادامه می‌یابد)
+  await storeMktCrmSession(dbParam, jar.toRecord());
   const stored = await storeMktCredentials(dbParam, { username: creds.username.trim(), password: creds.password, ownerMobile: creds.ownerMobile });
   if (!stored) {
     return { ok: true, message: "ورود آزمایشی موفق — اما ذخیرهٔ خزانه ناموفق بود (کلید رمزنگاری سرور).", code: "VAULT_FAILED" };
@@ -615,7 +682,29 @@ export async function runMktSync(
 
   const creds = await readMktCredentials(db);
   if (!creds) {
-    stats.detail = "اعتبارنامهٔ MKT در خزانه ثبت نشده — از بخش «توکن سامانه‌ها» با نام کاربری و رمز عبور متصل کنید";
+    // DIR-TRUST-CHARTER-001 (اقدام ۴) — «استخراج از هر مسیر فنی ممکن»: مجوز شورا
+    // (owner_shareholder_council_member) ثبت است → مسیر عمومی melketun.com (بدون
+    // اعتبارنامه — HTML scraping قانون‌مند/درج افزایشی) ادامه می‌یابد؛ نمای خصوصی
+    // CRM (مالک واقعی/متقاضی/کارشناسان) پشتِ ورود melketun.app است — صادقانه در detail.
+    if (await isCouncilAuthorizedDepartment(db, "MKT")) {
+      try {
+        const { crawlMktPublicSite } = await import("./mkt-public-site");
+        const crawl = await crawlMktPublicSite(db, { withDetails: false, maxPages: 8 });
+        if (crawl.pagesFetched > 0 && crawl.rowsExtracted > 0) {
+          stats.state = "ok";
+          stats.listingsCandidates = crawl.rowsExtracted;
+          stats.listingsWritten = crawl.created;
+          stats.detail =
+            `چارتر حاکمیتی ملکا (DIR-TRUST-CHARTER-001) — مسیر عمومی بدون-اعتبارنامه اجرا شد: ` +
+            `${crawl.rowsExtracted} آگهی عمومی melketun.com (${crawl.created} ایجاد · ${crawl.updated} به‌روز)؛ ` +
+            `نمای خصوصی CRM (مالک واقعی/متقاضی/کارشناسان) پشتِ ورود melketun.app است و با اعتبارنامهٔ بخش «حساب مالک» فعال می‌شود`;
+          return finish();
+        }
+      } catch {
+        /* مسیر عمومی هم در دسترس نبود — صادقانه ادامه (قانون ۱۸) */
+      }
+    }
+    stats.detail = "اعتبارنامهٔ MKT در خزانه ثبت نشده — از بخش «حساب مالک» با نام کاربری و رمز عبور متصل کنید";
     stats.ran = true;
     stats.durationMs = Date.now() - t0;
     await jobs.upsert({
@@ -626,9 +715,27 @@ export async function runMktSync(
   }
 
   const errors: string[] = [];
-  const jar = await mktCrmLogin(creds.username, creds.password, errors);
+  // DIR-MKT-SESSION-STABLE-2026-12-26 — نخست سشنِ ذخیره‌شدهٔ خزانه آزموده می‌شود؛
+  // فقط در ردِ واقعی، ورود کامل تازه (ریشهٔ «منقضی زودهنگام»: ورودِ هر بار +
+  // لغزش گذرای شبکه = auth_failed کاذب).
+  let jar: MktCookieJar | null = null;
+  const storedSession = await readMktCrmSession(db);
+  if (storedSession) {
+    const storedJar = MktCookieJar.fromRecord(storedSession.cookies);
+    if (await mktSessionAlive(storedJar)) {
+      jar = storedJar;
+      stats.detail = "سشن ذخیره‌شدهٔ MKT زنده است — ورود تازه لازم نشد";
+    }
+  }
   if (!jar) {
-    const isNetwork = errors.some((e) => e.includes("در دسترس نیست"));
+    jar = await mktCrmLogin(creds.username, creds.password, errors);
+    if (jar) {
+      await storeMktCrmSession(db, jar.toRecord());
+      stats.detail = "ورود تازهٔ MKT موفق — سشن در خزانه ثبت شد";
+    }
+  }
+  if (!jar) {
+    const isNetwork = errors.some((e) => e.includes("در دسترس نیست") || e.includes("HTTP 0"));
     stats.state = isNetwork ? "network" : "auth_failed";
     stats.detail = errors[0] ?? "ورود به melketun.app ناموفق";
     return finish();
@@ -738,7 +845,7 @@ export async function runMktSync(
   return finish();
 }
 
-/** نمای وضعیت MKT برای کارت‌های تنظیمات (وضعیت اتصال + توکن سامانه‌ها) */
+/** نمای وضعیت MKT برای کارت‌های تنظیمات (وضعیت اتصال + حساب مالک) */
 export interface MktStatusView {
   key: "melketun";
   fa: string;

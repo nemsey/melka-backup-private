@@ -6,7 +6,7 @@
  * نکته الزامی: نام مالک در ابتدای این بخش نمایش داده می‌شود.
  *
  * ترتیب الزامی بخش‌ها (دستور مالک — گام صفر-۷ · بروزرسانی DIR-FF-TILE-003):
- *   ۰. توکن سامانه‌ها (DIR-TOKEN-EXTRACT-001 — نخستین بخش؛ اتصال حساب شخصی به پنج سامانه)
+ *   ۰. حساب مالک (DIR-TOKEN-EXTRACT-001 — نخستین بخش؛ اتصال حساب شخصی به پنج سامانه)
  *   ۱. اتصال به ملک تبریز (پیکرهٔ یکپارچهٔ همهٔ سامانه‌های ملک تبریز: مدیریت + ARM + PM + GAP + سامانه عمومی)
  *   ۱-ب. اتصال به ملکتون (PN-046/گام صفر — پیکرهٔ یکپارچهٔ همانند تبریز، جایگاه: درست زیر تبریز؛ حساب شخصی = یوزر + پسورد)
  *   ۲. اتصال به دیوار
@@ -27,7 +27,7 @@ import { BookOpen, PenLine } from "lucide-react";
 import type { TilePageProps } from "@/core/tiles/tile-contract";
 // P6546/گام صفر — پیکرهٔ یکپارچهٔ «اتصال به ملک تبریز»
 import { MelkTabrizConnectionSection } from "./MelkTabrizConnectionSection";
-// DIR-TOKEN-EXTRACT-001 — بخش «توکن سامانه‌ها»: نخستین بخش تنظیمات (نکتهٔ ۱ حکم)
+// DIR-TOKEN-EXTRACT-001 — بخش «حساب مالک»: نخستین بخش تنظیمات (نکتهٔ ۱ حکم)
 import { SystemTokensSection } from "./SystemTokensSection";
 // PN-087 (دستور مالک ۱۴۰۵/۰۹/۲۱) — بخش دپارتمان‌های جهات (کلانشهر/رویال‌ملک/آذرملک)
 import { DepartmentsSection } from "./DepartmentsSection";
@@ -43,6 +43,9 @@ import { OpportunityJobsSection } from "./OpportunityJobsSection";
 // DIR-SETTINGS-INSIGHTS-001 (اولاً): AccountGeneralSection و PersonnelAccessSection حذف شدند —
 // کامپوننت‌های پیشینِ «حساب کاربری و تنظیمات کلی» و «مدیریت دسترسی کارشناسان ملکا»
 // از این صفحه رندر نمی‌شوند و فایل‌هایشان حذف گردید (UI حذف · روت‌ها/داده محفوظ).
+// DIR-APK-MELKA-001 (گام دوم مالک · ۲ دی ۱۴۰۵): بخش «اپلیکیشن اندروید ملکا» —
+// کارت دانلود APK بومی + QR + ردیف اپ رله، از مخزن تحویل پایدار (/deliver).
+import { AndroidAppSection } from "./AndroidAppSection";
 // PN-031-B (شورا-ن۰۳۹): بنر تازگی سرور — «سرور روی HEAD است» / هشدار جبران خودکار
 import { BuildFreshnessBanner } from "./BuildFreshnessBanner";
 
@@ -63,7 +66,7 @@ export function SettingsPage({ onBack }: TilePageProps) {
       {/* PN-031-B (شورا-ن۰۳۹): بنر تازگی سرور — بالای همهٔ بخش‌ها (فقط مالک) */}
       <BuildFreshnessBanner />
 
-      {/* ۰ — DIR-TOKEN-EXTRACT-001: توکن سامانه‌ها — نخستین بخش تنظیمات (نکتهٔ ۱ حکم) */}
+      {/* ۰ — DIR-TOKEN-EXTRACT-001: حساب مالک — نخستین بخش تنظیمات (نکتهٔ ۱ حکم) */}
       <SystemTokensSection />
 
       {/* ۱ — اتصال به ملک تبریز (پیکرهٔ یکپارچه — گام صفر-۳) */}
@@ -83,6 +86,10 @@ export function SettingsPage({ onBack }: TilePageProps) {
 
       {/* ۴ — کارهای پس‌زمینه (پایدار در برابر ری‌استارت) — DIR-TILES-DELETE-001: کارت هشدار فرصت حذف شد */}
       <OpportunityJobsSection />
+
+      {/* ۵ — DIR-APK-MELKA-001 (گام دوم مالک): اپلیکیشن اندروید ملکا — APK قابل
+          دانلود + QR + اپ رلهٔ پس‌زمینه، از مخزن تحویل (قانون فایل v3) */}
+      <AndroidAppSection />
 
       {/* DIR-SETTINGS-INSIGHTS-001 (اولاً · دستور مالک ۲۰۲۶-۱۲-۱۳): بخش‌های
           «حساب کاربری و تنظیمات کلی» و «مدیریت دسترسی کارشناسان ملکا» به طور کلی

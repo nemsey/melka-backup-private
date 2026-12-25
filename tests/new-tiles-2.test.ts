@@ -347,13 +347,14 @@ describe("ثبت کاشی‌ها و ایجنت‌های جدید", () => {
 
   test("بازسازی فازهای ۷-۸-۹ — کاشی‌های ماندگار M1 تا M4 ایجنت اختصاصی متصل به شناسه خود دارند", async () => {
     const { tileRegistry } = await import("@/core/tiles/tile-registry");
+    // DIR-M2-INSIGHT-DELETIONS-2026-12-26 — M2 دو دامنهٔ زنده دارد (VOLUME ·
+    // FRESHNESS)؛ سایر کاشی‌ها ≥۳ — حد هر کاشی عین دامنه‌های زندهٔ خودش
+    const minDomains: Record<string, number> = { "arm-requests": 2 };
     for (const id of ["transactions-contracts", "experts", "arm-listings", "arm-requests"]) {
       const tile = tileRegistry.get(id)!;
       expect(tile.agent).not.toBeNull();
       expect(tile.agent!.tileId).toBe(id);
-      // DIR-M1-DEPT-001 (ثالثاً): M1 سه دامنهٔ زنده دارد (VOLUME · FRESHNESS ·
-      // VISIT_ATTENTION) — TOP_EXPERTS/REGION/COVERAGE حذف شدند؛ حد ≥۳ حفظ شد
-      expect(tile.agent!.insightDomains.length).toBeGreaterThanOrEqual(3);
+      expect(tile.agent!.insightDomains.length).toBeGreaterThanOrEqual(minDomains[id] ?? 3);
       expect(tile.agent!.capabilities).toContain("memory");
     }
   });

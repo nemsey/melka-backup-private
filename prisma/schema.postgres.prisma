@@ -1573,6 +1573,15 @@ model DepartmentRegistry {
   healthCheckEndpoint String?
   fallbackPolicy     String? @default("hybrid")
   priorityLane      String? @default("P1")
+  /// DIR-TRUST-CHARTER-001 (اقدام ۲) — تاریخ سهامدار شدن صاحب دپارتمان (۱۴۰۵/۱۰/۱۱)
+  shareholderSince    DateTime?
+  /// DIR-TRUST-CHARTER-001 (اقدام ۲) — تاریخ عضویت در شورای متخصصین ملکا
+  councilMemberSince  DateTime?
+  /// DIR-TRUST-CHARTER-001 (اقدام ۲) — درصد سهام (اختیاری؛ در صورت ثبت)
+  equityPercentage    Float?
+  /// DIR-TRUST-CHARTER-001 (اقدام ۲/۶) — "owner_shareholder_council_member" =
+  /// مجوز بهره‌برداری دائمی چارتر (یک‌بار ثبت، همیشه معتبر — کلید جاودانه)
+  authorizationStatus String?
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
