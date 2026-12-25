@@ -509,9 +509,16 @@ export function mktFilingToProperty(
     // شناسهٔ خام برای زنجیرهٔ شواهد در detailsJson (کارشناس مسئول) محفوظ می‌ماند.
     // ستون «کارشناس» M1 (الگوی دپارتمان‌های جهات)
     ownerName: resolveMktSpecialistName(specialistBridge, f.assignedUser) ?? null,
-    // مالک واقعی — فقط منابع خصوصی CRM (درس PN-056: فهرست عمومی = فایلر، نه مالک)
-    rawOwnerName: String(f.privateOwnerName ?? ownerEnrich?.owner_name ?? "").trim() || null,
-    ownerMobile: String(f.privateOwnerPhone ?? ownerEnrich?.owner_phone ?? "").replace(/\D/g, "") || null,
+    // DIR-GOLDEN-DISCOVERIES-2026-12-26 (شاهکار MKT · مالک M1) — مالک عین منبع CRM:
+    // ردیف filings خودِ نمای خصوصی «ownerName + phone» دارد (شواهد زندهٔ ۲۰۲۶-۱۲-۲۶:
+    // ۲۲/۲۲ ردیف فعال — consultantName جدا است و ownerName/phone ردیف‌به‌ردیف متغیر؛
+    // موبایل کارشناس (۰۹۱۴۵۳۳۸۱۸ بهمن) در هیچ ردیفی phone نیست؛ دفترچهٔ تماس
+    // /contacts/filings همین نام‌ها/شماره‌ها را «تماس فایل‌ها» می‌نامید).
+    // اولویت: ownerName ردیف → privateOwnerName → غنی‌سازی myFilings (تهی‌پر).
+    // درس PN-056 دربارهٔ «نمای عمومی» پابرجاست — اینجا نمای خصوصی احرازشدهٔ CRM است.
+    rawOwnerName: String(f.ownerName ?? f.privateOwnerName ?? ownerEnrich?.owner_name ?? "").trim() || null,
+    rawOwnerMobile: String(f.phone ?? f.privateOwnerPhone ?? ownerEnrich?.owner_phone ?? "").replace(/\D/g, "").replace(/^98(?=9\d{9}$)/, "0") || null,
+    ownerMobile: String(f.phone ?? f.privateOwnerPhone ?? ownerEnrich?.owner_phone ?? "").replace(/\D/g, "").replace(/^98(?=9\d{9}$)/, "0") || null,
     address: ownerEnrich?.address?.trim() || null,
     areaName: area,
     propertyTypeName: fileType,
@@ -835,6 +842,20 @@ export async function runMktSync(
     errors.push(`specialists: ${e instanceof Error ? e.message.slice(0, 90) : String(e).slice(0, 90)}`);
   }
 
+  // ── DIR-GOLDEN-DISCOVERIES-2026-12-26 — دفترچهٔ تماس CRM (شاهکار تکمیلی) ──
+  // /contacts/filings + /contacts/potentials = رجیستری تماس مالک/متقاضی خودِ CRM
+  // (شاهد زندهٔ ۲۰۲۶-۱۲-۲۶: ۶۰+۶۰ تماس — نام→موبایل) → پرکردن موبایل‌های تهیِ
+  // رکوردهای تاریخی با تطبیق نام (سقف منبع — بدون هیچ حدس)
+  try {
+    const registry = await fetchMktContactsRegistry(jar, errors);
+    if (registry.filings.size > 0 || registry.potentials.size > 0) {
+      const patched = await applyMktContactsRegistry(db, registry, `mkt-contacts-registry-${Date.now()}`);
+      stats.detail += ` · دفترچهٔ تماس CRM: ${patched.m1OwnerMobiles} موبایل مالک + ${patched.m2ApplicantMobiles} موبایل متقاضی تکمیل شد`;
+    }
+  } catch (e) {
+    errors.push(`contacts-registry: ${e instanceof Error ? e.message.slice(0, 90) : String(e).slice(0, 90)}`);
+  }
+
   // وضعیت نهایی — صداقت کامل
   const wrote = stats.listingsWritten + stats.requestWritten + stats.expertsWritten;
   stats.state = wrote > 0 ? "ok" : stats.listingsCandidates + stats.requestCandidates > 0 ? "no_data" : "network";
@@ -843,6 +864,107 @@ export async function runMktSync(
       ? `سینک موفق MKT — M1: ${stats.listingsWritten} آگهی · M2: ${stats.requestWritten} درخواست · M4: ${stats.expertsWritten} کارشناس`
       : errors[0] ?? "منبع دادهٔ جدید نداشت";
   return finish();
+}
+
+/* ═══ DIR-GOLDEN-DISCOVERIES-2026-12-26 — دفترچهٔ تماس CRM ملکتون (شاهکار MKT) ═══ */
+
+/** نرمال‌سازی نام برای تطبیق دفترچهٔ تماس — حذف لقب/تکرار/فاصله/ی-عربی */
+export function normalizeMktContactName(name: string): string {
+  return name
+    .replace(/^(آقای|اقای|آقا|خانم|دکتر|مهندس)\s+/g, "") // لقبِ ابتدای نام
+    .replace(/\s(آقای|اقای|آقا|خانم|دکتر|مهندس)\s/g, " ") // لقبِ میان‌واژه‌ای (نام دوبارگفته)
+    .replace(/ك/g, "ک").replace(/ي/g, "ی")
+    .replace(/\s+/g, " ").trim();
+}
+
+/** کلید تطبیق: توکن‌های یکتای نام (مرتب) — «اقای حبیبی اقای حبیبی» ≡ «حبیبی» */
+export function mktContactKey(name: string): string {
+  const tokens = [...new Set(normalizeMktContactName(name).split(" ").filter((t) => t.length > 1))].sort();
+  return tokens.join("·");
+}
+
+/** دفترچهٔ تماس دو نمای CRM — filings (تماس مالک‌ها) + potentials (تماس متقاضی‌ها) */
+export interface MktContactsRegistry {
+  filings: Map<string, string>;
+  potentials: Map<string, string>;
+  filingsRaw: Array<{ ownerName: string; phone: string }>;
+  potentialsRaw: Array<{ ownerName: string; phone: string }>;
+}
+
+/** واکشی دفترچهٔ تماس CRM — هر دو نمای contacts با صفحه‌بندی ?page و دی‌داپ امضا */
+export async function fetchMktContactsRegistry(jar: MktCookieJar, errors: string[]): Promise<MktContactsRegistry> {
+  const out: MktContactsRegistry = { filings: new Map(), potentials: new Map(), filingsRaw: [], potentialsRaw: [] };
+  const views: Array<["filings" | "potentials", string]> = [["filings", "/contacts/filings"], ["potentials", "/contacts/potentials"]];
+  for (const [kind, path] of views) {
+    const seen = new Set<string>();
+    for (let page = 1; page <= 20; page++) {
+      const url = `${MKT_CRM_BASE}${path}${page > 1 ? `?page=${page}` : ""}`;
+      try {
+        const res = await mktFetch(url, { headers: { Cookie: jar.header(), Accept: "text/html" }, redirect: "manual", timeoutMs: REQUEST_TIMEOUT_MS });
+        if (res.status !== 200) break; // پایان (احراز/صفحه) — صادقانه
+        const props = extractInertiaProps(res.text);
+        const rows = (props?.contacts as { data?: Array<Record<string, unknown>> } | undefined)?.data ?? [];
+        if (rows.length === 0) break;
+        let fresh = 0;
+        for (const row of rows) {
+          const name = String(row.ownerName ?? "").trim();
+          const phone = String(row.phone ?? "").replace(/\D/g, "");
+          if (!name || !phone) continue;
+          const sig = `${mktContactKey(name)}|${phone}`;
+          if (seen.has(sig)) continue;
+          seen.add(sig);
+          out[`${kind}Raw` as "filingsRaw" | "potentialsRaw"].push({ ownerName: name, phone });
+          if (!out[kind].has(mktContactKey(name))) out[kind].set(mktContactKey(name), phone);
+          fresh += 1;
+        }
+        if (fresh === 0 && rows.length > 0 && page > 1) break; // صفحهٔ تکراری — پایان
+        await new Promise((r) => setTimeout(r, PAGE_DELAY_MS));
+      } catch (e) {
+        errors.push(`${path}:${page}: ${e instanceof Error ? e.message.slice(0, 70) : String(e).slice(0, 70)}`);
+        break;
+      }
+    }
+  }
+  return out;
+}
+
+/** اعمال دفترچهٔ تماس روی رکوردهای بدون-موبایل — وصلهٔ غیرتهی + شاهد provenance */
+export async function applyMktContactsRegistry(
+  dbParam: PrismaClient | null,
+  registry: MktContactsRegistry,
+  batchId: string,
+): Promise<{ m1OwnerMobiles: number; m2ApplicantMobiles: number }> {
+  const db = (dbParam ?? defaultDb) as unknown as PrismaClient;
+  const out = { m1OwnerMobiles: 0, m2ApplicantMobiles: 0 };
+  // M1 — نام مالک هست، موبایل نیست → تماس فایل‌ها
+  const m1Rows = await db.propertyRecord.findMany({
+    where: { tenantId: MKT_TENANT_ID, rawOwnerName: { not: null }, ownerMobile: null },
+    select: { id: true, rawOwnerName: true },
+  } as never).catch(() => [] as Array<{ id: string; rawOwnerName: string | null }>);
+  for (const row of m1Rows) {
+    const phone = row.rawOwnerName ? registry.filings.get(mktContactKey(row.rawOwnerName)) ?? null : null;
+    if (!phone) continue;
+    const patched = await db.propertyRecord.update({
+      where: { id: row.id },
+      data: { ownerMobile: phone, rawOwnerMobile: phone, extractionBatchId: batchId, extractedAt: new Date() } as never,
+    }).then(() => true).catch(() => false);
+    if (patched) out.m1OwnerMobiles += 1;
+  }
+  // M2 — نام متقاضی هست، موبایل نیست → تماس درخواست‌ها
+  const m2Rows = await db.requestRecord.findMany({
+    where: { tenantId: MKT_TENANT_ID, customerName: { not: null }, customerMobile: null },
+    select: { id: true, customerName: true },
+  } as never).catch(() => [] as Array<{ id: string; customerName: string | null }>);
+  for (const row of m2Rows) {
+    const phone = row.customerName ? registry.potentials.get(mktContactKey(row.customerName)) ?? null : null;
+    if (!phone) continue;
+    const patched = await db.requestRecord.update({
+      where: { id: row.id },
+      data: { customerMobile: phone, rawCustomerMobile: phone, extractionBatchId: batchId, extractedAt: new Date() } as never,
+    }).then(() => true).catch(() => false);
+    if (patched) out.m2ApplicantMobiles += 1;
+  }
+  return out;
 }
 
 /** نمای وضعیت MKT برای کارت‌های تنظیمات (وضعیت اتصال + حساب مالک) */

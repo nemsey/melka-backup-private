@@ -224,10 +224,18 @@ export async function POST(request: NextRequest) {
     }
     // اتصال برقرار شد → کشف مالک/درخواست همین حالا در پس‌زمینه شروع شود
     // (fire-and-forget — خطایش فقط لاگ؛ پاسخ مسدود نمی‌شود — قانون ۱۸)
+    // DIR-GOLDEN-DISCOVERIES-2026-12-26 — مراحل طلایی شبکهٔ تطبیق CRM هم در پس‌زمینه
     void (async () => {
       try {
         const { runJahatOwnerDiscovery } = await import("@/lib/integrations/jahat/owner-discovery");
         await runJahatOwnerDiscovery(null, deptKey, { source: "manual" });
+        const { getJahatDepartment } = await import("@/lib/integrations/jahat/departments");
+        const dept = getJahatDepartment(deptKey);
+        if (dept?.dialect === "v2-public") {
+          const { runGoldenEstateOwnerExtraction, runGoldenRequestPoolExtraction } = await import("@/lib/integrations/jahat/golden-extractor");
+          await runGoldenEstateOwnerExtraction(null, deptKey, { source: "manual" });
+          await runGoldenRequestPoolExtraction(null, deptKey, { source: "manual" });
+        }
       } catch (err) {
         const { logEvent } = await import("@/lib/logger");
         logEvent({
@@ -257,8 +265,23 @@ export async function POST(request: NextRequest) {
   if (body.action === "discover") {
     const { runJahatOwnerDiscovery } = await import("@/lib/integrations/jahat/owner-discovery");
     const stats = await runJahatOwnerDiscovery(null, deptKey, { source: "manual" });
+    // DIR-GOLDEN-DISCOVERIES-2026-12-26 — مراحل طلایی (شبکهٔ تطبیق CRM) همراه کشف دستی
+    let golden: { owner: string; requests: string } | null = null;
+    try {
+      const { getJahatDepartment } = await import("@/lib/integrations/jahat/departments");
+      const dept = getJahatDepartment(deptKey);
+      if (dept?.dialect === "v2-public") {
+        const { runGoldenEstateOwnerExtraction, runGoldenRequestPoolExtraction } = await import("@/lib/integrations/jahat/golden-extractor");
+        const gOwner = await runGoldenEstateOwnerExtraction(null, deptKey, { source: "manual" });
+        const gReq = await runGoldenRequestPoolExtraction(null, deptKey, { source: "manual" });
+        golden = {
+          owner: `مالک ${gOwner.withOwnerMobile}/${gOwner.targets} آگهی — ${gOwner.detail}`,
+          requests: `متقاضی ${gReq.applicantsNamed} نام · ${gReq.applicantsMobile} موبایل از ${gReq.requestsDiscovered} درخواست — ${gReq.detail}`,
+        };
+      }
+    } catch { /* طلایی خاموش — کشف اصلی پاسخ داده (قانون ۱۸) */ }
     await audit("DEPT_TOKEN_DISCOVER", guard.personnelCode, `dept=${deptKey}; state=${stats.state}`);
-    return Response.json({ ok: true, stats });
+    return Response.json({ ok: true, stats, golden });
   }
 
   return errorResponse(new MelkApiError("UNKNOWN", "action نامعتبر: request-otp | verify | discover | reset", 400, false));
