@@ -414,6 +414,25 @@ export async function runDepartmentsDiscoveryCycle(
       continue;
     }
     if (bulk.ok && bulk.data) {
+      // DIR-GOLDEN-DISCOVERIES-2026-12-26 (شاهکار مالک) — مراحل طلایی شبکهٔ تطبیق CRM
+      // برای دپارتمان‌های جهات v2: مالک M1 + متقاضی M2 از مسیر getRelatedEstates/
+      // getRelatedCustomers/clientEstateRequest/get (کشف طلایی — بدون نقش مشاور).
+      // هر مرحله قفل/بودجه/checkpoint خود را دارد؛ شکست هرگز چرخه را نمی‌شکند (۱۸).
+      let goldenNote = "";
+      if (node.kind === "jahat" && node.dept && node.dept.dialect === "v2-public") {
+        try {
+          const { runGoldenEstateOwnerExtraction, runGoldenRequestPoolExtraction } = await import("./golden-extractor");
+          const gOwner = await runGoldenEstateOwnerExtraction(db, node.key, { source });
+          const gReq = await runGoldenRequestPoolExtraction(db, node.key, { source });
+          if (gOwner.ran || gReq.ran) {
+            goldenNote = ` · طلایی: مالک ${gOwner.withOwnerMobile}/${gOwner.targets} · متقاضی ${gReq.applicantsNamed}نام/${gReq.applicantsMobile}موبایل (${gReq.requestsDiscovered} کشف)`;
+          }
+        } catch {
+          /* مراحل طلایی خاموش شکست خوردند — دادهٔ اصلی چرخه سالم است (قانون ۱۸) */
+        }
+      }
+      const stage = bulk.data as { detail?: string };
+      if (goldenNote && typeof stage.detail === "string") stage.detail = `${stage.detail}${goldenNote}`;
       out.push({ ...bulk.data, department: node.key, fa: node.fa });
       continue;
     }
