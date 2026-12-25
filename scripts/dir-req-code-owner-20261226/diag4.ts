@@ -1,0 +1,31 @@
+import { chromium } from "playwright";
+const code = String(process.env.MASTER_ACCESS_CODE ?? "80211186");
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+const browser = await chromium.launch({ headless: true, args: ["--no-sandbox"] });
+const page = await (await browser.newContext({ viewport: { width: 480, height: 950 } })).newPage();
+await page.goto("http://127.0.0.1:3000/", { waitUntil: "networkidle", timeout: 60000 });
+await page.waitForTimeout(2500);
+await page.locator('input[type="password"]').first().fill(code);
+await page.locator("button", { hasText: "ورود به ملکا" }).click();
+await page.locator('button[aria-label*="درخواست"]').first().waitFor({ timeout: 45000 });
+await sleep(2000);
+await page.locator('button[aria-label*="درخواست"]').first().click();
+await sleep(10000);
+await page.locator("button", { hasText: "فیلتر فهرست درخواست" }).first().click();
+await sleep(900);
+await page.locator("#arm-request-departments-filter button").filter({ hasText: "AZM" }).first().click();
+await sleep(5000);
+await page.locator("button", { hasText: "فیلتر فهرست درخواست" }).first().click();
+await sleep(1200);
+await page.evaluate(() => window.scrollBy(0, 2400));
+await sleep(2000);
+const cells = await page.evaluate(() => {
+  const ths = Array.from(document.querySelectorAll("table thead th"));
+  const idx = ths.findIndex((th) => (th.textContent ?? "").includes("کارشناس"));
+  return Array.from(document.querySelectorAll("table tbody tr")).slice(0, 25).map((tr) => {
+    const tds = tr.querySelectorAll("td");
+    return { code: tds[1]?.textContent?.trim().slice(0, 24) ?? "", actor: tds[idx]?.textContent?.trim().slice(0, 40) ?? "" };
+  });
+});
+for (const c of cells) console.log(JSON.stringify(c));
+await browser.close();
