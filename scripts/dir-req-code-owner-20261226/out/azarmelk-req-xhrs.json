@@ -1,0 +1,17 @@
+[
+ {
+  "url": "https://api.azarmelk.com/api/v1/admin/notification/getList?limit=10&page=1",
+  "status": 200,
+  "rowsInfo": "objkeys=notifications|pagination"
+ },
+ {
+  "url": "https://api.azarmelk.com/api/v1/client/iam/auth/userGetInfo",
+  "status": 200,
+  "rowsInfo": "objkeys=id|phoneNumber|firstName|lastName|address|fixPhoneNumber|education|birthdate|accessPerms|avatar"
+ },
+ {
+  "url": "https://api.azarmelk.com/api/v1/client/dashboard/estate/getRequestList?page=1&limit=12&archiveStatus=NOTHING",
+  "status": 200,
+  "rowsInfo": ""
+ }
+]

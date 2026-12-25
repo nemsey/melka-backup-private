@@ -1,0 +1,45 @@
+{
+ "directive": "DIR-REQ-CODE-OWNER-2026-12-26",
+ "step": "گام اول — ترمیم دادهٔ ستون کارشناس M2 (RLM تکمیل · AZM پاک‌سازی · KSH وارسی)",
+ "at": "2026-12-25T21:30:18.428Z",
+ "rlm": {
+  "poolRows": 85,
+  "withCreator": 85,
+  "filled": 85,
+  "alreadyHad": 0,
+  "notFound": 0,
+  "m4MobileFilled": 0,
+  "creatorsSeen": {
+   "رضا پولادی": "09904703515",
+   "علی بابازاده": "09145804895",
+   "مهدیار فیضی": "09144061662",
+   "فریبا دیندار": "09051948971",
+   "آرش بنیادی": "09364941075",
+   "سبحان یوسفیان": "09051586534"
+  }
+ },
+ "azm": {
+  "rows": 134,
+  "withName": 134,
+  "keptReal": 0,
+  "cleaned": 134
+ },
+ "ksh": {
+  "checked": 2,
+  "matches": [
+   {
+    "code": "KSH-1eea22e3-69dc-481b-8614-d44e162884c7",
+    "sourceExpert": "فهیمه حاتمی",
+    "dbExpert": "فهیمه حاتمی",
+    "verdict": "تطبیق کامل"
+   },
+   {
+    "code": "KSH-de1bf853-1b23-402c-a492-01f5e78708ec",
+    "sourceExpert": "فهیمه حاتمی",
+    "dbExpert": "فهیمه حاتمی",
+    "verdict": "تطبیق کامل"
+   }
+  ],
+  "filled": 0
+ }
+}

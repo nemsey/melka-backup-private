@@ -1018,6 +1018,10 @@ export function parseOwnerRegistryRows(rows: Record<string, unknown>[]): Discove
  * دقیقاً با هویت یک کارشناس بخواند (نام + موبایل هر دو)، هرگز در ستون متقاضی
  * نمی‌نشیند → null صادقانه («در ستون متقاضی به اشتباه نام و موبایل کارشناس
  * ثبت نشود و فقط نام درخواست‌دهنده + موبایل ثبت گردد»). */
+/** DIR-REQ-CODE-OWNER-2026-12-26 — عنوان‌های متقاضی که هرگز نام کارشناس نیستند
+ * (شاهد زندهٔ آلودگی AZM: «آقای»×۵۶ · «اقای»×۲۱ · «خانم»×۲۰ · «دکتر» · «مهندس» …) */
+const APPELLATION_ONLY_RE =
+  /^(آقای|اقای|آقا|خانم|دکتر|دکتز|مهندس|وکیل|تست|آذرمک|آذرملک|مسیحا|ملکا|پسر\s*اقای|خانم\s*تبریزی)\s*$/;
 export function mapDiscoveredRequestRow(
   dept: JahatDepartment,
   row: Record<string, unknown>,
@@ -1078,8 +1082,46 @@ export function mapDiscoveredRequestRow(
   //   actorObj بود و عنوان‌های متقاضی («آقای»، «خانم»، «دکتر»، نام کوچک) در ستون
   //   کارشناس M2 آذرملک می‌نشست (۱۴۴ ردیف آلوده — ترمیم داده جداگانه). از این پس
   //   کارشناس فقط از فیلدهای واقعی مشاور می‌آید: adviser/realtor/relatedRealtor/agent.
-  const actorObj = (req.adviser ?? req.realtor ?? req.relatedRealtor ?? req.agent) as Record<string, unknown> | null;
-  const actorName = pickFullName(req, ["actorName", "adviserName", "realtorName"]) ?? (actorObj ? pickFullName(actorObj, ["firstName", "name"]) : null);
+  // DIR-REQ-CODE-OWNER-2026-12-26 (گام اول مالک — ریشه‌یابی فراژرف ستون کارشناس):
+  //   در شکل تودرتوی v2 (استخر ادعاپذیر pending/atRisk · clientEstateRequest/get)
+  //   «کارشناس ثبت‌کننده» عین خود منبع در بلوک‌های creator/advisor است — شاهد زندهٔ
+  //   RLM: ۸۷/۸۷ جزئیات دارای creator با نام+موبایل واقعی‌اند (رضا پولادی·
+  //   userCode 438) اما نگاشت قبلی فقط adviser/realtor/relatedRealtor/agent را
+  //   می‌خواند → ستون کارشناس M2 رویال‌ملک در ۸۵/۸۵ ردیف تهی ماند. زنجیرهٔ حل
+  //   (هر مرحله با گارد دفاعی):
+  //     ۱) req.advisor — کارشناس مسئول تخصیص‌یافته (وقتی ست)
+  //     ۲) req.creator — ثبت‌کنندهٔ درخواست (کارشناس ثبت‌کننده عین سامانه)
+  //     ۳) req.adviser/realtor/relatedRealtor/agent — زنجیرهٔ پیشین (v1 و ردیف تخت)
+  //   گاردها (قانون دادهٔ مقدس): خودثبتی (creator.id === user.id → متقاضی است نه
+  //   کارشناس)، هم‌نامی با متقاضی، و عنوان‌های متقاضی («آقای»/«خانم»/«دکتر»/…)
+  //   هرگز کارشناس نیستند.
+  const customerUserObj = (nestedV2 ? req.user : null) as Record<string, unknown> | null;
+  const customerId = customerUserObj && typeof customerUserObj.id === "string" ? customerUserObj.id : null;
+  const isNotSelfRegistered = (obj: Record<string, unknown>): boolean =>
+    !(customerId && typeof obj.id === "string" && obj.id === customerId);
+  const fullNameOfExpert = (obj: Record<string, unknown>): string | null => {
+    const full = [obj.firstName ?? "", obj.lastName ?? ""]
+      .map((v) => (typeof v === "string" ? v.trim() : ""))
+      .join(" ")
+      .trim();
+    if (full === "") return null;
+    if (APPELLATION_ONLY_RE.test(full)) return null; // عنوان متقاضی — هرگز کارشناس نیست
+    if (customerName && normalizeGuardName(full) === normalizeGuardName(customerName)) return null; // هم‌نام متقاضی
+    return full;
+  };
+  const advisorObj = nestedV2 ? ((req.advisor ?? null) as Record<string, unknown> | null) : null;
+  const creatorObj = nestedV2 ? ((req.creator ?? null) as Record<string, unknown> | null) : null;
+  const legacyActorObj = (req.adviser ?? req.realtor ?? req.relatedRealtor ?? req.agent) as Record<string, unknown> | null;
+  const expertObj =
+    (advisorObj && isNotSelfRegistered(advisorObj) ? advisorObj : null) ??
+    (creatorObj && isNotSelfRegistered(creatorObj) ? creatorObj : null) ??
+    legacyActorObj;
+  const actorName =
+    pickFullName(req, ["actorName", "adviserName", "realtorName"]) ??
+    (expertObj ? fullNameOfExpert(expertObj) : null);
+  // کد کارشناس ثبت‌کننده عین منبع (userCode خود بلوک مشاور v2 — مثل 438)
+  const expertUserCode =
+    expertObj && expertObj.userCode !== undefined && expertObj.userCode !== null ? String(expertObj.userCode) : null;
   const tradeObj = (req.category ?? req.categoryTree?.[0]) as Record<string, unknown> | undefined;
   // DIR-KSH-RLM-MASTER-001 (گام سوم مالک) — «ستون متقاضی و قیمت» در M2:
   // بازهٔ بودجهٔ خرید عین منبع (minTotalPrice/maxTotalPrice رشته‌ای → عدد) + عنوان
@@ -1100,6 +1142,8 @@ export function mapDiscoveredRequestRow(
     customerName,
     customerMobile,
     actorName,
+    // DIR-REQ-CODE-OWNER-2026-12-26 — کد کارشناس ثبت‌کننده عین منبع (مثل RML-438)
+    ...(expertUserCode ? { actorCode: `${dept.codePrefix}${expertUserCode}` } : {}),
     tradeTypeName: typeof tradeObj?.name === "string" ? (tradeObj.name as string) : null,
     // DIR-KSH-RLM-MASTER-001 — متقاضی + قیمت (گام سوم مالک · ثانیاً)
     ...(title ? { title } : {}),
@@ -1120,6 +1164,8 @@ interface ArmRequestBulkRowLite {
   customerName: string | null;
   customerMobile: string | null;
   actorName: string | null;
+  /** DIR-REQ-CODE-OWNER-2026-12-26 — کد کارشناس ثبت‌کننده عین منبع (userCode بلوک creator/advisor) */
+  actorCode?: string | null;
   tradeTypeName: string | null;
   /** DIR-KSH-RLM-MASTER-001 (گام سوم مالک) — عنوان + بازهٔ قیمت متقاضی + منطقه‌ها */
   title?: string | null;

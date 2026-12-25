@@ -1,0 +1,171 @@
+[
+ {
+  "dept": "royalmelk",
+  "path": "/",
+  "title": "داشبورد",
+  "url": "https://panel.royalmelk.com/dashboard",
+  "bodyText": "پرش به محتوا\nرویال ملک\nپنل مدیریت املاک\nافزودن\nحساب من\nداشبورد\nفعالیت‌ها\nخریداران\nفروشنده‌ها\nنوع فعالیت\nوضعیت\nروز\nماه\nامروز\nروز قبل\nامروز جمعه ۴ دی\nروز بعد\nراهنما",
+  "shot": "/home/z/my-project/scripts/dir-req-code-owner-20261226/out/royalmelk_.png"
+ },
+ {
+  "dept": "royalmelk",
+  "path": "/requests",
+  "title": "رویال ملک",
+  "url": "https://panel.royalmelk.com/requests",
+  "bodyText": "404\nThis page could not be found.",
+  "shot": "/home/z/my-project/scripts/dir-req-code-owner-20261226/out/royalmelk_requests.png"
+ },
+ {
+  "dept": "royalmelk",
+  "path": "/request/list",
+  "title": "رویال ملک",
+  "url": "https://panel.royalmelk.com/request/list",
+  "bodyText": "404\nThis page could not be found.",
+  "shot": "/home/z/my-project/scripts/dir-req-code-owner-20261226/out/royalmelk_request_list.png"
+ },
+ {
+  "dept": "royalmelk",
+  "xhrs": [
+   {
+    "url": "https://api.royalmelk.com/api/v1/notifications/count?read=false",
+    "status": 200,
+    "rowsInfo": ""
+   }
+  ]
+ },
+ {
+  "dept": "kalanshahr",
+  "path": "/",
+  "title": "داشبورد",
+  "url": "https://panel.kalanshahr.com/dashboard",
+  "bodyText": "پرش به محتوا\nکلانشهر\nپنل مدیریت املاک\nداشبورد\nگزارشات\nافزودن\nسیدنعمت اله سیدی\n09148412583\nقدم‌های اول\n۰ از ۴\nچهار کار کوچک تا با پنل راه بیفتید.\nاولین فایلت را ثبت کن\nاز دکمه‌ی «افزودن» بالای صفحه، «فایل».\nاولین درخواست خرید\nمشتری چه می‌خواهد؟ فایل‌های جور خودشان می‌آیند.\nاولین فعالیت\nیک تماس یا پیگیری؛ از «افزودن»، «فعالیت».\nاولین بازدید\nبرای یک مشتری، از صفحه‌ی درخواستش بازدید بگذار.\nداشبورد\nفعالیت‌ها\nخریداران\nفروشنده‌ها\nنوع فعالیت\nوضعیت\nروز\nهفته\nامروز\nروز قبل\nامروز جمعه ۴ دی\nروز بعد\nامروز کاری نداری\nقرار یا کاری برای امروز نیست؛ یک تماس یا بازدید بچینید.\nفعالیت برای این روز\nهیچ فعالیتی انتخاب نشده\nیک ردیف را از فهرست انتخاب کن تا جزئیاتش اینجا باز شود.\nراهنما",
+  "shot": "/home/z/my-project/scripts/dir-req-code-owner-20261226/out/kalanshahr_.png"
+ },
+ {
+  "dept": "kalanshahr",
+  "path": "/requests",
+  "title": "کلانشهر",
+  "url": "https://panel.kalanshahr.com/requests",
+  "bodyText": "404\nThis page could not be found.",
+  "shot": "/home/z/my-project/scripts/dir-req-code-owner-20261226/out/kalanshahr_requests.png"
+ },
+ {
+  "dept": "kalanshahr",
+  "xhrs": [
+   {
+    "url": "https://api.kalanshahr.com/api/v1/user/getUser",
+    "status": 200,
+    "rowsInfo": "objkeys=id|email|firstName|lastName|phoneNumber|isActive|accessPerms|birthDate|education|avatar|currentResidence|job"
+   },
+   {
+    "url": "https://api.kalanshahr.com/api/v1/crm/agendaOrder?day=2026-12-25",
+    "status": 200,
+    "rowsInfo": "objkeys=day|keys"
+   },
+   {
+    "url": "https://api.kalanshahr.com/api/v1/notifications/count?read=false",
+    "status": 200,
+    "rowsInfo": ""
+   },
+   {
+    "url": "https://api.kalanshahr.com/api/v1/crm/undatedTasks?",
+    "status": 200,
+    "rowsInfo": "objkeys="
+   },
+   {
+    "url": "https://api.kalanshahr.com/api/v1/crm/getAllAgenda?from=2026-09-26T00%3A00%3A00.000%2B03%3A30&to=2026-12-25T23%3A59%3A59.999%2B03%3A30&statuses=OVERDUE&page=1&limit=1000",
+    "status": 200,
+    "rowsInfo": "objkeys="
+   },
+   {
+    "url": "https://api.kalanshahr.com/api/v1/notifications?page=1&limit=20",
+    "status": 200,
+    "rowsInfo": "objkeys=data|total|page|limit|totalPages"
+   },
+   {
+    "url": "https://api.kalanshahr.com/api/v1/collab/inbox",
+    "status": 403,
+    "rowsInfo": ""
+   },
+   {
+    "url": "https://api.kalanshahr.com/api/v1/guide/me",
+    "status": 200,
+    "rowsInfo": "objkeys=state|isManager|createdAt|setup|missions"
+   },
+   {
+    "url": "https://api.kalanshahr.com/api/v1/crm/getAllAgenda?from=2026-12-19T00%3A00%3A00.000%2B03%3A30&to=2026-12-25T23%3A59%3A59.999%2B03%3A30&page=1&limit=2000",
+    "status": 200,
+    "rowsInfo": "objkeys="
+   },
+   {
+    "url": "https://api.kalanshahr.com/api/v1/crm/nextWork?",
+    "status": 200,
+    "rowsInfo": "objkeys="
+   }
+  ]
+ },
+ {
+  "dept": "azarmelk",
+  "path": "/user-panel/requests",
+  "title": "آذرملک",
+  "url": "https://azarmelk.com/user-panel/requests",
+  "bodyText": "404\n?\nصفحه مورد نظر یافت نشد\nمتأسفانه صفحه‌ای که به دنبال آن هستید وجود ندارد یا به آدرس دیگری منتقل شده است.\nبازگشت به صفحه اصلی\nجستجو در املاک\nنیاز به کمک دارید؟\nتماس با ما",
+  "shot": "/home/z/my-project/scripts/dir-req-code-owner-20261226/out/azarmelk_user-panel_requests.png"
+ },
+ {
+  "dept": "azarmelk",
+  "path": "/user-panel",
+  "title": "پنل کاربری | آذرملک",
+  "url": "https://azarmelk.com/user-panel",
+  "bodyText": "پنل کاربری\nفایل ها\nمدیریت فایل ها\nفایل های آرشیو\nایجاد فایل\nفایل های ذخیره شده\nدرخواست ملک\nلیست درخواست ها\nایجاد درخواست\nاعلان ها\nسیدنعمت اله سیدی\n09148412583\nپنل کاربری / سیدنعمت اله سیدی\nسیدنعمت اله سیدی\nرمز عبور\nویرایش\nخروج\nسیدنعمت اله سیدی\nبرای تغییر تصویر، حالت ویرایش را فعال کنید\nنام\nنام خانوادگی\nتاریخ تولد\nشماره موبایل",
+  "shot": "/home/z/my-project/scripts/dir-req-code-owner-20261226/out/azarmelk_user-panel.png"
+ },
+ {
+  "dept": "azarmelk",
+  "path": "/",
+  "title": "خرید و فروش | آذرملک",
+  "url": "https://azarmelk.com/",
+  "bodyText": "درباره ما\nتماس با ما\nهمکاری با ما\nمحاسبه آنلاین کمیسیون\nسیدنعمت اله سیدی\nخرید\nرهن و اجاره\nپیش‌فروش\nمشارکت\nنوع کاربری\nنوع ملک\nمنطقه\nجست و جو\nجدیدترین آگهی های خرید و فروش\nفروش آپارتمان مسکونی 249 متر در ائل گلی\nائل گلی\n249\nمتر\nقیمت کل:\n۱۳۶٬۹۵۰٬۰۰۰٬۰۰۰\nقیمت هر متر:\n۵۵۰٬۰۰۰٬۰۰۰\nفروش مستغلات / زمین مسکونی 225 متر در ولیعصر شمالی\nولیعصر شمالی\n225\nمتر\nقیمت کل:\n۱۰۱٬۲۵۰٬۰۰۰٬۰۰۰\nقیمت هر متر:\n۴۵۰٬۰۰۰٬۰۰۰\nفروش آپارتمان مسکونی 270 متر در ولیعصر شمالی نظامی\nولیعصر شمالی / نظامی\n270\nمتر\nقیمت کل:\n۱۴۸٬۵۰۰٬۰۰۰٬۰۰۰\nقیمت هر متر:\n۵۵۰٬۰۰۰٬۰۰۰\nفروش مغازه تجاری 60 متر در گلکار\nگلکار\n60\nمتر\nقیمت کل:\n۳۰٬۰۰۰٬۰۰۰٬۰۰۰\nقیمت هر متر:\n۵۰۰٬۰۰۰٬۰۰۰\nفروش آپارتمان مسکونی 82 متر در توانیر\nتوانیر\n82\nمتر\nقیمت کل:\n۱۳٬۰۰۰٬۰۰۰٬۰۰۰\nقیمت هر متر:\n۱۵۸٬۵۳۶٬۵۸۵\nفروش مستغلات / زمین مسکونی 247 متر در ولیعصر شمالی تختی\nولیعصر شمالی / تختی\n247\nمتر\nقیمت کل:\n۳۷۰٬۵۰۰٬۰۰۰٬۰۰۰\nقیمت هر متر:\n۱٬۵۰۰٬۰۰۰٬۰۰۰\nبارگزاری بیشتر\nآیا امکان پیش خرید واحد ها وجود دارد؟\nبله ، در صورت تمایل می توانید از واحد های پیش فروش موجود بازدید نموده و اقدام به خرید با شرایط پرداخت متنوع در مناطق مختلف تبریز نمایید.\nآیا مشاورین متخصص، تیم قرارداد حرفه ای وجود دارد؟\nبله ، در دپارتمان آذرملک شما می توانید از مشاوره تخصصی سرمایه گذاری های ملکی و مشاوره مهندسی در خصوص",
+  "shot": "/home/z/my-project/scripts/dir-req-code-owner-20261226/out/azarmelk_.png"
+ },
+ {
+  "dept": "azarmelk",
+  "xhrs": [
+   {
+    "url": "https://api.azarmelk.com/api/v1/client/iam/auth/userGetInfo",
+    "status": 200,
+    "rowsInfo": "objkeys=id|phoneNumber|firstName|lastName|address|fixPhoneNumber|education|birthdate|accessPerms|avatar"
+   },
+   {
+    "url": "https://api.azarmelk.com/api/v1/admin/notification/getList?limit=10&page=1",
+    "status": 200,
+    "rowsInfo": "objkeys=notifications|pagination"
+   },
+   {
+    "url": "https://api.azarmelk.com/api/v1/client/iam/auth/userGetInfo",
+    "status": 200,
+    "rowsInfo": "objkeys=id|phoneNumber|firstName|lastName|address|fixPhoneNumber|education|birthdate|accessPerms|avatar"
+   },
+   {
+    "url": "https://api.azarmelk.com/api/v1/admin/category/getList",
+    "status": 200,
+    "rowsInfo": "rows=4 keys=id|dealType|mainCategory|name|description|parentId|isRegion|createdAt|updatedAt|children"
+   },
+   {
+    "url": "https://api.azarmelk.com/api/v1/client/iam/auth/userGetInfo",
+    "status": 200,
+    "rowsInfo": "objkeys=id|phoneNumber|firstName|lastName|address|fixPhoneNumber|education|birthdate|accessPerms|avatar"
+   },
+   {
+    "url": "https://api.azarmelk.com/api/v1/client/estate/getList?DealType=FOR_SALE&limit=6&status=PUBLISH&page=1",
+    "status": 200,
+    "rowsInfo": "rows=6 keys=id|title|metrage|rahnPrice|ejarePrice|approximateAddress|description|metragePrice|location|floor|totalPrice|estateCode|categoryId|buildYear|isPinned|category|categoryTree"
+   },
+   {
+    "url": "https://api.azarmelk.com/api/v1/client/iam/auth/userGetInfo",
+    "status": 200,
+    "rowsInfo": "objkeys=id|phoneNumber|firstName|lastName|address|fixPhoneNumber|education|birthdate|accessPerms|avatar"
+   }
+  ]
+ }
+]

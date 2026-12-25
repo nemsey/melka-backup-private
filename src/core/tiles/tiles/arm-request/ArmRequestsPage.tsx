@@ -1063,12 +1063,18 @@ export function ArmRequestsPage({ settings, onSettingsChange: _osc, userRole, on
                         {/* ۲ — کد درخواست — DIR-MKT-EXPAND-002 · گام اول: کدهای UUID-پایهٔ
                             دپارتمانی (آذرملک) فشرده و خوانا نمایش می‌یابند (AZM-4ff95080)؛
                             کد کامل عین منبع همیشه در تولتیپ سلول دیده می‌شود (فیلتر کد نیز
-                            با جستجوی همان هشت‌هگز، ردیف را پیدا می‌کند — عین منبع است). */}
+                            با جستجوی همان هشت‌هگز، ردیف را پیدا می‌کند — عین منبع است).
+                            DIR-REQ-CODE-OWNER-2026-12-26 (گام اول): برچسب تولتیپ دیگر
+                            هاردکد «سامانهٔ AZM» نیست — نام کامل دپارتمان خودِ ردیف. */}
                         <TableCell>
                           <span
                             className="inline-flex items-center gap-1.5 font-extrabold tabular-nums"
                             dir="ltr"
-                            title={isUuidRequestCode(r.requestCode) ? `${r.requestCode} — کد کامل درخواست در سامانهٔ منبع (سامانهٔ AZM برای درخواست‌ها کد عددی ندارد؛ شناسهٔ یگانهٔ منبع همین است)` : undefined}
+                            title={
+                              isUuidRequestCode(r.requestCode)
+                                ? `${r.requestCode} — کد کامل درخواست در سامانهٔ منبع (سامانهٔ ${r.department ?? "دپارتمان"} برای درخواست‌ها کد عددی ندارد؛ شناسهٔ یگانهٔ منبع همین است)`
+                                : undefined
+                            }
                           >
                             <Hash className="w-3.5 h-3.5 text-sec-m2-700" aria-hidden />
                             {isUuidRequestCode(r.requestCode) ? compactRequestCode(r.requestCode) : faDigits(r.requestCode)}
