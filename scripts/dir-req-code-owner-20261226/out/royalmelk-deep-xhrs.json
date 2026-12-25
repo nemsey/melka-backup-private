@@ -1,0 +1,52 @@
+[
+ {
+  "url": "https://api.royalmelk.com/api/v1/notifications/count?read=false",
+  "status": 200,
+  "rowsInfo": ""
+ },
+ {
+  "url": "https://api.royalmelk.com/api/v1/user/getUser",
+  "status": 200,
+  "rowsInfo": ""
+ },
+ {
+  "url": "https://api.royalmelk.com/api/v1/crm/undatedTasks?",
+  "status": 200,
+  "rowsInfo": ""
+ },
+ {
+  "url": "https://api.royalmelk.com/api/v1/crm/getAllAgenda?from=2026-09-26T00%3A00%3A00.000%2B03%3A30&to=2026-12-25T23%3A59%3A59.999%2B03%3A30&statuses=OVERDUE&page=1&limit=1000",
+  "status": 200,
+  "rowsInfo": ""
+ },
+ {
+  "url": "https://api.royalmelk.com/api/v1/crm/getAllAgenda?from=2026-12-19T00%3A00%3A00.000%2B03%3A30&to=2026-12-25T23%3A59%3A59.999%2B03%3A30&page=1&limit=2000",
+  "status": 200,
+  "rowsInfo": ""
+ },
+ {
+  "url": "https://api.royalmelk.com/api/v1/crm/agendaOrder?day=2026-12-25",
+  "status": 200,
+  "rowsInfo": ""
+ },
+ {
+  "url": "https://api.royalmelk.com/api/v1/collab/inbox",
+  "status": 403,
+  "rowsInfo": ""
+ },
+ {
+  "url": "https://api.royalmelk.com/api/v1/guide/me",
+  "status": 200,
+  "rowsInfo": ""
+ },
+ {
+  "url": "https://api.royalmelk.com/api/v1/notifications?page=1&limit=20",
+  "status": 200,
+  "rowsInfo": ""
+ },
+ {
+  "url": "https://api.royalmelk.com/api/v1/crm/nextWork?",
+  "status": 200,
+  "rowsInfo": ""
+ }
+]
