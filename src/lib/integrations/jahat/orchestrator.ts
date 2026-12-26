@@ -450,13 +450,17 @@ export async function runDepartmentsDiscoveryCycle(
             runMktOwnerDecontamination,
             runMktSiteRequestsGoldenSync,
             runMktOwnerIndexResolver,
+            runMktApplicantDecontamination,
           } = await import("../melketun/mkt-owner-golden");
           const g1 = await runMktSiteAdvertsGoldenCrawl(db, { source: "cycle" });
           const g2 = await runMktOwnerDecontamination(db, { source: "cycle" });
           const g3 = await runMktSiteRequestsGoldenSync(db, { source: "cycle" });
           const g4 = await runMktOwnerIndexResolver(db, { source: "cycle" });
-          if (g1.ran || g2.ran || g3.ran || g4.ran) {
-            goldenMktNote = ` · طلایی MKT: آگهی سایت ${g1.adsSeen}(${g1.ownersDirect} مالک مستقیم · ${g1.realtorFilled} کارشناس) · پاک‌سازی ${g2.purged} · درخواست سایت ${g3.mobilesReal}موبایل · شاخص مالکان ${g4.resolved}حل`;
+          // DIR-ASH-GOLDEN100-20261227 (گام صفر مالک) — کنترل سوگیری ستون متقاضی M2:
+          // نام/موبایل کارشناس و نام حساب آژانسی هرگز متقاضی نمی‌ماند (رکوردهای تاریخی هم)
+          const g5 = await runMktApplicantDecontamination(db, { source: "cycle" });
+          if (g1.ran || g2.ran || g3.ran || g4.ran || g5.ran) {
+            goldenMktNote = ` · طلایی MKT: آگهی سایت ${g1.adsSeen}(${g1.ownersDirect} مالک مستقیم · ${g1.realtorFilled} کارشناس) · پاک‌سازی ${g2.purged} · درخواست سایت ${g3.mobilesReal}موبایل · شاخص مالکان ${g4.resolved}حل · پاک‌سازی متقاضی ${g5.purgedNames}نام/${g5.purgedMobiles}موبایل`;
           }
         }
       } catch {
@@ -470,6 +474,17 @@ export async function runDepartmentsDiscoveryCycle(
           const c = await runMktContactsSearchCompletion(db, { source: "cycle" });
           const x = await resolveApplicantPhonesViaXdb(db, "melketun", { sourceRun: `cycle-xdb-mkt-${Date.now()}` });
           applicantNote = ` · متقاضی: عنوان ${t.named} · دفترچهٔ CRM ${c.mobilePatched} · بین‌دپارتمانی ${x.resolved}`;
+        } else if (node.kind === "ashyaneh") {
+          // DIR-ASH-GOLDEN100-20261227 (گام دوم مالک — شاهکار ASH):
+          //   ۱) پیوند طلایی امضای ملک — مالک M1 از هم‌امضاها و مالکان اثبات‌شدهٔ
+          //      دیگر دپارتمان‌های اکوسیستم (بدون هیچ پیش‌شرطی از مالک)
+          //   ۲) حل‌گر بین‌دپارتمانی متقاضی M2 — به‌محض ثبت نخستین رکورد M2 از
+          //      داشبورد (خودکار پس از اتصال حساب)، موبایل یکتای اکوسیستم وصله می‌شود
+          const { runAshOwnerGoldenJoin } = await import("../ashyaneh/ash-owner-join");
+          const { resolveApplicantPhonesViaXdb } = await import("../applicant-resolver");
+          const j = await runAshOwnerGoldenJoin(db, { source: "cycle" });
+          const x = await resolveApplicantPhonesViaXdb(db, "ashyaneh", { sourceRun: `cycle-xdb-ash-${Date.now()}` });
+          applicantNote = ` · طلایی ASH: پیوند مالک ${j.uniqueJoined} (${j.ownerNamed} نام / ${j.ownerMobiled} موبایل) · متقاضی بین‌دپارتمانی ${x.resolved}`;
         } else if (node.kind === "jahat" && node.dept) {
           const { resolveApplicantPhonesViaXdb } = await import("../applicant-resolver");
           if (node.dept.dialect === "v2-public") {

@@ -278,7 +278,12 @@ function MelkTabrizSystemCard({
   status: { connected: boolean };
   onConnected: () => void;
 }) {
-  const [personnelCode, setPersonnelCode] = useState("");
+  /**
+   * DIR-ASH-GOLDEN100-20261227 (گام سوم مالک — الف): کدپرسنلی مالک (۴۱۰۰۳۱۳۲۰)
+   * به‌صورت پیش‌فرض در ARM (MTB) و PM (MTB) پر می‌شود تا هر بار نیاز به تایپ
+   * نباشد (قابل ویرایش است — عین حکم مالک).
+   */
+  const [personnelCode, setPersonnelCode] = useState("410031320");
   const [code, setCode] = useState("");
   const [otpSent, setOtpSent] = useState(false);
   const [busy, setBusy] = useState<"" | "otp" | "verify">("");
@@ -600,7 +605,12 @@ const ASH_SYNC_STATE_FA: Record<string, string> = {
  * از داشبورد ashyaneh.co در پس‌زمینه (عین شاهکار آذرملک).
  */
 function AshyanehSystemCard({ status, onConnected }: { status: AshStatus | null; onConnected: () => void }) {
-  const [phone, setPhone] = useState("");
+  /**
+   * DIR-ASH-GOLDEN100-20261227 (گام سوم مالک — ج): موبایل مالک (۰۹۱۴۸۴۱۲۵۸۳)
+   * به‌صورت پیش‌فرض در کارت ASH پر می‌شود تا هر بار نیاز به تایپ نباشد
+   * (قابل ویرایش است — عین کارت‌های جهات KSH/RLM/AZM).
+   */
+  const [phone, setPhone] = useState("09148412583");
   const [code, setCode] = useState("");
   const [otpSent, setOtpSent] = useState(false);
   const [busy, setBusy] = useState<"" | "otp" | "verify" | "reset" | "sync">("");
