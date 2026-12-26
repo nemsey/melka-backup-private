@@ -1,0 +1,21 @@
+{
+ "message": "کار بعدی",
+ "data": [],
+ "meta": {
+  "total": 0,
+  "counts": {
+   "visitResult": 0,
+   "freshMatch": 0,
+   "nearSuspension": 0,
+   "siteInbox": 0,
+   "quietBuyer": 0,
+   "idleLead": 0,
+   "buyersNoVisit": 0,
+   "staleFile": 0,
+   "noBuyers": 0,
+   "incompleteFile": 0
+  },
+  "staleBuyerDays": 7,
+  "staleFileDays": 30
+ }
+}

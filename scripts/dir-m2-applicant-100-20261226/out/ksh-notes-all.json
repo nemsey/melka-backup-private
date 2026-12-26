@@ -1,0 +1,413 @@
+{
+ "total": 24,
+ "data": [
+  {
+   "id": "de40c3ef-e813-43bd-b59e-c8cd534636a2",
+   "description": "واحد کاردوست معرفی شد نخواستند\nحتما سه خوابه باشه",
+   "hashtags": [],
+   "entityType": "CLIENT_ESTATE_REQUEST",
+   "entityId": "de1bf853-1b23-402c-a492-01f5e78708ec",
+   "userId": "12f6ac53-80e8-4732-915c-98c766593e06",
+   "user": {
+    "firstName": "فهیمه",
+    "lastName": "حاتمی",
+    "avatar": null
+   },
+   "logId": null,
+   "parentNoteId": null,
+   "createdAt": "2026-12-22T15:22:58.273Z",
+   "updatedAt": "2026-12-22T15:22:58.273Z"
+  },
+  {
+   "id": "617f5c59-1a39-4a21-bc76-3604542372a2",
+   "description": "۱۰/۱ واحد ۹۷متری رضایی دوباره معرفی شد",
+   "hashtags": [],
+   "entityType": "USER",
+   "entityId": "38d1a303-e854-4c34-84d8-324179467939",
+   "userId": "12f6ac53-80e8-4732-915c-98c766593e06",
+   "user": {
+    "firstName": "فهیمه",
+    "lastName": "حاتمی",
+    "avatar": null
+   },
+   "logId": null,
+   "parentNoteId": null,
+   "createdAt": "2026-12-22T08:11:40.425Z",
+   "updatedAt": "2026-12-22T08:11:40.425Z"
+  },
+  {
+   "id": "5e8125ac-5597-423e-a484-ae58e9f0ab0c",
+   "description": "۱۰/۱ جواب نداد",
+   "hashtags": [],
+   "entityType": "USER",
+   "entityId": "1a1218dd-35fa-4402-98e2-1b672bd18a3b",
+   "userId": "12f6ac53-80e8-4732-915c-98c766593e06",
+   "user": {
+    "firstName": "فهیمه",
+    "lastName": "حاتمی",
+    "avatar": null
+   },
+   "logId": null,
+   "parentNoteId": null,
+   "createdAt": "2026-12-22T08:05:56.516Z",
+   "updatedAt": "2026-12-22T08:05:56.516Z"
+  },
+  {
+   "id": "3fa18f54-6206-4d44-a40b-2ce232ba26bc",
+   "description": "واحدشان در کبیری رو بفروشند بعدا",
+   "hashtags": [],
+   "entityType": "USER",
+   "entityId": "3461b4ae-39a1-4055-bddd-e342463f2f94",
+   "userId": "12f6ac53-80e8-4732-915c-98c766593e06",
+   "user": {
+    "firstName": "فهیمه",
+    "lastName": "حاتمی",
+    "avatar": null
+   },
+   "logId": null,
+   "parentNoteId": null,
+   "createdAt": "2026-12-22T07:55:44.091Z",
+   "updatedAt": "2026-12-22T07:55:44.091Z"
+  },
+  {
+   "id": "4558b3a1-3d06-4fa6-8440-4cb831544858",
+   "description": "در ۱۰/۱ جواب نداد",
+   "hashtags": [],
+   "entityType": "USER",
+   "entityId": "6198c971-b9b6-4c07-8f8e-9c06fd83067b",
+   "userId": "12f6ac53-80e8-4732-915c-98c766593e06",
+   "user": {
+    "firstName": "فهیمه",
+    "lastName": "حاتمی",
+    "avatar": null
+   },
+   "logId": null,
+   "parentNoteId": null,
+   "createdAt": "2026-12-22T07:51:09.587Z",
+   "updatedAt": "2026-12-22T07:51:09.587Z"
+  },
+  {
+   "id": "b39e5405-8a0d-49d8-ad44-c3f2f5571d43",
+   "description": "واحد رضوی به قیمت ۷/۸۰۰ معرفی شد",
+   "hashtags": [],
+   "entityType": "CLIENT_ESTATE_REQUEST",
+   "entityId": "1eea22e3-69dc-481b-8614-d44e162884c7",
+   "userId": "12f6ac53-80e8-4732-915c-98c766593e06",
+   "user": {
+    "firstName": "فهیمه",
+    "lastName": "حاتمی",
+    "avatar": null
+   },
+   "logId": null,
+   "parentNoteId": null,
+   "createdAt": "2026-12-22T07:48:08.561Z",
+   "updatedAt": "2026-12-22T07:48:08.561Z"
+  },
+  {
+   "id": "360bf3e6-9d0d-4826-a15e-35c5e63ce188",
+   "description": "اقای عراقی سازنده در ارتش پشت پست خانه که بعد عید میفروشه",
+   "hashtags": [],
+   "entityType": "USER",
+   "entityId": "1e33950b-18ef-4daa-88a0-8d906452bc6d",
+   "userId": "10ae932a-5e23-4389-8103-c17b6b99af6e",
+   "user": {
+    "firstName": "امیر",
+    "lastName": "نگهبان",
+    "avatar": "https://s3.ir-tbz-sh1.arvanstorage.ir/azarmelk/uploads/ed9d1a3a-3469-4429-b78a-42d5a20f0ddb.webp"
+   },
+   "logId": null,
+   "parentNoteId": null,
+   "createdAt": "2026-12-16T08:01:19.778Z",
+   "updatedAt": "2026-12-16T08:01:19.778Z"
+  },
+  {
+   "id": "4ed9a6d6-76fa-4270-9d0d-4f2b251b19a1",
+   "description": "اقای نقی زاده که سازنده در کوی دانش که در منظریه و سهند واحد دارد",
+   "hashtags": [],
+   "entityType": "USER",
+   "entityId": "1e33950b-18ef-4daa-88a0-8d906452bc6d",
+   "userId": "10ae932a-5e23-4389-8103-c17b6b99af6e",
+   "user": {
+    "firstName": "امیر",
+    "lastName": "نگهبان",
+    "avatar": "https://s3.ir-tbz-sh1.arvanstorage.ir/azarmelk/uploads/ed9d1a3a-3469-4429-b78a-42d5a20f0ddb.webp"
+   },
+   "logId": null,
+   "parentNoteId": null,
+   "createdAt": "2026-12-16T08:00:18.638Z",
+   "updatedAt": "2026-12-16T08:00:18.638Z"
+  },
+  {
+   "id": "6e997374-a1d9-4375-8e24-6f94cf3a137e",
+   "description": "حله میفروشه طبقات اولو",
+   "hashtags": [],
+   "entityType": "USER",
+   "entityId": "619a7ecc-d067-42d0-9d3b-3f19816a91ea",
+   "userId": "10ae932a-5e23-4389-8103-c17b6b99af6e",
+   "user": {
+    "firstName": "امیر",
+    "lastName": "نگهبان",
+    "avatar": "https://s3.ir-tbz-sh1.arvanstorage.ir/azarmelk/uploads/ed9d1a3a-3469-4429-b78a-42d5a20f0ddb.webp"
+   },
+   "logId": null,
+   "parentNoteId": null,
+   "createdAt": "2026-12-16T07:57:15.704Z",
+   "updatedAt": "2026-12-16T07:57:15.704Z"
+  },
+  {
+   "id": "d1e1fc0c-179a-4a99-a109-628b74a3eb85",
+   "description": "سازنده در کوی دانش واحد داره که فعلا قصد فروش نداره در تاریخ ۹/۲۴",
+   "hashtags": [],
+   "entityType": "USER",
+   "entityId": "619a7ecc-d067-42d0-9d3b-3f19816a91ea",
+   "userId": "10ae932a-5e23-4389-8103-c17b6b99af6e",
+   "user": {
+    "firstName": "امیر",
+    "lastName": "نگهبان",
+    "avatar": "https://s3.ir-tbz-sh1.arvanstorage.ir/azarmelk/uploads/ed9d1a3a-3469-4429-b78a-42d5a20f0ddb.webp"
+   },
+   "logId": null,
+   "parentNoteId": null,
+   "createdAt": "2026-12-16T07:56:22.597Z",
+   "updatedAt": "2026-12-16T07:56:22.597Z"
+  },
+  {
+   "id": "78707f40-c999-444a-893f-451ce285a4bc",
+   "description": "سازنده قطعه نبش کوی دانش که فعلا در تاریخ ۹/۲۴ گفت نمیفروشه",
+   "hashtags": [],
+   "entityType": "USER",
+   "entityId": "2923d923-dfcb-43c5-8112-fa74077b4658",
+   "userId": "10ae932a-5e23-4389-8103-c17b6b99af6e",
+   "user": {
+    "firstName": "امیر",
+    "lastName": "نگهبان",
+    "avatar": "https://s3.ir-tbz-sh1.arvanstorage.ir/azarmelk/uploads/ed9d1a3a-3469-4429-b78a-42d5a20f0ddb.webp"
+   },
+   "logId": null,
+   "parentNoteId": null,
+   "createdAt": "2026-12-16T07:54:48.406Z",
+   "updatedAt": "2026-12-16T07:54:48.406Z"
+  },
+  {
+   "id": "7f024469-3c30-4694-afe0-f9c8a23f4d9b",
+   "description": "واحد کاردوست معرفی شد گفت پولش زیاده\n۳ خوابه دررنج ۲۵ م میخواند",
+   "hashtags": [],
+   "entityType": "USER",
+   "entityId": "2dd42958-df85-4a3a-86f1-a4a2022eef32",
+   "userId": "12f6ac53-80e8-4732-915c-98c766593e06",
+   "user": {
+    "firstName": "فهیمه",
+    "lastName": "حاتمی",
+    "avatar": null
+   },
+   "logId": null,
+   "parentNoteId": null,
+   "createdAt": "2026-12-07T08:11:12.847Z",
+   "updatedAt": "2026-12-07T08:11:12.847Z"
+  },
+  {
+   "id": "70e4d544-19a3-476c-9615-c034163269d3",
+   "description": "ساعت ۱:۳۰ بازدید گرفتم",
+   "hashtags": [],
+   "entityType": "USER",
+   "entityId": "520c7f39-5899-4736-ac91-a2a23fb0cc34",
+   "userId": "12f6ac53-80e8-4732-915c-98c766593e06",
+   "user": {
+    "firstName": "فهیمه",
+    "lastName": "حاتمی",
+    "avatar": null
+   },
+   "logId": "3b32066d-499e-4d5f-bc4e-bfc9f9795b43",
+   "parentNoteId": null,
+   "createdAt": "2026-12-05T06:47:20.658Z",
+   "updatedAt": "2026-12-05T06:47:20.658Z"
+  },
+  {
+   "id": "a2de5eae-b822-4ef7-8dc5-9ba23f235247",
+   "description": "واحد مجنونی معرفی شد نخواستند",
+   "hashtags": [],
+   "entityType": "USER",
+   "entityId": "ddac6def-d54c-4118-8ebf-7d6d4c5692e1",
+   "userId": "12f6ac53-80e8-4732-915c-98c766593e06",
+   "user": {
+    "firstName": "فهیمه",
+    "lastName": "حاتمی",
+    "avatar": null
+   },
+   "logId": null,
+   "parentNoteId": null,
+   "createdAt": "2026-11-25T07:51:30.217Z",
+   "updatedAt": "2026-11-25T07:51:30.217Z"
+  },
+  {
+   "id": "40900353-3d5a-46f8-8ce2-ef4b3224b8dc",
+   "description": "واحددهقان ۲۲۰ متر معرفی شد گفت که نگاه کردم",
+   "hashtags": [],
+   "entityType": "USER",
+   "entityId": "57fb4b2e-f778-4be5-81f6-54a9c7b79b22",
+   "userId": "12f6ac53-80e8-4732-915c-98c766593e06",
+   "user": {
+    "firstName": "فهیمه",
+    "lastName": "حاتمی",
+    "avatar": null
+   },
+   "logId": null,
+   "parentNoteId": null,
+   "createdAt": "2026-11-25T07:32:08.988Z",
+   "updatedAt": "2026-11-25T07:32:08.988Z"
+  },
+  {
+   "id": "572ea727-549c-4026-a686-ec63bc442bee",
+   "description": "ویس نم",
+   "hashtags": [],
+   "entityType": "USER",
+   "entityId": "4b58c1be-8fe0-4cf3-8e67-7981e3bc43bf",
+   "userId": "12f6ac53-80e8-4732-915c-98c766593e06",
+   "user": {
+    "firstName": "فهیمه",
+    "lastName": "حاتمی",
+    "avatar": null
+   },
+   "logId": null,
+   "parentNoteId": null,
+   "createdAt": "2026-11-25T07:28:06.346Z",
+   "updatedAt": "2026-11-25T07:28:06.346Z"
+  },
+  {
+   "id": "a9f77322-23aa-43e9-94d9-bc8ecd0e71df",
+   "description": "آقای کلامی گفتند که تماس میگیرم واحد دهقان ۲۲۰ متر را معرفی کردم",
+   "hashtags": [],
+   "entityType": "USER",
+   "entityId": "c6ec9c59-7bd8-44cc-b759-4adb9b5c71da",
+   "userId": "12f6ac53-80e8-4732-915c-98c766593e06",
+   "user": {
+    "firstName": "فهیمه",
+    "lastName": "حاتمی",
+    "avatar": null
+   },
+   "logId": null,
+   "parentNoteId": null,
+   "createdAt": "2026-11-25T07:26:09.284Z",
+   "updatedAt": "2026-11-25T07:26:09.284Z"
+  },
+  {
+   "id": "40dadf7c-0c2a-4fc4-876a-db419be7aa3b",
+   "description": "آدرس دقیق لطفا",
+   "hashtags": [],
+   "entityType": "ESTATE",
+   "entityId": "b6736dd0-2728-48cd-87a5-b7ff6e733ee2",
+   "userId": "10ae932a-5e23-4389-8103-c17b6b99af6e",
+   "user": {
+    "firstName": "امیر",
+    "lastName": "نگهبان",
+    "avatar": "https://s3.ir-tbz-sh1.arvanstorage.ir/azarmelk/uploads/ed9d1a3a-3469-4429-b78a-42d5a20f0ddb.webp"
+   },
+   "logId": null,
+   "parentNoteId": null,
+   "createdAt": "2026-10-07T05:40:21.344Z",
+   "updatedAt": "2026-10-07T05:40:21.344Z"
+  },
+  {
+   "id": "ac47666e-a5d5-4ed6-bd3c-2f5d3bcde1d5",
+   "description": "معرف آقای کسری خیری",
+   "hashtags": [],
+   "entityType": "USER",
+   "entityId": "768fc242-f461-457f-ae05-70fea209d40b",
+   "userId": "abe4955d-4eaf-4191-b02a-043d68f7d56a",
+   "user": {
+    "firstName": "احد",
+    "lastName": "اسماعیلی",
+    "avatar": "https://s3.ir-thr-at1.arvanstorage.ir/kalanshahr-bucket/uploads/24b650b1-447f-4f00-9fdd-da4ba4b59c7c.webp"
+   },
+   "logId": null,
+   "parentNoteId": null,
+   "createdAt": "2026-09-26T06:20:03.808Z",
+   "updatedAt": "2026-09-26T06:20:03.808Z"
+  },
+  {
+   "id": "2410a18e-393c-4f53-8337-f868eb2099f3",
+   "description": "فعلا زمینشان فروش نرفته",
+   "hashtags": [],
+   "entityType": "USER",
+   "entityId": "a08d4089-5228-4f7a-ba85-a5c2588a62ed",
+   "userId": "5f76ec92-2ded-4dde-9b5a-a6f00249167c",
+   "user": {
+    "firstName": "وحید",
+    "lastName": "نقوی",
+    "avatar": "https://s3.ir-tbz-sh1.arvanstorage.ir/azarmelk/uploads/0ae5fcf2-9994-4e99-ae35-e72d4ec79444.webp"
+   },
+   "logId": null,
+   "parentNoteId": null,
+   "createdAt": "2026-08-31T07:32:16.301Z",
+   "updatedAt": "2026-08-31T07:32:16.301Z"
+  },
+  {
+   "id": "8e1a18e7-1164-40e6-a482-209f38410a73",
+   "description": "سلام ",
+   "hashtags": [],
+   "entityType": "USER",
+   "entityId": "9183f1d7-802f-4d99-bf49-f78433fb84e2",
+   "userId": "9183f1d7-802f-4d99-bf49-f78433fb84e2",
+   "user": {
+    "firstName": "امین",
+    "lastName": "پریوری",
+    "avatar": null
+   },
+   "logId": null,
+   "parentNoteId": "eaa0d698-6417-48ac-b471-a5f6b0b5aba0",
+   "createdAt": "2026-08-11T14:38:44.279Z",
+   "updatedAt": "2026-08-11T14:38:44.279Z"
+  },
+  {
+   "id": "eaa0d698-6417-48ac-b471-a5f6b0b5aba0",
+   "description": "سلام\n",
+   "hashtags": [],
+   "entityType": "USER",
+   "entityId": "9183f1d7-802f-4d99-bf49-f78433fb84e2",
+   "userId": "9183f1d7-802f-4d99-bf49-f78433fb84e2",
+   "user": {
+    "firstName": "امین",
+    "lastName": "پریوری",
+    "avatar": null
+   },
+   "logId": null,
+   "parentNoteId": null,
+   "createdAt": "2026-08-11T14:37:51.380Z",
+   "updatedAt": "2026-08-11T14:37:51.380Z"
+  },
+  {
+   "id": "56ce0152-efaa-462e-b467-08e19ab7264c",
+   "description": "چه فایل خوبی 🫠🥰",
+   "hashtags": [],
+   "entityType": "ESTATE",
+   "entityId": "1d0743cb-500d-4691-913c-6ab03711020e",
+   "userId": "1e472618-af5b-4783-8bef-6772ac1fbd34",
+   "user": {
+    "firstName": "معین",
+    "lastName": "خیری",
+    "avatar": null
+   },
+   "logId": null,
+   "parentNoteId": null,
+   "createdAt": "2026-08-03T08:40:55.219Z",
+   "updatedAt": "2026-08-03T08:40:55.219Z"
+  },
+  {
+   "id": "18d0e869-3adc-4419-b0ba-8b829924ba24",
+   "description": "سلام بعد از ویرایش اوکی شد",
+   "hashtags": [],
+   "entityType": "ESTATE",
+   "entityId": "133b0672-5c7d-4032-846f-702bf9eac73a",
+   "userId": "6a5de12f-30b0-4c77-80a9-e936a77187bf",
+   "user": {
+    "firstName": "یوسف",
+    "lastName": "نوجوان",
+    "avatar": null
+   },
+   "logId": null,
+   "parentNoteId": null,
+   "createdAt": "2026-07-26T14:48:15.666Z",
+   "updatedAt": "2026-07-26T14:48:15.666Z"
+  }
+ ]
+}

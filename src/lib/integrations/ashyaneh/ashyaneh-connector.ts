@@ -840,6 +840,65 @@ async function ashAudit(endpoint: string, status: number, rowCount: number, dura
   }
 }
 
+/* ═══════════ DIR-M2-APPLICANT-100-20261226 (شاهکار ASH) — دیده‌بان مبدأ ═══════════ */
+
+/** وضعیت مبدأ آشیانه — از دید سرور ملکا */
+export interface AshOriginStatus {
+  /** origin در دسترس است؟ (هر پاسخ HTTP غیر-503/0 = در دسترس) */
+  up: boolean;
+  /** کد وضعیت مبدأ (۰ = شبکه) */
+  status: number;
+  /** توضیح فارسی صادقانه */
+  note: string;
+  at: string;
+}
+
+/**
+ * دیده‌بان مبدأ آشیانه — یک GET سبک برای تفکیک «خروج مبدا» از «غیبت اعتبارنامه»
+ * (قانون ۱۶ — صداقت): CDN استون وقتی خروجی (origin) خاموش است ۵۰۳ می‌دهد؛ آنگاه
+ * هیچ مسیر استخراجی (داشبورد یا عمومی) ممکن نیست و باید صادقانه «منبع قطع» گزارش
+ * شود نه «اعتبارنامه وصل کنید» که گمراه‌کننده است. چرخهٔ Worker به‌محض بازگشت
+ * مبدأ خودکار ادامه می‌دهد (قانون ۱۸).
+ */
+export async function probeAshOrigin(dbParam: PrismaClient | null): Promise<AshOriginStatus> {
+  const db = (dbParam ?? defaultDb) as unknown as PrismaClient;
+  const t0 = Date.now();
+  let status = 0;
+  try {
+    const res = await fetch(`${ASH_CONNECTOR_BASE}/Home`, {
+      headers: { "User-Agent": UA, Accept: "text/html" },
+      redirect: "manual",
+      signal: AbortSignal.timeout(12_000),
+    });
+    status = res.status;
+  } catch {
+    status = 0;
+  }
+  const up = status > 0 && status !== 503;
+  const out: AshOriginStatus = {
+    up,
+    status,
+    note: up
+      ? `مبدأ آشیانه در دسترس است (HTTP ${status}) — خط لولهٔ استخراج خودکار فعال`
+      : status === 503
+        ? "خروج مبدا (origin) آشیانه قطع است — CDN استون ۵۰۳ می‌دهد؛ چرخهٔ Worker خودکار به‌محض بازگشت مبدأ ادامه می‌دهد (شاهد تاریخچه: ۲۰۲۶-۱۲-۲۳ زنده بود)"
+        : "مسیر شبکهٔ سرور تا آشیانه بی‌پاسخ است — چرخهٔ Worker خودکار ادامه می‌دهد",
+    at: new Date().toISOString(),
+  };
+  await ashAudit("ORIGIN-WATCH /Home", status, 0, Date.now() - t0);
+  // شاهد وضعیت مبدأ در SyncJobState — برای کارت «حساب مالک» و پایش زنده
+  try {
+    const jobs = new JobStateService(db);
+    await jobs.upsert({
+      jobId: "ash-origin-watch", jobKind: "sync", status: "done",
+      detail: { stage: "watch", origin: out, finishedAt: out.at },
+    });
+  } catch {
+    /* شاهد بهترین-تلاش (قانون ۱۸) */
+  }
+  return out;
+}
+
 /**
  * DIR-TRUST-CHARTER-001 (اقدام ۴) — «استخراج از هر مسیر فنی ممکن»:
  * وقتی سشن/اعتبارنامهٔ داشبورد نیست و مجوز شورا (owner_shareholder_council_member)
@@ -914,12 +973,24 @@ export async function runAshSensitiveExtraction(
     .upsert({ jobId: ASH_SYNC_JOB_ID, jobKind: "sync", status: "running", detail: { source, stage: "start", at: new Date().toISOString() } })
     .catch(() => undefined);
 
+  // DIR-M2-APPLICANT-100-20261226 (شاهکار ASH) — نخست دیده‌بان مبدأ:
+  // خروج مبدا (۵۰۳ استون) = هیچ مسیر استخراجی ممکن نیست — گزارش صادقانهٔ
+  // «منبع قطع» (نه «اعتبارنامه وصل کنید» که گمراه‌کننده است)؛ چرخهٔ Worker
+  // خودکار به‌محض بازگشت مبدأ ادامه می‌دهد (قانون ۱۶ + ۱۸).
+  const vault = await readAshVault(db);
+  const origin = await probeAshOrigin(db);
+  if (!origin.up) {
+    stats.state = "network";
+    stats.detail = `${origin.note}${vault ? " (سشن خزانه موجود است — به‌محض بازگشت مبدأ استخراج متقاضی M2 خودکار اجرا می‌شود)" : " (توکن ASH نیز در خزانه ثبت نشده — پس از بازگشت مبدأ، اتصال از «حساب مالک» لازم است)"}`;
+    await ashAudit("ORIGIN-WATCH gate", origin.status, 0, 0);
+    return finish();
+  }
+
   // صداقت (قانون ۱۶): بی‌اعتبارنامه = auth_required با راهنمای دقیق
   // گام سوم مالک (توکن ASH = موبایل مالک + کدپیامکی): نخست سشن OTP خزانه؛
   // اگر مرده بود و رمز عبور در خزانه بود، ورود رمزی؛ وگرنه اتصال مجدد صادقانه.
   // DIR-TRUST-CHARTER-001 (اقدام ۴): مجوز شورا ثبت است → مسیر عمومی سایت
   // (بدون-اعتبارنامه) پیش از گزارش ادامه می‌یابد — توقف فقط وقتی هیچ مسیری نماند.
-  const vault = await readAshVault(db);
   if (!vault) {
     if (await isCouncilAuthorizedDepartment(db, "ASH")) {
       if (await runAshPublicSiteFallback(db, stats)) return finish();

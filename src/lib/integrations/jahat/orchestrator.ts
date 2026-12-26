@@ -431,8 +431,36 @@ export async function runDepartmentsDiscoveryCycle(
           /* مراحل طلایی خاموش شکست خوردند — دادهٔ اصلی چرخه سالم است (قانون ۱۸) */
         }
       }
+      // DIR-M2-APPLICANT-100-20261226 (شاهکار متقاضی M2) — مراحل تکمیل ستون متقاضی:
+      //   · MKT: استخراج نام از عنوان → جستجوی دفترچهٔ تماس CRM → حل‌گر بین‌دپارتمانی
+      //   · KSH/RLM (v2): پیوند UUID متقاضی↔مالک شبکهٔ تطبیق → حل‌گر بین‌دپارتمانی
+      //   · AZM (v1): حل‌گر بین‌دپارتمانی
+      // هر مرحله قفل/بودجه/checkpoint/تازگی خود را دارد؛ شکست هرگز چرخه را نمی‌شکند (۱۸).
+      let applicantNote = "";
+      try {
+        if (node.kind === "melketun") {
+          const { runMktTitleNameExtraction, runMktContactsSearchCompletion } = await import("../melketun/mkt-applicant-resolver");
+          const { resolveApplicantPhonesViaXdb } = await import("../applicant-resolver");
+          const t = await runMktTitleNameExtraction(db, { sourceRun: `cycle-mkt-title-${Date.now()}` });
+          const c = await runMktContactsSearchCompletion(db, { source: "cycle" });
+          const x = await resolveApplicantPhonesViaXdb(db, "melketun", { sourceRun: `cycle-xdb-mkt-${Date.now()}` });
+          applicantNote = ` · متقاضی: عنوان ${t.named} · دفترچهٔ CRM ${c.mobilePatched} · بین‌دپارتمانی ${x.resolved}`;
+        } else if (node.kind === "jahat" && node.dept) {
+          const { resolveApplicantPhonesViaXdb } = await import("../applicant-resolver");
+          if (node.dept.dialect === "v2-public") {
+            const { runGoldenApplicantUuidJoin } = await import("./applicant-uuid-join");
+            const j = await runGoldenApplicantUuidJoin(db, node.key, { source });
+            if (j.ran) applicantNote = ` · متقاضی: پیوند UUID ${j.mobilePatched} موبایل (${j.ownersIndexed} مالک uuid-دار)`;
+          }
+          const x = await resolveApplicantPhonesViaXdb(db, node.key, { sourceRun: `cycle-xdb-${node.key}-${Date.now()}` });
+          if (x.ran && x.resolved > 0) applicantNote += ` · بین‌دپارتمانی ${x.resolved}`;
+        }
+      } catch {
+        /* مراحل متقاضی خاموش شکست خوردند — دادهٔ اصلی چرخه سالم است (قانون ۱۸) */
+      }
       const stage = bulk.data as { detail?: string };
       if (goldenNote && typeof stage.detail === "string") stage.detail = `${stage.detail}${goldenNote}`;
+      if (applicantNote && typeof stage.detail === "string") stage.detail = `${stage.detail}${applicantNote}`;
       out.push({ ...bulk.data, department: node.key, fa: node.fa });
       continue;
     }
