@@ -13,10 +13,18 @@ const log = (s = "") => { console.log(s); OUT.push(s); };
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const CKPT = "/home/z/my-project/scripts/dir-mkt-golden100-20261226/out/adverts-crawl.ckpt.json";
 const DATA = "/home/z/my-project/scripts/dir-mkt-golden100-20261226/out/adverts-crawl-rows.json";
+const LOCK = "/tmp/mkt-adverts-crawler.pid";
 
 async function main() {
-  const { mktFetch } = await import("../../src/lib/integrations/melketun/mkt-relay-transport");
-  const { writeFileSync, readFileSync, existsSync } = await import("node:fs");
+  // گارد تک-نمونه — فقط یک نمونه زنده مجاز است (درس رقابت چک‌پوینت)
+  const { existsSync, readFileSync, writeFileSync } = await import("node:fs");
+  if (existsSync(LOCK)) {
+    const pid = Number(readFileSync(LOCK, "utf8").trim());
+    if (Number.isFinite(pid) && pid > 0) {
+      try { process.kill(pid, 0); log(`نمونهٔ دیگری زنده است (PID ${pid}) — خروج بدون دست‌زدن به فایل‌ها`); process.exit(0); } catch { /* مرده — ادامه */ }
+    }
+  }
+  writeFileSync(LOCK, String(process.pid));
   // بارگذاری checkpoint
   let rows: Array<Record<string, unknown>> = [];
   let startPage = 1;
@@ -29,6 +37,7 @@ async function main() {
     } catch { /* تازه */ }
   }
   const MAX_PAGES = 230;
+  const { mktFetch } = await import("../../src/lib/integrations/melketun/mkt-relay-transport");
   for (let page = startPage; page <= MAX_PAGES; page++) {
     try {
       const r = await mktFetch(`https://melketun.com/adverts/Tabriz?page=${page}`, {
@@ -70,13 +79,16 @@ async function main() {
     }
   }
   log(`\nمجموع نهایی: ${rows.length} آگهی یکتا`);
-  writeFileSync("/home/z/my-project/scripts/dir-mkt-golden100-20261226/out/crawl-site-adverts.log", OUT.join("\n"), "utf8");
+  const { writeFileSync: wf, unlinkSync } = await import("node:fs");
+  wf("/home/z/my-project/scripts/dir-mkt-golden100-20261226/out/crawl-site-adverts.log", OUT.join("\n"), "utf8");
+  try { unlinkSync(LOCK); } catch { /* */ }
   await db.$disconnect();
 }
 main().catch(async (e) => {
   log(`خطا: ${e instanceof Error ? e.stack : String(e)}`);
-  const { writeFileSync } = await import("node:fs");
+  const { writeFileSync, unlinkSync } = await import("node:fs");
   writeFileSync("/home/z/my-project/scripts/dir-mkt-golden100-20261226/out/crawl-site-adverts.log", OUT.join("\n"), "utf8");
+  try { unlinkSync(LOCK); } catch { /* */ }
   await db.$disconnect();
   process.exit(1);
 });
