@@ -1,0 +1,165 @@
+{
+  "at": "2026-12-26T06:16:23.554Z",
+  "before": [
+    {
+      "source": "azarmelk",
+      "total": 233,
+      "named": 223,
+      "mobile": 219
+    },
+    {
+      "source": "kalanshahr",
+      "total": 1295,
+      "named": 1293,
+      "mobile": 0
+    },
+    {
+      "source": "melketun",
+      "total": 3995,
+      "named": 560,
+      "mobile": 28
+    },
+    {
+      "source": "melketun-website-public",
+      "total": 13,
+      "named": 13,
+      "mobile": 13
+    },
+    {
+      "source": "royalmelk",
+      "total": 111,
+      "named": 111,
+      "mobile": 85
+    }
+  ],
+  "mktTitle": {
+    "state": "ok",
+    "detail": "استخراج نام از عنوان MKT: 0/3435 ردیف بی‌نام نام گرفت (الگوی لقب/تماس)",
+    "candidates": 3435,
+    "named": 0,
+    "durationMs": 42,
+    "ran": true
+  },
+  "mktContacts": {
+    "state": "ok",
+    "detail": "جستجوی دفترچهٔ تماس CRM: 0 موبایل از 0 خانوادهٔ جستجوشده (0 بی‌نتیجه) — کامل",
+    "candidates": 532,
+    "searched": 0,
+    "mobilePatched": 0,
+    "notFound": 0,
+    "durationMs": 36,
+    "ran": true
+  },
+  "mktXdb": {
+    "state": "ok",
+    "detail": "حل‌گر بین‌دپارتمانی melketun: 0/532 موبایل یکتا حل شد · 398 مبهم (تهی صادقانه) · 134 بی‌کلید · دفترچه 16560 نام",
+    "candidates": 532,
+    "resolved": 0,
+    "ambiguous": 398,
+    "unresolved": 134,
+    "indexKeys": 16560,
+    "durationMs": 547,
+    "ran": true
+  },
+  "kalanshahrUuidJoin": {
+    "state": "ok",
+    "detail": "پیوند UUID متقاضی↔مالک KSH: 1298 متقاضی · 1681 مالک uuid-دار · 111 موبایل وصله شد (مستقیم 0 · پیوند 111) · رد سوگیری 2",
+    "applicantsSeen": 1298,
+    "directPhones": 0,
+    "ownersIndexed": 1681,
+    "uuidJoined": 111,
+    "mobilePatched": 111,
+    "biasSkipped": 2,
+    "ambiguousOwners": 0,
+    "estatesWalked": 91,
+    "seedsWalked": 140,
+    "durationMs": 528034,
+    "ran": true
+  },
+  "kalanshahrXdb": {
+    "state": "ok",
+    "detail": "حل‌گر بین‌دپارتمانی kalanshahr: 82/1182 موبایل یکتا حل شد · 884 مبهم (تهی صادقانه) · 216 بی‌کلید · دفترچه 16560 نام",
+    "candidates": 1182,
+    "resolved": 82,
+    "ambiguous": 884,
+    "unresolved": 216,
+    "indexKeys": 16560,
+    "durationMs": 1647,
+    "ran": true
+  },
+  "royalmelkUuidJoin": {
+    "state": "ok",
+    "detail": "پیوند UUID متقاضی↔مالک RLM: 111 متقاضی · 580 مالک uuid-دار · 3 موبایل وصله شد (مستقیم 0 · پیوند 9) · رد سوگیری 0",
+    "applicantsSeen": 111,
+    "directPhones": 0,
+    "ownersIndexed": 580,
+    "uuidJoined": 9,
+    "mobilePatched": 3,
+    "biasSkipped": 0,
+    "ambiguousOwners": 0,
+    "estatesWalked": 14,
+    "seedsWalked": 49,
+    "durationMs": 144042,
+    "ran": true
+  },
+  "royalmelkXdb": {
+    "state": "ok",
+    "detail": "حل‌گر بین‌دپارتمانی royalmelk: 2/23 موبایل یکتا حل شد · 17 مبهم (تهی صادقانه) · 4 بی‌کلید · دفترچه 16561 نام",
+    "candidates": 23,
+    "resolved": 2,
+    "ambiguous": 17,
+    "unresolved": 4,
+    "indexKeys": 16561,
+    "durationMs": 555,
+    "ran": true
+  },
+  "azmXdb": {
+    "state": "ok",
+    "detail": "حل‌گر بین‌دپارتمانی azarmelk: 2/4 موبایل یکتا حل شد · 1 مبهم (تهی صادقانه) · 1 بی‌کلید · دفترچه 16561 نام",
+    "candidates": 4,
+    "resolved": 2,
+    "ambiguous": 1,
+    "unresolved": 1,
+    "indexKeys": 16561,
+    "durationMs": 562,
+    "ran": true
+  },
+  "ashOrigin": {
+    "up": false,
+    "status": 503,
+    "note": "خروج مبدا (origin) آشیانه قطع است — CDN استون ۵۰۳ می‌دهد؛ چرخهٔ Worker خودکار به‌محض بازگشت مبدأ ادامه می‌دهد (شاهد تاریخچه: ۲۰۲۶-۱۲-۲۳ زنده بود)",
+    "at": "2026-12-26T06:27:40.161Z"
+  },
+  "after": [
+    {
+      "source": "azarmelk",
+      "total": 233,
+      "named": 223,
+      "mobile": 221
+    },
+    {
+      "source": "kalanshahr",
+      "total": 1295,
+      "named": 1293,
+      "mobile": 193
+    },
+    {
+      "source": "melketun",
+      "total": 3995,
+      "named": 560,
+      "mobile": 28
+    },
+    {
+      "source": "melketun-website-public",
+      "total": 13,
+      "named": 13,
+      "mobile": 13
+    },
+    {
+      "source": "royalmelk",
+      "total": 111,
+      "named": 111,
+      "mobile": 90
+    }
+  ]
+}

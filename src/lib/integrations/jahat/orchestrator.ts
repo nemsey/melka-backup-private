@@ -435,8 +435,33 @@ export async function runDepartmentsDiscoveryCycle(
       //   · MKT: استخراج نام از عنوان → جستجوی دفترچهٔ تماس CRM → حل‌گر بین‌دپارتمانی
       //   · KSH/RLM (v2): پیوند UUID متقاضی↔مالک شبکهٔ تطبیق → حل‌گر بین‌دپارتمانی
       //   · AZM (v1): حل‌گر بین‌دپارتمانی
+      // DIR-MKT-GOLDEN100-20261226 (شاهکار MKT — مالک M1 + متقاضی M2):
+      //   · گام اول: خزش طلایی آگهی‌های سایت عمومی (طبقه‌بندی مشاور↔مالک مستقیم
+      //     با گارد ناشر پرآگهی/هم‌نشر CRM) + پاک‌سازی موبایل فایلر از ستون مالک
+      //   · گام دوم: سینک درخواست‌های عمومی سایت (موبایل واقعی متقاضی)
+      //     + حل‌گر نام→موبایل شاخص مالکان MKT
       // هر مرحله قفل/بودجه/checkpoint/تازگی خود را دارد؛ شکست هرگز چرخه را نمی‌شکند (۱۸).
       let applicantNote = "";
+      let goldenMktNote = "";
+      try {
+        if (node.kind === "melketun") {
+          const {
+            runMktSiteAdvertsGoldenCrawl,
+            runMktOwnerDecontamination,
+            runMktSiteRequestsGoldenSync,
+            runMktOwnerIndexResolver,
+          } = await import("../melketun/mkt-owner-golden");
+          const g1 = await runMktSiteAdvertsGoldenCrawl(db, { source: "cycle" });
+          const g2 = await runMktOwnerDecontamination(db, { source: "cycle" });
+          const g3 = await runMktSiteRequestsGoldenSync(db, { source: "cycle" });
+          const g4 = await runMktOwnerIndexResolver(db, { source: "cycle" });
+          if (g1.ran || g2.ran || g3.ran || g4.ran) {
+            goldenMktNote = ` · طلایی MKT: آگهی سایت ${g1.adsSeen}(${g1.ownersDirect} مالک مستقیم · ${g1.realtorFilled} کارشناس) · پاک‌سازی ${g2.purged} · درخواست سایت ${g3.mobilesReal}موبایل · شاخص مالکان ${g4.resolved}حل`;
+          }
+        }
+      } catch {
+        /* مراحل طلایی MKT خاموش شکست خوردند — چرخه سالم است (قانون ۱۸) */
+      }
       try {
         if (node.kind === "melketun") {
           const { runMktTitleNameExtraction, runMktContactsSearchCompletion } = await import("../melketun/mkt-applicant-resolver");
@@ -461,6 +486,7 @@ export async function runDepartmentsDiscoveryCycle(
       const stage = bulk.data as { detail?: string };
       if (goldenNote && typeof stage.detail === "string") stage.detail = `${stage.detail}${goldenNote}`;
       if (applicantNote && typeof stage.detail === "string") stage.detail = `${stage.detail}${applicantNote}`;
+      if (goldenMktNote && typeof stage.detail === "string") stage.detail = `${stage.detail}${goldenMktNote}`;
       out.push({ ...bulk.data, department: node.key, fa: node.fa });
       continue;
     }

@@ -1,0 +1,451 @@
+{
+ "errors": {},
+ "name": "MELKETUN_CRM",
+ "quote": {
+  "message": "Do what you can, with what you have, where you are.",
+  "author": "Theodore Roosevelt"
+ },
+ "auth": {
+  "wallet": {
+   "balance": "0",
+   "reserved": "0",
+   "available": "0"
+  },
+  "isTraining": false,
+  "isAccountant": false,
+  "user": {
+   "id": 41,
+   "v_tiger_id": 617,
+   "first_name": "بهمن",
+   "last_name": "سرمستی القو",
+   "role_name": "کارشناس فروش رنج B شعبه آسمان",
+   "is_admin": 0,
+   "is_active": true,
+   "user_name": "Sarmasti",
+   "email": "ehsandev@iran.ir",
+   "created_at": "2026-09-19T13:49:56.000000Z",
+   "updated_at": "2026-12-17T08:41:05.000000Z",
+   "branch_id": 1,
+   "v_tiger_role": "کارشناس فروش رنج B شعبه آسمان",
+   "range_id": 2,
+   "roles": [
+    {
+     "id": 2,
+     "name": "consultant",
+     "guard_name": "web",
+     "created_at": "2026-09-23T17:46:32.000000Z",
+     "updated_at": "2026-09-23T17:46:32.000000Z",
+     "pivot": {
+      "model_type": "App\\Models\\User",
+      "model_id": 41,
+      "role_id": 2
+     }
+    }
+   ],
+   "permissions": [],
+   "wallet": {
+    "id": 41,
+    "user_id": 41,
+    "owner_name": "بهمن سرمستی القو",
+    "balance": 0,
+    "reserved": 0,
+    "created_at": "2026-12-20T08:24:49.000000Z",
+    "updated_at": "2026-12-22T13:08:29.000000Z"
+   }
+  },
+  "isHumanResource": false,
+  "canAccessOfficePanel": false,
+  "canAccessAccounting": false,
+  "canAccessHumanResources": false,
+  "canManageContracts": false,
+  "canPublishFilingStories": false,
+  "canSupervise": false,
+  "canManageAgentLeads": false,
+  "canManageMatching": false,
+  "canUseDivarMatching": false,
+  "canManagePotentialData": false,
+  "canManageFilingData": false,
+  "unreadNotificationsCount": 76,
+  "permissions": [
+   "CrmContacts",
+   "FilingContacts",
+   "PotentialContacts",
+   "canCreateServiceRequest",
+   "canCreateValuationRequest",
+   "canDeleteServiceRequest",
+   "canDeleteValuationRequest",
+   "canEditFillServiceRequest",
+   "canEditFillValuationRequest",
+   "canEditServiceRequest",
+   "canEditValuationRequest",
+   "canFillServiceRequest",
+   "canFillValuationRequest",
+   "canWatchCourse",
+   "canWatchCourseCategory",
+   "createContentCreation",
+   "deleteContentCreation",
+   "editContentCreation",
+   "filings",
+   "potentials",
+   "services",
+   "valuations",
+   "wallet.advance",
+   "wallet.view",
+   "wallet.withdrawal",
+   "watchContentCreation"
+  ]
+ },
+ "contacts": {
+  "data": [
+   {
+    "id": 112,
+    "first_name": "یوسف",
+    "last_name": "فریس"
+   },
+   {
+    "id": 111,
+    "first_name": "بهزاد",
+    "last_name": "اصغری"
+   },
+   {
+    "id": 110,
+    "first_name": "آراز",
+    "last_name": "محمودی جسور"
+   },
+   {
+    "id": 109,
+    "first_name": "سعید",
+    "last_name": "امیربهبودی"
+   },
+   {
+    "id": 108,
+    "first_name": "سودا",
+    "last_name": "ذاکرحسینی"
+   },
+   {
+    "id": 107,
+    "first_name": "امیرهوشنگ",
+    "last_name": "خیری"
+   },
+   {
+    "id": 103,
+    "first_name": "بهنام",
+    "last_name": "امینی"
+   },
+   {
+    "id": 100,
+    "first_name": "زهرا",
+    "last_name": "نوای باغبان"
+   },
+   {
+    "id": 99,
+    "first_name": "مجید",
+    "last_name": "میرزایی"
+   },
+   {
+    "id": 96,
+    "first_name": "رقیه",
+    "last_name": "پاکدامن"
+   },
+   {
+    "id": 95,
+    "first_name": "علی",
+    "last_name": "سلطانپور"
+   },
+   {
+    "id": 92,
+    "first_name": "رها",
+    "last_name": "صدری"
+   },
+   {
+    "id": 91,
+    "first_name": "امیر علی",
+    "last_name": "جمالی"
+   },
+   {
+    "id": 88,
+    "first_name": "امیر",
+    "last_name": "باقرزاده"
+   },
+   {
+    "id": 82,
+    "first_name": "شهرام",
+    "last_name": "میرزایی"
+   },
+   {
+    "id": 81,
+    "first_name": "امیرعلی",
+    "last_name": "پورمحمد"
+   },
+   {
+    "id": 79,
+    "first_name": "ام البنین",
+    "last_name": "حمدالله زاده"
+   },
+   {
+    "id": 77,
+    "first_name": "کوثر",
+    "last_name": "زارعی"
+   },
+   {
+    "id": 78,
+    "first_name": "آنیسا",
+    "last_name": "بهراد"
+   },
+   {
+    "id": 76,
+    "first_name": "مرتضی",
+    "last_name": "جواهرنیا"
+   }
+  ],
+  "links": {
+   "first": "https://melketun.app/contacts/all?page=1",
+   "last": "https://melketun.app/contacts/all?page=4",
+   "prev": null,
+   "next": "https://melketun.app/contacts/all?page=2"
+  },
+  "meta": {
+   "current_page": 1,
+   "from": 1,
+   "last_page": 4,
+   "links": [
+    {
+     "url": null,
+     "label": "&laquo; Previous",
+     "page": null,
+     "active": false
+    },
+    {
+     "url": "https://melketun.app/contacts/all?page=1",
+     "label": "1",
+     "page": 1,
+     "active": true
+    },
+    {
+     "url": "https://melketun.app/contacts/all?page=2",
+     "label": "2",
+     "page": 2,
+     "active": false
+    },
+    {
+     "url": "https://melketun.app/contacts/all?page=3",
+     "label": "3",
+     "page": 3,
+     "active": false
+    },
+    {
+     "url": "https://melketun.app/contacts/all?page=4",
+     "label": "4",
+     "page": 4,
+     "active": false
+    },
+    {
+     "url": "https://melketun.app/contacts/all?page=2",
+     "label": "Next &raquo;",
+     "page": 2,
+     "active": false
+    }
+   ],
+   "path": "https://melketun.app/contacts/all",
+   "per_page": 20,
+   "to": 20,
+   "total": 68
+  }
+ },
+ "search": "",
+ "range_id": null,
+ "ranges": [
+  {
+   "id": 1,
+   "branch_id": 1,
+   "branch_slug": "asman",
+   "name": "a",
+   "is_active": true,
+   "label": "A — شعبه آسمان"
+  },
+  {
+   "id": 2,
+   "branch_id": 1,
+   "branch_slug": "asman",
+   "name": "b",
+   "is_active": true,
+   "label": "B — شعبه آسمان"
+  },
+  {
+   "id": 3,
+   "branch_id": 1,
+   "branch_slug": "asman",
+   "name": "c",
+   "is_active": true,
+   "label": "C — شعبه آسمان"
+  },
+  {
+   "id": 4,
+   "branch_id": 1,
+   "branch_slug": "asman",
+   "name": "d",
+   "is_active": true,
+   "label": "D — شعبه آسمان"
+  },
+  {
+   "id": 5,
+   "branch_id": 1,
+   "branch_slug": "asman",
+   "name": "e",
+   "is_active": true,
+   "label": "E — شعبه آسمان"
+  },
+  {
+   "id": 6,
+   "branch_id": 1,
+   "branch_slug": "asman",
+   "name": "f",
+   "is_active": true,
+   "label": "F — شعبه آسمان"
+  },
+  {
+   "id": 7,
+   "branch_id": 1,
+   "branch_slug": "asman",
+   "name": "g",
+   "is_active": true,
+   "label": "G — شعبه آسمان"
+  },
+  {
+   "id": 8,
+   "branch_id": 1,
+   "branch_slug": "asman",
+   "name": "h",
+   "is_active": true,
+   "label": "H — شعبه آسمان"
+  },
+  {
+   "id": 9,
+   "branch_id": 2,
+   "branch_slug": "rezanejad",
+   "name": "a",
+   "is_active": true,
+   "label": "A — شعبه رضانژاد"
+  },
+  {
+   "id": 10,
+   "branch_id": 2,
+   "branch_slug": "rezanejad",
+   "name": "b",
+   "is_active": true,
+   "label": "B — شعبه رضانژاد"
+  },
+  {
+   "id": 11,
+   "branch_id": 2,
+   "branch_slug": "rezanejad",
+   "name": "c",
+   "is_active": true,
+   "label": "C — شعبه رضانژاد"
+  },
+  {
+   "id": 12,
+   "branch_id": 2,
+   "branch_slug": "rezanejad",
+   "name": "d",
+   "is_active": true,
+   "label": "D — شعبه رضانژاد"
+  },
+  {
+   "id": 13,
+   "branch_id": 2,
+   "branch_slug": "rezanejad",
+   "name": "e",
+   "is_active": true,
+   "label": "E — شعبه رضانژاد"
+  },
+  {
+   "id": 14,
+   "branch_id": 2,
+   "branch_slug": "rezanejad",
+   "name": "f",
+   "is_active": true,
+   "label": "F — شعبه رضانژاد"
+  },
+  {
+   "id": 15,
+   "branch_id": 2,
+   "branch_slug": "rezanejad",
+   "name": "g",
+   "is_active": true,
+   "label": "G — شعبه رضانژاد"
+  },
+  {
+   "id": 16,
+   "branch_id": 2,
+   "branch_slug": "rezanejad",
+   "name": "h",
+   "is_active": true,
+   "label": "H — شعبه رضانژاد"
+  },
+  {
+   "id": 17,
+   "branch_id": 3,
+   "branch_slug": "17-shahrivar",
+   "name": "a",
+   "is_active": true,
+   "label": "A — شعبه 17 شهریور"
+  },
+  {
+   "id": 18,
+   "branch_id": 3,
+   "branch_slug": "17-shahrivar",
+   "name": "b",
+   "is_active": true,
+   "label": "B — شعبه 17 شهریور"
+  },
+  {
+   "id": 19,
+   "branch_id": 3,
+   "branch_slug": "17-shahrivar",
+   "name": "c",
+   "is_active": true,
+   "label": "C — شعبه 17 شهریور"
+  },
+  {
+   "id": 20,
+   "branch_id": 3,
+   "branch_slug": "17-shahrivar",
+   "name": "d",
+   "is_active": true,
+   "label": "D — شعبه 17 شهریور"
+  },
+  {
+   "id": 21,
+   "branch_id": 3,
+   "branch_slug": "17-shahrivar",
+   "name": "e",
+   "is_active": true,
+   "label": "E — شعبه 17 شهریور"
+  },
+  {
+   "id": 22,
+   "branch_id": 3,
+   "branch_slug": "17-shahrivar",
+   "name": "f",
+   "is_active": true,
+   "label": "F — شعبه 17 شهریور"
+  },
+  {
+   "id": 23,
+   "branch_id": 3,
+   "branch_slug": "17-shahrivar",
+   "name": "g",
+   "is_active": true,
+   "label": "G — شعبه 17 شهریور"
+  },
+  {
+   "id": 24,
+   "branch_id": 3,
+   "branch_slug": "17-shahrivar",
+   "name": "h",
+   "is_active": true,
+   "label": "H — شعبه 17 شهریور"
+  }
+ ]
+}

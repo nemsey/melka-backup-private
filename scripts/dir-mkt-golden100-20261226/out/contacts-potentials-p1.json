@@ -1,0 +1,144 @@
+{
+ "errors": {},
+ "name": "MELKETUN_CRM",
+ "quote": {
+  "message": "The best way to take care of the future is to take care of the present moment.",
+  "author": "Thich Nhat Hanh"
+ },
+ "auth": {
+  "wallet": {
+   "balance": "0",
+   "reserved": "0",
+   "available": "0"
+  },
+  "isTraining": false,
+  "isAccountant": false,
+  "user": {
+   "id": 41,
+   "v_tiger_id": 617,
+   "first_name": "بهمن",
+   "last_name": "سرمستی القو",
+   "role_name": "کارشناس فروش رنج B شعبه آسمان",
+   "is_admin": 0,
+   "is_active": true,
+   "user_name": "Sarmasti",
+   "email": "ehsandev@iran.ir",
+   "created_at": "2026-09-19T13:49:56.000000Z",
+   "updated_at": "2026-12-17T08:41:05.000000Z",
+   "branch_id": 1,
+   "v_tiger_role": "کارشناس فروش رنج B شعبه آسمان",
+   "range_id": 2,
+   "roles": [
+    {
+     "id": 2,
+     "name": "consultant",
+     "guard_name": "web",
+     "created_at": "2026-09-23T17:46:32.000000Z",
+     "updated_at": "2026-09-23T17:46:32.000000Z",
+     "pivot": {
+      "model_type": "App\\Models\\User",
+      "model_id": 41,
+      "role_id": 2
+     }
+    }
+   ],
+   "permissions": [],
+   "wallet": {
+    "id": 41,
+    "user_id": 41,
+    "owner_name": "بهمن سرمستی القو",
+    "balance": 0,
+    "reserved": 0,
+    "created_at": "2026-12-20T08:24:49.000000Z",
+    "updated_at": "2026-12-22T13:08:29.000000Z"
+   }
+  },
+  "isHumanResource": false,
+  "canAccessOfficePanel": false,
+  "canAccessAccounting": false,
+  "canAccessHumanResources": false,
+  "canManageContracts": false,
+  "canPublishFilingStories": false,
+  "canSupervise": false,
+  "canManageAgentLeads": false,
+  "canManageMatching": false,
+  "canUseDivarMatching": false,
+  "canManagePotentialData": false,
+  "canManageFilingData": false,
+  "unreadNotificationsCount": 76,
+  "permissions": [
+   "CrmContacts",
+   "FilingContacts",
+   "PotentialContacts",
+   "canCreateServiceRequest",
+   "canCreateValuationRequest",
+   "canDeleteServiceRequest",
+   "canDeleteValuationRequest",
+   "canEditFillServiceRequest",
+   "canEditFillValuationRequest",
+   "canEditServiceRequest",
+   "canEditValuationRequest",
+   "canFillServiceRequest",
+   "canFillValuationRequest",
+   "canWatchCourse",
+   "canWatchCourseCategory",
+   "createContentCreation",
+   "deleteContentCreation",
+   "editContentCreation",
+   "filings",
+   "potentials",
+   "services",
+   "valuations",
+   "wallet.advance",
+   "wallet.view",
+   "wallet.withdrawal",
+   "watchContentCreation"
+  ]
+ },
+ "contacts": {
+  "data": [
+   {
+    "ownerName": "خانم محمدی خانم محمدی",
+    "phone": "09963086603"
+   },
+   {
+    "ownerName": "آقای مرتضایی آقای مرتضایی",
+    "phone": "09124874564"
+   },
+   {
+    "ownerName": "اشرفی سراب اشرفی سراب",
+    "phone": "09147629646"
+   },
+   {
+    "ownerName": "فرنود فرنود",
+    "phone": "09014729982"
+   },
+   {
+    "ownerName": "آقای فرجی آقای فرجی",
+    "phone": "09370582430"
+   },
+   {
+    "ownerName": "آقای عباسپور آقای عباسپور",
+    "phone": "09142438852"
+   },
+   {
+    "ownerName": "آقای جامه گیر آقای جامه گیر",
+    "phone": "09146900432"
+   },
+   {
+    "ownerName": "خانم موسویان خانم موسویان",
+    "phone": "09147607802"
+   },
+   {
+    "ownerName": "خانم خیرخواه خانم خیرخواه",
+    "phone": "09394963689"
+   },
+   {
+    "ownerName": "خانم رستمی خانم رستمی",
+    "phone": "09144072275"
+   }
+  ]
+ },
+ "page": 1,
+ "search": ""
+}
