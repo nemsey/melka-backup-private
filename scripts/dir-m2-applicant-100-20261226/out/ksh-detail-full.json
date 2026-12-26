@@ -1,0 +1,167 @@
+{
+  "message": "اطلاعات با موفقیت ارسال شد",
+  "data": {
+    "requestResult": {
+      "estateRequest": {
+        "id": "a2577b0e-48c6-40de-8b03-dbe7a0a3abea",
+        "userId": "2267d4dd-bd6c-48ec-96fa-f4a395da43ee",
+        "creatorId": "8069439c-2be5-4028-b536-26d5592edac6",
+        "title": "خرید آپارتمان مسکونی در باختر",
+        "advisorId": "8069439c-2be5-4028-b536-26d5592edac6",
+        "description": null,
+        "minMetrage": null,
+        "maxMetrage": 100,
+        "roomCount": 2,
+        "floorCount": null,
+        "floorUnitCount": null,
+        "minTotalPrice": null,
+        "maxTotalPrice": "15000000000",
+        "minRahnPrice": null,
+        "maxRahnPrice": null,
+        "minEjarePrice": null,
+        "maxEjarePrice": null,
+        "minMetragePrice": null,
+        "maxMetragePrice": null,
+        "minFloor": null,
+        "maxFloor": null,
+        "minBuildYear": null,
+        "maxBuildYear": null,
+        "direction": [],
+        "budgetDetail": null,
+        "paymentMetod": null,
+        "paymentDetail": null,
+        "marketEntryAt": "2026-12-24T20:30:00.000Z",
+        "archiveStatus": null,
+        "archiveReason": null,
+        "archiveDescription": null,
+        "createdAt": "2026-12-25T16:49:42.838Z",
+        "updatedAt": "2026-12-25T16:49:42.838Z",
+        "categoryIds": [
+          "db751871-c442-4809-b0d1-971bf322552a"
+        ],
+        "labelIds": [],
+        "purchaseReason": "RESIDENCE",
+        "purchaseReasonOther": null,
+        "currentResidenceProblem": "OTHER",
+        "currentResidenceProblemOther": null,
+        "hasElevator": true,
+        "hasParking": true,
+        "parkingCount": null,
+        "hasFixtures": true,
+        "hasDeed": null,
+        "priorities": [],
+        "filesSeenCount": null,
+        "whyNotPurchased": null,
+        "fundingSources": [
+          "COMBINED",
+          "CASH",
+          "GOLD"
+        ],
+        "formProfile": "buy_apartment",
+        "customerReadiness": null,
+        "purchaseTimeline": null,
+        "dealBreakers": [],
+        "canIncreaseBudget": null,
+        "canExchange": null,
+        "hasSellableProperty": null,
+        "currentLiquidity": "9000000000",
+        "businessType": null,
+        "constructionQuality": null,
+        "hasStorage": null,
+        "hasBalcony": true,
+        "hasYard": null,
+        "frontageCount": null,
+        "minPassageWidth": null,
+        "minPropertyWidth": null,
+        "maxPropertyWidth": null,
+        "minPropertyLength": null,
+        "maxPropertyLength": null,
+        "propertyCondition": null,
+        "landStatus": null,
+        "propertyKind": null,
+        "utilities": [],
+        "canPartnership": null,
+        "hasSignboard": null,
+        "usageType": null,
+        "occupantCount": null,
+        "canConvertDeposit": null,
+        "minLandMetrage": null,
+        "maxLandMetrage": null,
+        "buildAgeRange": null,
+        "whyNotPurchasedReasons": [],
+        "floorPreference": null,
+        "rentPropertyType": null,
+        "source": "PANEL",
+        "categories": [
+          {
+            "id": "db751871-c442-4809-b0d1-971bf322552a",
+            "level": 4,
+            "dealType": "FOR_SALE",
+            "mainCategory": "RESIDENTIAL",
+            "name": "باختر",
+            "description": null,
+            "isRegion": true,
+            "requestSuspendAfterDays": null,
+            "estateSuspendAfterDays": null,
+            "defaultImage": null,
+            "createdAt": "2026-07-22T14:04:41.329Z",
+            "updatedAt": "2026-07-22T14:04:41.329Z"
+          }
+        ],
+        "label": [],
+        "closedAt": null,
+        "closedPrice": null,
+        "closedRentPrice": null,
+        "closedCommission": null,
+        "closedBuyerCommission": null,
+        "closedSellerCommission": null,
+        "closedShares": null,
+        "closedEstate": null,
+        "user": {
+          "id": "2267d4dd-bd6c-48ec-96fa-f4a395da43ee",
+          "userCode": 3135,
+          "firstName": "فرید",
+          "lastName": "قاسمی",
+          "phoneNumber": null,
+          "avatar": null,
+          "currentResidence": null,
+          "job": null
+        },
+        "creator": {
+          "id": "8069439c-2be5-4028-b536-26d5592edac6",
+          "userCode": 1987,
+          "firstName": "رضا ",
+          "lastName": " نقش",
+          "phoneNumber": "09149009092",
+          "avatar": "https://s3.ir-thr-at1.arvanstorage.ir/kalanshahr-bucket/uploads/4178d5a1-2a51-4bcc-89f8-eae458b98ea7.webp"
+        },
+        "advisor": {
+          "id": "8069439c-2be5-4028-b536-26d5592edac6",
+          "userCode": 1987,
+          "firstName": "رضا ",
+          "lastName": " نقش",
+          "phoneNumber": "09149009092",
+          "avatar": "https://s3.ir-thr-at1.arvanstorage.ir/kalanshahr-bucket/uploads/4178d5a1-2a51-4bcc-89f8-eae458b98ea7.webp"
+        }
+      }
+    },
+    "allParents": [
+      {
+        "id": "9eda9af7-d7d9-4b85-9163-9f41dc2f38d6",
+        "name": "فروش"
+      },
+      {
+        "id": "9531b374-0f78-49fb-bd33-657ed59a406a",
+        "name": "آپارتمان"
+      },
+      {
+        "id": "6d123b38-1025-4133-b8cd-bd6f90f0a5ea",
+        "name": "ولیعصر جنوبی"
+      },
+      {
+        "id": "49daee22-bbf7-4a6b-88b2-364d330ca47a",
+        "name": "مسکونی"
+      }
+    ]
+  }
+}

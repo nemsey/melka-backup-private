@@ -1,0 +1,31 @@
+{
+ "message": "راهنما",
+ "data": {
+  "state": {
+   "seen": [],
+   "tours": [],
+   "whatsNew": "2026-11-28-estate-pin-order"
+  },
+  "isManager": false,
+  "createdAt": "2026-12-16T19:53:19.937Z",
+  "setup": null,
+  "missions": [
+   {
+    "key": "estate",
+    "done": false
+   },
+   {
+    "key": "request",
+    "done": false
+   },
+   {
+    "key": "activity",
+    "done": false
+   },
+   {
+    "key": "visit",
+    "done": false
+   }
+  ]
+ }
+}

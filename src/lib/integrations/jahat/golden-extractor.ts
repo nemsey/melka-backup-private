@@ -80,8 +80,9 @@ async function goldenBearer(db: PrismaClient, deptKey: string): Promise<string |
   return rotated.accessToken;
 }
 
-/** GET احرازشدهٔ طلایی — ۴۰۱ → یک چرخش تازه و یک تلاش مجدد (صداقت قانون ۱۶) */
-async function goldenGet(
+/** GET احرازشدهٔ طلایی — ۴۰۱ → یک چرخش تازه و یک تلاش مجدد (صداقت قانون ۱۶)
+ * DIR-M2-APPLICANT-100-20261226 — صادر شد تا پیوند UUID متقاضی↔مالک هم از آن استفاده کند */
+export async function goldenGet(
   db: PrismaClient,
   dept: JahatDepartment,
   path: string,
@@ -127,8 +128,8 @@ async function goldenGet(
 
 function sleep(ms: number): Promise<void> { return new Promise((r) => setTimeout(r, ms)); }
 
-/** ردیف‌های پوشهٔ NestJS از پاسخ شبکهٔ تطبیق ({data:{data:[…],meta}} یا {data:[…]}) */
-function goldenRows(payload: unknown): Array<Record<string, unknown>> {
+/** ردیف‌های پوشهٔ NestJS از پاسخ شبکهٔ تطبیق ({data:{data:[…],meta}} یا {data:[…]}) — DIR-M2-APPLICANT-100-20261226 صادر شد */
+export function goldenRows(payload: unknown): Array<Record<string, unknown>> {
   const env = payload as { data?: unknown } | null;
   if (!env) return [];
   const inner = Array.isArray(env.data) ? env.data : ((env.data as { data?: unknown } | null)?.data ?? null);
