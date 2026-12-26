@@ -130,3 +130,4 @@ db/custom.db.CORRUPT-Q*
 # PN-055 — آینهٔ داغ و پرچم مسیر سریع (هرگز وارد گیت نشود)
 db/.mirror/
 .fastpath-failed
+scripts/dir-mkt-golden100-20261226/out/
