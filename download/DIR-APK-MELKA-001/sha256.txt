@@ -1,1 +1,0 @@
-5063042611cc819088f8acbeace0789d1a68fc86302251c728cced6d8893dd72  /home/z/my-project/melka-app-android/build/melka-app.apk
