@@ -487,6 +487,14 @@ export async function runMktOwnerDecontamination(
       const k = `${mktNameKey(r.ownerName) ?? "?"}|${r.ownerMobile}`;
       pairCount.set(k, (pairCount.get(k) ?? 0) + 1);
     }
+    // الگوی اپراتور (اثبات د): یک موبایل روی ≥۵ رکورد = حساب ناشر/اپراتور سایت
+    // (شاهد زنده: ۵۵ موبایل یکتا روی ۳۵۲ رکورد — ۰۹۲۲۲۶۱۷۲۹۶ روی ۸۴ رکورد!) —
+    // مالک واقعی حداکثر چند ملک دارد؛ اپراتور ده‌ها فایلِ مشتریان را می‌نشراند.
+    const mobileCount = new Map<string, number>();
+    for (const r of rows) {
+      if (!r.ownerMobile) continue;
+      mobileCount.set(r.ownerMobile, (mobileCount.get(r.ownerMobile) ?? 0) + 1);
+    }
 
     let purged = 0, keptProven = 0, keptDirect = 0, residue = 0;
     const purgeBatch: string[] = [];
@@ -504,7 +512,8 @@ export async function runMktOwnerDecontamination(
       const isFiler =
         reg.mobiles.has(mob) ||                                              // الف: موبایل مشاوری در M4
         (realtorKey != null && reg.byName.get(realtorKey) === mob) ||        // ب: موبایل خودِ کارشناس این رکورد
-        (realtorKey != null && (pairCount.get(`${realtorKey}|${mob}`) ?? 0) > 1); // پ: الگوی چند-فایلی
+        (realtorKey != null && (pairCount.get(`${realtorKey}|${mob}`) ?? 0) > 1) || // پ: الگوی چند-فایلی
+        (mobileCount.get(mob) ?? 0) >= POWER_POSTER_AD_CAP;                  // د: حساب اپراتور (≥۵ رکورد)
       if (isFiler) {
         purgeBatch.push(r.id);
         purged += 1;
