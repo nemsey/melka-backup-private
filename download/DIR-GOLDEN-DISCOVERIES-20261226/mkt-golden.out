@@ -1,0 +1,15 @@
+MKT پیش: {"m1":{"ownerName":53,"ownerMobile":1930,"rawOwnerMobile":29,"filerPhone":7},"m2":{"total":4008,"named":573,"mobile":32}}
+
+سینک MKT: {
+ "state": "ok",
+ "detail": "سینک موفق MKT — M1: 22 آگهی · M2: 0 درخواست · M4: 0 کارشناس",
+ "listingsWritten": 22,
+ "listingsCandidates": 22,
+ "requestWritten": 0,
+ "requestCandidates": 19,
+ "expertsWritten": 0,
+ "durationMs": 147509,
+ "ran": true
+}
+
+MKT پس: {"m1":{"ownerName":61,"ownerMobile":1931,"rawOwnerMobile":38,"filerPhone":0},"m2":{"total":4008,"named":573,"mobile":32}}

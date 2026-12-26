@@ -1,0 +1,97 @@
+── شاهکار طلایی — پیش از اجرا ──
+{
+ "ownerCols": {
+  "kalanshahr": {
+   "ownerName": 754,
+   "ownerMobile": 754
+  },
+  "melketun": {
+   "ownerName": 53,
+   "ownerMobile": 1930
+  },
+  "royalmelk": {
+   "ownerName": 325,
+   "ownerMobile": 325
+  }
+ },
+ "m2": {
+  "kalanshahr": {
+   "total": 2,
+   "named": 2,
+   "mobile": 0
+  },
+  "melketun": {
+   "total": 4008,
+   "named": 573,
+   "mobile": 32
+  },
+  "royalmelk": {
+   "total": 85,
+   "named": 85,
+   "mobile": 85
+  }
+ }
+}
+
+════ KSH — مالک M1 ════
+{
+ "state": "ok",
+ "detail": "اجرای طلایی تازه است (2026-12-25T23:13) — skip تا ۲۴ ساعت",
+ "targets": 0,
+ "matched": 0,
+ "ownerPatched": 0,
+ "withOwnerName": 0,
+ "withOwnerMobile": 0,
+ "seedRequests": 0,
+ "pagesWalked": 0,
+ "durationMs": 18,
+ "ran": true
+}
+
+════ KSH — متقاضی M2 ════
+{
+ "state": "ok",
+ "detail": "کشف طلایی متقاضی M2 KSH: 1295 درخواست کشف‌شده · 1293 نام متقاضی · 0 موبایل متقاضی · 1291 کارشناس",
+ "requestsDiscovered": 1295,
+ "requestsWritten": 1295,
+ "applicantsNamed": 1293,
+ "applicantsMobile": 0,
+ "advisorsNamed": 1291,
+ "estatesWalked": 78,
+ "detailCalls": 1295,
+ "durationMs": 2369177,
+ "ran": true
+}
+
+════ RLM — مالک M1 ════
+{
+ "state": "ok",
+ "detail": "اجرای طلایی تازه است (2026-12-25T23:15) — skip تا ۲۴ ساعت",
+ "targets": 0,
+ "matched": 0,
+ "ownerPatched": 0,
+ "withOwnerName": 0,
+ "withOwnerMobile": 0,
+ "seedRequests": 0,
+ "pagesWalked": 0,
+ "durationMs": 1,
+ "ran": true
+}
+
+════ RLM — متقاضی M2 (استخر گسترده‌تر از pending) ════
+{
+ "state": "ok",
+ "detail": "کشف طلایی متقاضی M2 RLM: 111 درخواست کشف‌شده · 111 نام متقاضی · 0 موبایل متقاضی · 111 کارشناس",
+ "requestsDiscovered": 111,
+ "requestsWritten": 26,
+ "applicantsNamed": 111,
+ "applicantsMobile": 0,
+ "advisorsNamed": 111,
+ "estatesWalked": 12,
+ "detailCalls": 111,
+ "durationMs": 211634,
+ "ran": true
+}
+
+════ MKT — سینک با نگاشت طلایی مالک + دفترچهٔ تماس ════
+خطا: ResolveMessage: Cannot find package 'p-limit' from '/home/z/my-project/src/sync/lists/kernel.ts'
