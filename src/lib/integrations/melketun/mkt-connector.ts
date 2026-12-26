@@ -846,11 +846,12 @@ export async function runMktSync(
   // /contacts/filings + /contacts/potentials = رجیستری تماس مالک/متقاضی خودِ CRM
   // (شاهد زندهٔ ۲۰۲۶-۱۲-۲۶: ۶۰+۶۰ تماس — نام→موبایل) → پرکردن موبایل‌های تهیِ
   // رکوردهای تاریخی با تطبیق نام (سقف منبع — بدون هیچ حدس)
+  let goldenContactsNote = "";
   try {
     const registry = await fetchMktContactsRegistry(jar, errors);
     if (registry.filings.size > 0 || registry.potentials.size > 0) {
       const patched = await applyMktContactsRegistry(db, registry, `mkt-contacts-registry-${Date.now()}`);
-      stats.detail += ` · دفترچهٔ تماس CRM: ${patched.m1OwnerMobiles} موبایل مالک + ${patched.m2ApplicantMobiles} موبایل متقاضی تکمیل شد`;
+      goldenContactsNote = ` · دفترچهٔ تماس CRM: ${patched.m1OwnerMobiles} موبایل مالک + ${patched.m2ApplicantMobiles} موبایل متقاضی تکمیل شد`;
     }
   } catch (e) {
     errors.push(`contacts-registry: ${e instanceof Error ? e.message.slice(0, 90) : String(e).slice(0, 90)}`);
@@ -860,9 +861,9 @@ export async function runMktSync(
   const wrote = stats.listingsWritten + stats.requestWritten + stats.expertsWritten;
   stats.state = wrote > 0 ? "ok" : stats.listingsCandidates + stats.requestCandidates > 0 ? "no_data" : "network";
   stats.detail =
-    wrote > 0
+    (wrote > 0
       ? `سینک موفق MKT — M1: ${stats.listingsWritten} آگهی · M2: ${stats.requestWritten} درخواست · M4: ${stats.expertsWritten} کارشناس`
-      : errors[0] ?? "منبع دادهٔ جدید نداشت";
+      : errors[0] ?? "منبع دادهٔ جدید نداشت") + goldenContactsNote;
   return finish();
 }
 
