@@ -1,0 +1,39 @@
+{
+  "at": "2026-12-26T23:29:35Z",
+  "directive": "DIR-ASH-GOLDEN100-20261227",
+  "goal": "استخراج صد در صدی تمام داده های ستون مالک M1 بدون هیچ پیش شرطی و یا درخواستی از مالک — شاهکار ASH",
+  "m1_ash": {
+    "total": 4810,
+    "ownerNamed": 2088,
+    "ownerMobiled": 2088,
+    "coveragePercent": 43.4,
+    "realtorColumnFilled": 4810,
+    "joinLabeled_provenance": 2088,
+    "expertNameInOwnerColumn": 0,
+    "expertMobileInOwnerColumn": 0
+  },
+  "m1_mkt_after_step0": {
+    "total": 5867,
+    "ownerNamed": 66,
+    "ownerMobiled": 66,
+    "note": "فقط مالکان اثبات‌شده (۲۲ CRM فعال + ۳۹ CRM عمومی + ۵ مستقیم سایت) — ۴۴+۱۱ موبایل فایلر باقی‌مانده پاک شد"
+  },
+  "m2_mkt_after_step0": {
+    "total": 4012,
+    "applicantNamed": 562,
+    "applicantMobiled": 180,
+    "agencyAccountName": 0,
+    "note": "۱۴ نام «کاربر ملکتون» + ۱ جفت نام/موبایل کارشناسی پاک شد؛ موبایل واقعی متقاضیان محفوظ"
+  },
+  "m2_ash": {
+    "total": 0,
+    "honestCeiling": "منبع درخواست‌های ASH فقط پشت داشبورد (OTP مالک) است؛ خط لولهٔ خودکار + پیش‌فرض موبایل مالک آماده — به‌محض اتصال، M2 متقاضی خودکار ثبت و حل می‌شود"
+  },
+  "m4_ash_experts": 62,
+  "deploy": {
+    "buildId": "fe5aeaf-20261226-2321",
+    "gitSha": "fe5aeaf",
+    "edgeVerified": true,
+    "driftMatch": true
+  }
+}
