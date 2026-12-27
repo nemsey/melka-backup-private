@@ -304,6 +304,14 @@ export async function runMktSiteAdvertsGoldenCrawl(
         headers: { Accept: "text/html", "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36" },
         redirect: "follow", timeoutMs: 45000,
       });
+      if (r.status === 404) {
+        // DIR-MKT-KSH-GOLDEN200 — صفحهٔ بعد از آخرین صفحهٔ فهرست (last_page=219 شاهد
+        // زنده) = پایان طبیعی فهرست، نه خطا: برعکس مسیر خطا، فاز اعمال (apply) با
+        // کل مجموعهٔ جمع‌شده اجرا می‌شود — وگرنه وصلهٔ منطقهٔ ۲٬۲۰۰ ردیف هرگز
+        // اعمال نمی‌شد (شاهد زندهٔ 2026-12-27: صفحهٔ ۲۲۰ → 404 پس از ۲۱۹ صفحهٔ کامل).
+        reachedEnd = true;
+        break;
+      }
       if (r.status !== 200) {
         stats.state = r.status === 0 ? "network" : "no_data";
         stats.detail = `خزش سایت: صفحهٔ ${page} → HTTP ${r.status} — ادامه از checkpoint در چرخهٔ بعد`;
