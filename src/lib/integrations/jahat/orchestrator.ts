@@ -470,10 +470,24 @@ export async function runDepartmentsDiscoveryCycle(
         if (node.kind === "melketun") {
           const { runMktTitleNameExtraction, runMktContactsSearchCompletion } = await import("../melketun/mkt-applicant-resolver");
           const { resolveApplicantPhonesViaXdb } = await import("../applicant-resolver");
+          // DIR-MKT-KSH-GOLDEN200-20261227 (اولاً · شاهکار MKT) — پیوند طلایی
+          // امضای ملک ستون مالک M1 ملکتون: نخست گام صفر ماژول (بازیابی منطقه/متراژ
+          // از عنوان و نشانی) سپس پیوند با مالکان اثبات‌شدهٔ شش دپارتمان.
+          const { runMktOwnerGoldenJoin } = await import("../melketun/mkt-owner-golden-join");
+          const mj = await runMktOwnerGoldenJoin(db, { source: "cycle" });
+          if (mj.ran) {
+            goldenMktNote += ` · پیوند طلایی MKT: ${mj.uniqueJoined} مالک (${mj.ownerNamed} نام/${mj.ownerMobiled} موبایل · بازیابی عنوان ${mj.areaRecovered} منطقه)`;
+          }
           const t = await runMktTitleNameExtraction(db, { sourceRun: `cycle-mkt-title-${Date.now()}` });
           const c = await runMktContactsSearchCompletion(db, { source: "cycle" });
           const x = await resolveApplicantPhonesViaXdb(db, "melketun", { sourceRun: `cycle-xdb-mkt-${Date.now()}` });
-          applicantNote = ` · متقاضی: عنوان ${t.named} · دفترچهٔ CRM ${c.mobilePatched} · بین‌دپارتمانی ${x.resolved}`;
+          // DIR-MKT-KSH-GOLDEN200-20261227 (ثانیاً · شاهکار KSH و MKT) — مثلث‌بندی
+          // جغرافیایی متقاضی M2 (نام × منطقهٔ هدف × ردپای مالکیت) — پس از پیوند
+          // مالک اجرا می‌شود تا ردپای مالکان تازه در شاخص باشد.
+          const { runApplicantAreaTriangulation } = await import("../applicant-area-triangulation");
+          const tr = await runApplicantAreaTriangulation(db, "melketun", { sourceRun: `cycle-tri-mkt-${Date.now()}` });
+          applicantNote = ` · متقاضی: عنوان ${t.named} · دفترچهٔ CRM ${c.mobilePatched} · بین‌دپارتمانی ${x.resolved}` +
+            (tr.ran && (tr.triangulated > 0 || tr.footprintUnique > 0) ? ` · مثلث‌بندی ${tr.triangulated + tr.footprintUnique}` : "");
         } else if (node.kind === "ashyaneh") {
           // DIR-ASH-GOLDEN100-20261227 (گام دوم مالک — شاهکار ASH):
           //   ۱) پیوند طلایی امضای ملک — مالک M1 از هم‌امضاها و مالکان اثبات‌شدهٔ
@@ -494,6 +508,15 @@ export async function runDepartmentsDiscoveryCycle(
           }
           const x = await resolveApplicantPhonesViaXdb(db, node.key, { sourceRun: `cycle-xdb-${node.key}-${Date.now()}` });
           if (x.ran && x.resolved > 0) applicantNote += ` · بین‌دپارتمانی ${x.resolved}`;
+          // DIR-MKT-KSH-GOLDEN200-20261227 (ثانیاً · شاهکار KSH) — مثلث‌بندی
+          // جغرافیایی متقاضی M2 کلانشهر: نام × منطقهٔ هدف درخواست × ردپای مالکیت.
+          if (node.dept.dialect === "v2-public") {
+            const { runApplicantAreaTriangulation } = await import("../applicant-area-triangulation");
+            const tr = await runApplicantAreaTriangulation(db, node.key, { sourceRun: `cycle-tri-${node.key}-${Date.now()}` });
+            if (tr.ran && (tr.triangulated > 0 || tr.footprintUnique > 0)) {
+              applicantNote += ` · مثلث‌بندی ${tr.triangulated + tr.footprintUnique}`;
+            }
+          }
         }
       } catch {
         /* مراحل متقاضی خاموش شکست خوردند — دادهٔ اصلی چرخه سالم است (قانون ۱۸) */

@@ -41,12 +41,39 @@ export async function POST(request: NextRequest) {
   const guard = await requireRole(request, "OWNER", "/api/sync/four-lists");
   if (guard instanceof MelkApiError) return errorResponse(guard);
   try {
-    let body: { list?: unknown } = {};
+    let body: { list?: unknown; action?: unknown; department?: unknown } = {};
     try {
       body = (await request.json()) as typeof body;
     } catch {
       body = {};
     }
+
+    // DIR-MKT-KSH-GOLDEN200-20261227 (گام دوم) — اجرای دستی ماژول‌های طلایی:
+    // { action: "golden" } → پیوند طلایی مالک MKT و مثلث‌بندی متقاضی KSH/MKT.
+    // هر ماژول JobLock/تازگی خود را دارد (source=manual تازگی را دور می‌زند اما
+    // قانون ۴ و گاردها همیشه حاکم‌اند) — پاسخ صادقانهٔ آماری برمی‌گردد.
+    if (body.action === "golden") {
+      const db = await getDb();
+      const results: Array<{ module: string; detail: string; ran: boolean }> = [];
+      try {
+        const { runMktOwnerGoldenJoin } = await import("@/lib/integrations/melketun/mkt-owner-golden-join");
+        const j = await runMktOwnerGoldenJoin(db, { source: "manual" });
+        results.push({ module: "پیوند طلایی مالک M1 دپارتمان MKT", detail: j.detail, ran: j.ran });
+      } catch (e) {
+        results.push({ module: "پیوند طلایی مالک M1 دپارتمان MKT", detail: `خطا: ${String((e as Error)?.message ?? e).slice(0, 140)}`, ran: false });
+      }
+      for (const src of ["kalanshahr", "melketun"] as const) {
+        try {
+          const { runApplicantAreaTriangulation } = await import("@/lib/integrations/applicant-area-triangulation");
+          const tr = await runApplicantAreaTriangulation(db, src, { sourceRun: `manual-tri-${src}-${Date.now()}` });
+          results.push({ module: `مثلث‌بندی جغرافیایی متقاضی M2 دپارتمان ${src === "kalanshahr" ? "KSH" : "MKT"}`, detail: tr.detail, ran: tr.ran });
+        } catch (e) {
+          results.push({ module: `مثلث‌بندی جغرافیایی متقاضی M2 دپارتمان ${src === "kalanshahr" ? "KSH" : "MKT"}`, detail: `خطا: ${String((e as Error)?.message ?? e).slice(0, 140)}`, ran: false });
+        }
+      }
+      return Response.json({ ok: true, action: "golden", results });
+    }
+
     const list = parseFourListId(body.list) ?? "all";
     const accepted: string[] = [];
 

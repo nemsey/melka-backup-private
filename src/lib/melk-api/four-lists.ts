@@ -332,6 +332,15 @@ export interface FourListsUnifiedView {
    *  ضربان قلب watchDog ترموکس (۳۰ث) + وضعیت silent/warning/alive —
    *  سه+ ضربان غایب = هشدار «رلهٔ ترموکس قطع شده است» در داشبورد */
   relay: { mode: string; active: boolean; heartbeat: RelayHeartbeatSummary } | null;
+  /** DIR-MKT-KSH-GOLDEN200-20261227 (گام دوم) — لایهٔ هوش پوشش طلایی:
+   *  پوشش ستون مالک M1 و ستون متقاضی M2 به تفکیک دپارتمان از دادهٔ زنده +
+   *  آخرین نتیجهٔ ماژول‌های طلایی (پیوند امضا · مثلث‌بندی) — سوخت «بینش
+   *  هوشمند» و دکمه‌های اجرای کشف طلایی در بخش فوق پیشرفته هوشمند. */
+  golden: {
+    m1: Array<{ dept: string; short: string; total: number; named: number; mobiled: number; pct: number }>;
+    m2: Array<{ dept: string; short: string; total: number; named: number; mobiled: number; pct: number }>;
+    lastRuns: Array<{ jobId: string; label: string; detail: string | null; at: string | null }>;
+  } | null;
   /** وضعیت فایل LCPP عیناً (compat — /api/sync/lcpp همچنان برقرار است) */
   lcpp: ReturnType<typeof readLcppStatus>;
 }
@@ -533,9 +542,113 @@ export async function readFourListsUnified(db: PrismaClient): Promise<FourListsU
     departments = [];
   }
 
-  return { running: running || lcpp.running, lists, departments, relay, lcpp };
+  // DIR-MKT-KSH-GOLDEN200-20261227 (گام دوم · فوق پیشرفته هوشمند) — پوشش طلایی
+  // به تفکیک دپارتمان (کش ۶۰ث) + آخرین نتیجهٔ ماژول‌های طلایی.
+  let golden: FourListsUnifiedView["golden"] = null;
+  try {
+    golden = await buildGoldenCoverage(db);
+  } catch {
+    golden = null;
+  }
+
+  return { running: running || lcpp.running, lists, departments, relay, golden, lcpp };
 }
 
 /** DIR-SUPER-DEPT-001 — کش وضعیت دپارتمان‌ها (۳۰ث — پرس‌وجوی groupBy سبک اما هر ۱۰-۳۰ث UI) */
 const departmentsCache = new Map<string, { at: number; value: FourListsUnifiedView["departments"] }>();
 const DEPARTMENTS_CACHE_MS = 30_000;
+
+/* ═════════════════════ DIR-MKT-KSH-GOLDEN200-20261227 (گام دوم) — پوشش طلایی ═════════════════════ */
+
+/** دپارتمان‌های پوشش طلایی — برچسب کوتاه (عین tenants) */
+const GOLDEN_DEPTS: Array<{ tenant: string; short: string }> = [
+  { tenant: "melk-tabriz", short: "MTB" },
+  { tenant: "kalanshahr", short: "KSH" },
+  { tenant: "azarmelk", short: "AZM" },
+  { tenant: "royalmelk", short: "RLM" },
+  { tenant: "melketun", short: "MKT" },
+  { tenant: "ashyaneh", short: "ASH" },
+];
+
+const goldenCache = new Map<string, { at: number; value: FourListsUnifiedView["golden"] }>();
+const GOLDEN_CACHE_MS = 60_000;
+
+type GoldenDeptCoverage = { dept: string; short: string; total: number; named: number; mobiled: number; pct: number };
+type GoldenLastRun = { jobId: string; label: string; detail: string | null; at: string | null };
+
+/** شمارش سبک پوشش طلایی — گروهی روی دیتای زنده (کش ۶۰ث) */
+async function buildGoldenCoverage(db: PrismaClient): Promise<FourListsUnifiedView["golden"]> {
+  const hit = goldenCache.get("all");
+  if (hit && Date.now() - hit.at < GOLDEN_CACHE_MS) return hit.value;
+
+  // M1 — ستون مالک (rawOwnerName + ownerMobile) به تفکیک دپارتمان
+  const m1: GoldenDeptCoverage[] = [];
+  try {
+    const g = await db.propertyRecord.groupBy({
+      by: ["tenantId"],
+      where: { tenantId: { in: GOLDEN_DEPTS.map((d) => d.tenant) } },
+      _count: { _all: true },
+    }).catch(() => [] as Array<{ tenantId: string | null; _count: { _all: number } }>);
+    for (const d of GOLDEN_DEPTS) {
+      const row = g.find((x) => x.tenantId === d.tenant);
+      if (!row) continue;
+      // شمارش نام‌دار/موبایل‌دار با کوئری سبک هدفمند (۶ کوئری سبک — سقف کش ۶۰ث)
+      const [named, mob] = await Promise.all([
+        db.propertyRecord.count({ where: { tenantId: d.tenant, rawOwnerName: { not: null } } }).catch(() => 0),
+        db.propertyRecord.count({ where: { tenantId: d.tenant, ownerMobile: { not: null } } }).catch(() => 0),
+      ]);
+      const total = row._count._all;
+      m1.push({ dept: d.tenant, short: d.short, total, named, mobiled: mob, pct: total > 0 ? Math.round((mob / total) * 100) : 0 });
+    }
+  } catch { /* پوشش طلایی بهترین-تلاش — هرگز بخش اصلی را نمی‌شکند */ }
+
+  // M2 — ستون متقاضی (customerName + customerMobile) به تفکیک منبع
+  const m2: GoldenDeptCoverage[] = [];
+  const M2_SOURCES: Array<{ source: string[]; short: string; dept: string }> = [
+    { source: ["arm"], short: "MTB", dept: "melk-tabriz" },
+    { source: ["kalanshahr"], short: "KSH", dept: "kalanshahr" },
+    { source: ["azarmelk"], short: "AZM", dept: "azarmelk" },
+    { source: ["royalmelk"], short: "RLM", dept: "royalmelk" },
+    { source: ["melketun", "melketun-website-public"], short: "MKT", dept: "melketun" },
+  ];
+  try {
+    for (const d of M2_SOURCES) {
+      const [total, named, mob] = await Promise.all([
+        db.requestRecord.count({ where: { source: { in: d.source } } }).catch(() => 0),
+        db.requestRecord.count({ where: { source: { in: d.source }, customerName: { not: null } } }).catch(() => 0),
+        db.requestRecord.count({ where: { source: { in: d.source }, customerMobile: { not: null } } }).catch(() => 0),
+      ]);
+      if (total > 0) m2.push({ dept: d.dept, short: d.short, total, named, mobiled: mob, pct: Math.round((mob / total) * 100) });
+    }
+  } catch { /* بهترین-تلاش */ }
+
+  // آخرین اجراهای ماژول‌های طلایی — سوخت بینش هوشمند
+  const lastRuns: GoldenLastRun[] = [];
+  try {
+    const jobs = new JobStateService(db);
+    const GOLDEN_JOBS: Array<{ id: string; label: string }> = [
+      { id: "mkt-owner-golden-join", label: "پیوند طلایی مالک MKT" },
+      { id: "ash-owner-golden-join", label: "پیوند طلایی مالک ASH" },
+      { id: "applicant-area-triangulation-kalanshahr", label: "مثلث‌بندی متقاضی KSH" },
+      { id: "applicant-area-triangulation-melketun", label: "مثلث‌بندی متقاضی MKT" },
+    ];
+    for (const j of GOLDEN_JOBS) {
+      const st = await jobs.get(j.id).catch(() => null);
+      if (!st) continue;
+      const detail = (st.detail ?? null) as Record<string, unknown> | null;
+      const stats = detail && typeof detail.stats === "object"
+        ? (detail.stats as Record<string, unknown>)
+        : null;
+      const at = detail && typeof detail.finishedAt === "string" ? detail.finishedAt : null;
+      lastRuns.push({
+        jobId: j.id, label: j.label,
+        detail: stats && typeof stats.detail === "string" ? stats.detail.slice(0, 300) : null,
+        at,
+      });
+    }
+  } catch { /* بهترین-تلاش */ }
+
+  const value = { m1, m2, lastRuns } as FourListsUnifiedView["golden"];
+  goldenCache.set("all", { at: Date.now(), value });
+  return value;
+}

@@ -25,7 +25,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Loader2, RefreshCw, Rocket, Zap, Layers, HardDriveDownload, Globe } from "lucide-react";
+import { Loader2, RefreshCw, Rocket, Zap, Layers, HardDriveDownload, Globe, Sparkles } from "lucide-react";
 import { api, apiSync, ApiClientError } from "@/lib/client/api";
 // DIR-RES-GOV-001 — پایش کارِ پس‌زمینه با تایمر فرمانده‌شده (خامساً)
 import { createGovernedTimer, type GovernedTimerHandle } from "@/lib/client/resource-governor";
@@ -81,6 +81,14 @@ interface FourListsViewUi {
   }>;
   /** DIR-SUPER-STRUCT-001 (بخش ج · ۱) — بستگی فهرست‌ها به رله: ضربان قلب watchDog ترموکس */
   relay: { mode: string; active: boolean; heartbeat: { status: "alive" | "warning" | "silent"; sinceSec: number | null; beatsMissed: number | null; legacy: boolean } } | null;
+  /** DIR-MKT-KSH-GOLDEN200-20261227 (گام دوم) — لایهٔ هوش پوشش طلایی:
+   *  پوشش ستون مالک M1 و متقاضی M2 هر دپارتمان + آخرین نتیجهٔ ماژول‌های
+   *  طلایی — سوخت بینش هوشمند و دکمهٔ اجرای کشف طلایی (فوق پیشرفته هوشمند). */
+  golden?: {
+    m1: Array<{ dept: string; short: string; total: number; named: number; mobiled: number; pct: number }>;
+    m2: Array<{ dept: string; short: string; total: number; named: number; mobiled: number; pct: number }>;
+    lastRuns: Array<{ jobId: string; label: string; detail: string | null; at: string | null }>;
+  } | null;
 }
 
 interface JobView {
@@ -324,6 +332,30 @@ export function SuperListUpdate({ listId }: { listId: FourListId }) {
     }
   }, [listId, toast]);
 
+  /* ─── DIR-MKT-KSH-GOLDEN200-20261227 (گام دوم) — اجرای کشف طلایی (فقط مالک) ───
+   * پیوند طلایی مالک M1 دپارتمان MKT + مثلث‌بندی جغرافیایی متقاضی M2 دپارتمان‌های
+   * KSH و MKT — هر ماژول زیر JobLock خود، تازگی خود و گاردهای قانون ۴/۱۶. */
+  const goldenRun = useMutation({
+    mutationFn: async () =>
+      api<{ ok?: boolean; results?: Array<{ module: string; detail: string; ran: boolean }> }>("/api/sync/four-lists", {
+        method: "POST",
+        body: { action: "golden" },
+      }),
+    onSuccess: (d) => {
+      const rs = d?.results ?? [];
+      const okCount = rs.filter((r) => r.ran).length;
+      toast({
+        title: `اجرای کشف طلایی کامل شد (${faDigits(String(okCount))} از ${faDigits(String(rs.length))} ماژول)`,
+        description: rs.map((r) => `${r.module}: ${r.detail.slice(0, 90)}`).join(" · ") || "ماژولی گزارش نداد",
+      });
+      refreshAll();
+      announceSyncDone(listId);
+    },
+    onError: (e) => {
+      toast({ title: "اجرای کشف طلایی ناموفق", description: e instanceof Error ? e.message : "خطای نامشخص", variant: "destructive" });
+    },
+  });
+
   const view = fourLists.data;
   if (!view?.lists) return null; // پیش از نخستین پاسخ — بی‌صدا (داشبورد خودش هست)
   const lists = ORDER.map((id) => view.lists[id]).filter(Boolean);
@@ -344,7 +376,7 @@ export function SuperListUpdate({ listId }: { listId: FourListId }) {
       className={`rounded-xl border ${accent.card} p-3 shadow-sm space-y-3`}
       data-testid="super-list-update"
       data-super-list={listId}
-      aria-label="بخش بروزرسانی فهرست فوق پیشرفته"
+      aria-label="بخش بروزرسانی فهرست فوق پیشرفته هوشمند"
     >
       {/* DIR-SUPER-STRUCT-001 (بخش ج · ۱) — هشدار قطعی رله: سه ضربان متوالی غایب */}
       {hb && (
@@ -381,7 +413,7 @@ export function SuperListUpdate({ listId }: { listId: FourListId }) {
         <div className="flex items-center gap-2 min-w-0">
           <Rocket className={`w-5 h-5 shrink-0 ${accent.text}`} aria-hidden />
           <span className="text-sm font-bold truncate">
-            بروزرسانی فهرست فوق پیشرفته — {current.label}
+            بروزرسانی فهرست فوق پیشرفته هوشمند — {current.label}
           </span>
           <span
             className={`inline-flex h-2.5 w-2.5 rounded-full flex-none ${busy ? "bg-amber-500 animate-pulse" : "bg-emerald-500"}`}
@@ -623,6 +655,86 @@ export function SuperListUpdate({ listId }: { listId: FourListId }) {
               );
             })}
           </div>
+        </div>
+      )}
+
+      {/* DIR-MKT-KSH-GOLDEN200-20261227 (گام دوم) — لایهٔ هوش پوشش طلایی:
+   * پوشش ستون حیاتی این فهرست (مالک M1 / متقاضی M2) به تفکیک دپارتمان از
+   * دادهٔ زنده + بینش هوشمند (ضعیف‌ترین دپارتمان قابل‌بهبود) + دکمهٔ اجرای
+   * کشف طلایی (فقط مالک — زیر قفل هر ماژول، تازگی ۲۴س، گاردهای قانون ۴/۱۶). */}
+      {(listId === "m1" || listId === "m2") && view.golden && (
+        <div className="rounded-lg border border-amber-300/70 bg-amber-50/60 dark:border-amber-700/60 dark:bg-amber-950/30 p-2" data-testid="super-update-golden-panel">
+          <div className="flex flex-wrap items-center justify-between gap-1.5 mb-1.5">
+            <div className="flex items-center gap-1.5 text-[11px] font-bold">
+              <Sparkles className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" aria-hidden />
+              هوش پوشش طلایی — {listId === "m1" ? "ستون مالک آگهی‌ها (M1)" : "ستون متقاضی درخواست‌ها (M2)"} به تفکیک دپارتمان
+            </div>
+            {isOwner && (
+              <Button
+                type="button"
+                size="sm"
+                onClick={() => goldenRun.mutate()}
+                disabled={goldenRun.isPending}
+                className="gap-1.5 h-7 text-[10px] bg-gradient-to-l from-amber-600 to-amber-500 hover:from-amber-700 hover:to-amber-600 text-white"
+                title="اجرای کشف طلایی: پیوند امضای ملک مالک MKT + مثلث‌بندی جغرافیایی متقاضی KSH و MKT — زیر قفل و تازگی هر ماژول، صفر بازنویسی دادهٔ پر"
+                data-testid="golden-run-button"
+              >
+                {goldenRun.isPending ? <Loader2 className="w-3 h-3 animate-spin" aria-hidden /> : <Sparkles className="w-3 h-3" aria-hidden />}
+                {goldenRun.isPending ? "کشف طلایی در اجراست…" : "اجرای کشف طلایی"}
+              </Button>
+            )}
+          </div>
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-1" data-testid="golden-coverage-grid">
+            {(listId === "m1" ? view.golden.m1 : view.golden.m2).map((d) => {
+              const pct = d.pct;
+              const tone = pct >= 80 ? "emerald" : pct >= 40 ? "amber" : "rose";
+              return (
+                <div
+                  key={d.dept}
+                  className={`rounded-md border px-2 py-1.5 text-[10px] leading-4 ${
+                    tone === "emerald"
+                      ? "border-emerald-300 bg-emerald-50 dark:border-emerald-800 dark:bg-emerald-950/40"
+                      : tone === "amber"
+                        ? "border-amber-300 bg-amber-50 dark:border-amber-800 dark:bg-amber-950/40"
+                        : "border-rose-300 bg-rose-50 dark:border-rose-800 dark:bg-rose-950/40"
+                  }`}
+                  title={`${listId === "m1" ? "مالک" : "متقاضی"} دپارتمان ${d.short}: ${faNumber(d.mobiled)} موبایل از ${faNumber(d.total)} (${faDigits(String(pct))}٪) — نام‌دار: ${faNumber(d.named)}`}
+                >
+                  <div className="flex items-center justify-between gap-1">
+                    <span className="font-bold" dir="ltr">{d.short}</span>
+                    <span className="font-bold tabular-nums">{faDigits(String(pct))}٪</span>
+                  </div>
+                  <div className="text-muted-foreground tabular-nums">{faNumber(d.mobiled)} از {faNumber(d.total)}</div>
+                  <div className="h-1 mt-1 rounded-full bg-muted overflow-hidden" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} data-testid={`golden-bar-${d.short}`}>
+                    <div
+                      className={`h-full rounded-full ${tone === "emerald" ? "bg-emerald-500" : tone === "amber" ? "bg-amber-500" : "bg-rose-500"}`}
+                      style={{ width: `${Math.max(pct, 2)}%` }}
+                    />
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+          {/* بینش هوشمند — ضعیف‌ترین دپارتمان هدف شاهکار (متن ساخت‌یافته از دادهٔ زنده) */}
+          {(() => {
+            const cov = listId === "m1" ? view.golden?.m1 : view.golden?.m2;
+            if (!cov || cov.length === 0) return null;
+            const targetDepts = listId === "m1" ? ["MKT", "ASH"] : ["KSH", "MKT"];
+            const targets = cov.filter((d) => targetDepts.includes(d.short));
+            const weakest = targets.length > 0 ? targets.reduce((a, b) => (a.pct <= b.pct ? a : b)) : null;
+            const lastRun = (view.golden?.lastRuns ?? []).find((r) =>
+              listId === "m1" ? r.jobId.includes("owner-golden-join") : r.jobId.includes("triangulation"));
+            return (
+              <p className="text-[10px] leading-4 mt-1.5 text-muted-foreground" data-testid="golden-smart-insight">
+                <Sparkles className="w-3 h-3 inline align-[-2px] text-amber-500" aria-hidden />{" "}
+                <span className="font-bold">بینش هوشمند:</span>{" "}
+                {weakest
+                  ? `ضعیف‌ترین دپارتمان هدف شاهکار «${weakest.short}» با پوشش ${faDigits(String(weakest.pct))}٪ است (${faNumber(weakest.mobiled)} از ${faNumber(weakest.total)}) — اجرای کشف طلایی همین حالا پیوند امضای ملک و مثلث‌بندی جغرافیایی را زیر قفل اجرا می‌کند؛ سقف صادقانهٔ منبع (امضاهای مبهم/بی‌هم‌امضا) رد و ثبت می‌شود.`
+                  : "دادهٔ پوشش این فهرست آماده است."}
+                {lastRun?.at ? ` آخرین اجرای ماژول طلایی: ${faDateTime(lastRun.at)}.` : ""}
+              </p>
+            );
+          })()}
         </div>
       )}
 
