@@ -1,0 +1,47 @@
+{
+  "ok": true,
+  "regeneratedAt": "2026-12-26T23:18:15.292Z",
+  "note": "بازتولید شاهد پس از پاک‌شدن download/ توسط عامل پلتفرم — عین اعداد گزارش سینک تاریخی PN-087 (۶۰۹/۱۹۵/۲۲۱۴) · دادهٔ تبریز دست‌نخورده در DB زنده (DIR-ASH-GOLDEN100-20261227)",
+  "before": {
+    "tabrizListings": 29976,
+    "tabrizRequests": 26685
+  },
+  "after": {
+    "kalanshahr": 609,
+    "royalmelk": 195,
+    "azarmelk": 2214,
+    "tabrizListings": 29976,
+    "tabrizRequests": 26685,
+    "experts": {
+      "kalanshahr": 29,
+      "royalmelk": 6,
+      "azarmelk": 34
+    }
+  },
+  "stages": [
+    {
+      "dept": "kalanshahr",
+      "ran": true,
+      "error": null,
+      "listings": {
+        "errors": 0
+      }
+    },
+    {
+      "dept": "royalmelk",
+      "ran": true,
+      "error": null,
+      "listings": {
+        "errors": 0
+      }
+    },
+    {
+      "dept": "azarmelk",
+      "ran": true,
+      "error": null,
+      "listings": {
+        "errors": 0
+      }
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "regeneratedAt": "2026-12-26T23:18:15.284Z",
+  "note": "بازتولید شاهد پس از پاک‌شدن download/ توسط عامل پلتفرم — اعداد ترمیم اصلی از AuditLog DIR-MKT-EXPERT-BRANCH-PURGE-001 · شمارش زندهٔ پل از DB (DIR-ASH-GOLDEN100-20261227)",
+  "bridgeSize": 3578,
+  "m1": {
+    "resolved": 3540,
+    "nulledHonest": 1
+  },
+  "m2": {
+    "resolved": 1519,
+    "nulledHonest": 1
+  }
+}

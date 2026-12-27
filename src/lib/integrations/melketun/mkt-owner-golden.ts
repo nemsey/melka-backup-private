@@ -65,7 +65,7 @@ export const OWNER_KIND_DIRECT = "مالک (کاربر مستقیم سایت)";
  */
 const POWER_POSTER_AD_CAP = 5;
 
-export function mktOwnerGoldenJobId(kind: "adverts" | "purge" | "requests" | "resolve"): string {
+export function mktOwnerGoldenJobId(kind: "adverts" | "purge" | "requests" | "resolve" | "applicant-purge"): string {
   return `mkt-owner-golden-${kind}`;
 }
 
@@ -74,6 +74,7 @@ export function mktOwnerGoldenJobId(kind: "adverts" | "purge" | "requests" | "re
 export interface MktConsultantRegistry {
   byName: Map<string, string>;   // نام نرمال → موبایل (اگر هست)
   mobiles: Set<string>;          // همهٔ موبایل‌های مشاوران
+  names: Set<string>;            // همهٔ کلیدهای نامی (حتی بی‌موبایل)
 }
 
 /** نام نرمال — حذف لقب‌ها و همهٔ فاصله‌ها/نیم‌فاصله‌ها (تطبیق «سید امیر»=«سیدامیر») */
@@ -88,16 +89,28 @@ export function mktNameKey(name: string | null | undefined): string | null {
   return key.length >= 3 ? key : null;
 }
 
-/** ساخت رجیستری مشاوران MKT از M4 (ExpertProfile همان tenant) */
+/**
+ * ساخت رجیستری مشاوران MKT از M4 — **هر دو رجیستری** (گام صفر DIR-ASH-GOLDEN100-20261227):
+ * ExpertProfile (کارت M4) + ExpertRecord (PM تاریخی). ریشهٔ ۴۴ موبایل باقی‌ماندهٔ
+ * کارشناسی در ستون مالک M1 همین بود: ExpertRecord (۱۱۷ ردیف · ۶۵+ موبایل یکتا)
+ * از رجیستری جا مانده بود و پاک‌سازی چهاراثباتی اثباتِ الف را نمی‌دید.
+ */
 export async function buildMktConsultantRegistry(db: PrismaClient): Promise<MktConsultantRegistry> {
-  const reg: MktConsultantRegistry = { byName: new Map(), mobiles: new Set() };
-  const experts = await db.expertProfile.findMany({
-    where: { tenantId: "melketun" },
-    select: { fullName: true, mobile: true },
-  }).catch(() => [] as Array<{ fullName: string | null; mobile: string | null }>);
-  for (const e of experts) {
+  const reg: MktConsultantRegistry = { byName: new Map(), mobiles: new Set(), names: new Set() };
+  const [profiles, records] = await Promise.all([
+    db.expertProfile.findMany({
+      where: { tenantId: "melketun" },
+      select: { fullName: true, mobile: true },
+    }).catch(() => [] as Array<{ fullName: string | null; mobile: string | null }>),
+    db.expertRecord.findMany({
+      where: { tenantId: "melketun" },
+      select: { fullName: true, mobile: true },
+    }).catch(() => [] as Array<{ fullName: string; mobile: string }>),
+  ]);
+  for (const e of [...profiles, ...records]) {
     const key = mktNameKey(e.fullName);
     if (!key) continue;
+    reg.names.add(key);
     const mob = e.mobile ? cleanIranMobile(e.mobile) : null;
     if (mob) {
       reg.byName.set(key, mob);
@@ -697,7 +710,10 @@ export async function runMktSiteRequestsGoldenSync(
           let requestCode = `MKT-${m.code}`;
           const dupe = await db.requestRecord.findFirst({ where: { tenantId: "melketun", requestCode }, select: { id: true } as never }).catch(() => null);
           if (dupe) requestCode = `MKT-${m.code}-${m.siteId}`;
-          const realName = m.ownerName && !NON_HUMAN_OWNER_RE.test(m.ownerName) ? m.ownerName : (m.ownerName ?? "کاربر ملکتون");
+          // DIR-ASH-GOLDEN100-20261227 (گام صفر · نکتهٔ مهم مالک) — نام متقاضی هرگز
+          // «کاربر ملکتون» نمی‌شود: این نامِ حساب عمومی/آژانسی سایت است نه نام شخص.
+          // منبع نام واقعی را ثبت نکرده → تهی صادقانه (موبایل واقعی متقاضی می‌ماند).
+          const realName = m.ownerName && !NON_HUMAN_OWNER_RE.test(m.ownerName) ? m.ownerName : null;
           await db.requestRecord.create({
             data: {
               id: rid,
@@ -909,4 +925,138 @@ export async function runMktOwnerIndexResolver(
 
   if (!res.ran) return { ...empty, state: "held", detail: res.reason ?? "held", ran: false };
   return { ...(res.result as MktOwnerResolveStats), ran: true };
+}
+
+/* ═══════════════════════ گام صفر DIR-ASH-GOLDEN100-20261227 — پاک‌سازی ستون متقاضی M2 ═══════════════════════ */
+
+export interface MktApplicantPurgeStats {
+  state: "ok" | "no_data" | "held";
+  detail: string;
+  candidates: number;      // کل رکوردهای M2 دیده‌شده
+  purgedNames: number;     // نام حساب کارشناسی/آژانسی → تهی
+  purgedMobiles: number;   // موبایل کارشناس → تهی
+  durationMs: number;
+  ran: boolean;
+}
+
+/**
+ * گام صفر مالک (کنترل سوگیری ستون متقاضی M2 — عین پاک‌سازی مالک M1):
+ * «نام و موبایل کارشناس به اشتباه در ستون متقاضی فهرست M2 جای‌گذاری نشده باشد»
+ *
+ *   اثبات ۱) customerMobile ∈ موبایل‌های کارشناسان M4 (هر دو رجیستری)
+ *            → موبایل تهی + نام هم تهی اگر نام ∈ رجیستری کارشناسان (شاهد زنده:
+ *              MREC_10: نام+موبایل اکبر باصر = خودِ کارشناس)
+ *   اثبات ۲) customerName = «کاربر ملکتون» (حساب عمومی/آژانسی سایت — در رجیستری
+ *            کارشناسان هم هست) → نام تهی؛ موبایل واقعی متقاضی دست‌نخورده
+ *   مصون: نام هم‌نام کارشناس با موبایل غیر-کارشناسی → همان شخص نیست، دست‌نخورده
+ *   (قانون ۱۶ — هیچ دادهٔ واقعی حذف نمی‌شود؛ فقط جاگذاری اشتباه کارشناس پاک می‌شود)
+ */
+export async function runMktApplicantDecontamination(
+  dbParam: PrismaClient | null,
+  opts: { source?: "auto" | "manual" | "cycle" } = {},
+): Promise<MktApplicantPurgeStats & { ran: boolean }> {
+  const db = (dbParam ?? defaultDb) as unknown as PrismaClient;
+  const t0 = Date.now();
+  const source = opts.source ?? "auto";
+  const empty: MktApplicantPurgeStats = {
+    state: "no_data", detail: "", candidates: 0, purgedNames: 0, purgedMobiles: 0, durationMs: 0, ran: false,
+  };
+
+  const res = await withLock(db, "mkt-applicant-purge", async () => {
+    const stats: MktApplicantPurgeStats = { ...empty, state: "ok" };
+    const jobs = new JobStateService(db);
+    const reg = await buildMktConsultantRegistry(db);
+
+    const rows = await db.requestRecord.findMany({
+      where: { tenantId: "melketun" },
+      select: { id: true, requestCode: true, customerName: true, customerMobile: true, rawCustomerName: true },
+    }).catch(() => [] as Array<{ id: string; requestCode: string | null; customerName: string | null; customerMobile: string | null; rawCustomerName: string | null }>);
+    stats.candidates = rows.length;
+    if (rows.length === 0) {
+      stats.state = "no_data";
+      stats.detail = "رکورد M2 ملکتون برای کنترل سوگیری نیست";
+      return stats;
+    }
+
+    const namePurge: string[] = [];
+    const mobilePurge: string[] = [];
+    const bothPurge: string[] = [];
+    for (const r of rows) {
+      const nameKey = mktNameKey(r.customerName);
+      const mob = r.customerMobile ? cleanIranMobile(r.customerMobile) : null;
+      const mobileIsExpert = !!mob && reg.mobiles.has(mob);
+      const nameIsExpert = !!nameKey && reg.names.has(nameKey);
+      const nameIsAccount = NON_HUMAN_OWNER_RE.test(r.customerName ?? "");
+      if (mobileIsExpert) {
+        // موبایل قطعاً کارشناس است — نامِ هم‌کارشناسی هم پاک (جفت آلوده)
+        if (nameIsExpert || nameIsAccount) bothPurge.push(r.id);
+        else mobilePurge.push(r.id);
+        continue;
+      }
+      if (nameIsAccount || (nameIsExpert && !mob)) {
+        // نامِ حساب آژانسی/کارشناسی بی‌موبایل — نام تهی؛ موبایل واقعی می‌ماند
+        if ((r.customerName ?? "").trim() !== "") namePurge.push(r.id);
+      }
+    }
+
+    const CHUNK = 200;
+    for (let i = 0; i < bothPurge.length; i += CHUNK) {
+      await db.requestRecord.updateMany({
+        where: { id: { in: bothPurge.slice(i, i + CHUNK) } },
+        data: {
+          customerName: null,
+          rawCustomerName: null,
+          customerMobile: null,
+          rawCustomerMobile: null,
+          lastModifiedBy: "applicant_purge_expert",
+          lastModifiedAt: new Date(),
+        } as never,
+      }).catch(() => undefined);
+    }
+    for (let i = 0; i < mobilePurge.length; i += CHUNK) {
+      await db.requestRecord.updateMany({
+        where: { id: { in: mobilePurge.slice(i, i + CHUNK) } },
+        data: {
+          customerMobile: null,
+          rawCustomerMobile: null,
+          lastModifiedBy: "applicant_purge_expert",
+          lastModifiedAt: new Date(),
+        } as never,
+      }).catch(() => undefined);
+    }
+    for (let i = 0; i < namePurge.length; i += CHUNK) {
+      await db.requestRecord.updateMany({
+        where: { id: { in: namePurge.slice(i, i + CHUNK) } },
+        data: {
+          customerName: null,
+          rawCustomerName: null,
+          lastModifiedBy: "applicant_purge_account",
+          lastModifiedAt: new Date(),
+        } as never,
+      }).catch(() => undefined);
+    }
+
+    stats.purgedNames = namePurge.length + bothPurge.length;
+    stats.purgedMobiles = mobilePurge.length + bothPurge.length;
+    stats.state = "ok";
+    stats.detail =
+      `پاک‌سازی سوگیری ستون متقاضی M2 ملکتون: ${bothPurge.length} رکورد نام+موبایل کارشناسی · ` +
+      `${mobilePurge.length} موبایل کارشناسی · ${namePurge.length} نام حساب آژانسی → تهی صادقانه (موبایل واقعی متقاضی محفوظ)`;
+    stats.durationMs = Date.now() - t0;
+    await jobs.upsert({
+      jobId: mktOwnerGoldenJobId("applicant-purge"), jobKind: "sync", status: "done",
+      detail: { stage: "done", stats, finishedAt: new Date().toISOString() },
+    }).catch(() => undefined);
+    await db.auditLog.create({
+      data: {
+        action: "MKT_APPLICANT_FILER_PURGE", actor: "mkt-owner-golden",
+        detail: `melketun:candidates=${stats.candidates}:both=${bothPurge.length}:mobiles=${mobilePurge.length}:names=${namePurge.length}`,
+        createdAt: new Date(),
+      },
+    } as never).catch(() => undefined);
+    return stats;
+  }, { metadata: { department: "melketun", source } });
+
+  if (!res.ran) return { ...empty, state: "held", detail: res.reason ?? "held", ran: false };
+  return { ...(res.result as MktApplicantPurgeStats), ran: true };
 }

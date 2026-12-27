@@ -119,7 +119,12 @@ export function appendFieldChangeEntry(existingJson: unknown, entry: ReturnType<
 /* ═══════════════════════ ۲) نمای نام → موبایل (کل اکوسیستم) ═══════════════════════ */
 
 /** منابع مجاز دفترچه — متقاضیان و مالکان (کارشناسان M4 عمداً نیستند: گارد سوگیری) */
-const INDEX_REQUEST_SOURCES: readonly string[] = ["arm", "azarmelk", "royalmelk", "melketun", "melketun-website-public"];
+const INDEX_REQUEST_SOURCES: readonly string[] = [
+  "arm", "azarmelk", "royalmelk", "melketun", "melketun-website-public",
+  // DIR-ASH-GOLDEN100-20261227 (گام دوم) — کلانشهر (v2 جهات) و آشیانه هم به دفترچهٔ
+  // اکوسیستم تغذیه می‌شوند؛ حل‌گر بین‌دپارتمانی متقاضی M2 از این پس برای هر شش دپارتمان است
+  "kalanshahr", "ashyaneh",
+];
 
 /** نمای نام‌کلید → مجموعهٔ موبایل‌ها — ساخت از کل دادهٔ زندهٔ ملکا */
 export async function buildApplicantPhoneIndex(dbParam: PrismaClient | null): Promise<Map<string, Set<string>>> {
