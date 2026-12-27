@@ -241,7 +241,7 @@ export function mapSiteAdRow(raw: Record<string, unknown>): SiteAdRow | null {
  */
 export async function runMktSiteAdvertsGoldenCrawl(
   dbParam: PrismaClient | null,
-  opts: { budgetMs?: number; source?: "auto" | "manual" | "cycle" } = {},
+  opts: { budgetMs?: number; source?: "auto" | "manual" | "cycle"; force?: boolean } = {},
 ): Promise<MktSiteCrawlStats & { ran: boolean }> {
   const db = (dbParam ?? defaultDb) as unknown as PrismaClient;
   const t0 = Date.now();
@@ -264,7 +264,7 @@ export async function runMktSiteAdvertsGoldenCrawl(
       const pd = JSON.parse(String(prev?.detailJson ?? "{}")) as {
         complete?: boolean; at?: string; nextPage?: number; stagedRows?: SiteAdRow[];
       };
-      if (pd.complete === true && pd.at && Date.now() - new Date(pd.at).getTime() < CRAWL_FRESH_MS) {
+      if (!opts.force && pd.complete === true && pd.at && Date.now() - new Date(pd.at).getTime() < CRAWL_FRESH_MS) {
         stats.detail = `خزش کامل تازه است (${pd.at.slice(0, 16)}) — skip تا ۲۴ ساعت`;
         stats.complete = true;
         stats.durationMs = Date.now() - t0;
@@ -422,6 +422,15 @@ export async function runMktSiteAdvertsGoldenCrawl(
           if (ex.meterage == null && ad.meterage != null) patch.meterage = ad.meterage;
           if (ex.buildYear == null && ad.buildYear != null) patch.buildYear = ad.buildYear;
           if (ex.publicUrl == null && ad.publicUrl) patch.publicUrl = ad.publicUrl;
+          // DIR-MKT-KSH-GOLDEN200-20261227 (گام صفر · شاهکار MKT) — بازیابی منطقه و
+          // نوع معامله/ملک از خود سایت (فقط خانهٔ خالی · قانون ۴): کلید امضای ملک.
+          {
+            const exArea = existing as unknown as { areaName: string | null; tradeTypeName: string | null; propertyTypeName: string | null; isRental: boolean | null };
+            if (!exArea.areaName && ad.areaName) patch.areaName = ad.areaName;
+            if (!exArea.tradeTypeName && ad.dealTypeName) patch.tradeTypeName = ad.dealTypeName;
+            if (!exArea.propertyTypeName && ad.propertyTypeName) patch.propertyTypeName = ad.propertyTypeName;
+            if (exArea.isRental !== true && ((ad.dealTypeName ?? "").includes("اجاره") || (ad.rentPrice ?? 0) > 0)) patch.isRental = true;
+          }
           if (Object.keys(patch).length > 0) {
             patch.updatedAt = new Date();
             patch.lastSyncedAt = new Date();
