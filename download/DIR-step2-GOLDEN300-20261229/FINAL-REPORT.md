@@ -234,7 +234,7 @@
 
 ### ۵-ت) دیپلوی واقعی
 
-کامیت تثبیت ۱ (`1ea69f86`) → بیلد رسمی WS → سواپ Blue/Green (socket-master · pid ۷۴۴۲) → همگرایی زنده: **buildId=1ea69f8-20261228-2129 · drift.match=true** — E2E بصری زنده (Playwright):
+کامیت تثبیت ۱ (`1ea69f86`) + کامیت تثبیت ۲ (`f8022a5d` — با ترمیم خزش) → بیلد رسمی WS → سواپ Blue/Green → همگرایی زنده: **buildId=f8022a5-20261228-2144 · drift.match=true** — E2E بصری زنده (Playwright):
 - M1: بدون کارت «کارشناسان فعال» ✓ · چهار KPI ✓ · «اطلاعات مالک» ✓ · بخش بروزرسانی ✓
 - M2: بدون کارت «کارشناسان ثبت‌کننده» ✓ · چهار KPI ✓ · «اطلاعات متقاضی» ✓ · «کل درخواست» ✓
 
@@ -257,10 +257,11 @@
 | خط پایهٔ کامل | `scripts/dir-step2-golden300/baseline.json` (+ دو اسکریپت تحلیل فقط‌خواندنی) |
 | پشتیبان DB | `backups/custom-before-golden300-20261228-211140.db` |
 | اجرای شاهکار | `bun run scripts/dir-step2-golden300/run-masterpiece.ts [crawl|join|graph|check] [force]` |
-| نگهبان وابستگی‌ها | `bash scripts/dir-step2-golden300/ensure-deps.sh` |
 | ماژول گراف | `src/lib/integrations/golden-contact-graph.ts` |
-| گاردهای آزمونی | `tests/dir-step2-golden300.test.ts` (۱۸ گارد) |
-| لاگ اجرا | `scripts/dir-step2-golden300/run-masterpiece.log` |
+| گاردهای آزمونی | `tests/dir-step2-golden300.test.ts` (۱۹ گارد) |
+| لاگ اجرا | `scripts/dir-step2-golden300/crawl.log` + JobState/AuditLog زنده |
+
+**preview_build_id نهایی:** `f8022a5-20261228-2144` (live · drift سبز · DB quick_check=ok · ۴۴٬۳۱۱ آگهی · ۳۲٬۴۱۶ درخواست · ۴۴۱ کارشناس)
 
 ---
 

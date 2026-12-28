@@ -6560,4 +6560,4 @@ published_build_id: 9f96b9e-20261110-0605 (بیلد رسمی از HEAD همین 
 
 **خروجی:** download/DIR-step2-GOLDEN300-20261229/FINAL-REPORT.md (۳۰۰ نقطهٔ طلایی پنج‌فازی) + scripts/dir-step2-golden300/ (۹ ابزار بازاجرایی)
 
-**preview_build_id:** `1ea69f8-20261228-2129` (live · drift سبز)
+**preview_build_id:** `f8022a5-20261228-2144` (live · drift سبز)
