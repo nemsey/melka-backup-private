@@ -109,9 +109,10 @@ export class ArmListingAgent extends BaseLearningAgent {
     const dayMs = 86400_000;
     const todayStart = tehranDayStartMs();
     const todayAll = deptStats.reduce((acc, s) => acc + s.todayCount, 0);
-    // هفتهٔ غلتان ۷روزه از نمونهٔ ۲۰۰۰ ردیف جدیدترین (عین رفتار پیشین)
-    const sample = await this.repo.listArmCatalog({}, 2000);
-    const week = sample.rows.filter((r) => r.createdAt && now - r.createdAt.getTime() < 7 * dayMs).length;
+    // DIR-step2-GOLDEN300 (بهینه‌سازی فراژرف — سرعت + دقت): هفت روز گذشته با
+    // COUNT مستقیم روی مرز تاریخ — بدون واکشی نمونهٔ ۲٬۰۰۰ ردیف کامل و بدون
+    // سقفِ نمونه (عدد اکنون شامل همهٔ رکوردهاست، نه فقط ۲٬۰۰۰ ردیف جدیدترین)
+    const week = await this.repo.countCreatedSince(new Date(now - 7 * dayMs));
     cards.push({
       key: "al-freshness",
       domain: "FRESHNESS",

@@ -22,10 +22,8 @@ export interface ArmRequestAgentDeps {
   request?: RequestRepository;
 }
 
-/** ردیف سبک برای تحلیل‌ها — فقط فیلدهای لازم */
-interface SlimRow {
-  createdAt: Date | null;
-}
+/* DIR-step2-GOLDEN300 — ردیف سبک تحلیلی حذف شد: شمارش‌های تاریخ‌محور اکنون با
+   COUNT مستقیم (countCreatedSince) انجام می‌شود؛ واکشی نمونهٔ ردیف‌ها حذف گشت. */
 
 export class ArmRequestAgent extends BaseLearningAgent {
   readonly tileId = "arm-requests";
@@ -42,15 +40,11 @@ export class ArmRequestAgent extends BaseLearningAgent {
 
   protected async computeRawInsights(): Promise<InsightCard[]> {
     const cards: InsightCard[] = [];
-    const [{ total, pending, complete }, sample] = await Promise.all([
-      this.repo.countArmEnrichment(),
-      // نمونهٔ تحلیلی ۲۰۰۰ ردیف جدیدترین — سبک و کافی برای بینش‌ها
-      this.repo.listArmCatalog({}, 2000),
-    ]);
+    // DIR-step2-GOLDEN300 (بهینه‌سازی فراژرف — سرعت + دقت): شمارش‌های تاریخ‌محور
+    // با COUNT مستقیم روی مرز تاریخ — جایگزین واکشی نمونهٔ ۲٬۰۰۰ ردیف کامل و بدون
+    // سقفِ نمونه (عدد اکنون شامل همهٔ درخواست‌های دامنه است، نه فقط ۲٬۰۰۰ تای جدیدترین)
+    const { total, pending, complete } = await this.repo.countArmEnrichment();
     if (total === 0) return cards;
-    const rows: SlimRow[] = sample.rows.map((r) => ({
-      createdAt: r.createdAt,
-    }));
 
     // ---- VOLUME: حجم کاتالوگ ----
     const coveragePct = total > 0 ? Math.round((complete / total) * 1000) / 10 : 0;
@@ -85,8 +79,12 @@ export class ArmRequestAgent extends BaseLearningAgent {
     const now = Date.now();
     const dayMs = 86400_000;
     const todayStart = tehranDayStartMs();
-    const today = rows.filter((r) => r.createdAt && r.createdAt.getTime() >= todayStart).length;
-    const week = rows.filter((r) => r.createdAt && now - r.createdAt.getTime() < 7 * dayMs).length;
+    // DIR-step2-GOLDEN300 — «امروز» و «هفته» از COUNT مستقیم با همان مرز تقویمی
+    // (دامنهٔ عین قبل: تبریز — tenantId صریح برای حفظ معنای کارت MTB)
+    const [today, week] = await Promise.all([
+      this.repo.countCreatedSince(new Date(todayStart), "melk-tabriz"),
+      this.repo.countCreatedSince(new Date(now - 7 * dayMs), "melk-tabriz"),
+    ]);
     cards.push({
       key: "ar-freshness",
       domain: "FRESHNESS",

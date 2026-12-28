@@ -543,5 +543,29 @@ export async function runDepartmentsDiscoveryCycle(
       durationMs: bulk.durationMs,
     });
   }
+
+  // DIR-step2-GOLDEN300 (شاهکار گام دوم) — گراف تماس طلایی: یک‌بار در هر چرخه،
+  // پس از همهٔ گره‌ها (تا جفت‌های تازهٔ پیوندهای طلایی هم در گراف باشند).
+  // حل‌گر دوسویهٔ نام↔موبایل اکوسیستم برای چهار گلوگاه M1/M2 (قفل/تازگی/گارد
+  // سوگیری/قانون ۴+۱۶+۱۸+۲۰ — شکست هرگز چرخه را نمی‌شکند).
+  try {
+    const { runGoldenContactGraph } = await import("../golden-contact-graph");
+    const g = await runGoldenContactGraph(db, { source });
+    if (g.ran && g.state === "ok") {
+      const total =
+        g.m1NameToMobile.resolved + g.m1MobileToName.resolved +
+        g.m2NameToMobile.resolved + g.m2MobileToName.resolved;
+      if (total > 0) {
+        for (const stage of out) {
+          if (typeof stage.detail === "string") {
+            stage.detail = `${stage.detail} · گراف تماس ${total}`;
+            break; // فقط نخستین مرحله برچسب می‌گیرد (پرهیز از تکرار)
+          }
+        }
+      }
+    }
+  } catch {
+    /* گراف تماس خاموش شکست خورد — چرخه سالم است (قانون ۱۸) */
+  }
   return out;
 }

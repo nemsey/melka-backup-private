@@ -35,6 +35,10 @@ export interface RequestRepository {
   listArmCatalog(filter: ArmRequestCatalogFilter, limit: number, projection?: CatalogProjection): Promise<{ rows: ArmRequestCatalogRow[]; total: number }>;
   /** PN-079 — شمارش حقیقی کاتالوگ درخواست با همان فیلترهای SQL (COUNT — بدون واکشی ردیف؛ بدون سقف) */
   countArmCatalog(filter: ArmRequestCatalogFilter): Promise<number>;
+  /** DIR-step2-GOLDEN300 (بهینه‌سازی ایجنت M2) — شمارش درخواست‌های ثبت‌شده از تاریخ
+   *  مرجع (COUNT ایندکس‌دار؛ جایگزین واکشی نمونهٔ ۲٬۰۰۰ ردیف کامل).
+   *  tenantId اختیاری — غیبت = همه. */
+  countCreatedSince(since: Date, tenantId?: string): Promise<number>;
   /** P6530/گام ۲ (بند ۳) — توزیع وضعیت‌های خام درخواست‌های ARM برای بینش شش‌حالته
    *  PN-046/گام اول-۱ — tenant-scoped: پیش‌فرض 'melk-tabriz' (سازگار عقبه) */
   statusBreakdownArm(tenantId?: string): Promise<Array<{ status: string | null; count: number }>>;

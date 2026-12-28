@@ -271,6 +271,18 @@ export class PrismaPropertyRecordRepository implements PropertyRecordRepository 
     return this.client.propertyRecord.count({ where: this.buildArmCatalogWhere(filter) });
   }
 
+  /** DIR-step2-GOLDEN300 (بهینه‌سازی فراژرف ایجنت M1 — سرعت + دقت):
+   *  شمارش مستقیم رکوردهای دارای ثبت/فعالیت از تاریخ مرجع — جایگزین واکشی
+   *  نمونهٔ ۲٬۰۰۰ ردیف کامل (بینش «هفت روز گذشته» پیش از این هم سقف‌خور بود و
+   *  هم ۲٬۰۰۰ ردیف کامل با همهٔ ستون‌ها را روی هر رندر بینش می‌آورد) —
+   *  اکنون یک COUNT ایندکس‌دار: بدون سقف، بدون واکشی، دقیق‌تر از قبل.
+   *  tenantId اختیاری — غیبت = هر شش دپارتمان (هم‌ارز کارت چنددپارتمانی M1). */
+  async countCreatedSince(since: Date, tenantId?: string): Promise<number> {
+    return this.client.propertyRecord.count({
+      where: { createdAt: { gte: since }, ...(tenantId ? { tenantId } : {}) },
+    });
+  }
+
   /** کاتالوگ تک‌صفحه‌ای — فیلتر کدآگهی/نام کارشناس (contains) + وضعیت‌های خام شش‌حالته (P6521/M1)؛ جدیدترین فعالیت اول
    *
    * P6525 — قانون یکسان‌سازی (رفع باگ تاریخی ۴/۵ + هم‌ارزی ي/ی و ك/ک):

@@ -44,7 +44,7 @@ import { EmptyState, ErrorState } from "@/components/app/shared/list-states";
 import { JalaliDatePicker } from "@/components/ui/jalali-date-picker";
 import { useToast } from "@/hooks/use-toast";
 import {
-  Loader2, RotateCcw, Search, ClipboardList, Users, Phone, Hash, CheckCircle2, Zap, FileSpreadsheet,
+  Loader2, RotateCcw, Search, ClipboardList, Phone, Hash, CheckCircle2, Zap, FileSpreadsheet,
   Landmark, Banknote, Tag, CalendarDays, Network, Filter, Building2, Home, Globe,
 } from "lucide-react";
 import { AgentPanel } from "@/components/app/AgentPanel";
@@ -425,9 +425,11 @@ export function ArmRequestsPage({ settings, onSettingsChange: _osc, userRole, on
   //   می‌شوند — پایدار و هم‌ارز چیپ‌های همان کارت؛ با غیبت departmentStats همان
   //   شمارش صفحه‌ای پیشین می‌ماند (سازگار عقبه).
   const todayCountServer = deptScopeRows.reduce((acc, s) => acc + s.todayCount, 0);
-  const activeRealtorsServer = deptScopeRows.reduce((acc, s) => acc + s.activeActors, 0);
   const todayCount = deptStats.length > 0 ? todayCountServer : rows.filter((r) => r.createdAt && new Date(r.createdAt).getTime() >= todayStartMs).length;
-  const activeRealtors = deptStats.length > 0 ? activeRealtorsServer : new Set(rows.map((r) => r.actorName).filter(Boolean)).size;
+  // DIR-step2-GOLDEN300 (گام صفر مالک) — کارت «کارشناسان ثبت‌کننده» از فهرست M2 حذف شد
+  // (عین دستور مالک: «بینش کارشناسان ثبت‌کننده را از فهرست M2 حذف کن»). آمار پشتیبان
+  // (departmentRequestCatalogStats.activeActors) در API/ایجنت مقدس است — فقط نما حذف
+  // شد (قانون دادهٔ مقدس)؛ ستون «کارشناس ثبت‌کننده» خود فهرست همچنان زنده است.
   // DIR-M2-INSIGHT-SPLIT-001 (ثالثا‌ب) — دو بینش مستقل از همان departmentStats:
   //   · اطلاعات متقاضی ← customerComplete (customerName + customerMobile)
   //   · مناطق تکمیل‌شده ← areasComplete (areaNamesJson دست‌کم یک منطقه)
@@ -467,12 +469,6 @@ export function ArmRequestsPage({ settings, onSettingsChange: _osc, userRole, on
     chipClass: TENANT_CHIP_CLASS[k],
     title: `درخواست امروز ${TENANT_FA[k]} — شمارش از نیمه‌شب تهران`,
   }));
-  const deptActorsBreakdown: KpiBreakdownItem[] = TENANT_KEYS.map((k) => ({
-    label: TENANT_FA[k],
-    value: faNumber(deptStatBy(k)?.activeActors ?? 0),
-    chipClass: TENANT_CHIP_CLASS[k],
-    title: `کارشناسان ثبت‌کنندهٔ ${TENANT_FA[k]} — دارای درخواست ثبت‌شده`,
-  }));
 
   // DIR-M2-INSIGHT-DEL-001 (ثالثاً · دستور مالک) — بینش‌های حذف‌شده:
   //  · بینش ۱۰ کارشناس پردرخواست (تجمع زندهٔ فهرست — جدولش حذف شد)
@@ -506,14 +502,15 @@ export function ArmRequestsPage({ settings, onSettingsChange: _osc, userRole, on
           · DIR-M2-DEPT-STATS-001 (اولاً): آمار به تفکیک دپارتمان‌ها (چیپ‌های چهارگانه)
           · DIR-M2-INSIGHT-SPLIT-001 (ثالثا‌ب): بینش «اطلاعات متقاضی و مناطق تکمیل‌شده»
             به دو بینش مستقل تبدیل شد: «اطلاعات متقاضی» + «مناطق تکمیل‌شده»
-            → پنج KPI کارت: کل · اطلاعات متقاضی · مناطق تکمیل‌شده · امروز · کارشناسان
-          · DIR-SETTINGS-INSIGHTS-001 (ثالثاً + رابعاً): برچسب «کل درخواست ها» + صیقل فراژرف زیبایی نوشتاری و ظاهری */}
+            → چهار KPI کارت: کل · اطلاعات متقاضی · مناطق تکمیل‌شده · امروز
+          · DIR-SETTINGS-INSIGHTS-001 (ثالثاً + رابعاً): برچسب «کل درخواست ها» + صیقل فراژرف زیبایی نوشتاری و ظاهری
+          · DIR-step2-GOLDEN300 (گام صفر مالک): کارت «کارشناسان ثبت‌کننده» حذف شد */}
       {/* DIR-M2-INSIGHT-DEL-001 (ثالثاً · دستور مالک): بینش «توزیع وضعیت درخواست‌ها
           (نظام شش‌حالته)» حذف شد. دادهٔ status در API/اکسل/فیلتر وضعیت (بالای فهرست)
           دست‌نخورده ماند — فقط نما حذف شد (قانون دادهٔ مقدس). */}
 
       {/* DIR-M2-DEPT-STATS-001 — خرده‌آمارهای تفکیکی برای کارت‌های KPI (هر پنج دپارتمان) */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-5 gap-3 sm:gap-4" id="m2-kpi-section">
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4" id="m2-kpi-section">
         <KpiCard
           label={"کل درخواست ها"}
           value={loading ? undefined : faNumber(data?.total ?? 0)}
@@ -551,15 +548,6 @@ export function ArmRequestsPage({ settings, onSettingsChange: _osc, userRole, on
           iconWrapperClassName="bg-sec-m2-50"
           iconColorClassName="text-sec-m2-700"
           breakdown={loading ? undefined : deptTodayBreakdown}
-        />
-        <KpiCard
-          label={"کارشناسان ثبت‌کننده"}
-          value={loading ? undefined : faNumber(activeRealtors)}
-          sub={loading ? undefined : "کارشناس ثبت‌کنندهٔ درخواست در دامنهٔ جاری — تفکیک دپارتمانی در چیپ‌ها"}
-          icon={Network}
-          iconWrapperClassName="bg-sec-m2-50"
-          iconColorClassName="text-sec-m2-700"
-          breakdown={loading ? undefined : deptActorsBreakdown}
         />
       </div>
 

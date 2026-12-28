@@ -61,7 +61,7 @@ import { useAppStore } from "@/lib/client/store";
 import { EmptyState, ErrorState } from "@/components/app/shared/list-states";
 import { useToast } from "@/hooks/use-toast";
 import {
-  Loader2, RotateCcw, Search, Home, Users, MapPin, Hash, CheckCircle2, Clock,
+  Loader2, RotateCcw, Search, Home, MapPin, Hash, CheckCircle2, Clock,
   Landmark, Building2, Banknote, Tag, History, Network, Filter, Ruler, BedDouble, Layers,
   CalendarDays, TrendingUp, Globe, FileSpreadsheet, Eye, ExternalLink, Phone,
 } from "lucide-react";
@@ -470,12 +470,6 @@ export function ArmListingsPage({ settings, onSettingsChange: _osc, userRole, on
     chipClass: TENANT_CHIP_CLASS[k],
     title: `آگهی امروز ${TENANT_FA[k]} — شمارش از نیمه‌شب تهران`,
   }));
-  const deptRealtorsBreakdown: KpiBreakdownItem[] = TENANT_KEYS.map((k) => ({
-    label: TENANT_FA[k],
-    value: faNumber(deptStatBy(k)?.activeRealtors ?? 0),
-    chipClass: TENANT_CHIP_CLASS[k],
-    title: `کارشناسان فعال ${TENANT_FA[k]} — دارای آگهی ثبت‌شده`,
-  }));
   // DIR-TODAY-DROP-001 — «آگهی امروز» = رکوردهای دارای ثبت/فعالیت ARM از نیمه‌شب تهران.
   // پنجرهٔ غلتان ۲۴ساعتهٔ قبلی باعث می‌شد رکوردهای بعدازظهر دیروز ظرف روز از
   // شمارنده بیروند بیفتند و «امروز» کم شود (۶۸←۳۴ پس از ریست — بدون اتلاف داده).
@@ -489,15 +483,10 @@ export function ArmListingsPage({ settings, onSettingsChange: _osc, userRole, on
   //   با غیبت departmentStats همان شمارش صفحه‌ای پیشین می‌ماند (سازگار عقبه).
   const todayCountServer = ownerAddrScope.reduce((acc, s) => acc + s.todayCount, 0);
   const todayCount = deptStats.length > 0 ? todayCountServer : rows.filter((r) => r.createdAt && new Date(r.createdAt).getTime() >= todayStartMs).length;
-  // DIR-ETERNAL-RESILIENCE-PROTOCOL (اولاً — ریشه‌یابی اختلاف آمار کارشناسان):
-  //   ارزش اصلی کارت «کارشناسان فعال» پیش از این از «ردیف‌های بارگذاری‌شدهٔ صفحه» در
-  //   JS (Set نام کارشناس) ساخته می‌شد — عددی وابسته به فیلتر/حجم صفحه که با چیپ‌های
-  //   همان کارت (شمارش سمت سرور روی کل کاتالوگ) هم‌خوان نبود و در سه نما ۲۶۱/۲۳۵/۳۲۲
-  //   را نشان می‌داد. اکنون همان منبع یگانهٔ سرور (departmentCatalogStats.activeRealtors —
-  //   نام‌های یکتای کارشناسِ دارای آگهی روی کل کاتالوگ هر دپارتمان) جمع دامنهٔ جاری
-  //   را می‌دهد؛ پایدار و هم‌ارز چیپ‌های همان کارت.
-  const activeRealtorsServer = ownerAddrScope.reduce((acc, s) => acc + s.activeRealtors, 0);
-  const activeRealtors = deptStats.length > 0 ? activeRealtorsServer : new Set(rows.map((r) => r.realtorName).filter(Boolean)).size;
+  // DIR-step2-GOLDEN300 (گام صفر مالک) — کارت «کارشناسان فعال» از فهرست M1 حذف شد
+  // (عین دستور مالک: «بینش کارشناسان فعال را از فهرست M1 حذف کن»). آمار پشتیبان
+  // (departmentCatalogStats.activeRealtors) در API/ایجنت مقدس است — فقط نما حذف شد
+  // (قانون دادهٔ مقدس)؛ ستون «کارشناس» خود فهرست همچنان زنده است.
   const stateFilterActive = selectedStates.length > 0;
   // DIR-M1-TIER-001 (ثانیاً) — فیلتر طبقات فرصت فروش فعال؟
   const tierFilterActive = selectedTiers.length > 0;
@@ -539,10 +528,11 @@ export function ArmListingsPage({ settings, onSettingsChange: _osc, userRole, on
 
       {/* شاخص‌ها — رنگ بخش M1 (سبز یشمی) · DIR-M1-DEPT-001 (اولاً): آمار به تفکیک دپارتمان‌ها
           · DIR-OWNER-INSIGHT-SPLIT-001 (گام اول): تفکیک بینش مالک/آدرس
-          · DIR-MASTER-TOUCH (ثانیاً): کارت «اطلاعات مالک» دوباره احیا شد — پنج کارت:
-          کل · اطلاعات مالک · آدرس تکمیل‌شده · امروز · کارشناسان
-          · DIR-SETTINGS-INSIGHTS-001 (ثانیاً + رابعاً): برچسب «کل آگهی ها» + صیقل فراژرف زیبایی نوشتاری و ظاهری */}
-      <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3 sm:gap-4" id="m1-kpi-section">
+          · DIR-MASTER-TOUCH (ثانیاً): کارت «اطلاعات مالک» دوباره احیا شد — چهار کارت:
+          کل · اطلاعات مالک · آدرس تکمیل‌شده · امروز
+          · DIR-SETTINGS-INSIGHTS-001 (ثانیاً + رابعاً): برچسب «کل آگهی ها» + صیقل فراژرف زیبایی نوشتاری و ظاهری
+          · DIR-step2-GOLDEN300 (گام صفر مالک): کارت «کارشناسان فعال» حذف شد */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4" id="m1-kpi-section">
         <KpiCard
           label={"کل آگهی ها"}
           value={loading ? undefined : faNumber(data?.total ?? 0)}
@@ -580,15 +570,6 @@ export function ArmListingsPage({ settings, onSettingsChange: _osc, userRole, on
           iconWrapperClassName="bg-sec-m1-50"
           iconColorClassName="text-sec-m1-700"
           breakdown={loading ? undefined : deptTodayBreakdown}
-        />
-        <KpiCard
-          label={"کارشناسان فعال"}
-          value={loading ? undefined : faNumber(activeRealtors)}
-          sub={loading ? undefined : "کارشناس دارای آگهی ثبت‌شده در دامنهٔ جاری — تفکیک دپارتمانی در چیپ‌ها"}
-          icon={Users}
-          iconWrapperClassName="bg-sec-m1-50"
-          iconColorClassName="text-sec-m1-700"
-          breakdown={loading ? undefined : deptRealtorsBreakdown}
         />
       </div>
 

@@ -379,6 +379,16 @@ export class PrismaRequestRepository implements RequestRepository {
     return this.client.requestRecord.count({ where: this.buildArmCatalogWhere(filter) });
   }
 
+  /** DIR-step2-GOLDEN300 (بهینه‌سازی فراژرف ایجنت M2 — سرعت + دقت):
+   *  شمارش مستقیم درخواست‌های ثبت‌شده از تاریخ مرجع — جایگزین واکشی نمونهٔ
+   *  ۲٬۰۰۰ ردیف کامل (بینش «هفت روز گذشته» هم‌اکنون بدون سقف و بدون واکشی).
+   *  tenantId اختیاری — غیبت = همه (ایجنت M2 برای عین دامنهٔ پیشین tabriz می‌فرستد). */
+  async countCreatedSince(since: Date, tenantId?: string): Promise<number> {
+    return this.client.requestRecord.count({
+      where: { createdAt: { gte: since }, ...(tenantId ? { tenantId } : {}) },
+    });
+  }
+
   async listArmCatalog(
     filter: ArmRequestCatalogFilter,
     limit: number,

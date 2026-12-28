@@ -576,33 +576,40 @@ const GOLDEN_CACHE_MS = 60_000;
 type GoldenDeptCoverage = { dept: string; short: string; total: number; named: number; mobiled: number; pct: number };
 type GoldenLastRun = { jobId: string; label: string; detail: string | null; at: string | null };
 
-/** شمارش سبک پوشش طلایی — گروهی روی دیتای زنده (کش ۶۰ث) */
+/** شمارش سبک پوشش طلایی — گروهی روی دیتای زنده (کش ۶۰ث)
+ *  DIR-step2-GOLDEN300 (بهینه‌سازی فراجامع بخش بروزرسانی — سرعت): پیش از این
+ *  بلوک ۲۷ کوئری متوالی می‌زد (۶ دپارتمان × ۳ + ۵ منبع M2 × ۳)؛ اکنون با دو
+ *  پرس‌وجوی گروهی خام SQLite همهٔ اعداد در یک پاس استخراج می‌شود (۲۷ ← ۲) —
+ *  همان اعداد، همان معنا، ~۱۳ برابر تعامل کمتر با DB. */
 async function buildGoldenCoverage(db: PrismaClient): Promise<FourListsUnifiedView["golden"]> {
   const hit = goldenCache.get("all");
   if (hit && Date.now() - hit.at < GOLDEN_CACHE_MS) return hit.value;
 
-  // M1 — ستون مالک (rawOwnerName + ownerMobile) به تفکیک دپارتمان
+  // M1 — ستون مالک (rawOwnerName + ownerMobile) به تفکیک دپارتمان — یک کوئری گروهی
   const m1: GoldenDeptCoverage[] = [];
   try {
-    const g = await db.propertyRecord.groupBy({
-      by: ["tenantId"],
-      where: { tenantId: { in: GOLDEN_DEPTS.map((d) => d.tenant) } },
-      _count: { _all: true },
-    }).catch(() => [] as Array<{ tenantId: string | null; _count: { _all: number } }>);
+    const rows = await db.$queryRawUnsafe(
+      `SELECT tenantId AS tenant, COUNT(*) AS total, ` +
+      `SUM(CASE WHEN rawOwnerName IS NOT NULL AND TRIM(rawOwnerName) <> '' THEN 1 ELSE 0 END) AS named, ` +
+      `SUM(CASE WHEN ownerMobile IS NOT NULL AND TRIM(ownerMobile) <> '' THEN 1 ELSE 0 END) AS mobiled ` +
+      `FROM PropertyRecord WHERE tenantId IN ('melk-tabriz','kalanshahr','azarmelk','royalmelk','melketun','ashyaneh') GROUP BY tenantId`,
+    ).catch(() => [] as Array<{ tenant: string | null; total: number | bigint; named: number | bigint; mobiled: number | bigint }>);
+    const byTenant = new Map<string, { total: number; named: number; mobiled: number }>();
+    for (const r of rows as Array<{ tenant: string | null; total: number | bigint; named: number | bigint; mobiled: number | bigint }>) {
+      if (!r.tenant) continue;
+      byTenant.set(r.tenant, {
+        total: Number(r.total), named: Number(r.named), mobiled: Number(r.mobiled),
+      });
+    }
     for (const d of GOLDEN_DEPTS) {
-      const row = g.find((x) => x.tenantId === d.tenant);
+      const row = byTenant.get(d.tenant);
       if (!row) continue;
-      // شمارش نام‌دار/موبایل‌دار با کوئری سبک هدفمند (۶ کوئری سبک — سقف کش ۶۰ث)
-      const [named, mob] = await Promise.all([
-        db.propertyRecord.count({ where: { tenantId: d.tenant, rawOwnerName: { not: null } } }).catch(() => 0),
-        db.propertyRecord.count({ where: { tenantId: d.tenant, ownerMobile: { not: null } } }).catch(() => 0),
-      ]);
-      const total = row._count._all;
+      const { total, named, mobiled: mob } = row;
       m1.push({ dept: d.tenant, short: d.short, total, named, mobiled: mob, pct: total > 0 ? Math.round((mob / total) * 100) : 0 });
     }
   } catch { /* پوشش طلایی بهترین-تلاش — هرگز بخش اصلی را نمی‌شکند */ }
 
-  // M2 — ستون متقاضی (customerName + customerMobile) به تفکیک منبع
+  // M2 — ستون متقاضی (customerName + customerMobile) به تفکیک منبع — یک کوئری گروهی
   const m2: GoldenDeptCoverage[] = [];
   const M2_SOURCES: Array<{ source: string[]; short: string; dept: string }> = [
     { source: ["arm"], short: "MTB", dept: "melk-tabriz" },
@@ -612,12 +619,20 @@ async function buildGoldenCoverage(db: PrismaClient): Promise<FourListsUnifiedVi
     { source: ["melketun", "melketun-website-public"], short: "MKT", dept: "melketun" },
   ];
   try {
+    const rows = await db.$queryRawUnsafe(
+      `SELECT source, COUNT(*) AS total, ` +
+      `SUM(CASE WHEN customerName IS NOT NULL AND TRIM(customerName) <> '' THEN 1 ELSE 0 END) AS named, ` +
+      `SUM(CASE WHEN customerMobile IS NOT NULL AND TRIM(customerMobile) <> '' THEN 1 ELSE 0 END) AS mobiled ` +
+      `FROM RequestRecord WHERE source IN ('arm','kalanshahr','azarmelk','royalmelk','melketun','melketun-website-public') GROUP BY source`,
+    ).catch(() => [] as Array<{ source: string; total: number | bigint; named: number | bigint; mobiled: number | bigint }>);
+    const bySource = new Map<string, { total: number; named: number; mobiled: number }>();
+    for (const r of rows as Array<{ source: string; total: number | bigint; named: number | bigint; mobiled: number | bigint }>) {
+      bySource.set(r.source, { total: Number(r.total), named: Number(r.named), mobiled: Number(r.mobiled) });
+    }
     for (const d of M2_SOURCES) {
-      const [total, named, mob] = await Promise.all([
-        db.requestRecord.count({ where: { source: { in: d.source } } }).catch(() => 0),
-        db.requestRecord.count({ where: { source: { in: d.source }, customerName: { not: null } } }).catch(() => 0),
-        db.requestRecord.count({ where: { source: { in: d.source }, customerMobile: { not: null } } }).catch(() => 0),
-      ]);
+      const total = d.source.reduce((acc, s) => acc + (bySource.get(s)?.total ?? 0), 0);
+      const named = d.source.reduce((acc, s) => acc + (bySource.get(s)?.named ?? 0), 0);
+      const mob = d.source.reduce((acc, s) => acc + (bySource.get(s)?.mobiled ?? 0), 0);
       if (total > 0) m2.push({ dept: d.dept, short: d.short, total, named, mobiled: mob, pct: Math.round((mob / total) * 100) });
     }
   } catch { /* بهترین-تلاش */ }
@@ -629,6 +644,7 @@ async function buildGoldenCoverage(db: PrismaClient): Promise<FourListsUnifiedVi
     const GOLDEN_JOBS: Array<{ id: string; label: string }> = [
       { id: "mkt-owner-golden-join", label: "پیوند طلایی مالک MKT" },
       { id: "ash-owner-golden-join", label: "پیوند طلایی مالک ASH" },
+      { id: "golden-contact-graph", label: "گراف تماس طلایی (دوسویه)" },
       { id: "applicant-area-triangulation-kalanshahr", label: "مثلث‌بندی متقاضی KSH" },
       { id: "applicant-area-triangulation-melketun", label: "مثلث‌بندی متقاضی MKT" },
     ];

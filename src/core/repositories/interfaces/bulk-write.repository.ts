@@ -526,6 +526,10 @@ export interface PropertyRecordRepository {
   listArmCatalog(filter: ArmListingCatalogFilter, limit: number, projection?: CatalogProjection): Promise<{ rows: ArmListingCatalogRow[]; total: number }>;
   /** PN-079 — شمارش حقیقی کاتالوگ با همان فیلترهای SQL (COUNT — بدون واکشی ردیف؛ بدون سقف) */
   countArmCatalog(filter: ArmListingCatalogFilter): Promise<number>;
+  /** DIR-step2-GOLDEN300 (بهینه‌سازی ایجنت M1) — شمارش رکوردهای دارای ثبت/فعالیت از
+   *  تاریخ مرجع (COUNT ایندکس‌دار؛ جایگزین واکشی نمونهٔ ۲٬۰۰۰ ردیف کامل).
+   *  tenantId اختیاری — غیبت = هر شش دپارتمان. */
+  countCreatedSince(since: Date, tenantId?: string): Promise<number>;
   /** P6521/M1 — توزیع وضعیت‌های خام (status × count) برای بینش شش‌حالته
    *  PN-046/گام اول-۱ — tenant-scoped: پیش‌فرض 'melk-tabriz' (سازگار عقبه) */
   statusBreakdown(tenantId?: string | string[]): Promise<Array<{ status: string | null; count: number }>>;

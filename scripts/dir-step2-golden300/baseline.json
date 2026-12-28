@@ -1,0 +1,220 @@
+{
+  "generatedAt": "2026-12-28T21:04:26.371221",
+  "m1": {
+    "ASH (آشینله)": {
+      "total": 4877,
+      "ownerName": 4867,
+      "ownerMobile": 2177,
+      "ownerComplete(name+mobile)": 2170,
+      "ownerCompletePct": 44.49,
+      "addressSome": 4826,
+      "rawOwnerName": 2177,
+      "rawOwnerMobile": 2177,
+      "nameButNoMobile": 2697
+    },
+    "AZM (آذرملک)": {
+      "total": 2357,
+      "ownerName": 2284,
+      "ownerMobile": 2357,
+      "ownerComplete(name+mobile)": 2284,
+      "ownerCompletePct": 96.9,
+      "addressSome": 2357,
+      "rawOwnerName": 2357,
+      "rawOwnerMobile": 2357,
+      "nameButNoMobile": 0
+    },
+    "KSH (کلانشهر)": {
+      "total": 831,
+      "ownerName": 831,
+      "ownerMobile": 817,
+      "ownerComplete(name+mobile)": 817,
+      "ownerCompletePct": 98.32,
+      "addressSome": 831,
+      "rawOwnerName": 817,
+      "rawOwnerMobile": 817,
+      "nameButNoMobile": 14
+    },
+    "MTB (ملک تبریز)": {
+      "total": 30023,
+      "ownerName": 26710,
+      "ownerMobile": 29629,
+      "ownerComplete(name+mobile)": 26476,
+      "ownerCompletePct": 88.19,
+      "addressSome": 30021,
+      "rawOwnerName": 29533,
+      "rawOwnerMobile": 29629,
+      "nameButNoMobile": 234
+    },
+    "MKT (ملکتون)": {
+      "total": 5867,
+      "ownerName": 3578,
+      "ownerMobile": 1041,
+      "ownerComplete(name+mobile)": 750,
+      "ownerCompletePct": 12.78,
+      "addressSome": 3685,
+      "rawOwnerName": 1042,
+      "rawOwnerMobile": 1018,
+      "nameButNoMobile": 2828
+    },
+    "RLM (رویال‌ملک)": {
+      "total": 340,
+      "ownerName": 340,
+      "ownerMobile": 336,
+      "ownerComplete(name+mobile)": 336,
+      "ownerCompletePct": 98.82,
+      "addressSome": 340,
+      "rawOwnerName": 336,
+      "rawOwnerMobile": 336,
+      "nameButNoMobile": 4
+    }
+  },
+  "m2": {
+    "AZM (آذرملک)": {
+      "total": 237,
+      "applicantName": 227,
+      "applicantMobile": 226,
+      "applicantComplete(name+mobile)": 226,
+      "applicantCompletePct": 95.36,
+      "registrarName(actorName)": 0,
+      "hasExternalId": 0
+    },
+    "KSH (کلانشهر)": {
+      "total": 1353,
+      "applicantName": 1348,
+      "applicantMobile": 371,
+      "applicantComplete(name+mobile)": 371,
+      "applicantCompletePct": 27.42,
+      "registrarName(actorName)": 1349,
+      "hasExternalId": 0
+    },
+    "MTB (ملک تبریز)": {
+      "total": 26698,
+      "applicantName": 26578,
+      "applicantMobile": 26568,
+      "applicantComplete(name+mobile)": 26465,
+      "applicantCompletePct": 99.13,
+      "registrarName(actorName)": 26625,
+      "hasExternalId": 2
+    },
+    "MKT (ملکتون)": {
+      "total": 4014,
+      "applicantName": 550,
+      "applicantMobile": 298,
+      "applicantComplete(name+mobile)": 282,
+      "applicantCompletePct": 7.03,
+      "registrarName(actorName)": 2522,
+      "hasExternalId": 0
+    },
+    "RLM (رویال‌ملک)": {
+      "total": 113,
+      "applicantName": 113,
+      "applicantMobile": 104,
+      "applicantComplete(name+mobile)": 104,
+      "applicantCompletePct": 92.04,
+      "registrarName(actorName)": 113,
+      "hasExternalId": 0
+    }
+  },
+  "m3": {
+    "_columns": [
+      "id",
+      "contractDate",
+      "propertyCode",
+      "propertyCustomer",
+      "requestCode",
+      "requestCustomer",
+      "contractHolo",
+      "suggestedPropertyCount",
+      "eventsCount",
+      "syncedAt",
+      "ownerCode",
+      "branchId",
+      "tenantId",
+      "sourceRunId",
+      "rawDate",
+      "rawPropertyCustomer",
+      "rawRequestCustomer",
+      "rawSourceVersion",
+      "extractedAt",
+      "extractionBatchId",
+      "normalizationVersion"
+    ],
+    "MTB (ملک تبریز)": {
+      "total": 891
+    },
+    "MKT (ملکتون)": {
+      "total": 288
+    }
+  },
+  "m4": {
+    "MTB (ملک تبریز)": {
+      "total": 324,
+      "mobile": 324
+    },
+    "MKT (ملکتون)": {
+      "total": 117,
+      "mobile": 117
+    }
+  },
+  "m5match": {
+    "m1_name_without_mobile": {
+      "ASH (آشینله)": 2697,
+      "KSH (کلانشهر)": 14,
+      "MTB (ملک تبریز)": 234,
+      "MKT (ملکتون)": 2828,
+      "RLM (رویال‌ملک)": 4
+    },
+    "m1_mobile_without_name": {
+      "ASH (آشینله)": 7,
+      "AZM (آذرملک)": 73,
+      "MTB (ملک تبریز)": 3153,
+      "MKT (ملکتون)": 291
+    },
+    "m2_name_without_mobile": {
+      "AZM (آذرملک)": 1,
+      "KSH (کلانشهر)": 977,
+      "MTB (ملک تبریز)": 113,
+      "MKT (ملکتون)": 268,
+      "RLM (رویال‌ملک)": 9
+    },
+    "m2_mobile_without_name": {
+      "MTB (ملک تبریز)": 103,
+      "MKT (ملکتون)": 16
+    },
+    "ecosystem_owner_pairs_m1": 18991,
+    "unambiguous_owner_names_m1": 44,
+    "ecosystem_applicant_pairs_m2": 22276,
+    "unique_mobiles_ecosystem": 38951
+  },
+  "tableCounts": {
+    "GraphEdge": 197790,
+    "GraphNode": 193824,
+    "AuditLog": 154073,
+    "PropertyRecord": 44295,
+    "RequestRecord": 32415,
+    "RelayQueue": 10540,
+    "OpportunityAlert": 7312,
+    "AgentMemory": 3687,
+    "ActionPlanRecord": 3638,
+    "SafetyCheckRecord": 2842,
+    "DecisionRecord": 2840,
+    "ShadowDecisionRun": 2840,
+    "PolicyEvaluationRecord": 2181,
+    "DriftCheck": 1848,
+    "TransactionRecord": 1179,
+    "Session": 1004,
+    "TransactionEnrichment": 891,
+    "DiagnosticReport": 676,
+    "SyncLedger": 462,
+    "ExpertRecord": 441,
+    "GovernanceCheckRecord": 437,
+    "ExpertProfile": 398,
+    "RelayDevice": 398,
+    "DepartmentMissingMark": 354,
+    "DivarScanLog": 265
+  },
+  "m1_detailsJson": {
+    "avgBytes": 536.6272956919506,
+    "maxBytes": 1194
+  }
+}
