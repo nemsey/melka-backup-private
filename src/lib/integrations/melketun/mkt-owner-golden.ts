@@ -304,6 +304,15 @@ export async function runMktSiteAdvertsGoldenCrawl(
         headers: { Accept: "text/html", "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36" },
         redirect: "follow", timeoutMs: 45000,
       });
+      if (r.status === 404) {
+        // DIR-step2-GOLDEN300 (کشف طلایی عملیاتی — ترمیم ریشه‌ای گره خزش):
+        // سایت ملکتون پس از آخرین صفحهٔ فهرست، به‌جای صفحهٔ خالی HTTP 404 می‌دهد
+        // (شاهد زندهٔ رله: صفحهٔ ۲۲۰=۲۰۰ · صفحهٔ ۲۲۱=۴۰۴). رفتار قبلی ۴۰۴ را
+        // «خطای داده» می‌گرفت و زودبرمی‌گشت — ردیف‌های انباشته (staged) هرگز
+        // اعمال نمی‌شدند و checkpoint برای همیشه در همان صفحه گیر می‌کرد.
+        // درمان: ۴۰۴ = پایانِ فهرست (عین معنای HTTP) → جرقهٔ فاز اعمال.
+        break;
+      }
       if (r.status !== 200) {
         stats.state = r.status === 0 ? "network" : "no_data";
         stats.detail = `خزش سایت: صفحهٔ ${page} → HTTP ${r.status} — ادامه از checkpoint در چرخهٔ بعد`;

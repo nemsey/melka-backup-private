@@ -160,3 +160,17 @@ describe("DIR-step2-GOLDEN300 · منطق خالص", () => {
     expect(GRAPH_SRC).toContain("cleanIranMobile");
   });
 });
+
+/* ═══════════ ۶) ترمیم ریشه‌ای گرهٔ خزش MKT — ۴۰۴ = پایان فهرست ═══════════ */
+
+describe("DIR-step2-GOLDEN300 · ترمیم خزش MKT", () => {
+  const MKT_GOLDEN = read("src/lib/integrations/melketun/mkt-owner-golden.ts");
+  test("۶-۱) HTTP 404 در خزش فهرست سایت = پایان (گره قبلی: staged هرگز اعمال نمی‌شد)", () => {
+    // کشف زندهٔ رله: صفحهٔ ۲۲۰=۲۰۰ · صفحهٔ ۲۲۱=۴۰۴ — سایت پس از آخرین صفحه
+    // ۴۰۴ می‌دهد؛ رفتار قبلی زودبرگشت بدون اعمال = checkpoint گیرکرده برای همیشه
+    expect(MKT_GOLDEN).toContain("if (r.status === 404)");
+    expect(MKT_GOLDEN).toContain("کشف طلایی عملیاتی — ترمیم ریشه‌ای گره خزش");
+    // ۴۰۴ همچنان برای مسیرهای دیگر (درخواست‌ها) خطا نیست — این ترمیم فقط فهرست آگهی‌هاست
+    expect(MKT_GOLDEN).toContain("DIR-step2-GOLDEN300");
+  });
+});

@@ -13,6 +13,10 @@ BUILD_FLAG = f"{REPO}/upload/.runtime/BUILD_RUNNING"
 
 
 def log(m):
+    # DIR-step2-GOLDEN300 (پایداری فراژرف): پلتفرم /home/z/melka-store را بین
+    # فراخوانی‌ها پاک می‌کند — دایرکتوری لاگ پیش از نوشتن ساخته می‌شود
+    # (درس زندهٔ ۲۰۲۶-۱۲-۲۹: دیمن با FileNotFoundError می‌مُرد چون STORE غایب بود).
+    os.makedirs(STORE, exist_ok=True)
     with open(LOG, "a") as f:
         f.write(f"{time.strftime('%H:%M:%S')} {m}\n")
 
