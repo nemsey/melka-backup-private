@@ -149,6 +149,14 @@ export const useAppStore = create<AppState>()(
                 const wanted = new URLSearchParams(window.location.search).get("tile");
                 if (wanted) {
                   const { tileRegistry } = await import("@/core/tiles/tile-registry");
+                  // DIR-CUSTOMERS-TILE-001 — ترمیم مسابقهٔ پیوند عمیق (شکست دومین ?tile=):
+                  // رجیستری فقط با رندر DashboardShell (import bootstrap) پُر می‌شود؛ اگر نشست
+                  // سریع معتبر شود، جست‌وجوی کاشی پیش از ثبت رجیستری می‌بُرد و پیوند عمیق
+                  // بی‌صرفا نادیده گرفته می‌شد (اولین ناوبری از کشِ همان صفحه شانس داشت).
+                  // درمان ریشه‌ای: اگر رجیستری هنوز خالی است، خودِ bootstrap را می‌آوریم.
+                  if (tileRegistry.size === 0) {
+                    await import("@/core/tiles/bootstrap");
+                  }
                   const role = res.user.role === "OWNER" ? "OWNER" : "CONSULTANT";
                   const tile = tileRegistry.get(wanted);
                   const visible = tile && tileRegistry.listAll(role).some((t) => t.id === wanted);
