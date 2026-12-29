@@ -1,0 +1,27 @@
+{
+  "directive": "سادساً شورا ۲۰۲۶-۱۲-۳۰ — پاک‌سازی کل ثبت‌های مشتریان برای شروع تازهٔ مالک",
+  "at": "2026-12-29T19:30:04",
+  "backup": "/home/z/my-project/backups/custom-before-council-purge-001.db",
+  "backupBytes": 883900416,
+  "deleted": {
+    "cases": 11,
+    "actions": 29
+  },
+  "after": {
+    "cases": 0,
+    "actions": 0
+  },
+  "journalsArchived": [
+    {
+      "path": "/home/z/my-project/db/custom.db.customer-follow-journal.jsonl",
+      "archived_to": "/home/z/my-project/db/custom.db.customer-follow-journal.jsonl.pre-purge-2026-12-29T19:30:04.bak",
+      "lines": 52
+    },
+    {
+      "path": "/home/z/my-project/upload/.data/custom.db.customer-follow-journal.jsonl",
+      "archived_to": "/home/z/my-project/upload/.data/custom.db.customer-follow-journal.jsonl.pre-purge-2026-12-29T19:30:04.bak",
+      "lines": 58
+    }
+  ],
+  "integrityCheck": "ok"
+}
