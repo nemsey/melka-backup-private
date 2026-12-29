@@ -1,0 +1,28 @@
+{
+ "task": "PN-016 — گارد audit-user-roles",
+ "at": "2026-12-29T08:37:09.162701+00:00",
+ "checks": [
+  {
+   "check": "نقش معتبر + قانون مالک + شناسهٔ یکتا",
+   "users": 5
+  },
+  {
+   "check": "یکتایی شناسه‌ها",
+   "duplicateCodes": 0,
+   "duplicateMobiles": 0
+  },
+  {
+   "check": "رجیستری مالک env",
+   "codes": [
+    "410031320"
+   ]
+  },
+  {
+   "check": "نشست‌های OWNER زنده",
+   "count": 722
+  }
+ ],
+ "totalUsers": 5,
+ "violations": [],
+ "verdict": "PASS"
+}

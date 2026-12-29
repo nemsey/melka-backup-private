@@ -59,6 +59,11 @@ UNION_TABLES = [
     "TransactionRecord", "TransactionEnrichment", "ContractRecord",
     "CustomerRecord", "VisitRecord", "InteractionRecord",
     "SpecialPropertyRecord", "RequestEventRecord", "PriceIndexHistory",
+    # DIR-CUSTOMERS-TILE-001 (دستور مالک ۲۰۲۶-۱۲-۲۹ — احیای ستون «ثبت» + کاشی «مشتریان»):
+    # موتور پیگیری مشتریان. هر دو جدول رکوردِ داده‌اند (فقط-افزوده · بدون FK) و
+    # پس از هر ریست باید از لایه‌های پایدار بازگردانده شوند — بدون این، ثبت‌های
+    # مشتریان در ریستِ «بوت‌استرپ از پشتیبان کهنه» گم می‌شدند (نکتهٔ بسیار مهم ۲).
+    "CustomerCaseRecord", "CustomerActionRecord",
     "RefListCache", "DivarAd", "DivarRejectLog", "DivarScanLog",
     "InstagramPostLog", "CommissionCalcLog", "LookupLog", "OpportunityAlert",
     # حسابرسی و تصمیم‌ها (append-only)

@@ -161,18 +161,20 @@ describe("PN-020 §ب — M2: رنگی سه ستون + سال بدون کاما 
     expect(M2_SRC).not.toMatch(/faNumber\(r\.buildYear(From|To)\)/);
   });
 
-  test("ب-۶) [DIR-TILES-PURGE-CUST-001] تاریخ ثبت آخرین ستون داده‌ای + اطلاعات ماقبل آخر؛ ستون «ثبت» حذف فراکامل شد؛ بدون یادداشت", () => {
+  test("ب-۶) [DIR-CUSTOMERS-TILE-001 · احیا] تاریخ ثبت آخرین ستون داده‌ای + اطلاعات ماقبل آخر؛ ستون «ثبت مشتری» میان قیمت و مناطق؛ بدون یادداشت", () => {
     // سرستون‌ها (تک-tenant — PN-059): «اطلاعات» آخرین ستون؛ «یادداشت» حذف شد
-    // DIR-TILES-PURGE-CUST-001 (گام اول مالک ۱۴۰۵/۱۰/۰۴ — حذف فراکامل بی کم و کاست):
-    // ستون «ثبت» به‌طور کامل از فهرست حذف شد — قیمت اکنون مستقیماً پیش از مناطق است.
+    // DIR-TILES-PURGE-CUST-001 ستون ثبت را حذف کرده بود ← DIR-CUSTOMERS-TILE-001
+    // (احیا — دستور مالک ۲۰۲۶-۱۲-۲۹ · نکتهٔ بسیار مهم ۳): ستون «ثبت مشتری» (اولین
+    // پروسهٔ اقدام — یک‌ضربه، بدون تایپ) میان «قیمت» و «مناطق» بازگشت.
     {
       const headers = heads(M2_SRC, "tabriz");
       expect(headers.length).toBeGreaterThan(10);
       expect(headers[headers.length - 1]).toBe("اطلاعات");
       expect(headers[headers.length - 2]).toBe("تاریخ ثبت");
       expect(headers).not.toContain("یادداشت");
-      expect(headers).not.toContain("ثبت"); // ستون ثبت حذف شد — بی کم و کاست
-      expect(headers.indexOf("مناطق")).toBe(headers.indexOf("قیمت") + 1); // مناطق بلافاصله پس از قیمت
+      expect(headers).toContain("ثبت مشتری"); // DIR-CUSTOMERS-TILE-001: احیای ستون ثبت
+      expect(headers.indexOf("ثبت مشتری")).toBe(headers.indexOf("قیمت") + 1); // بلافاصله پس از قیمت
+      expect(headers.indexOf("مناطق")).toBe(headers.indexOf("ثبت مشتری") + 1); // مناطق پس از ثبت مشتری
     }
   });
 

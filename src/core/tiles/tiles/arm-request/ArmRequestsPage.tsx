@@ -4,9 +4,12 @@
  * کاشی «درخواست ملک تبریز» — صفحه داخلی (P6.5-10 + P6521/M2 + P6530/گام ۲)
  * ------------------------------------------------------
  * فهرست ستون‌ها (PN-020/گام اول-ب — چهار اصلاح مالک · DIR-EXPERT-PHONE-001 ·
- * DIR-TILES-PURGE-CUST-001 — ستون «ثبت» به‌طور کامل حذف شد · گام اول مالک ۱۴۰۵/۱۰/۰۴):
+ * DIR-TILES-PURGE-CUST-001 — ستون «ثبت» حذف شده بود ← DIR-CUSTOMERS-TILE-001 (احیا —
+ * دستور مالک ۲۰۲۶-۱۲-۲۹ · نکتهٔ بسیار مهم ۳): ستون «ثبت مشتری» با طراحی تازه بازگشت):
  *   ردیف · کد درخواست · کارشناس (نام + موبایل زیر نام — ثانیاً دستور مالک) · شعبه · متقاضی (نام + موبایل زیر نام) ·
  *   قیمت از...تا... (کاما + تومان) ·
+ *   ثبت مشتری (DIR-CUSTOMERS-TILE-001 — اولین پروسهٔ اقدام: یک‌ضربه، بدون تایپ؛
+ *   با ثبت، مشتری در کاشی «مشتریان» ایجاد می‌شود) ·
  *   مناطق (نکته ۲ — فقط نام مناطق؛
  *   >۳ منطقه = فایل مناطق P6526/ب) · نوع ملک · دسته‌بندی ·
  *   وضعیت (شش‌حالته) · سند · نوع ساخت · جهت · فوریت ·
@@ -45,7 +48,7 @@ import { JalaliDatePicker } from "@/components/ui/jalali-date-picker";
 import { useToast } from "@/hooks/use-toast";
 import {
   Loader2, RotateCcw, Search, ClipboardList, Phone, Hash, CheckCircle2, Zap, FileSpreadsheet,
-  Landmark, Banknote, Tag, CalendarDays, Network, Filter, Building2, Home, Globe,
+  Landmark, Banknote, Tag, CalendarDays, Network, Filter, Building2, Home, Globe, UserPlus, UserRoundCheck, Sparkles,
 } from "lucide-react";
 import { AgentPanel } from "@/components/app/AgentPanel";
 import { KpiCard, type KpiBreakdownItem, ExcelImportButton, FilterChip, FilterGroup, AreaLineFilter, type AreaLineSelection } from "@/components/app/shared";
@@ -53,7 +56,7 @@ import { KpiCard, type KpiBreakdownItem, ExcelImportButton, FilterChip, FilterGr
 import { InfoButton } from "@/components/info/InfoButton";
 // PN-011 ثالثاً — شعبه چندانتخابی چیپی؛ Select تک‌انتخابی حذف شد
 import type { TilePageProps } from "@/core/tiles/tile-contract";
-import { api, downloadExcelByTicket } from "@/lib/client/api";
+import { api, ApiClientError, downloadExcelByTicket } from "@/lib/client/api";
 import { faDigits, tehranDayStartMs } from "@/lib/jalali";
 import { faDateTime, faNumber, faAmountFull, formatPriceInput, parsePriceInput, compactRequestCode, isUuidRequestCode } from "@/lib/format";
 // P6547/گام پنجم-ب — نظام رنگ متمایز هر مقدار + هارمونی فیلتر↔فهرست
@@ -76,6 +79,19 @@ import { AreasFileCell } from "./AreasFileCell";
 import { SideFileCell, parseNameList } from "./SideFileCell";
 // DIR-TILES-PURGE-CUST-001 (گام اول مالک ۱۴۰۵/۱۰/۰۴ — حذف فراکامل): ستون «ثبت» و
 // دیالوگ ثبت به‌طور کامل از این فهرست حذف شدند — بی کم و کاست.
+
+// DIR-TILES-PURGE-CUST-001 — ستون «ثبت» حذف شده بود ← DIR-CUSTOMERS-TILE-001 (احیا —
+// دستور مالک ۲۰۲۶-۱۲-۲۹ · نکتهٔ بسیار مهم ۳): ستون «ثبت مشتری» با طراحی تازه بازگشت —
+// اولین پروسهٔ اقدام: یک‌ضربه و بدون تایپ؛ با ثبت، مشتری در کاشی «مشتریان» ایجاد می‌شود
+// (ژورنال بقای زنجیره‌هش + بازپخش خوددرمان — مقاوم در برابر ریست سرور).
+
+/** نرمال‌سازی موبایل — همان منطق سرور (۰۹ + ۱۰ رقم) برای تطبیق مجموعهٔ ثبت‌شده‌ها */
+function normMobile(raw: string): string {
+  const d = raw.replace(/\D/g, "");
+  if (d.startsWith("98") && d.length === 12) return `0${d.slice(2)}`;
+  if (d.startsWith("9") && d.length === 10) return `0${d}`;
+  return d;
+}
 
 interface RequestRow {
   id: string;
@@ -247,6 +263,60 @@ export function ArmRequestsPage({ settings, onSettingsChange: _osc, userRole, on
   const autoSliceCount = useRef(0);
   const autoSliceBusy = useRef(false);
   const showTitles = settings.showTitles !== false;
+
+  // ===================== DIR-CUSTOMERS-TILE-001 — ستون «ثبت مشتری» =====================
+  /** مجموعهٔ موبایل‌های ثبت‌شده در کاشی مشتریان — برای وضعیت ستون «ثبت» هر ردیف */
+  const [registeredMobiles, setRegisteredMobiles] = useState<Set<string>>(new Set());
+  /** ردیفِ در حال ثبت (بازخورد دکمه) */
+  const [registeringId, setRegisteringId] = useState<string | null>(null);
+  const openTile = useAppStore((s) => s.openTile);
+
+  const loadRegistered = useCallback(async () => {
+    try {
+      const res = await api<{ registeredMobiles: string[] }>("/api/customer-follow");
+      setRegisteredMobiles(new Set(res.registeredMobiles));
+    } catch {
+      /* بهترین-تلاش — ستون ثبت با حالت «ثبت‌نشده» می‌ماند */
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadRegistered();
+  }, [loadRegistered]);
+
+  /** «ثبت مشتری» — اولین پروسهٔ اقدام: یک‌ضربه، بدون تایپ؛ مشتری در کاشی «مشتریان» ایجاد می‌شود */
+  const registerCustomer = useCallback(
+    async (r: RequestRow) => {
+      if (!r.customerMobile || r.customerMobile.replace(/\D/g, "").length < 10) {
+        toast({
+          title: "موبایل متقاضی ثبت نشده",
+          description: "برای ساخت پروندهٔ پیگیری، موبایل مشتری لازم است — این ردیف هنوز «در نوبت تکمیل از سامانه» است.",
+          variant: "destructive",
+        });
+        return;
+      }
+      setRegisteringId(r.id);
+      try {
+        const res = await api<{ ok: boolean; created: boolean; message: string; mobile: string }>(
+          "/api/customer-follow",
+          { method: "POST", body: { op: "register", requestId: r.id } },
+        );
+        setRegisteredMobiles((prev) => new Set(prev).add(res.mobile));
+        toast({
+          title: res.created ? "مشتری ثبت شد" : "این مشتری از قبل ثبت بود",
+          description: res.created
+            ? "پرونده در کاشی «مشتریان» ایجاد شد — پیگیری اولیه: تماس آشنایی، فردا (خودکار)."
+            : res.message,
+        });
+      } catch (err) {
+        const e = err as ApiClientError;
+        toast({ title: "ثبت مشتری ناموفق", description: e.message, variant: "destructive" });
+      } finally {
+        setRegisteringId(null);
+      }
+    },
+    [toast],
+  );
 
   const load = useCallback(async () => {
     const params = new URLSearchParams();
@@ -1004,8 +1074,9 @@ export function ArmRequestsPage({ settings, onSettingsChange: _osc, userRole, on
                     <TableHead className="min-w-36">متقاضی</TableHead>
                     {/* P6546/گام پنجم-ت-۴ — ستون قیمت و قالب از/تا · ملکتون: بودجه خرید */}
                     <TableHead className="min-w-40">{"قیمت"}</TableHead>
-                    {/* DIR-TILES-PURGE-CUST-001 (گام اول مالک ۱۴۰۵/۱۰/۰۴ — حذف فراکامل):
-                        ستون «ثبت» از فهرست درخواست به‌طور کامل حذف شد — بی کم و کاست. */}
+                    {/* DIR-CUSTOMERS-TILE-001 (احیا — نکتهٔ بسیار مهم ۱ و ۳): ستون «ثبت مشتری» —
+                        اولین پروسهٔ اقدام؛ با ثبت، مشتری در کاشی «مشتریان» ایجاد می‌شود */}
+                    <TableHead className="min-w-32">ثبت مشتری</TableHead>
                     {/* PN-046/گام اول-۱ — ملکتون: بودجهٔ رهن و اجاره (هر دو از دادهٔ واقعی CRM پُر) */}
                     
                     <TableHead className="min-w-36">مناطق</TableHead>
@@ -1157,8 +1228,41 @@ export function ArmRequestsPage({ settings, onSettingsChange: _osc, userRole, on
                             <span className="text-muted-foreground text-[10px]">در نوبت تکمیل</span>
                           )}
                         </TableCell>
-                        {/* DIR-TILES-PURGE-CUST-001 (گام اول مالک ۱۴۰۵/۱۰/۰۴ — حذف فراکامل):
-                            سلول ستون «ثبت» (آخرین ثبت + دکمهٔ ثبت) به‌طور کامل حذف شد — بی کم و کاست. */}
+                        {/* DIR-CUSTOMERS-TILE-001 (احیا — نکتهٔ بسیار مهم ۱ و ۳): سلول ستون «ثبت مشتری» —
+                            یک‌ضربه و بدون تایپ: ثبت ← مشتری در کاشی مشتریان؛ ثبت‌شده ← پرش مستقیم به پیگیری همان مشتری */}
+                        <TableCell className="whitespace-nowrap">
+                          {!r.customerMobile || r.customerMobile.replace(/\D/g, "").length < 10 ? (
+                            <span className="text-[10px] text-muted-foreground" title="موبایل متقاضی هنوز از سامانه نرسیده — در نوبت تکمیل">
+                              موبایل ندارد
+                            </span>
+                          ) : registeredMobiles.has(normMobile(r.customerMobile)) ? (
+                            <div className="flex flex-col items-center gap-1">
+                              <Badge className="gap-1 text-[9px] bg-teal-100 text-teal-800 dark:bg-teal-950 dark:text-teal-300" title="پروندهٔ پیگیری این مشتری در کاشی «مشتریان» فعال است">
+                                <UserRoundCheck className="w-3 h-3" aria-hidden /> در پیگیری
+                              </Badge>
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                className="h-7 px-2 gap-1 text-[10px]"
+                                onClick={() => openTile("customers", null, { mobile: normMobile(r.customerMobile!) })}
+                                title="رفتن به کاشی مشتریان — ثبت اقدام/نتیجه برای همین مشتری"
+                              >
+                                <Sparkles className="w-3 h-3" aria-hidden /> ثبت اقدام
+                              </Button>
+                            </div>
+                          ) : (
+                            <Button
+                              size="sm"
+                              className="h-8 gap-1 text-[10px] bg-gradient-to-l from-teal-600 to-cyan-500 text-white hover:from-teal-700 hover:to-cyan-600"
+                              disabled={registeringId === r.id}
+                              onClick={() => void registerCustomer(r)}
+                              title="اولین پروسهٔ اقدام — با یک ضربه، پروندهٔ پیگیری این مشتری در کاشی «مشتریان» ساخته می‌شود"
+                            >
+                              {registeringId === r.id ? <Loader2 className="w-3 h-3 animate-spin" aria-hidden /> : <UserPlus className="w-3 h-3" aria-hidden />}
+                              ثبت مشتری
+                            </Button>
+                          )}
+                        </TableCell>
                         {/* PN-046/گام اول-۱ — ملکتون: بودجهٔ رهن/اجاره از CRM (هر دو از دادهٔ واقعی پُر) */}
                         
                         {/* ۷ — مناطق (نکته ۲: فقط نام مناطق؛ >۳ = فایل مناطق P6526/ب) */}

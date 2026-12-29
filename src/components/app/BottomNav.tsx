@@ -18,7 +18,7 @@
  * · Safe-area (نوار iOS) · اندازهٔ تاچ ≥ ۴۴px · ARIA (nav + aria-current).
  */
 
-import { Building2, ClipboardList, FileCheck2, Radar, Settings2, Users } from "lucide-react";
+import { Building2, ClipboardList, FileCheck2, Radar, Settings2, Users, UserRoundCheck } from "lucide-react";
 import { useAppStore } from "@/lib/client/store";
 import { haptic } from "@/lib/haptics";
 import type { LucideIcon } from "lucide-react";
@@ -27,7 +27,9 @@ const ITEMS: { id: string; label: string; icon: LucideIcon; activeClass: string 
   { id: "file-finder", label: "فایل‌یابی", icon: Radar, activeClass: "text-sec-finder-700 dark:text-sec-finder-300" },
   { id: "arm-listings", label: "آگهی", icon: Building2, activeClass: "text-sec-m1-700 dark:text-sec-m1-300" },
   { id: "arm-requests", label: "درخواست", icon: ClipboardList, activeClass: "text-sec-m2-700 dark:text-sec-m2-300" },
-  // DIR-TILES-PURGE-CUST-001 — آیتم «مدیریت مشتری» حذف شد (گام اول مالک ۱۴۰۵/۱۰/۰۴ — حذف فراکامل بی کم و کاست)
+  // DIR-CUSTOMERS-TILE-001 (احیا — دستور مالک ۲۰۲۶-۱۲-۲۹): آیتم «مشتریان» —
+  // موتور پیگیری مشتریان (پس از درخواست، چون زنجیرهٔ کاری از ستون «ثبت» همان‌جا شروع می‌شود)
+  { id: "customers", label: "مشتریان", icon: UserRoundCheck, activeClass: "text-teal-700 dark:text-teal-300" },
   { id: "transactions-contracts", label: "معاملات", icon: FileCheck2, activeClass: "text-sec-m3-700 dark:text-sec-m3-300" },
   { id: "experts", label: "کارشناسان", icon: Users, activeClass: "text-sec-m4-700 dark:text-sec-m4-300" },
   // DIR-TILES-DELETE-001 — آیتم «تطبیق» حذف شد (دستور مالک — حذف فراکامل کاشی تطبیق)

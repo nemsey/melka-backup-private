@@ -21,7 +21,7 @@ export const expertsTile = defineTile({
   icon: Users,
   accent: "m4",
   component: withFourListsChrome("experts", "experts")(lazyPage(() => import("./ExpertsPage"))),
-  order: 5, // DIR-FF-TILE-003 (دستور مالک ۱۴۰۵/۰۸/۳۰) — ترتیب هشت‌تایی هوم: کارشناسان پنجم
+  order: 6, // DIR-CUSTOMERS-TILE-001 (۲۰۲۶-۱۲-۲۹) — کارشناسان ششم شد (مشتریان چهارم نشست)
   agent: {
     tileId: "experts",
     insightDomains: ["COMPOSITION", "ACTIVITY", "GROWTH", "NETWORK", "RISK"],

@@ -73,7 +73,7 @@ describe("PN-016 · مدل دامنهٔ کاربران", () => {
   test("ماتریس پیش‌فرض: EXPERT پنج کاشیِ قابل‌مدیریت با خواندن/نوشتن/خروجی — بدون حذف/همگام", async () => {
     const { defaultPermissionsForRole } = await import("@/lib/users/user-model");
     const expert = defaultPermissionsForRole("EXPERT");
-    expect(expert.length).toBe(5); // DIR-TILES-PURGE-CUST-001: پنج کاشی (تطبیق و مدیریت مشتری حذف شدند)
+    expect(expert.length).toBe(6); // DIR-CUSTOMERS-TILE-001 (احیا — ۲۰۲۶-۱۲-۲۹): شش کاشی (مشتریان بازگشت)
     for (const p of expert) {
       expect(p.canRead).toBe(true);
       expect(p.canWrite).toBe(true);
@@ -86,7 +86,7 @@ describe("PN-016 · مدل دامنهٔ کاربران", () => {
   test("ماتریس پیش‌فرض: VIEWER فقط خواندن · GUEST هیچ", async () => {
     const { defaultPermissionsForRole } = await import("@/lib/users/user-model");
     const viewer = defaultPermissionsForRole("VIEWER");
-    expect(viewer.length).toBe(5); // DIR-FF-TILE-003 + DIR-TILES-PURGE-CUST-001: پنج کاشی (تطبیق و مدیریت مشتری حذف)
+    expect(viewer.length).toBe(6); // DIR-CUSTOMERS-TILE-001 (احیا — ۲۰۲۶-۱۲-۲۹): شش کاشی (مشتریان بازگشت)
     expect(viewer.every((p) => p.canRead && !p.canWrite && !p.canDelete && !p.canExport && !p.canSync)).toBe(true);
     expect(defaultPermissionsForRole("GUEST")).toHaveLength(0);
   });
@@ -123,7 +123,7 @@ describe("PN-016 · resolveAllowedTiles با رجیستری User", () => {
     expect(r1.tiles).toContain("file-finder");
     expect(r1.tiles).not.toContain("learning-tier");
     expect(r1.tiles).not.toContain("smart-matching"); // DIR-TILES-DELETE-001
-    expect(r1.tiles.length).toBe(5); // DIR-FF-TILE-003 + DIR-TILES-PURGE-CUST-001: پنج کاشی قابل‌مدیریت
+    expect(r1.tiles.length).toBe(6); // DIR-CUSTOMERS-TILE-001 (احیا — ۲۰۲۶-۱۲-۲۹): شش کاشی قابل‌مدیریت
 
     // بدون رکورد → رفتار قدیمی (PersonnelAccess خالی) = none
     const r2 = await resolveAllowedTiles("CONSULTANT", "960099");
@@ -196,7 +196,7 @@ describe("PN-016 · resolvePersonnelLoginUser", () => {
     expect(r.legacyRole).toBe("CONSULTANT");
     expect(r.isNewlyProvisioned).toBe(true);
     const perms = await db.userPermission.findMany({ where: { userId: r.user.id } });
-    expect(perms.length).toBe(5); // VIEWER: همهٔ کاشی‌های قابل‌مدیریت فقط-خواندن (۵ مانده پس از حذف تطبیق و مدیریت مشتری)
+    expect(perms.length).toBe(6); // DIR-CUSTOMERS-TILE-001 (احیا — ۲۰۲۶-۱۲-۲۹): شش کاشی (مشتریان بازگشت)
   });
 
   test("کاربر غیرفعال → isActive=false (روت ورود باید 403 بدهد)", async () => {
@@ -277,7 +277,7 @@ describe("PN-016 · مرز روت‌های مدیریت کاربران", () => {
     const body = await res.json();
     expect(body.ok).toBe(true);
     expect(Array.isArray(body.rows)).toBe(true);
-    expect(body.registry.length).toBe(5); // DIR-FF-TILE-003 + DIR-TILES-PURGE-CUST-001: ۵ کاشی رجیستری مانده
+    expect(body.registry.length).toBe(6); // DIR-CUSTOMERS-TILE-001 (احیا — ۲۰۲۶-۱۲-۲۹): ۶ کاشی رجیستری (مشتریان بازگشت)
     expect(body.roles.map((r: { id: string }) => r.id)).toEqual(["OWNER", "MANAGER", "EXPERT", "VIEWER", "GUEST"]);
   });
 
@@ -294,7 +294,7 @@ describe("PN-016 · مرز روت‌های مدیریت کاربران", () => {
     TEST_USERS.push(body.user.id);
     expect(body.user.role).toBe("MANAGER");
     const perms = await db.userPermission.findMany({ where: { userId: body.user.id } });
-    expect(perms.length).toBe(5); // MANAGER: همهٔ کاشی‌های قابل‌مدیریت (۵ مانده پس از حذف تطبیق و مدیریت مشتری)
+    expect(perms.length).toBe(6); // DIR-CUSTOMERS-TILE-001 (احیا — ۲۰۲۶-۱۲-۲۹): شش کاشی (مشتریان بازگشت)
 
     // نقش مالک env از POST نمی‌تواند کم شود (قانون هویت دوگانه)
     await db.user.deleteMany({ where: { personnelCode: "410099950" } });

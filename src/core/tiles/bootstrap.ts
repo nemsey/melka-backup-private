@@ -35,9 +35,14 @@ import "@/core/tiles/tiles/experts";
 // دادهٔ مشتریان و ماژول‌های تحلیلی در پایگاه/کتابخانه ماندگارند (قانون دادهٔ مقدس)
 import "@/core/tiles/tiles/arm-listing";
 import "@/core/tiles/tiles/arm-request";
-// DIR-TILES-PURGE-CUST-001 (گام اول مالک ۱۴۰۵/۱۰/۰۴): کاشی «مدیریت مشتری» و ستون «ثبت»
-// فهرست درخواست به‌طور کامل حذف شدند (حذف تمام آثار — عین الگوی M5/M6/M7).
-// ژورنال بقا خالی بود و صفر ردیف ثبت در DB وجود داشت — هیچ دادهٔ مقدسی حذف نشد (قانون دادهٔ مقدس).
+// DIR-CUSTOMERS-TILE-001 (دستور مالک ۲۰۲۶-۱۲-۲۹ · نکتهٔ بسیار مهم ۳ — احیا):
+// کاشی «مشتریان» با طراحی تازه بازگشت — موتور پیگیری بر پایهٔ تقاضاهای فهرست
+// درخواست (ستون «ثبت» ← ثبت مشتری ← پیگیری روزانه). حکم حذف DIR-TILES-PURGE-CUST-001
+// با حکم تازهٔ احیای مالک جایگزین شد؛ درس آن مرحله (اتلاف داده در ریست) این‌بار
+// ریشه‌ای درمان شد: ژورنال بقای زنجیره‌هش سه‌مقصد + بازپخش خوددرمان + پوشش UNION.
+import "@/core/tiles/tiles/customers";
+// (حکم حذف DIR-TILES-PURGE-CUST-001 با حکم احیای تازهٔ مالک — ۲۰۲۶-۱۲-۲۹ — جایگزین شد؛
+// سند کامل در گزارش DIR-CUSTOMERS-TILE-001)
 import "@/core/tiles/tiles/settings";
 // DIR-FF-TILE-003 (دستور مالک ۱۴۰۵/۰۸/۳۰) — کاشی «تغییرات»: ایجاد و انجام
 // تغییرات در کدآگهی و کد درخواست سامانه ARM طبق نظر مالک (شناخت ۰۹۹) +
@@ -51,6 +56,8 @@ export { transactionsContractsTile } from "@/core/tiles/tiles/transactions-contr
 export { expertsTile } from "@/core/tiles/tiles/experts";
 export { armListingTile } from "@/core/tiles/tiles/arm-listing";
 export { armRequestTile } from "@/core/tiles/tiles/arm-request";
+// DIR-CUSTOMERS-TILE-001 — صادرات کاشی «مشتریان» (احیا — دستور مالک ۲۰۲۶-۱۲-۲۹)
+export { customersTile } from "@/core/tiles/tiles/customers";
 // DIR-TILES-PURGE-CUST-001 — صادرات کاشی «مدیریت مشتری» حذف شد (customerMgmtTile —
 // حذف تمام آثار؛ الگوی M5/M6/M7: داده/موتور ماندگار، فقط کاشی و تنظیماتش حذف)
 // DIR-TILES-DELETE-001 — صادرات کاشی «تطبیق» حذف شد (smartMatchingTile — حذف نما؛

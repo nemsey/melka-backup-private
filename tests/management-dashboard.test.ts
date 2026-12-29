@@ -28,6 +28,7 @@ const ROOT_EXPECTED = [
   "file-finder",            // فایل‌یابی (بازسازی — تمام ظرفیت‌های مغز + تمام‌ظرفیت ترموکس)
   "arm-listings",            // آگهی (M1)
   "arm-requests",            // درخواست (M2)
+  "customers",               // مشتریان — موتور پیگیری (DIR-CUSTOMERS-TILE-001 · احیا ۲۰۲۶-۱۲-۲۹)
   "transactions-contracts",  // معاملات (M3)
   "experts",                 // کارشناسان (M4)
   "changes",                 // تغییرات
@@ -39,6 +40,7 @@ const TITLES_EXPECTED: Record<string, string> = {
   "file-finder": "فایل یابی",
   "arm-listings": "آگهی",
   "arm-requests": "درخواست",
+  "customers": "مشتریان",
   "transactions-contracts": "معاملات",
   "experts": "کارشناسان",
   "changes": "تغییرات",
@@ -50,7 +52,7 @@ describe("معماری هوم یک‌پارچه (PN-038 + PN-086 + DIR-FF-TILE-0
     await import("@/core/tiles/bootstrap");
   });
 
-  test("DIR-FF-TILE-003 + DIR-TILES-PURGE-CUST-001 — هوم: هفت کاشی ریشه به ترتیب الزامی مالک (فایل‌یابی ← آگهی ← درخواست ← معاملات ← کارشناسان ← تغییرات ← تنظیمات)", async () => {
+  test("DIR-FF-TILE-003 + DIR-CUSTOMERS-TILE-001 — هوم: هشت کاشی ریشه به ترتیب الزامی مالک (فایل‌یابی ← آگهی ← درخواست ← مشتریان ← معاملات ← کارشناسان ← تغییرات ← تنظیمات)", async () => {
     const { tileRegistry } = await import("@/core/tiles/tile-registry");
     const root = tileRegistry.listRoot("OWNER").map((t) => t.id);
     expect(root).toEqual(ROOT_EXPECTED);

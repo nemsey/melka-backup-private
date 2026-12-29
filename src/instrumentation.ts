@@ -120,6 +120,28 @@ export async function register(): Promise<void> {
     });
   }
 
+  // ---------- ۱-پ۲) DIR-CUSTOMERS-TILE-001 (نکتهٔ بسیار مهم ۲): بازپخش خوددرمان ژورنال بقا ----------
+  // موتور پیگیری مشتریان (کاشی «مشتریان» + ستون «ثبت» M2) ژورنالِ فقط-افزودهٔ
+  // زنجیره‌هش دارد (db/ + قلعهٔ بقا). در هر بوت، هر خط ژورنالِ غایب در DB با
+  // همان شناسه/زمان اصلی دوباره درج می‌شود (ایدمپوتنت) — یعنی حتی اگر ریست،
+  // DB را به پشتیبان کهنه برگرداند، ثبت‌ها و پیگیری‌های مشتریان برمی‌گردند.
+  // شکست هرگز بوت را نمی‌شکند (نخستین GET هم ensureReplayedOnce را اجرا می‌کند).
+  {
+    try {
+      const { runReplay } = await import("@/lib/customer-follow/replay");
+      await runReplay();
+    } catch (e) {
+      const { logEvent: logR } = await import("@/lib/logger");
+      logR({
+        level: "warn",
+        category: "system",
+        operation: "customer-follow-replay-boot",
+        status: "fail",
+        detail: { error: String(e) },
+      });
+    }
+  }
+
   // ---------- ۱-ت) PN-066: همگام‌سازی هش کدمستر env → AppMeta ----------
   // پایان حلقهٔ ری‌استارت ۳۲ثانیه‌ای (ریشهٔ بی‌ثباتی ۲۰۲۶-۱۱-۰۳): بوت پس از
   // ریست DB تازه با masterCodeHash=NULL دارد؛ auto-recovery آن را «تخریب»

@@ -239,6 +239,52 @@ describe("CONSTITUTION-2.1 · دستور ۲ — بازنشستی ژورنال «
     // این تست سندی تاریخی است: حذف، بدون از دست رفتن حتی یک نوشتهٔ مالک انجام شد.
     expect(true).toBe(true);
   });
+
+  /* ═══════════ DIR-CUSTOMERS-TILE-001 (احیا — دستور مالک ۲۰۲۶-۱۲-۲۹) ═══════════
+   * حکم تازهٔ مالک (نکتهٔ بسیار مهم ۳): «ستون ثبت در فهرست درخواست و کاشی مشتریان
+   * که در مراحل قبل ایجاد شده بود احیا و براساس درخواست تکمیل‌شده اقدام گردد» —
+   * با درمان ریشه‌ای مشکل ریست (نکتهٔ بسیار مهم ۲): ژورنال بقای زنجیره‌هش سه‌مقصد
+   * (db/ + قلعهٔ upload/.data/ — fsync پیش از پاسخ) + بازپخش خوددرمان بوت/خواندن +
+   * پوشش UNION رستاخیز + بدون FK به RequestRecord (درس cascade نسل قبل) + صفر DELETE.
+   * گارد ۲-۰ بالا (نام‌های نسل حذف‌شده) پابرجاست؛ گارد ۲-۲ زیر زیرسیستم تازه را قفل می‌کند. */
+  test("۲-۲ احیای DIR-CUSTOMERS-TILE-001: زیرسیستم تازه (کاشی مشتریان + ستون ثبت M2 + بقای ریست) زنده و کامل است", () => {
+    // کتابخانه‌های موتور پیگیری — نام‌گذاری تازه (نه احیای نام‌های حذف‌شده)
+    expect(has("src/lib/customer-follow/types.ts")).toBe(true);
+    expect(has("src/lib/customer-follow/engine.ts")).toBe(true);
+    expect(has("src/lib/customer-follow/journal.ts")).toBe(true);
+    expect(has("src/lib/customer-follow/replay.ts")).toBe(true);
+    expect(has("src/lib/customer-follow/store.ts")).toBe(true);
+    // روت API — صفر DELETE (حذف رکورد محال — نکتهٔ بسیار مهم ۲)
+    const route = read("src/app/api/customer-follow/route.ts");
+    expect(has("src/app/api/customer-follow/route.ts")).toBe(true);
+    expect(route).not.toMatch(/export\s+async\s+function\s+DELETE/);
+    expect(route).toContain("op=register");
+    expect(route).not.toContain("op=delete");
+    // کاشی مشتریان + ثبت در رجیستری/ناوبری/دسترسی
+    expect(has("src/core/tiles/tiles/customers/index.ts")).toBe(true);
+    expect(has("src/core/tiles/tiles/customers/CustomersPage.tsx")).toBe(true);
+    expect(read("src/core/tiles/bootstrap.ts")).toContain('import "@/core/tiles/tiles/customers"');
+    expect(read("src/components/app/BottomNav.tsx")).toContain('"customers"');
+    expect(read("src/lib/access/personnel-access.ts")).toContain('{ id: "customers"');
+    // ستون «ثبت مشتری» فهرست درخواست M2 (احیا — نام تازه، نه custLog)
+    const m2 = read("src/core/tiles/tiles/arm-request/ArmRequestsPage.tsx");
+    expect(m2).toContain("ثبت مشتری");
+    expect(m2).toContain("registerCustomer");
+    expect(m2).toContain('"/api/customer-follow"');
+    // بقای ریست: ژورنال زنجیره‌هش + بازپخش بوت + پوشش UNION
+    expect(read("src/lib/customer-follow/journal.ts")).toContain("fs.fsyncSync");
+    expect(read("src/lib/customer-follow/journal.ts")).toContain("fortressJournalPath");
+    expect(read("src/lib/customer-follow/journal.ts")).toContain("upload/.data");
+    expect(read("src/lib/customer-follow/replay.ts")).toContain("ensureReplayedOnce");
+    expect(read("src/instrumentation.ts")).toContain("customer-follow/replay");
+    expect(read("scripts/pn050/merge_union.py")).toContain('"CustomerCaseRecord"');
+    expect(read("scripts/pn050/merge_union.py")).toContain('"CustomerActionRecord"');
+    // بدون FK (درس cascade): اسکیمای پیگیری نباید رابطهٔ onDelete داشته باشد
+    const schema = read("prisma/schema.prisma");
+    const actionBlock = schema.slice(schema.indexOf("model CustomerActionRecord"), schema.indexOf("model AgentMemory"));
+    expect(actionBlock).not.toContain("onDelete");
+    expect(actionBlock).not.toContain("@relation");
+  });
 });
 
 /* ═══════════ دستور ۳ · ترمیم P-۱ — رستاخیز <۶۰ ثانیه ═══════════ */

@@ -438,7 +438,7 @@ model DivarAd {
   /// DIR-FF-WATCH-001 — ارجاع فایل به بخش «تحت نظر» (دستور مالک ۱۴۰۵/۰۹/۰۳):
   /// لحظهٔ ارجاع فایل کشف‌شده به پنجرهٔ تحت نظر؛ null = ارجاع نشده.
   /// فایل ارجاع‌شده از پنجره‌های شکار/پیگیری/بررسی خارج و فقط در «تحت نظر» نمایش داده می‌شود.
-  watchedAt         DateTime?
+  watchedAt DateTime?
 
   @@index([bucket, totalScore])
   @@index([status, publishedAt])
@@ -671,9 +671,9 @@ model PropertyRecord {
 
   // ---------- PN-027 · ۵-پ-۲ — ستون‌های سایهٔ نرمال برای فیلتر متنی سطح-SQL ----------
   /// norm(ownerName) — فیلتر «کارشناس/مغایر» M1 (پیش‌تر JS روی ۲۷٫۸k ردیف)
-  realtorNameNorm  String?
+  realtorNameNorm   String?
   /// norm(rawOwnerName) ␟ norm(ownerMobile) — فیلتر «مالک»: نام یا موبایل (هم‌ارز JS قدیم)
-  ownerSearchNorm  String?
+  ownerSearchNorm   String?
   /// norm(address) ␟ norm(areaName) ␟ norm(lineName) — فیلتر «آدرس/محله» (هم‌ارز JS قدیم)
   addressSearchNorm String?
 
@@ -1055,7 +1055,7 @@ model TransactionEnrichment {
 /// ستون‌های الزامی مالک + ستون‌های کشف‌شده، همگی در این یک مدل.
 model ExpertProfile {
   /// PN-044 multi-tenant — آماده‌سازی چند-مستأجری (الگوی P6.5-02 §۱۴: nullable + default، بدون منطق فعال)
-  tenantId String? @default("melk-tabriz")
+  tenantId         String?  @default("melk-tabriz")
   /// شناسهٔ مشترک با ExpertRecord.id و سامانه PM/ARM (_id)
   id               String   @id
   /// کدپرسنلی (مثال: 410031320) — عین فیلد code رجیستری PM
@@ -1398,12 +1398,12 @@ model RequestRecord {
   actorName String?
   /// P6.5-10 — عنوان درخواست عین سامانه ARM (مثل «خرید زمین یا ملک کلنگی...»)؛ افزودنی
   title     String?
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  createdAt DateTime             @default(now())
+  updatedAt DateTime             @updatedAt
   /// PN-039 (گام ۴) — یادداشت مالک روی درخواست؛ فقط از مسیر PATCH مالک نوشته می‌شود
   /// (سینک ARM هرگز این ستون را نمی‌نویسد — قانون دادهٔ مقدس)
   ownerNote String?
-  events RequestEventRecord[]
+  events    RequestEventRecord[]
 
   // ===================== PN-050 (دستور ۲ · DIR-PN050-001) — ستون‌های provenance =====================
   /// JSON نقشهٔ فیلد → {value, source, confidence, at} — آخرین مقدارِ پذیرفته‌شدهٔ سینک
@@ -1530,6 +1530,64 @@ model RequestEventRecord {
   @@index([eventTypeId])
 }
 
+// ===================== DIR-CUSTOMERS-TILE-001 — موتور پیگیری مشتریان (احیای ستون ثبت + کاشی مشتریان) =====================
+// دستور مالک (۲۰۲۶-۱۲-۲۹): «بر اساس تقاضاهای فهرست درخواست، کاشی فوق پیشرفته و فوق هوشمند
+// «مشتریان» برای پیگیری؛ ستون ثبت در فهرست درخواست اولین پروسهٔ اقدام باشد و با ثبت،
+// مشتری در کاشی مشتریان ایجاد شود؛ هر رکورد و اقدام جزیی در برابر ریست سرور محال-الحذف باشد.»
+// اصول: (۱) بدون FK به RequestRecord — چرخهٔ حیات درخواست هرگز پرونده/اقدام را نمی‌بلعد
+// (درس ریشه‌ای نسل قبل: RequestEventRecord با onDelete: Cascade می‌سترد)؛
+// (۲) فقط-افزوده — هیچ مسیر DELETE/بازنویسی وجود ندارد؛ اصلاح = اقدام تازه؛
+// (۳) پوشش UNION رستاخیز + ژورنال زنجیره‌هش سه‌مقصد + بازپخش خوددرمان بوت.
+
+/// پروندهٔ مشتری — کاشی «مشتریان» (یک پرونده به‌ازای هر مشتری — کلید: موبایل)
+model CustomerCaseRecord {
+  id               String   @id @default(cuid())
+  /// کلید طبیعی پرونده — موبایل نرمال‌شدهٔ مشتری (یکتا)
+  mobile           String   @unique
+  name             String?
+  /// وضعیت پرونده (مشتق از اقدام‌ها — نگهداری‌شده برای رندر سریع): active|waiting|conditional|lost|converted
+  status           String   @default("active")
+  /// نخستین درخواست M2 که این پرونده از آن ساخته شد
+  sourceRequestId  String?
+  /// شناسهٔ درخواست‌های مرتبط M2 — JSON آرایه (بدون FK)
+  linkedRequestIds String?
+  /// کد پرسنلی ایجادکنندهٔ پرونده (دامنهٔ دید مشاور — مالک همه را می‌بیند)
+  creatorCode      String
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  @@index([status])
+  @@index([updatedAt])
+  @@index([creatorCode])
+}
+
+/// اقدام پیگیری مشتری — هر تعامل یک رکورد (فقط-افزوده: هرگز حذف/بازنویسی نمی‌شود)
+model CustomerActionRecord {
+  id           String    @id @default(cuid())
+  /// موبایل پرونده — بدون FK عمدی (استقلال از چرخهٔ حیات پرونده/درخواست)
+  caseMobile   String
+  /// نوع اقدام: register|offer|visit|call|sms|reschedule|reopen
+  kind         String
+  /// نتیجهٔ اقدام (برای offer/visit/call): liked|disliked|conditional|new_offer|no_feedback|withdrawn|converted
+  result       String?
+  /// کدآگهی مرتبط (اختیاری)
+  propertyCode String?
+  /// یادداشت (اختیاری)
+  note         String?
+  /// پیگیری بعدی — ISO (موتور قواعد یا کاربر تعیین می‌کند)
+  followUpAt   DateTime?
+  /// نوع پیگیری بعدی: call|sms|visit
+  followUpType String?
+  /// درخواست M2 مرتبط این اقدام (اختیاری)
+  requestId    String?
+  actorCode    String
+  createdAt    DateTime  @default(now())
+
+  @@index([caseMobile, createdAt])
+  @@index([followUpAt])
+  @@index([kind])
+}
+
 /// حافظه ساخت‌یافته هر کاشی — هرگز Overwrite نمی‌شود
 model AgentMemory {
   id        String   @id @default(cuid())
@@ -1646,17 +1704,17 @@ model SyncJobState {
 /// موتور خودکار مجهز به سشن مالک (headless-jahat) این سشن را مستقیماً به Context مرورگر
 /// «تزریق» می‌کند (Mother Session Injection) — بدون تایپ رمز و بدون هیچ فرم UI.
 model DepartmentSession {
-  id          String   @id @default(cuid())
+  id         String   @id @default(cuid())
   /// کلید دپارتمان (kalanshahr | royalmelk | azarmelk) — یکتا
-  department  String   @unique
+  department String   @unique
   /// بار سشن مادر (JSON: cookies + localStorage + token) — AES-256-GCM، هرگز متن ساده
-  payloadEnc  String
+  payloadEnc String
   /// منبع سشن: owner-bootstrap | headless-login | rest-login
-  via         String   @default("owner-bootstrap")
-  obtainedAt  DateTime
-  expiresAt   DateTime
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  via        String   @default("owner-bootstrap")
+  obtainedAt DateTime
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
 
   @@index([expiresAt])
 }
@@ -1666,33 +1724,33 @@ model DepartmentSession {
 /// ارکستراتور حلقهٔ کشف/تزریق سشن را خودکار برایش اجرا می‌کند (Auto-Registration):
 /// خزانه سشن می‌سازد، موتور Playwright فعال می‌شود و داده در M1/M2 می‌نشیند.
 model DepartmentRegistry {
-  id          String   @id @default(cuid())
+  id                  String    @id @default(cuid())
   /// کد دپارتمان (MTB | KSH | RLM | AZM | دپارتمان‌های آینده) — یکتا
-  code        String   @unique
+  code                String    @unique
   /// نام کامل دپارتمان
-  name        String
+  name                String
   /// پایهٔ وب‌سایت دپارتمان (پنل مدیریتی مالک)
-  baseUrl     String
+  baseUrl             String
   /// DIR-MKT-EXPAND-001/002 (گام سوم) — وب‌سایت عمومی دپارتمان
   /// (MKT: melketun.com · متمایز از baseUrl=melketun.app پنل/CRM)
-  publicSite  String?
+  publicSite          String?
   /// DIR-MKT-EXPAND-001/002 (گام سوم) — روش احراز هویت دپارتمان
   /// (username_password برای MKT/Vtiger · دپارتمان‌های جهات OTP‌اند — null = OTP)
-  authMethod  String?
+  authMethod          String?
   /// گرهٔ فعال در چرخهٔ ارکستراتور؟
-  isActive    Boolean  @default(true)
+  isActive            Boolean   @default(true)
   /// فاصلهٔ سینک اختصاصی (دقیقه) — چرخهٔ Worker بر همین دروازه هر دپارتمان را «موقل» می‌داند
-  syncInterval Int     @default(360)
+  syncInterval        Int       @default(360)
   /// DIR-HYPER-RESILIENCE-002 (ارتقای ۶ — Hot-Pluggable Connector Registry):
   /// نوع کانکتور: rest_v2 | v1_header | headless | public_scrape | archive_only | auto
   /// archive_only = دپارتمان از چرخهٔ زنده خارج اما دادهٔ تاریخی برای همیشه از آینه سرو می‌شود.
-  connectorType      String? @default("auto")
+  connectorType       String?   @default("auto")
   /// اندپوینت بررسی سلامت مخصوص دپارتمان (اختیاری — خالی = همان دروازهٔ سینک)
   healthCheckEndpoint String?
   /// سیاست سقوط: mirror_first | live_first | hybrid (پیش‌فرض hybrid = زنده اول، آینه در قطعی)
-  fallbackPolicy     String? @default("hybrid")
+  fallbackPolicy      String?   @default("hybrid")
   /// لاین اولویت اجرا: P0 (حیاتی) | P1 (عادی) | P2 (پس‌زمینه)
-  priorityLane      String? @default("P1")
+  priorityLane        String?   @default("P1")
   /// DIR-TRUST-CHARTER-001 (اقدام ۲) — تاریخ سهامدار شدن صاحب دپارتمان (۱۴۰۵/۱۰/۱۱)
   shareholderSince    DateTime?
   /// DIR-TRUST-CHARTER-001 (اقدام ۲) — تاریخ عضویت در شورای متخصصین ملکا
@@ -1702,8 +1760,8 @@ model DepartmentRegistry {
   /// DIR-TRUST-CHARTER-001 (اقدام ۲/۶) — "owner_shareholder_council_member" =
   /// مجوز بهره‌برداری دائمی چارتر (یک‌بار ثبت، همیشه معتبر — کلید جاودانه)
   authorizationStatus String?
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
 
   @@index([isActive])
   @@index([connectorType])
@@ -1715,23 +1773,23 @@ model DepartmentRegistry {
 /// CLOSED = عادی · OPEN = قطع (خاموش تا پایان cooldown با Backoff تصاعدی + Jitter)
 /// · HALF_OPEN = یک پروب مجاز برای آزمون بازگشایی.
 model DepartmentCircuitBreaker {
-  id                   String   @id @default(cuid())
+  id                  String    @id @default(cuid())
   /// کلید tenant دپارتمان (tabriz | kalanshahr | royalmelk | azarmelk | ...) — یکتا
-  department           String   @unique
+  department          String    @unique
   /// CLOSED | OPEN | HALF_OPEN
-  state                String   @default("CLOSED")
+  state               String    @default("CLOSED")
   /// شمار خطاهای متوالی (با موفقیت صفر می‌شود)
-  consecutiveFailures  Int      @default(0)
+  consecutiveFailures Int       @default(0)
   /// زمان گشایش فیوز (OPEN شد) — ISO
-  openedAt             DateTime?
+  openedAt            DateTime?
   /// نخستین زمان مجازِ تلاش دوباره (Backoff تصاعدی + Jitter)
-  cooldownUntil        DateTime?
+  cooldownUntil       DateTime?
   /// آخرین خطا (خلاصه — بدون راز)
-  lastError            String?
+  lastError           String?
   /// شمار کل skip های انجام‌شده در حالت OPEN (شاهد)
-  openSkips            Int      @default(0)
-  createdAt            DateTime @default(now())
-  updatedAt            DateTime @updatedAt
+  openSkips           Int       @default(0)
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
 
   @@index([state])
 }
@@ -1740,23 +1798,23 @@ model DepartmentCircuitBreaker {
 /// دفتر کل تغییرناپذیرِ هر همگام‌سازی — زنجیرهٔ هش per (department × entityType).
 /// هر رکورد prevHash رکورد قبلِ خود را دارد؛ هر شکاف/دستکاری در DIAG تشخیص داده می‌شود.
 model SyncLedger {
-  id             String   @id @default(cuid())
+  id            String   @id @default(cuid())
   /// کلید tenant دپارتمان
-  department     String
+  department    String
   /// M1 | M2 | M3 | M4 (نوع موجودیت همگام‌شده)
-  entityType     String
+  entityType    String
   /// شناسهٔ دستهٔ سینک (مثل dept-kalanshahr-1797…)
-  batchId        String
-  rowsUpserted   Int      @default(0)
-  rowsSkipped    Int      @default(0)
+  batchId       String
+  rowsUpserted  Int      @default(0)
+  rowsSkipped   Int      @default(0)
   /// آب‌نشان پیشین/پسین (ISO) — مرز دلتای این دسته
-  watermarkFrom  String?
-  watermarkTo    String?
+  watermarkFrom String?
+  watermarkTo   String?
   /// هش رکورد قبلی همین زنجیره (department+entityType) — ریشهٔ «تغییرناپذیری»
-  prevHash       String
+  prevHash      String
   /// هش این رکورد = sha256(department|entityType|batchId|rows…|prevHash)
-  entryHash      String
-  timestamp      DateTime @default(now())
+  entryHash     String
+  timestamp     DateTime @default(now())
 
   @@unique([department, entityType, batchId])
   @@index([department, entityType, timestamp])
@@ -1765,7 +1823,7 @@ model SyncLedger {
 /// DIR-HYPER-RESILIENCE-002 (ارتقای ۳ — Adaptive Watermark & Delta Sync):
 /// نشانگر آب‌بالای هر (دپارتمان × موجودیت): آخرین برش زمانی دیده‌شده در مبدأ.
 model DepartmentWatermark {
-  id                    String   @id @default(cuid())
+  id                    String    @id @default(cuid())
   /// کلید tenant دپارتمان + موجودیت — یکتا
   department            String
   entityType            String
@@ -1775,8 +1833,8 @@ model DepartmentWatermark {
   lastSyncAt            DateTime?
   /// شمار کل رکورد مبدأ در آخرین سینک
   sourceTotalAtLastSync Int?
-  createdAt             DateTime @default(now())
-  updatedAt             DateTime @updatedAt
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
 
   @@unique([department, entityType])
 }
@@ -1784,19 +1842,19 @@ model DepartmentWatermark {
 /// DIR-HYPER-RESILIENCE-002 (ارتقای ۳ — Soft-mark رکوردهای حذف‌شده در مبدأ):
 /// جدول جدا (بدون دست‌زدن به PropertyRecord) — قانون دادهٔ مقدس: هرگز حذف نه، فقط نشان.
 model DepartmentMissingMark {
-  id                      String   @id @default(cuid())
+  id                     String    @id @default(cuid())
   /// کلید tenant دپارتمان
-  department              String
+  department             String
   /// شناسهٔ طبیعی رکورد (مثل propertyCode آگهی)
-  entityId                String
+  entityId               String
   /// نوع موجودیت: M1 | M2 | M3 | M4
-  entityType              String   @default("M1")
+  entityType             String    @default("M1")
   /// نخستین باری که رکورد در فهرست مبدأ دیده نشد
-  firstMissingAt          DateTime @default(now())
+  firstMissingAt         DateTime  @default(now())
   /// آخرین تأیید غیبت (هر چرخه‌ای که باز هم نبود تازه می‌شود)
-  lastConfirmedMissingAt  DateTime @default(now())
+  lastConfirmedMissingAt DateTime  @default(now())
   /// اگر بعداً برگشت، این را true می‌کنیم (تاریخچه محفوظ — additive)
-  returnedAt              DateTime?
+  returnedAt             DateTime?
 
   @@unique([department, entityType, entityId])
   @@index([department, entityType])
@@ -1806,25 +1864,25 @@ model DepartmentMissingMark {
 /// هر عملیات ناموفق سینک اینجا می‌افتد؛ sync-reconciler هر ساعت بازپخش می‌کند.
 /// MTBِ در دسترس‌نبودن = status=deferred — هرگز بقیه را بلاک نمی‌کند.
 model SyncDLQ {
-  id              String   @id @default(cuid())
+  id            String   @id @default(cuid())
   /// کلید tenant دپارتمان
-  department      String
+  department    String
   /// M1 | M2 | M3 | M4 | session
-  entityType      String
+  entityType    String
   /// نوع عملیات: dept-sync | discovery | renewal | deep-enrich | reconcile
-  operation       String
+  operation     String
   /// بار عملیات (JSON — بدون راز؛ فقط اطلاعات لازم برای بازپخش)
-  payloadJson     String?
+  payloadJson   String?
   /// دلیل شکست (خلاصه)
-  reason          String
-  attempts        Int      @default(0)
+  reason        String
+  attempts      Int      @default(0)
   /// زمان تلاش بعدی (Backoff)
-  nextAttemptAt   DateTime @default(now())
+  nextAttemptAt DateTime @default(now())
   /// pending | replayed | deferred | dead
-  status          String   @default("pending")
-  lastError       String?
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
+  status        String   @default("pending")
+  lastError     String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
 
   @@index([status, nextAttemptAt])
   @@index([department, entityType])
@@ -2073,27 +2131,27 @@ model DiagnosticReport {
 
 /// ═══ PN-020 · فاز ۱۱ — پیشنهاد ترمیم خودکار (با دروازهٔ تأیید شورا) ═══
 model RepairProposalRecord {
-  id               String    @id @default(cuid())
+  id              String    @id @default(cuid())
   /// شناسهٔ بررسیِ برمی‌گرداندندهٔ پیشنهاد از DiagnosticReport
-  checkId          String
+  checkId         String
   /// یکی از هفت کنش: reindex | recalibrate | retrain | prune_sessions | restore_backup | update_threshold | custom
-  actionType       String
+  actionType      String
   /// هدف ترمیم (نام مدل/جدول/تنظیم)
-  target           String
-  justification    String
-  expectedOutcome  String
+  target          String
+  justification   String
+  expectedOutcome String
   /// طرح بازگشت اجباری (قید فاز ۱۱)
-  rollbackPlan     String
+  rollbackPlan    String
   /// proposed | approved | rejected | executed | failed | rolled_back
-  status           String
+  status          String
   /// شورا | مالک — منبع تأیید (صفر ترمیم بدون تأیید)
-  approvalSource   String?
-  approvedAt       DateTime?
-  executedAt       DateTime?
+  approvalSource  String?
+  approvedAt      DateTime?
+  executedAt      DateTime?
   /// نتیجهٔ اجرا + شواهد
-  resultJson       String?
-  createdAt        DateTime  @default(now())
-  updatedAt        DateTime  @updatedAt
+  resultJson      String?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
 
   @@index([status])
   @@index([createdAt])
@@ -2186,20 +2244,20 @@ model RetentionPolicy {
 /// وزن عامل متناظر را در امتیازدهی تطبیق‌های آینده تقویت می‌کنند (۳) حلقهٔ
 /// بازخورد ایجنت (AgentFeedback) همان رد را برای وزن‌های آموخته ثبت می‌کند.
 model MatchRejectionRecord {
-  id          String   @id @default(cuid())
+  id            String   @id @default(cuid())
   /// listing_to_request | request_to_listing
-  direction   String
+  direction     String
   /// کد آگهی سمت تطبیق
-  listingCode String?
+  listingCode   String?
   /// کد درخواست سمت تطبیق
-  requestCode String?
+  requestCode   String?
   /// کلیدهای دلایل رد — ["price","geo","meterage","type","rooms","floor","age","stale","dealt","customer","other"]
-  reasonsJson String
+  reasonsJson   String
   /// دلیل آزاد کاربر (گزینهٔ «سایر» یا توضیح تکمیلی)
-  note        String?
+  note          String?
   /// امتیاز تطبیق در لحظهٔ رد (شاهد بازتولیدپذیری)
   scoreAtReject Float?
-  createdAt   DateTime @default(now())
+  createdAt     DateTime @default(now())
 
   @@index([createdAt])
   @@index([listingCode])
@@ -2256,32 +2314,32 @@ model ContainerIpLog {
 /// هر دستگاه (Termux روی گوشی مالک) با deviceId + secret اختصاصی که فقط
 /// مالک می‌تواند از تنظیمات (OWNER) ثبتش کند؛ قابل ابطال در هر لحظه.
 model RelayDevice {
-  id            String    @id @default(cuid())
+  id              String    @id @default(cuid())
   /// شناسهٔ عمومی دستگاه (مثلاً poco-f3-7f3a) — در هر درخواست poll/result
-  deviceId      String    @unique
+  deviceId        String    @unique
   /// راز HMAC دستگاه (۶۴ هگز) — همان قرارداد امضای PN-030
-  secret        String
+  secret          String
   /// برچسب انسانی (مثلاً «Poco F3 سیدی»)
-  label         String    @default("")
+  label           String    @default("")
   /// کد یک‌بارمصرف راه‌اندازی — پس از دانلود اسکریپت خالی می‌شود
-  enrollCode    String?
-  enrollExpires DateTime?
+  enrollCode      String?
+  enrollExpires   DateTime?
   /// PN-031-C (شورا-ن۰۴۰) — کد بخشنده: شمارش تلاش‌های دانلود bootstrap.
   /// سوختن نهایی (enrolledAt + خنثی‌سازی کد) فقط پس از اولین Poll موفق گوشی؛
   /// تلاش ناموفق (شبکه/کانتینر/هر علت) کد را نمی‌سوزاند — تا ۳ تلاش در پنجرهٔ ۳۰دقیقه.
-  attemptCount  Int       @default(0)
+  attemptCount    Int       @default(0)
   /// سقف تلاش per device (پیش‌فرض ۳ — مصوب جلسهٔ ۰۴۰)
-  maxAttempts   Int       @default(3)
+  maxAttempts     Int       @default(3)
   /// آخرین تلاش دانلود bootstrap (حالت «در حال نصب»)
-  lastAttemptAt DateTime?
-  enrolledBy    String    @default("")
-  enrolledAt    DateTime?
-  lastSeenAt    DateTime?
-  lastIp        String?
-  revokedAt     DateTime?
+  lastAttemptAt   DateTime?
+  enrolledBy      String    @default("")
+  enrolledAt      DateTime?
+  lastSeenAt      DateTime?
+  lastIp          String?
+  revokedAt       DateTime?
   /// شمارنده‌های بدون محتوا (قانون «صفر لاگ محتوا» شورا)
-  servedCount   Int       @default(0)
-  errorCount    Int       @default(0)
+  servedCount     Int       @default(0)
+  errorCount      Int       @default(0)
   lastRoundtripMs Int?
   /// DIR-SUPER-STRUCT-001 — آخرین ضربان قلب watchDog ترموکس (هر ۳۰ث).
   /// سه ضربان متوالی غایب = هشدار «رله قطع شده است» در داشبورد.
@@ -2294,37 +2352,37 @@ model RelayDevice {
 /// armCall → enqueue (pending) → گوشی poll می‌گیرد (dispatched) → نتیجه
 /// برمی‌گردد (done/failed) یا منقضی می‌شود (expired — TTL ۴۵ ثانیه).
 model RelayQueue {
-  id          String    @id @default(cuid())
+  id                  String    @id @default(cuid())
   /// روش HTTP مقصد (GET/POST/…)
-  method      String
+  method              String
   /// نشانی کامل مقصد — فقط میزبانهای whitelist ملک تبریز (عین proxy.ts)
-  url         String
+  url                 String
   /// هدرهای عبوری مجاز (authorization/content-type/accept) — JSON
-  headersJson String?
+  headersJson         String?
   /// بدنهٔ درخواست (متنی — همان قرارداد proxyFetch)
-  body        String?
+  body                String?
   /// pending | dispatched | done | failed | expired
-  status      String    @default("pending")
-  fingerprint String
-  enqueuedAt  DateTime  @default(now())
-  dispatchedAt DateTime?
-  completedAt DateTime?
+  status              String    @default("pending")
+  fingerprint         String
+  enqueuedAt          DateTime  @default(now())
+  dispatchedAt        DateTime?
+  completedAt         DateTime?
   /// deviceId دستگاهی که این درخواست را برداشته/اجرا کرده
-  claimedBy   String?
+  claimedBy           String?
   /// ── نتیجه (فقط پس از done/failed) ──
-  responseStatus   Int?
+  responseStatus      Int?
   responseContentType String?
-  responseBody      String?
+  responseBody        String?
   /// خطای شبکه/اجرا سمت گوشی (بدون محتوا — فقط پیام خطا)
-  error       String?
+  error               String?
   /// منبع ثبت: armCall (تولید واقعی) | gate-test (تست دروازهٔ مالک)
-  source      String    @default("armCall")
+  source              String    @default("armCall")
   /// PN-035 (شورا-ن۰۵۷) — اولویت صف: OTP=۵ (تعاملی) · ۰=پیش‌فرض (سینک/سایر).
   /// کارگر گوشی در هر poll دستهٔ batch را با ترتیب priority DESC می‌گیرد.
-  priority    Int       @default(0)
+  priority            Int       @default(0)
   /// DIR-MKT-LIVE-EXTRACTION (فاز ۳) — خطوط خام Set-Cookie پاسخ (base64، اختیاری):
   /// فقط برای نشست ملکتون (login-store) — کوکی سشن CRM از گوشی به سرور برمی‌گردد.
-  responseSetCookie String?
+  responseSetCookie   String?
 
   @@index([status, priority, enqueuedAt])
   @@index([fingerprint, enqueuedAt])
@@ -2336,28 +2394,28 @@ model RelayQueue {
 /// و کارِ طولانیِ رله در پس‌زمینهٔ سرور انجام می‌شود؛ اپ با polling وضعیت را
 /// می‌خواند. این الگو هر گره HTTP را از دروازهٔ Z.ai (< ۳۰-۶۰ث) کوتاه نگه می‌دارد.
 model RelayJob {
-  id          String    @id @default(cuid())
+  id            String    @id @default(cuid())
   /// نوع کار: auth-start-otp | auth-verify-otp | arm-start-otp | arm-verify | pm-start-otp | pm-verify
-  type        String
+  type          String
   /// queued | running | done | failed | consumed
-  status      String    @default("queued")
+  status        String    @default("queued")
   /// نشستِ صاحب کار (برای مسیرهای نشست‌دار — تأیید هویت هنگام polling)
-  sessionId   String?
+  sessionId     String?
   personnelCode String?
   /// ورودی کار (JSON — بدون راز)
-  payloadJson String?
+  payloadJson   String?
   /// نتیجهٔ غیرحساس کار (JSON — پیام/نمایش)
-  resultJson  String?
+  resultJson    String?
   /// نتیجهٔ حساس (AES-256-GCM با MELK_TOKEN_KEY — فقط یک‌بار در polling باز می‌شود)
-  resultEnc   String?
-  error       String?
-  errorCode   String?
-  httpStatus  Int?
+  resultEnc     String?
+  error         String?
+  errorCode     String?
+  httpStatus    Int?
   /// یک‌بارمصرف‌بودن نتیجهٔ حساس (پس از نخستین خواندن موفق)
-  consumedAt  DateTime?
-  expiresAt   DateTime
-  createdAt   DateTime  @default(now())
-  updatedAt   DateTime  @updatedAt
+  consumedAt    DateTime?
+  expiresAt     DateTime
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
 
   @@index([status, createdAt])
   @@index([expiresAt])

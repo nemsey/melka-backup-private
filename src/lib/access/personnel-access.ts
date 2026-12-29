@@ -21,11 +21,12 @@ export { isOwnerPersonnelCode };
 export const MANAGEABLE_TILES: Array<{ id: string; title: string }> = [
   // DIR-FF-TILE-003 (دستور مالک ۱۴۰۵/۰۸/۳۰): هشت کاشی هوم — فایل‌یابی بازسازی شد،
   // مغز ملکا در تنظیمات ادغام و کاشی مستقلش حذف شد (تغییرات فقط-مالک است)
-  // DIR-TILES-PURGE-CUST-001 (گام اول مالک ۱۴۰۵/۱۰/۰۴ — حذف فراکامل): کاشی
-  // «مدیریت مشتری» حذف شد — ثبت‌های ستون ثبت هرگز استفاده نشدند (ژورنال خالی · صفر ردیف)
+  // DIR-TILES-PURGE-CUST-001: کاشی «مدیریت مشتری» حذف شد ← DIR-CUSTOMERS-TILE-001
+  // (احیا — دستور مالک ۲۰۲۶-۱۲-۲۹): کاشی «مشتریان» با طراحی تازه بازگشت
   { id: "file-finder", title: "فایل یابی" },
   { id: "arm-listings", title: "آگهی" },
   { id: "arm-requests", title: "درخواست" },
+  { id: "customers", title: "مشتریان (پیگیری)" },
   { id: "transactions-contracts", title: "معاملات" },
   { id: "experts", title: "کارشناسان" },
   // DIR-TILES-DELETE-001 (دستور مالک — «تغییرات در کاشی‌ها/گام اول): «تطبیق» حذف شد
