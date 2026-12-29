@@ -1551,6 +1551,11 @@ model CustomerCaseRecord {
   sourceRequestId  String?
   /// شناسهٔ درخواست‌های مرتبط M2 — JSON آرایه (بدون FK)
   linkedRequestIds String?
+  /// برچسب بازهٔ قیمت متقاضی — اسنپ‌شات از درخواست M2 هنگام ثبت (شورا ۲۰۲۶-۱۲-۳۰ · گام سوم · رابعاً)
+  /// عین قالب ستون قیمت فهرست درخواست: «از X تا Y تومان» — ژورنال بقا همین مقدار را بازمی‌گرداند
+  priceLabel       String?
+  /// نام مناطق درخواستی — اسنپ‌شات از areaNamesJson درخواست M2 هنگام ثبت (شورا · رابعاً)
+  regionLabel      String?
   /// کد پرسنلی ایجادکنندهٔ پرونده (دامنهٔ دید مشاور — مالک همه را می‌بیند)
   creatorCode      String
   createdAt        DateTime @default(now())

@@ -3,11 +3,13 @@
 /**
  * FollowUpDialog — دیالوگ «ثبت اقدام/نتیجه» کاشی مشتریان (DIR-CUSTOMERS-TILE-001)
  * ---------------------------------------------------------------------------
- * اصل «بدون تایپ» (نکتهٔ بسیار مهم ۱ — دستور مالک): همهٔ ورودی‌ها چیپ/دکمه‌ای‌اند —
+ * اصل «بدون تایپ» (نکتهٔ بسیار مهم ۱ — دستور مالک): همهٔ ورودی‌های اصلی چیپ/دکمه‌ای‌اند —
  *   · نوع اقدام: پیشنهاد / بازدید / تماس / پیام
  *   · نتیجه: پسندید / نپسندید / مشروط / پیشنهاد جدید / بدون بازخورد / انصراف / معامله شد
  *   · پیگیری بعدی: قانون خودکار (پیش‌فرض) / امروز / فردا / ۳ روز / ۷ روز
- * تنها ورودی اختیاری: کدملک (فقط برای پیشنهاد/بازدید — پیش‌فرض خالی).
+ * ورودی‌های اختیاری متن: کدملک (فقط برای پیشنهاد/بازدید) و «توضیحات» —
+ *   ثانیاً شورا ۲۰۲۶-۱۲-۳۰: امکان تایپ توضیحات (شرح شرایط خاص مشتری و نکات
+ *   جهت بازدیدهای آتی) — خالی ماندنش عادی است؛ در خط زمانی با فونت ریز ثبت می‌شود.
  *
  * قاعدهٔ موتور (نمای پایین دیالوگ): «هر نتیجه یک اقدام بعدی تولید می‌کند» —
  * کاربر می‌بیند قاعدهٔ خودکار چه پیگیری‌ای می‌سازد و با یک ضربه می‌پذیرد یا جابه‌جا می‌کند.
@@ -17,12 +19,14 @@ import { useEffect, useMemo, useState } from "react";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
-import { Loader2, Sparkles, Phone, Home, Eye, MessageSquare, CalendarClock } from "lucide-react";
+import { Loader2, Sparkles, Phone, Home, Eye, MessageSquare, CalendarClock, NotebookPen } from "lucide-react";
 import { api, ApiClientError } from "@/lib/client/api";
 import { ruleForAction } from "@/lib/customer-follow/engine";
 import type { CaseView, FollowActionKind, FollowActionResult } from "@/lib/customer-follow/types";
 import { FOLLOW_TYPE_FA, RESULT_FA } from "@/lib/customer-follow/types";
+import { faDigits } from "@/lib/jalali";
 
 /** انواع اقدام قابل ثبت از دیالوگ (ثبت/جابه‌جایی از مسیرهای خودشان می‌آیند) */
 const KIND_OPTIONS: Array<{ value: FollowActionKind; label: string; icon: typeof Phone }> = [
@@ -61,6 +65,9 @@ const FOLLOW_MODES: Array<{ value: "auto" | 0 | 1 | 3 | 7; label: string }> = [
   { value: 7, label: "۷ روز" },
 ];
 
+/** حداکثر طول توضیحات — کوتاه و میدانی (یادداشت شرح شرایط، نه نامه) */
+const NOTE_MAX = 280;
+
 export function FollowUpDialog({
   caseView,
   open,
@@ -77,6 +84,7 @@ export function FollowUpDialog({
   const [result, setResult] = useState<FollowActionResult | null>(null);
   const [followMode, setFollowMode] = useState<"auto" | 0 | 1 | 3 | 7>("auto");
   const [propertyCode, setPropertyCode] = useState("");
+  const [note, setNote] = useState("");
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -85,6 +93,7 @@ export function FollowUpDialog({
       setResult(null);
       setFollowMode("auto");
       setPropertyCode("");
+      setNote("");
     }
   }, [open, caseView?.mobile]);
 
@@ -112,6 +121,7 @@ export function FollowUpDialog({
             kind,
             result,
             propertyCode: propertyCode.trim() || null,
+            note: note.trim() || null,
             followUpDays: followMode === "auto" ? null : followMode,
           },
         },
@@ -140,7 +150,7 @@ export function FollowUpDialog({
             <Sparkles className="w-5 h-5 text-teal-600" aria-hidden /> ثبت اقدام — {caseView.name ?? caseView.mobile}
           </DialogTitle>
           <DialogDescription className="text-right leading-relaxed">
-            همه‌چیز با لمس انتخاب می‌شود — نیازی به تایپ نیست. کدملک اختیاری است.
+            انتخاب‌ها با لمس انجام می‌شود — تایپ لازم نیست. کدملک و توضیحات اختیاری‌اند.
           </DialogDescription>
         </DialogHeader>
 
@@ -206,9 +216,29 @@ export function FollowUpDialog({
             </div>
           )}
 
-          {/* ۴ — پیگیری بعدی (قانون خودکار پیش‌فرض) */}
+          {/* ۴ — توضیحات (ثانیاً شورا — شرح شرایط خاص مشتری و نکات جهت بازدیدهای آتی) */}
           <div className="space-y-1.5">
-            <p className="text-xs font-bold">{needsProperty ? "۴" : "۳"}) پیگیری بعدی کِی باشد؟</p>
+            <p className="text-xs font-bold flex items-center gap-1">
+              {needsProperty ? "۴" : "۳"}) توضیحات <span className="font-normal text-muted-foreground">(اختیاری — شرایط خاص مشتری و نکات بازدیدهای آتی)</span>
+              <NotebookPen className="w-3.5 h-3.5 text-teal-600" aria-hidden />
+            </p>
+            <Textarea
+              dir="rtl"
+              rows={2}
+              maxLength={NOTE_MAX}
+              className="text-[12px] leading-5 min-h-16 py-1.5"
+              placeholder="مثلاً: تعهد پرداخت نقدی پس از فروش خانهٔ فعلی · همراه مادرش بازدید می‌کند · فقط طبقات بالا…"
+              value={note}
+              onChange={(e) => setNote(e.target.value.slice(0, NOTE_MAX))}
+            />
+            <p className="text-[10px] text-muted-foreground text-left" dir="ltr">
+              {faDigits(String(note.length))} / {faDigits(String(NOTE_MAX))}
+            </p>
+          </div>
+
+          {/* ۵ — پیگیری بعدی (قانون خودکار پیش‌فرض) */}
+          <div className="space-y-1.5">
+            <p className="text-xs font-bold">{needsProperty ? "۵" : "۴"}) پیگیری بعدی کِی باشد؟</p>
             <div className="grid grid-cols-5 gap-1.5">
               {FOLLOW_MODES.map((m) => {
                 const active = followMode === m.value;
@@ -232,13 +262,13 @@ export function FollowUpDialog({
                 {followMode === "auto" ? (
                   rule ? (
                     <>
-                      قانون خودکار: <b>{rule.nextLabel}</b> ({FOLLOW_TYPE_FA[rule.type]}) — <b>{rule.days}</b> روز بعد.
+                      قانون خودکار: <b>{rule.nextLabel}</b> ({FOLLOW_TYPE_FA[rule.type]}) — <b>{faDigits(String(rule.days))}</b> روز بعد.
                     </>
                   ) : (
                     <>قانون خودکار: این نتیجه پرونده را می‌بندد (بدون پیگیری — انصراف/معامله).</>
                   )
                 ) : (
-                  <>پیگیری {followMode === 0 ? "همان امروز" : `${followMode} روز بعد`} ثبت می‌شود.</>
+                  <>پیگیری {followMode === 0 ? "همان امروز" : `${faDigits(String(followMode))} روز بعد`} ثبت می‌شود.</>
                 )}
               </span>
             </div>

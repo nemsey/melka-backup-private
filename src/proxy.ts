@@ -13,6 +13,13 @@
  * proxy در Node.js runtime اجرا می‌شود ⇒ process.stdout (خروجی Logger)
  * در دسترس است.
  *
+ * شورا · گام اول · بند ۱ (۲۰۲۶-۱۲-۳۰): رخدادنگار «چانک ۴۰۴» — هر درخواست
+ * /_next/static/* که فایلش روی دیسک نباشد (چانک بیلد کهنه پس از سواپ Blue/Green)
+ * پیش از پاسخ ۴۰۴ در رخدادنگار دیرپا ثبت می‌شود تا الگوهای مشابه کشف شوند
+ * (رخداد شفاف DIR-CUSTOMERS-TILE-001 پیش‌تر در هیچ لاگی ثبت نشده بود).
+ * محدودیت شفاف: matcher جدا برای /_next/static — بدون لاگ مسیر (logRoute)
+ * تا لاگ API با صدای چانک‌ها شلوغ نشود.
+ *
  * محدودیت شفاف: proxy پاسخ نهایی handler پایین‌دستی را نمی‌بیند
  * (NextResponse.next() فوری برمی‌گردد) ⇒ ثبت «پایان + مدت» دقیق در همین
  * لایه ممکن نیست. راه‌حل: روت‌های دارای رویداد الزامی (احراز هویت/
@@ -25,8 +32,28 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { logRoute, newLogId } from "@/lib/logger";
+import { logChunk404 } from "@/lib/monitoring/chunk-events";
 
 export default function proxy(request: NextRequest): NextResponse {
+  const path = request.nextUrl.pathname;
+
+  // ── رخدادنگار چانک-۴۰۴ (شورا · گام اول · بند ۱) — پیش از سرو استاتیک ──
+  // فایل روی دیسک هست؟ اگر نبود، رویداد دیرپا ثبت می‌شود و بعد NextResponse.next()
+  // همان ۴۰۴ طبیعی را برمی‌گرداند. هر خطا بی‌صدا بلعیده می‌شود — سرو‌دهی هرگز نمی‌شکند.
+  if (path.startsWith("/_next/static/")) {
+    try {
+      const fs = require("node:fs") as typeof import("node:fs");
+      const rel = path.slice("/_next/static/".length);
+      // گارد مسیر: فقط نام‌های فایل ساده (بدون پیمایش دایرکتوری)
+      if (rel && !rel.includes("..") && !fs.existsSync(`${process.cwd()}/.next/static/${rel}`)) {
+        logChunk404(path);
+      }
+    } catch {
+      /* بهترین-تلاش — رخدادنگار هرگز سرویس را نمی‌بندد */
+    }
+    return NextResponse.next();
+  }
+
   // Correlation ID — از کلاینت یا تازه (PN-013 مرحلهٔ ۶)
   const requestId = request.headers.get("x-request-id") ?? newLogId();
 
@@ -52,5 +79,5 @@ export default function proxy(request: NextRequest): NextResponse {
 }
 
 export const config = {
-  matcher: ["/api/:path*"],
+  matcher: ["/api/:path*", "/_next/static/:path*"],
 };

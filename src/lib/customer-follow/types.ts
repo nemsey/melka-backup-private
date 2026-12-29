@@ -105,6 +105,10 @@ export interface CaseView {
   mobile: string;
   name: string | null;
   status: CaseStatus;
+  /** برچسب بازهٔ قیمت متقاضی — اسنپ‌شات از درخواست M2 هنگام ثبت (شورا · گام سوم · رابعاً) */
+  priceLabel: string | null;
+  /** نام مناطق درخواستی — اسنپ‌شات از درخواست M2 هنگام ثبت (شورا · رابعاً) */
+  regionLabel: string | null;
   lastKind: FollowActionKind | null;
   lastResult: FollowActionResult | null;
   lastActionAt: string | null;

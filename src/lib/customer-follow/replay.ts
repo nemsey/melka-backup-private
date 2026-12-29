@@ -104,6 +104,8 @@ export async function runReplay(): Promise<ReplayReport> {
             status: (c.payload.status as string) ?? "active",
             sourceRequestId: (c.payload.sourceRequestId as string | null) ?? null,
             linkedRequestIds: (c.payload.linkedRequestIds as string | null) ?? null,
+            priceLabel: (c.payload.priceLabel as string | null) ?? null,
+            regionLabel: (c.payload.regionLabel as string | null) ?? null,
             creatorCode: c.payload.creatorCode ? String(c.payload.creatorCode) : c.actorCode,
             createdAt: incomingAt,
             updatedAt: incomingAt,
@@ -112,12 +114,15 @@ export async function runReplay(): Promise<ReplayReport> {
         casesReplayed += 1;
       } else if (incomingAt.getTime() > existing.updatedAt.getTime()) {
         // ژورنال تازه‌تر از DB است (ریست به پشتیبان کهنه برگشته) — بازگردانی وضعیت
+        // + اسنپ‌شات قیمت/منطقه (رابعاً شورا — ژورنال تنها مرجع پس از ریست)
         await db.customerCaseRecord.update({
           where: { mobile },
           data: {
             name: (c.payload.name as string | null) ?? existing.name,
             status: (c.payload.status as string) ?? existing.status,
             linkedRequestIds: (c.payload.linkedRequestIds as string | null) ?? existing.linkedRequestIds,
+            priceLabel: (c.payload.priceLabel as string | null) ?? existing.priceLabel,
+            regionLabel: (c.payload.regionLabel as string | null) ?? existing.regionLabel,
             updatedAt: incomingAt,
           },
         });

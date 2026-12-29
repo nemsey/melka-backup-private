@@ -14,6 +14,7 @@
 
 import { db } from "@/lib/db";
 import { MelkApiError } from "@/lib/melk-api/types";
+import { faAmountFull } from "@/lib/format";
 import {
   bucketOf,
   deriveCaseStatus,
@@ -57,6 +58,38 @@ function parseLinkedIds(json: string | null): string[] {
 
 /** ظرف خط زمانی هر پرونده در پاسخ GET (آخرین اقدام‌ها — خط زمانی کامل در DB) */
 const TIMELINE_CAP = 30;
+
+// ===================== اسنپ‌شات درخواست M2 (شورا · گام سوم · رابعاً) =====================
+
+/**
+ * برچسب بازهٔ قیمت متقاضی — عین قالب ستون «قیمت» فهرست درخواست M2:
+ * «از X تا Y تومان» (faAmountFull فارسی + تومان). هنگام ثبت مشتری اسنپ‌شات
+ * می‌شود تا جدول پرونده‌ها بدون کوئری دوم، قیمتِ درخواستِ مشتری را نشان دهد.
+ */
+export function priceLabelFromRequest(req: {
+  priceFrom: number | null;
+  priceTo: number | null;
+}): string | null {
+  if (req.priceFrom == null && req.priceTo == null) return null;
+  const from = req.priceFrom != null ? faAmountFull(req.priceFrom, "") : null;
+  const to = req.priceTo != null ? faAmountFull(req.priceTo, "") : null;
+  if (from && to) return `از ${from} تا ${to} تومان`;
+  if (from) return `از ${from} تومان`;
+  return `تا ${to} تومان`;
+}
+
+/** نام مناطق درخواستی — اسنپ‌شات از areaNamesJson خود ردیف M2 هنگام ثبت مشتری */
+export function regionLabelFromRequest(req: { areaNamesJson: string | null }): string | null {
+  if (!req.areaNamesJson) return null;
+  try {
+    const v = JSON.parse(req.areaNamesJson) as unknown;
+    if (!Array.isArray(v)) return null;
+    const names = v.filter((x): x is string => typeof x === "string" && x.trim().length > 0).map((x) => x.trim());
+    return names.length > 0 ? names.join("، ") : null;
+  } catch {
+    return null;
+  }
+}
 
 function toTimelineItem(a: {
   id: string;
@@ -121,6 +154,11 @@ export async function registerCustomerFromRequest(
 
   if (!existing) {
     // ── پروندهٔ تازه + اقدام «ثبت مشتری» + پیگیری اولیه (تماس آشنایی — فردا) ──
+    // اسنپ‌شات قیمت/منطقه از خود ردیف درخواست (شورا · گام سوم · رابعاً):
+    // اطلاعات جدول پرونده‌ها از فهرست درخواست تکمیل می‌شود و در ژورنال بقا
+    // همین مقادیر ثبت می‌شوند تا پس از ریست نیز عیناً بازگردند.
+    const priceLabel = priceLabelFromRequest(req);
+    const regionLabel = regionLabelFromRequest(req);
     const now = new Date();
     const caseId = makeId();
     const actionId = makeId();
@@ -133,6 +171,8 @@ export async function registerCustomerFromRequest(
       status: "active" as CaseStatus,
       sourceRequestId: requestId,
       linkedRequestIds: JSON.stringify([...linked]),
+      priceLabel,
+      regionLabel,
       creatorCode: actorCode,
       createdAt: now.toISOString(),
     };
@@ -170,7 +210,11 @@ export async function registerCustomerFromRequest(
   }
 
   // ── پروندهٔ موجود — فقط پیوند درخواست تازه (ایدمپوتنت · تاریخچه دست‌نخورده) ──
-  if (linkedChanged) {
+  // اسنپ‌شات قیمت/منطقه فقط در صورت خالی‌بودن پُر می‌شود (backfill — مقدار نخستین
+  // درخواست‌ها پایدار می‌ماند؛ هرگز بازنویسی نمی‌شود)
+  const priceLabel = existing.priceLabel ?? priceLabelFromRequest(req);
+  const regionLabel = existing.regionLabel ?? regionLabelFromRequest(req);
+  if (linkedChanged || priceLabel !== existing.priceLabel || regionLabel !== existing.regionLabel) {
     const at = new Date();
     const payload = {
       id: existing.id,
@@ -179,13 +223,15 @@ export async function registerCustomerFromRequest(
       status: existing.status,
       sourceRequestId: existing.sourceRequestId,
       linkedRequestIds: JSON.stringify([...linked]),
+      priceLabel,
+      regionLabel,
       creatorCode: existing.creatorCode,
       createdAt: existing.createdAt.toISOString(),
     };
     appendJournalLines([journalBase("case", payload, existing.creatorCode)]);
     await db.customerCaseRecord.update({
       where: { mobile },
-      data: { linkedRequestIds: payload.linkedRequestIds, updatedAt: at },
+      data: { linkedRequestIds: payload.linkedRequestIds, priceLabel, regionLabel, updatedAt: at },
     });
   }
   return { ok: true, created: false, mobile, name: existing.name, followUpAt: null };
@@ -269,7 +315,7 @@ export async function logFollowAction(input: FollowActionInput, actorCode: strin
   const derived = deriveCaseStatus(input.kind, input.result ?? null);
   const newStatus = (derived ?? caseRow.status) as CaseStatus;
 
-  // ژورنال-اول: اقدام + آخرین وضعیت پرونده
+  // ژورنال-اول: اقدام + آخرین وضعیت پرونده (به‌همراه اسنپ‌شات قیمت/منطقه — رابعاً)
   const casePayload = {
     id: caseRow.id,
     mobile,
@@ -277,6 +323,8 @@ export async function logFollowAction(input: FollowActionInput, actorCode: strin
     status: newStatus,
     sourceRequestId: caseRow.sourceRequestId,
     linkedRequestIds: caseRow.linkedRequestIds,
+    priceLabel: caseRow.priceLabel,
+    regionLabel: caseRow.regionLabel,
     creatorCode: caseRow.creatorCode,
     createdAt: caseRow.createdAt.toISOString(),
   };
@@ -359,6 +407,8 @@ export async function buildSummary(scope: FollowScope): Promise<CustomerFollowSu
       mobile: c.mobile,
       name: c.name,
       status: c.status as CaseStatus,
+      priceLabel: c.priceLabel,
+      regionLabel: c.regionLabel,
       lastKind: last?.kind ?? null,
       lastResult: last?.result ?? null,
       lastActionAt: last?.createdAt ?? null,

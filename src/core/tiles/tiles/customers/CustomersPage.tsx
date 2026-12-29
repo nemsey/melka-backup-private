@@ -8,10 +8,14 @@
  *
  * ساختار (اصل سادگی + یوزرفرند — نکتهٔ بسیار مهم ۱):
  *   · KPI زنده: امروز / معوق / مشروط / فعال — کل جریان در یک خط
+ *   · تب «پرونده‌ها»: جدول یک‌نگاه برای «تمامی» مشتریان — ردیف، مشتری، قیمت و
+ *     منطقه (از فهرست درخواست — رابعاً شورا)، آخرین خدمت، نتیجهٔ آخر، وضعیت،
+ *     اقدام بعدی، تاریخ پیگیری (با نشانگر قرمز/آبی) + خط زمانی بازشونده؛
+ *     سرستون‌ها طبق قانون P6525 چسبان‌اند و در اسکرول فهرست همیشه دیده می‌شوند.
  *   · تب «امروز» (پیش‌فرض): سطل‌های معوق (قرمز) / امروز (آبی) / پیش‌رو-۷روز (خاکستری)
  *     با دکمه‌های اقدام سریع: تماس (tel:) · ثبت نتیجه (دیالوگ بدون-تایپ) · فردا · جابه‌جایی به امروز
- *   · تب «پرونده‌ها»: جدول یک‌نگاه برای «تمامی» مشتریان — آخرین خدمت، نتیجهٔ آخر،
- *     وضعیت، اقدام بعدی، تاریخ پیگیری (با نشانگر قرمز/آبی) + خط زمانی بازشوندهٔ هر مشتری
+ *     — خامساً شورا: نام کامل مشتری همیشه پیداست و کلیدهای «تماس» و «ثبت نتیجه»
+ *     هم‌اندازه، در یک سطر، پس از نام و وضعیت‌اند.
  *   · اتصال دوطرفه با فهرست درخواست M2: ستون «ثبت» مشتری را این‌جا می‌سازد؛
  *     کد درخواست‌های پیوندشده در خط زمانی دیده می‌شود.
  */
@@ -276,21 +280,26 @@ export function CustomersPage({ settings }: TilePageProps) {
                 );
               })}
             </div>
-            <div className="overflow-x-auto">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead className="w-10">ردیف</TableHead>
-                    <TableHead className="min-w-36">مشتری</TableHead>
-                    <TableHead className="min-w-28">آخرین خدمت</TableHead>
-                    <TableHead className="min-w-28">نتیجهٔ آخر</TableHead>
-                    <TableHead className="min-w-24">وضعیت</TableHead>
-                    <TableHead className="min-w-36">اقدام بعدی</TableHead>
-                    <TableHead className="min-w-28">تاریخ پیگیری</TableHead>
-                    <TableHead className="min-w-24">اقدام</TableHead>
-                    <TableHead className="w-20">خط زمانی</TableHead>
-                  </TableRow>
-                </TableHeader>
+            {/* ثالثاً شورا — سرستون چسبان (قانون P6525 فهرست‌ها): ظرف اسکرول
+                داخل خودِ پریمیتیو Table است (max-h + sticky thead) — پوشش‌دهندهٔ
+                زائد حذف شد تا در اسکرول فهرست، سطر «ردیف · مشتری · …» همیشه رویت شود */}
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead className="w-10">ردیف</TableHead>
+                  <TableHead className="min-w-36">مشتری</TableHead>
+                  {/* رابعاً شورا — قیمت و منطقه از فهرست درخواست تکمیل می‌شود (اسنپ‌شات هنگام ثبت) */}
+                  <TableHead className="min-w-32">قیمت</TableHead>
+                  <TableHead className="min-w-32">منطقه</TableHead>
+                  <TableHead className="min-w-28">آخرین خدمت</TableHead>
+                  <TableHead className="min-w-28">نتیجهٔ آخر</TableHead>
+                  <TableHead className="min-w-24">وضعیت</TableHead>
+                  <TableHead className="min-w-36">اقدام بعدی</TableHead>
+                  <TableHead className="min-w-28">تاریخ پیگیری</TableHead>
+                  <TableHead className="min-w-24">اقدام</TableHead>
+                  <TableHead className="w-20">خط زمانی</TableHead>
+                </TableRow>
+              </TableHeader>
                 <TableBody>
                   {cases.map((c, i) => {
                     const b = bucketOf(c.followUpAt);
@@ -306,6 +315,25 @@ export function CustomersPage({ settings }: TilePageProps) {
                                 {faDigits(c.mobile)}
                               </a>
                             </div>
+                          </TableCell>
+                          {/* قیمت درخواست مشتری — اسنپ‌شات از ستون قیمت فهرست درخواست (رابعاً شورا) */}
+                          <TableCell title={c.priceLabel ?? undefined}>
+                            {c.priceLabel ? (
+                              <span className="inline-flex flex-col leading-tight font-bold tabular-nums text-[10px]">
+                                {c.priceLabel.replace(/ تومان$/, "")}
+                                <span className="text-[9px] font-normal text-muted-foreground">تومان</span>
+                              </span>
+                            ) : (
+                              <span className="text-muted-foreground text-[10px]" title="درخواست این مشتری هنوز قیمت ثبت‌شده ندارد">—</span>
+                            )}
+                          </TableCell>
+                          {/* منطقه درخواستی مشتری — اسنپ‌شات از ستون مناطق فهرست درخواست (رابعاً شورا) */}
+                          <TableCell title={c.regionLabel ?? undefined}>
+                            {c.regionLabel ? (
+                              <span className="block max-w-40 truncate text-[10px] leading-4">{c.regionLabel}</span>
+                            ) : (
+                              <span className="text-muted-foreground text-[10px]">—</span>
+                            )}
                           </TableCell>
                           {/* آخرین خدمت */}
                           <TableCell>
@@ -372,7 +400,7 @@ export function CustomersPage({ settings }: TilePageProps) {
                         </TableRow>
                         {expandedMobile === c.mobile && (
                           <TableRow>
-                            <TableCell colSpan={9} className="bg-muted/30">
+                            <TableCell colSpan={11} className="bg-muted/30">
                               <TimelineView c={c} />
                             </TableCell>
                           </TableRow>
@@ -382,7 +410,6 @@ export function CustomersPage({ settings }: TilePageProps) {
                   })}
                 </TableBody>
               </Table>
-            </div>
             <p className="p-3 text-xs text-muted-foreground text-center border-t">
               {faNumber(cases.length)} پرونده — کلیت جریان همهٔ مشتریان در یک نگاه · ثبت‌ها مقاوم در برابر ریست سرور (ژورنال بقا)
             </p>
@@ -437,43 +464,47 @@ function TodayBucket({
         <CardContent className="p-3 text-center text-xs text-muted-foreground">{emptyText}</CardContent>
       ) : (
         <CardContent className="p-0 divide-y">
+          {/* خامساً شورا — نام کامل مشتری همیشه پیداست (بدون برش) و کلیدهای «تماس»
+              و «ثبت نتیجه» هم‌اندازه‌اند و در یک سطر پس از نام و وضعیت قرار دارند */}
           {items.map((c) => (
-            <div key={c.mobile} className="p-3 flex flex-wrap items-center gap-2">
-              {/* مشتری + زمینهٔ پیگیری */}
-              <div className="min-w-0 flex-1">
-                <p className="text-[13px] font-bold truncate">
-                  {c.name ?? c.mobile}
-                  <span className={`text-[9px] rounded-full border px-1.5 py-0.5 ms-1.5 align-middle ${STATUS_CLASS[c.status]}`}>{STATUS_FA[c.status]}</span>
+            <div key={c.mobile} className="p-3 space-y-2">
+              {/* نام کامل + وضعیت — نام هرگز بریده نمی‌شود و وضعیت دیگر نام را نمی‌پوشاند */}
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                <p className="text-[13px] font-bold leading-5 break-words min-w-0 flex-1">
+                  {c.name ?? faDigits(c.mobile)}
                 </p>
-                <p className="text-[10px] text-muted-foreground leading-4 truncate">
-                  {c.lastKind ? `${KIND_FA[c.lastKind]}${c.lastResult ? ` — ${RESULT_FA[c.lastResult]}` : ""} · ` : ""}
-                  {c.nextLabel ? `← ${c.nextLabel}` : "بسته"}
-                </p>
+                <span className={`text-[9px] rounded-full border px-1.5 py-0.5 shrink-0 ${STATUS_CLASS[c.status]}`}>{STATUS_FA[c.status]}</span>
               </div>
-              {/* اقدام‌های سریع — بدون تایپ */}
+              {/* اقدام‌های سریع — تماس و ثبت نتیجه دقیقاً هم‌اندازه، در یک سطر */}
               <div className="flex items-center gap-1.5">
                 <a
                   href={`tel:${c.mobile}`}
-                  className="inline-flex items-center gap-1 rounded-lg border border-teal-400 text-teal-700 dark:text-teal-300 px-2.5 h-8 text-[11px] hover:bg-teal-50 dark:hover:bg-teal-950"
+                  className="flex-1 inline-flex items-center justify-center gap-1 rounded-lg border border-teal-400 text-teal-700 dark:text-teal-300 px-2.5 h-9 text-[12px] font-bold hover:bg-teal-50 dark:hover:bg-teal-950"
                 >
-                  <Phone className="w-3.5 h-3.5" aria-hidden /> تماس
+                  <Phone className="w-4 h-4" aria-hidden /> تماس
                 </a>
-                <Button size="sm" className="h-8 gap-1 text-[11px] bg-gradient-to-l from-teal-600 to-cyan-500 text-white" onClick={() => onAction(c)}>
-                  <Sparkles className="w-3.5 h-3.5" aria-hidden /> ثبت نتیجه
+                <Button size="sm" className="flex-1 h-9 gap-1 text-[12px] font-bold bg-gradient-to-l from-teal-600 to-cyan-500 text-white" onClick={() => onAction(c)}>
+                  <Sparkles className="w-4 h-4" aria-hidden /> ثبت نتیجه
                 </Button>
                 {onReschedule && tone !== "muted" && (
                   <>
                     {tone === "rose" && (
-                      <Button size="sm" variant="outline" className="h-8 text-[10px]" disabled={rescheduling === c.mobile} onClick={() => void onReschedule(c.mobile, 0)}>
+                      <Button size="sm" variant="outline" className="h-9 px-2 text-[10px] shrink-0" disabled={rescheduling === c.mobile} onClick={() => void onReschedule(c.mobile, 0)}>
                         {rescheduling === c.mobile ? <Loader2 className="w-3 h-3 animate-spin" aria-hidden /> : null} به امروز
                       </Button>
                     )}
-                    <Button size="sm" variant="outline" className="h-8 text-[10px]" disabled={rescheduling === c.mobile} onClick={() => void onReschedule(c.mobile, 1)}>
+                    <Button size="sm" variant="outline" className="h-9 px-2 text-[10px] shrink-0" disabled={rescheduling === c.mobile} onClick={() => void onReschedule(c.mobile, 1)}>
                       فردا
                     </Button>
                   </>
                 )}
               </div>
+              {/* زمینه — آخرین خدمت/نتیجه ← اقدام بعدی + تاریخ پیگیری */}
+              <p className="text-[10px] text-muted-foreground leading-4">
+                {c.lastKind ? `${KIND_FA[c.lastKind]}${c.lastResult ? ` — ${RESULT_FA[c.lastResult]}` : ""} · ` : ""}
+                {c.followUpAt ? `${faDateTime(c.followUpAt)} · ` : ""}
+                {c.nextLabel ? `← ${c.nextLabel}` : "بسته"}
+              </p>
             </div>
           ))}
         </CardContent>
@@ -511,7 +542,12 @@ function TimelineView({ c }: { c: CaseView }) {
                   {faDateTime(t.createdAt)}
                   {t.followUpAt && ` · پیگیری بعدی: ${faDateTime(t.followUpAt)}${t.followUpType ? ` (${FOLLOW_TYPE_FA[t.followUpType]})` : ""}`}
                 </p>
-                {t.note && <p className="text-[10px] text-muted-foreground leading-4">{t.note}</p>}
+                {/* ثانیاً شورا — توضیحات با فونت ریز، متمایز و همیشه خوانا */}
+                {t.note && (
+                  <p className="text-[10px] leading-4 text-muted-foreground rounded-md border-r-2 border-teal-300 bg-muted/50 px-1.5 py-1 mt-0.5">
+                    {t.note}
+                  </p>
+                )}
               </li>
             );
           })}
