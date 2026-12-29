@@ -172,6 +172,21 @@ def prepare_ws():
                            check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             log(f"ws node_modules restored from {nm_src}")
             break
+    # ── شورا · گام اول (ترمیم ریشه‌ای ۲۰۲۶-۱۲-۳۰ ۱۹:۲۰): کلاینت پرایسما «همیشه» بازتولید ──
+    # درس زندهٔ همین شب: node_modules پایدارِ WS از چرخهٔ قبل ماند، کلاینت کهنه داشت؛
+    # schema تازه از git archive رسید اما prisma generate فقط در postinstall اجرا می‌شود
+    # و installی رخ نداد ⇒ بیلد standalone با کلاینت کهنه پخته شد ⇒ «Unknown argument
+    # priceLabel» در تولید ⇒ شکست تراکنش DB ثبت مشتری (ژورنال-اول نجات داد — داده
+    # در ژورنال زنده ماند و بازپخش پس از ترمیم برمی‌گرداندش). درمان: generate همیشه.
+    try:
+        r_gen = subprocess.run(["bunx", "prisma", "generate"], cwd=WS,
+                               capture_output=True, text=True, timeout=240)
+        if r_gen.returncode != 0:
+            log(f"WARN prisma generate: {(r_gen.stderr or r_gen.stdout)[-200:]}")
+        else:
+            log("ws prisma client regenerated — همیشه همگام با schema تازهٔ archive (شورا)")
+    except Exception as e:
+        log(f"WARN prisma generate exec: {e}")
     return sha
 
 
