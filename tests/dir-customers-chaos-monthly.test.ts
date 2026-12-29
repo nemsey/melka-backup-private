@@ -58,6 +58,7 @@ describe("آزمون تخریبی ماهانه · موتور بقای پیگیر
   const registeredMobiles: string[] = [];
   let caseIdsBefore: string[] = [];
   let actionIdsBefore: string[] = [];
+  let totalActionsAfterC = 0; // کل ردیف‌ها پس از بازپخش C (شامل میراث کپی prod — نه فقط خود تست)
 
   beforeAll(async () => {
     if (!enabled) return; // اجرای عادی سوئیت — هیچ کاشتی روی DB آزمون
@@ -118,7 +119,9 @@ describe("آزمون تخریبی ماهانه · موتور بقای پیگیر
 
   maybe("C) بازپخش خوددرمان — همه با همان شناسه‌ها برمی‌گردند (شامل توضیحات)", async () => {
     const rep = await runReplay();
-    expect(rep.actionsReplayed).toBe(actionIdsBefore.length);
+    // بازپخش همهٔ خطوط ژورنال را برمی‌گرداند: کاشتِ خود تست + میراث کپی prod
+    // (ردیف‌های واقعی دیروز) — شاهد اصلی، بازگشت «همهٔ» ردیف‌های پاک‌شده است
+    expect(rep.actionsReplayed).toBeGreaterThanOrEqual(actionIdsBefore.length);
     expect(rep.casesReplayed).toBeGreaterThanOrEqual(caseIdsBefore.length);
     const cases = await db.customerCaseRecord.findMany({
       where: { mobile: { in: registeredMobiles } },
@@ -128,12 +131,15 @@ describe("آزمون تخریبی ماهانه · موتور بقای پیگیر
     const noted = await db.customerActionRecord.findFirst({ where: { note: { not: null } } });
     expect(noted).not.toBeNull();
     expect(noted!.note).toContain("آزمون تخریبی");
+    totalActionsAfterC = await db.customerActionRecord.count(); // میراث + کاشت — شاهد ایدمپوتنسی D
   });
 
   maybe("D) بازپخش دوباره — صفر تکراری (ایدمپوتنت پس از ریست‌های مکرر)", async () => {
     const rep = await runReplay();
     expect(rep.actionsReplayed).toBe(0);
-    expect(await db.customerActionRecord.count()).toBe(actionIdsBefore.length);
+    expect(rep.casesReplayed).toBe(0);
+    // شمار کل ردیف‌ها دست‌نخورده (میراث کپی + کاشت — هیچ تکراری ساخته نشد)
+    expect(await db.customerActionRecord.count()).toBe(totalActionsAfterC);
   });
 
   maybe("E) خرابی عمدی ژورنال — زنجیرهٔ جعلی: فقط پیشوند سالم بازپخش می‌شود", async () => {
@@ -146,8 +152,11 @@ describe("آزمون تخریبی ماهانه · موتور بقای پیگیر
     writeFileSync(p, forged.map((l) => JSON.stringify(l)).join("\n") + "\n");
     const chain = verifyJournalChain(readJournalLines(p));
     expect(chain.ok).toBe(false); // زنجیره عمداً شکسته — کشف شد
-    // بازپخش بدون کرش — فقط پیشوند سالم خوانده می‌شود
+    // بازپخش بدون کرش — فقط پیشوند سالمِ همان فایل خوانده می‌شود (گزارش files شاهد است)
     const rep = await runReplay();
-    expect(rep.linesRead).toBeLessThan(lines.length);
+    const primaryReport = rep.files.find((f) => f.path === p);
+    expect(primaryReport).toBeDefined();
+    expect(primaryReport!.ok).toBe(false); // شکست در همان فایل دستکاری‌شده کشف شد
+    expect(primaryReport!.lines).toBeLessThan(lines.length); // فقط پیشوند سالم
   });
 });
