@@ -93,13 +93,14 @@ export function logChunk404(path: string, root: string = process.cwd()): boolean
   };
   const line = JSON.stringify(ev) + "\n";
   const paths = chunkEventPaths(root);
+  const fs = require("node:fs") as typeof import("node:fs");
   try {
+    fs.mkdirSync(join(root, "db"), { recursive: true }); // والد همیشه آماده — حتی ریشهٔ تازه
     appendDurably(paths.primary, line); // دیسک DB — fsync هم‌گام
   } catch {
     /* سکوت — رخدادنگار هرگز سرویس را نمی‌بندد */
   }
   try {
-    const fs = require("node:fs") as typeof import("node:fs");
     fs.mkdirSync(join(root, "upload", ".data"), { recursive: true });
     fs.appendFileSync(paths.fortress, line, "utf8"); // قلعهٔ بقا — بهترین-تلاش
   } catch {

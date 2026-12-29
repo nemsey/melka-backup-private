@@ -128,6 +128,7 @@ import {
   regionLabelFromRequest,
 } from "../src/lib/customer-follow/store";
 import { runReplay } from "../src/lib/customer-follow/replay";
+import { primaryJournalPath, fortressJournalPath } from "../src/lib/customer-follow/journal";
 
 const MOBILE_P = "09123334440";
 const MOBILE_Q = "09123334441";
@@ -167,6 +168,18 @@ describe("DIR-CUSTOMERS-TILE-002 · گام ۳) E2E — قیمت/منطقه از 
     // پاک‌سازی آزمون‌های قبلی (فقط موبایل‌های خود این تست — DB آزمون)
     await db.customerActionRecord.deleteMany({ where: { caseMobile: { in: [MOBILE_P, MOBILE_Q] } } });
     await db.customerCaseRecord.deleteMany({ where: { mobile: { in: [MOBILE_P, MOBILE_Q] } } });
+    // شروع زنجیرهٔ تازه — ژورنال آزمون از هر دو مقصد (وگرنه اجراهای قبلی در
+    // قلعه می‌مانند و بازپخش، ردیف‌های اضافه برمی‌گرداند — همان درس ایدمپوتنسی)
+    try {
+      rmSync(primaryJournalPath());
+    } catch {
+      /* نبود = خوب */
+    }
+    try {
+      writeFileSync(fortressJournalPath(), "");
+    } catch {
+      /* best-effort */
+    }
     await seedRequestRow("dir-customers-tile-002-req-p", "مشتری آزمون قیمت", MOBILE_P, {
       priceFrom: 1500000000,
       priceTo: 3000000000,
@@ -215,7 +228,7 @@ describe("DIR-CUSTOMERS-TILE-002 · گام ۳) E2E — قیمت/منطقه از 
     expect(second.created).toBe(false); // همان مشتری — فقط پیوند
     const c = await db.customerCaseRecord.findUnique({ where: { mobile: MOBILE_Q } });
     expect(c!.regionLabel).toBe("سعادت‌آباد"); // اسنپ‌شات نخستین درخواست
-    expect(c!.priceLabel).toContain("999"); // backfill قیمت که در درخواست اول نبود
+    expect(c!.priceLabel).toContain("۹۹۹"); // backfill قیمت که در درخواست اول نبود (رقم فارسی — faAmountFull)
     // درخواست‌ها پیوند خوردند
     const linked = JSON.parse(c!.linkedRequestIds!) as string[];
     expect(linked).toContain("dir-customers-tile-002-req-q");
