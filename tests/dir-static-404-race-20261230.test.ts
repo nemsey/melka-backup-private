@@ -176,6 +176,95 @@ describe("DIR-STATIC-404-RACE · هـ — build-with-parking", () => {
   });
 });
 
+/* ═══════════ و — DIR-PIN-STALE-CANARY: کاودگر سنجاق استاتیک (۲۰۲۶-۱۲-۳۰ · ۰۹:۱۴) ═══════════ */
+
+describe("DIR-PIN-STALE-CANARY · و — کاودگر فهرست سنجاق‌شدهٔ فرزند", () => {
+  test("و-۱ کاودگر وجود دارد و هر تیک drift اجرا می‌شود", () => {
+    expect(SOCKET_MASTER).toContain("def pin_stale_canary_tick(self) -> None:");
+    expect(SOCKET_MASTER).toContain("self.pin_stale_canary_tick()");
+    // فقط در شاخهٔ سالم drift (نه در پنجرهٔ buildId-mismatch که خودش Blue/Green می‌کند)
+    const healthyIdx = SOCKET_MASTER.indexOf("self._drift_fails = 0\n            # DIR-PIN-STALE-CANARY");
+    expect(healthyIdx).toBeGreaterThan(-1);
+  });
+
+  test("و-۲ پروندهٔ روی‌دیسک با پاسخ غیر۲۰۰ = سنجاق کهنه (امضای حادثهٔ ۰۹:۱۴)", () => {
+    // کل کاود: همهٔ پرونده‌های استاتیکِ دیسکِ درخت فرزند با HTTP واقعی آزموده می‌شوند
+    expect(SOCKET_MASTER).toContain("os.walk(static_root)");
+    expect(SOCKET_MASTER).toContain('if resp.status not in (200, 304):');
+    // چانکهای import پویا هم پوشیده‌اند (کاو از «دیسک» است نه از HTML — نقطهٔ کور پروب HTML-محور)
+    expect(SOCKET_MASTER).not.toMatch(/canary.*readdir.*html/s);
+  });
+
+  test("و-۳ ضدلرزش: دو تیک پیاپی پیش از Blue/Green + پنجرهٔ rsync رد می‌شود", () => {
+    expect(SOCKET_MASTER).toContain("if self._pin_fails >= DRIFT_CONFIRM_N:");
+    expect(SOCKET_MASTER).toContain("if _live_sync_fresh():");
+    // قفل زمانی: کاود هرگز حلقهٔ اصلی را بیش از ۸ ثانیه قفل نمی‌کند
+    expect(SOCKET_MASTER).toContain("deadline = time.monotonic() + 8.0");
+  });
+
+  test("و-۴ ریشهٔ کاود همان درخت فرزند است (نه مسیر ثابت)", () => {
+    expect(SOCKET_MASTER).toContain('self.child_tree = os.path.dirname(server_js)');
+    expect(SOCKET_MASTER).toContain('self.child_tree or "/home/z/melka-live"');
+  });
+
+  test("و-۵ بازتولید رفتاری: سرور با فهرست سنجاق‌شدهٔ کهنه تشخیص داده می‌شود", () => {
+    // شبیه‌سازی سبک: درخت آزمونی + سرور HTTP آزمونی که فقط پروندهٔ «قدیمی» را می‌شناسد
+    const tmpRoot = join("/tmp", `pin-canary-${Date.now()}`);
+    const treeRoot = join(tmpRoot, "melka-live");
+    mkdirSync(join(treeRoot, ".next", "static", "chunks"), { recursive: true });
+    const served = ["chunks/old.js"];
+    const onDisk = ["chunks/old.js", "chunks/new-late.js"]; // دومی پس از بوت روی دیسک آمد
+    for (const f of [...served, ...onDisk]) {
+      writeFileSync(join(treeRoot, ".next", "static", f), "// test");
+    }
+    // سرور آزمونی که فقط «served» را ۲۰۰ می‌دهد ⇒ new-late.js باید ۴۰۴ بماند
+    const py = `
+import http.server, threading, sys, os, time
+served = {"/_next/static/chunks/old.js"}
+class H(http.server.BaseHTTPRequestHandler):
+    def do_GET(self):
+        self.send_response(200 if self.path in served else 404)
+        self.end_headers(); self.wfile.write(b"x")
+    def log_message(self, *a): pass
+srv = http.server.HTTPServer(("127.0.0.1", 0), H)
+port = srv.server_address[1]
+t = threading.Thread(target=srv.serve_forever, daemon=True); t.start()
+sys.path.insert(0, ${JSON.stringify(ROOT)}/scripts/pn054)
+import socket_master as sm
+m = sm.SocketMaster.__new__(sm.SocketMaster)  # بدون __init__ — فقط کاود
+class FakeChild:
+    pid = 424242
+    def poll(self): return None
+m.child = FakeChild()
+m.child_tree = ${JSON.stringify(treeRoot)}
+m._pin_fails = 0; m._canary_ticks = 0
+logs = []
+sm.log = lambda msg: logs.append(msg)
+class FakeBG:
+    called = False
+    def __call__(self): self.called = True
+m.blue_green = FakeBG()
+# پورت اصلی را روی سرور آزمونی بند (MASTER_PORT از env نمی‌آید — مستقیم ست می‌کنیم)
+sm.MASTER_PORT = port
+m.pin_stale_canary_tick()
+assert any("pin-stale" in l for l in logs), f"no pin-stale log: {logs}"
+assert m._pin_fails == 1, f"expected 1 fail, got {m._pin_fails}"
+m.pin_stale_canary_tick()
+assert FakeBG.called, "blue_green not called after 2 consecutive ticks"
+print("CANARY-OK")
+srv.shutdown()
+`;
+    let out = "";
+    try {
+      out = execSync(`python3 -c ${JSON.stringify(py)} 2>&1`, { shell: "/bin/bash" }).toString();
+    } catch (e) {
+      out = String((e as { stdout?: string; stderr?: string }).stdout ?? "") + String((e as { stderr?: string }).stderr ?? "");
+    }
+    expect(out).toContain("CANARY-OK");
+    rmSync(tmpRoot, { recursive: true, force: true });
+  });
+});
+
 /* ═══════════ ز — گواه زندهٔ محیط (درخت حاضر و سرودهی) ═══════════ */
 
 describe("DIR-STATIC-404-RACE · ز — گواه زنده", () => {
@@ -202,7 +291,7 @@ describe("DIR-STATIC-404-RACE · ز — گواه زنده", () => {
     expect(age).toBeGreaterThan(900);
   });
 
-  test("ز-۳ [زنده] چانک‌های حادثه (۷۴۲۷b5ca/bc935886) اکنون ۲۰۰ می‌دهند", () => {
+  test("ز-۳ [زنده] چانک‌های حادثه‌ها (۰۵:۲۷ تا ۰۹:۱۴) و نمونهٔ درخت جاری ۲۰۰ می‌دهند", () => {
     let healthz: string | null = null;
     try {
       healthz = execSync("curl -s -m 3 http://127.0.0.1:3100/healthz || curl -s -m 3 http://127.0.0.1:3101/healthz || true", {
@@ -214,7 +303,19 @@ describe("DIR-STATIC-404-RACE · ز — گواه زنده", () => {
       /* سرور محلی در اجرای تست بالا نیست — ساختاری کافی است */
     }
     if (!healthz) return; // بدون سرور زنده — این گواه تعلیق می‌شود نه شکست
-    for (const chunk of ["7427b5ca604230ff.js", "bc935886945742cf.js"]) {
+    // حادثهٔ ۰۹:۱۴ (DIR-PIN-STALE-CANARY): چانکی که روی دیسک بود اما سرورِ
+    // سنجاق‌شده‌وسطِ-rsync آن را ۴۰۴ می‌داد — اکنون باید ۲۰۰ باشد.
+    // چانکهای حادثهٔ ۰۵:۲۷ (۷۴۲۷b5ca/bc935886) دو نسل بیلد بعد از آن به
+    // درخت راه نیافتند (پاکسازی طبیعی نسلها) — گواه زمان‌پایدار: هر چانکی که
+    // «در درخت جاری روی دیسک هست» باید ۲۰۰ بگیرد (همان نامی که کاودگر اجرا می‌کند).
+    const chunksOnDisk = execSync(`ls ${LIVE}/.next/static/chunks/`, { shell: "/bin/bash" })
+      .toString()
+      .trim()
+      .split("\n")
+      .filter((n) => n.endsWith(".js"))
+      .slice(0, 3);
+    const incidentChunks = ["2dc1647c11219c7e.js", ...chunksOnDisk];
+    for (const chunk of incidentChunks) {
       const code = execSync(
         `curl -s -o /dev/null -w '%{http_code}' -m 5 http://127.0.0.1:3000/_next/static/chunks/${chunk} || echo 000`,
         { shell: "/bin/bash" },
