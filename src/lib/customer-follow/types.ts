@@ -10,8 +10,8 @@
 
 // ===================== انواع =====================
 
-/** نوع اقدام — هر تعامل با مشتری */
-export type FollowActionKind = "register" | "offer" | "visit" | "call" | "sms" | "reschedule" | "reopen";
+/** نوع اقدام — هر تعامل با مشتری (مذاکره: DIR ۲۰۲۶-۱۲-۳۰ · گام اول بند ۵) */
+export type FollowActionKind = "register" | "offer" | "visit" | "call" | "sms" | "negotiation" | "reschedule" | "reopen";
 
 /** نتیجهٔ اقدام — نتیجهٔ همان رویداد، نه کل پرونده */
 export type FollowActionResult =
@@ -44,10 +44,11 @@ export interface FollowUpRule {
 
 export const KIND_FA: Record<FollowActionKind, string> = {
   register: "ثبت مشتری",
-  offer: "پیشنهاد ملک",
+  offer: "پیشنهاد",
   visit: "بازدید",
   call: "تماس",
   sms: "پیام",
+  negotiation: "مذاکره",
   reschedule: "جابه‌جایی پیگیری",
   reopen: "احیای پرونده",
 };
@@ -83,6 +84,23 @@ export const FOLLOW_TYPE_FA: Record<FollowUpType, string> = {
   call: "تماس",
   sms: "پیام",
   visit: "بازدید",
+};
+
+/**
+ * رنگ ثابت هر نتیجه — تک‌منبع حقیقت (هارمونی رنگی ثابت · گام اول بند ۱۰ دستور ۲۰۲۶-۱۲-۳۰):
+ * «چنانچه رنگ گزینه پسندید سبز باشد، پسندید در همهٔ بخش‌های کاشی با همان سبز دیده می‌شود» —
+ * همین نگاشت در دیالوگ ثبت نتیجه، جدول پرونده‌ها و خط زمانی استفاده می‌شود و هرگز جایی
+ * با رنگ دیگری رندر نمی‌شود. پسندید = سبز زمردی (مثال مالک)، نپسندید = رز، مشروط = آسمانی،
+ * پیشنهاد جدید = کهربایی، بدون بازخورد = خنثی، انصراف = سنگی، معامله شد = ارغوانی (میراث).
+ */
+export const RESULT_CLASS: Record<FollowActionResult, string> = {
+  liked: "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300",
+  disliked: "bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300",
+  conditional: "bg-sky-100 text-sky-800 dark:bg-sky-950 dark:text-sky-300",
+  new_offer: "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300",
+  no_feedback: "bg-muted text-muted-foreground",
+  withdrawn: "bg-stone-200 text-stone-700 dark:bg-stone-900 dark:text-stone-300",
+  converted: "bg-fuchsia-100 text-fuchsia-800 dark:bg-fuchsia-950 dark:text-fuchsia-300",
 };
 
 // ===================== نمای API =====================

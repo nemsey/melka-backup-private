@@ -35,7 +35,25 @@ const AREAS_SOURCE_FA: Record<string, string> = {
   tabriz: "عین دادهٔ سامانه ARM MTB",
 };
 
-export function AreasFileCell({ requestCode, areaNames, tenant = "tabriz" }: { requestCode: string; areaNames: string[]; tenant?: string }) {
+export function AreasFileCell({
+  requestCode,
+  areaNames,
+  tenant = "tabriz",
+  threshold = AREAS_FILE_THRESHOLD,
+  docTitle,
+  docDescription,
+}: {
+  requestCode: string;
+  areaNames: string[];
+  tenant?: string;
+  /** آستانهٔ فایل‌شدن — بیش از این تعداد، مناطق به شکل «فایل» نمایش داده می‌شوند
+   *  (کاشی مشتریان: ۲ — گام اول بند ۳ دستور ۲۰۲۶-۱۲-۳۰) */
+  threshold?: number;
+  /** عنوان سند — پیش‌فرض الگوی M2؛ کاشی‌های دیگر هویت خود را می‌گذارند */
+  docTitle?: string;
+  /** توضیح سند — پیش‌فرض provenance منبع M2 */
+  docDescription?: string;
+}) {
   const [open, setOpen] = useState(false);
 
   // هنوز از سامانه تکمیل نشده — جای‌نگهدار شفاف
@@ -44,7 +62,7 @@ export function AreasFileCell({ requestCode, areaNames, tenant = "tabriz" }: { r
   }
 
   // تعداد کم — متن سادهٔ درون‌خطی (قانون فهرست: فشرده و یک‌خطی حداکثر)
-  if (areaNames.length <= AREAS_FILE_THRESHOLD) {
+  if (areaNames.length <= threshold) {
     return (
       <span className="inline-flex items-start gap-1.5 leading-relaxed">
         <MapPin className="w-3.5 h-3.5 text-sec-m2-700 mt-0.5 shrink-0" aria-hidden />
@@ -73,8 +91,8 @@ export function AreasFileCell({ requestCode, areaNames, tenant = "tabriz" }: { r
       <BottomSheet
         open={open}
         onOpenChange={setOpen}
-        title={`فایل مناطق — درخواست کد ${faDigits(requestCode)}`}
-        description={`${faNumber(areaNames.length)} منطقهٔ منتخب این درخواست — ${AREAS_SOURCE_FA[tenant] ?? AREAS_SOURCE_FA.tabriz}`}
+        title={docTitle ?? `فایل مناطق — درخواست کد ${faDigits(requestCode)}`}
+        description={docDescription ?? `${faNumber(areaNames.length)} منطقهٔ منتخب این درخواست — ${AREAS_SOURCE_FA[tenant] ?? AREAS_SOURCE_FA.tabriz}`}
       >
         {/* سند مناطق — فهرست شماره‌دار با اسکرول داخلی (سند بلند، ردیف جدول را نمی‌کشد) */}
         <div

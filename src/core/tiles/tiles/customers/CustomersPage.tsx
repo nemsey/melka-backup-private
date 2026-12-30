@@ -34,7 +34,8 @@ import { faNumber, faDateTime } from "@/lib/format";
 import { faDigits } from "@/lib/jalali";
 import { bucketOf } from "@/lib/customer-follow/engine";
 import type { CaseStatus, CaseView, CustomerFollowSummary } from "@/lib/customer-follow/types";
-import { FOLLOW_TYPE_FA, KIND_FA, RESULT_FA, STATUS_CLASS, STATUS_FA } from "@/lib/customer-follow/types";
+import { FOLLOW_TYPE_FA, KIND_FA, RESULT_CLASS, RESULT_FA, STATUS_CLASS, STATUS_FA } from "@/lib/customer-follow/types";
+import { AreasFileCell } from "@/core/tiles/tiles/arm-request/AreasFileCell";
 import {
   Users, RefreshCw, Loader2, Phone, Sparkles, CalendarClock, AlarmClock, ChevronDown, ChevronLeft,
   UserPlus, Home, Eye, MessageSquare, RotateCcw, ClipboardList, ArrowLeftRight,
@@ -307,47 +308,58 @@ export function CustomersPage({ settings }: TilePageProps) {
                       <Fragment key={c.mobile}>
                         <TableRow>
                           <TableCell className="text-muted-foreground tabular-nums">{faNumber(i + 1)}</TableCell>
-                          {/* مشتری — نام + موبایل قابل تماس */}
+                          {/* مشتری — نام + موبایل قابل تماس (وسط‌چین · گام اول بند ۱) */}
                           <TableCell>
-                            <div className="flex flex-col gap-0.5">
+                            <div className="flex flex-col items-center gap-0.5">
                               <span className="font-bold text-[12px]">{c.name ?? "بی‌نام"}</span>
-                              <a href={`tel:${c.mobile}`} dir="ltr" className="font-mono text-[11px] text-teal-700 dark:text-teal-300 hover:underline w-fit tabular-nums">
+                              <a href={`tel:${c.mobile}`} dir="ltr" className="font-mono text-[11px] text-teal-700 dark:text-teal-300 hover:underline tabular-nums">
                                 {faDigits(c.mobile)}
                               </a>
                             </div>
                           </TableCell>
-                          {/* قیمت درخواست مشتری — اسنپ‌شات از ستون قیمت فهرست درخواست (رابعاً شورا) */}
-                          <TableCell title={c.priceLabel ?? undefined}>
+                          {/* قیمت درخواست مشتری — دوخطی «از X» / «تا Y» بدون تومان (گام اول بند ۲) */}
+                          <TableCell title={c.priceLabel ? `${c.priceLabel} — تومان` : undefined}>
                             {c.priceLabel ? (
-                              <span className="inline-flex flex-col leading-tight font-bold tabular-nums text-[10px]">
-                                {c.priceLabel.replace(/ تومان$/, "")}
-                                <span className="text-[9px] font-normal text-muted-foreground">تومان</span>
+                              <span className="inline-flex flex-col items-center leading-tight font-bold tabular-nums text-[11px]">
+                                {priceLines(c.priceLabel).map((line, li) => (
+                                  <span key={li}>{line}</span>
+                                ))}
                               </span>
                             ) : (
                               <span className="text-muted-foreground text-[10px]" title="درخواست این مشتری هنوز قیمت ثبت‌شده ندارد">—</span>
                             )}
                           </TableCell>
-                          {/* منطقه درخواستی مشتری — اسنپ‌شات از ستون مناطق فهرست درخواست (رابعاً شورا) */}
-                          <TableCell title={c.regionLabel ?? undefined}>
-                            {c.regionLabel ? (
-                              <span className="block max-w-40 truncate text-[10px] leading-4">{c.regionLabel}</span>
+                          {/* منطقه درخواستی مشتری — بیش از ۲ منطقه = فایل مناطق (گام اول بند ۳) */}
+                          <TableCell className="whitespace-normal" title={c.regionLabel ?? undefined}>
+                            {(c.regionLabel ?? "").split("، ").filter(Boolean).length > 0 ? (
+                              <AreasFileCell
+                                requestCode={c.mobile}
+                                areaNames={(c.regionLabel ?? "").split("، ").map((s) => s.trim()).filter(Boolean)}
+                                threshold={2}
+                                docTitle={`فایل مناطق — پروندهٔ ${c.name ?? faDigits(c.mobile)}`}
+                                docDescription={`${faNumber((c.regionLabel ?? "").split("، ").length)} منطقهٔ درخواستی مشتری — اسنپ‌شات از فهرست درخواست هنگام ثبت`}
+                              />
                             ) : (
                               <span className="text-muted-foreground text-[10px]">—</span>
                             )}
                           </TableCell>
                           {/* آخرین خدمت */}
                           <TableCell>
-                            <span className="text-[11px]">
-                              {c.lastKind ? KIND_FA[c.lastKind] : "—"}
-                              {c.lastActionAt && (
-                                <span className="block text-[9px] text-muted-foreground">{faDateTime(c.lastActionAt)}</span>
-                              )}
-                            </span>
+                            {c.lastKind ? (
+                              <span className="inline-flex flex-col items-center text-[11px]">
+                                {KIND_FA[c.lastKind]}
+                                {c.lastActionAt && (
+                                  <span className="text-[9px] text-muted-foreground">{faDateTime(c.lastActionAt)}</span>
+                                )}
+                              </span>
+                            ) : (
+                              <span className="text-muted-foreground text-[10px]">—</span>
+                            )}
                           </TableCell>
-                          {/* نتیجهٔ آخر */}
+                          {/* نتیجهٔ آخر — رنگ ثابت همان نتیجه در کل کاشی (گام اول بند ۱۰) */}
                           <TableCell>
                             {c.lastResult ? (
-                              <Badge variant="secondary" className="text-[10px]">{RESULT_FA[c.lastResult]}</Badge>
+                              <Badge variant="secondary" className={`text-[10px] border-0 ${RESULT_CLASS[c.lastResult]}`}>{RESULT_FA[c.lastResult]}</Badge>
                             ) : (
                               <span className="text-muted-foreground text-[10px]">—</span>
                             )}
@@ -358,9 +370,9 @@ export function CustomersPage({ settings }: TilePageProps) {
                           </TableCell>
                           {/* اقدام بعدی — ستون حیاتی */}
                           <TableCell>
-                            <span className="text-[11px] font-medium">{c.nextLabel ?? (c.status === "lost" || c.status === "converted" ? "بسته" : "—")}</span>
+                            <span className="inline-flex flex-col items-center text-[11px] font-medium">{c.nextLabel ?? (c.status === "lost" || c.status === "converted" ? "بسته" : "—")}</span>
                             {c.followUpType && c.nextLabel && (
-                              <span className="block text-[9px] text-muted-foreground">{FOLLOW_TYPE_FA[c.followUpType]}</span>
+                              <span className="text-[9px] text-muted-foreground">{FOLLOW_TYPE_FA[c.followUpType]}</span>
                             )}
                           </TableCell>
                           {/* تاریخ پیگیری — با نشانگر رنگی امروز/معوق */}
@@ -375,9 +387,9 @@ export function CustomersPage({ settings }: TilePageProps) {
                               <span className="text-muted-foreground text-[10px]">—</span>
                             )}
                           </TableCell>
-                          {/* اقدام‌های سریع */}
+                          {/* اقدام‌های سریع — وسط‌چین (گام اول بند ۱) */}
                           <TableCell>
-                            <div className="flex items-center gap-1">
+                            <div className="flex items-center justify-center gap-1">
                               <Button size="sm" variant="outline" className="h-8 px-2 gap-1 text-[10px]" onClick={() => { setDialogCase(c); setDialogOpen(true); }}>
                                 <Sparkles className="w-3 h-3" aria-hidden /> ثبت نتیجه
                               </Button>
@@ -464,41 +476,40 @@ function TodayBucket({
         <CardContent className="p-3 text-center text-xs text-muted-foreground">{emptyText}</CardContent>
       ) : (
         <CardContent className="p-0 divide-y">
-          {/* خامساً شورا — نام کامل مشتری همیشه پیداست (بدون برش) و کلیدهای «تماس»
-              و «ثبت نتیجه» هم‌اندازه‌اند و در یک سطر پس از نام و وضعیت قرار دارند */}
+          {/* گام اول بند ۹ (۲۰۲۶-۱۲-۳۰) — مشتری + وضعیت + تماس + ثبت نتیجه:
+              همگی در یک سطر و در یک اندازه فونت (text-xs) و هم‌ارتفاع کلید (h-9) */}
           {items.map((c) => (
-            <div key={c.mobile} className="p-3 space-y-2">
-              {/* نام کامل + وضعیت — نام هرگز بریده نمی‌شود و وضعیت دیگر نام را نمی‌پوشاند */}
-              <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                <p className="text-[13px] font-bold leading-5 break-words min-w-0 flex-1">
+            <div key={c.mobile} className="px-3 py-2.5 space-y-1.5">
+              {/* یک سطر — چهار عنصر هم‌اندازه؛ نام بلند با title کامل پشتیبانی می‌شود */}
+              <div className="flex items-center gap-1.5 min-w-0">
+                <p className="flex-1 min-w-0 truncate text-xs font-bold text-right" title={c.name ?? c.mobile}>
                   {c.name ?? faDigits(c.mobile)}
                 </p>
-                <span className={`text-[9px] rounded-full border px-1.5 py-0.5 shrink-0 ${STATUS_CLASS[c.status]}`}>{STATUS_FA[c.status]}</span>
-              </div>
-              {/* اقدام‌های سریع — تماس و ثبت نتیجه دقیقاً هم‌اندازه، در یک سطر */}
-              <div className="flex items-center gap-1.5">
+                <span className={`text-xs rounded-full border px-1.5 py-0.5 shrink-0 ${STATUS_CLASS[c.status]}`}>{STATUS_FA[c.status]}</span>
                 <a
                   href={`tel:${c.mobile}`}
-                  className="flex-1 inline-flex items-center justify-center gap-1 rounded-lg border border-teal-400 text-teal-700 dark:text-teal-300 px-2.5 h-9 text-[12px] font-bold hover:bg-teal-50 dark:hover:bg-teal-950"
+                  title={`تماس با ${c.name ?? faDigits(c.mobile)}`}
+                  className="shrink-0 inline-flex items-center justify-center gap-1 rounded-lg border border-teal-400 text-teal-700 dark:text-teal-300 px-3 h-9 min-w-[84px] text-xs font-bold hover:bg-teal-50 dark:hover:bg-teal-950"
                 >
                   <Phone className="w-4 h-4" aria-hidden /> تماس
                 </a>
-                <Button size="sm" className="flex-1 h-9 gap-1 text-[12px] font-bold bg-gradient-to-l from-teal-600 to-cyan-500 text-white" onClick={() => onAction(c)}>
+                <Button size="sm" className="shrink-0 h-9 px-3 min-w-[84px] gap-1 text-xs font-bold bg-gradient-to-l from-teal-600 to-cyan-500 text-white" onClick={() => onAction(c)}>
                   <Sparkles className="w-4 h-4" aria-hidden /> ثبت نتیجه
                 </Button>
-                {onReschedule && tone !== "muted" && (
-                  <>
-                    {tone === "rose" && (
-                      <Button size="sm" variant="outline" className="h-9 px-2 text-[10px] shrink-0" disabled={rescheduling === c.mobile} onClick={() => void onReschedule(c.mobile, 0)}>
-                        {rescheduling === c.mobile ? <Loader2 className="w-3 h-3 animate-spin" aria-hidden /> : null} به امروز
-                      </Button>
-                    )}
-                    <Button size="sm" variant="outline" className="h-9 px-2 text-[10px] shrink-0" disabled={rescheduling === c.mobile} onClick={() => void onReschedule(c.mobile, 1)}>
-                      فردا
-                    </Button>
-                  </>
-                )}
               </div>
+              {/* جابه‌جایی سریع (فقط معوق/امروز) — سطر ثانویه تا سطر اصلی خلوت بماند */}
+              {onReschedule && tone !== "muted" && (
+                <div className="flex items-center gap-1.5">
+                  {tone === "rose" && (
+                    <Button size="sm" variant="outline" className="h-8 px-2 text-[10px] shrink-0" disabled={rescheduling === c.mobile} onClick={() => void onReschedule(c.mobile, 0)}>
+                      {rescheduling === c.mobile ? <Loader2 className="w-3 h-3 animate-spin" aria-hidden /> : null} به امروز
+                    </Button>
+                  )}
+                  <Button size="sm" variant="outline" className="h-8 px-2 text-[10px] shrink-0" disabled={rescheduling === c.mobile} onClick={() => void onReschedule(c.mobile, 1)}>
+                    فردا
+                  </Button>
+                </div>
+              )}
               {/* زمینه — آخرین خدمت/نتیجه ← اقدام بعدی + تاریخ پیگیری */}
               <p className="text-[10px] text-muted-foreground leading-4">
                 {c.lastKind ? `${KIND_FA[c.lastKind]}${c.lastResult ? ` — ${RESULT_FA[c.lastResult]}` : ""} · ` : ""}
@@ -535,7 +546,7 @@ function TimelineView({ c }: { c: CaseView }) {
                 </span>
                 <p className="text-[11px] font-bold leading-4">
                   {KIND_FA[t.kind]}
-                  {t.result && <Badge variant="secondary" className="text-[9px] ms-1.5">{RESULT_FA[t.result]}</Badge>}
+                  {t.result && <Badge variant="secondary" className={`text-[9px] ms-1.5 border-0 ${RESULT_CLASS[t.result]}`}>{RESULT_FA[t.result]}</Badge>}
                   {t.propertyCode && <span className="text-[9px] text-muted-foreground ms-1.5" dir="ltr">ملک {faDigits(t.propertyCode)}</span>}
                 </p>
                 <p className="text-[9px] text-muted-foreground leading-4">
@@ -559,3 +570,14 @@ function TimelineView({ c }: { c: CaseView }) {
 
 /** P6549 — خروجی پیش‌فرض برای بارگذاری تنبل (lazyPage) */
 export default CustomersPage;
+
+/**
+ * گام اول بند ۲ (۲۰۲۶-۱۲-۳۰) — قیمت دوخطی عین ستون قیمت فهرست درخواست:
+ * «از X» / «تا Y» با ارقام فارسی — بدون «تومان» (تومان فقط در tooltip سطر).
+ */
+function priceLines(label: string): string[] {
+  const clean = label.replace(/ تومان$/, "").trim();
+  const m = clean.match(/^(از .+) (تا .+)$/);
+  if (m) return [m[1], m[2]];
+  return [clean];
+}

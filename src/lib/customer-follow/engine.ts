@@ -42,13 +42,15 @@ const RESULT_RULES: Record<FollowActionResult, FollowUpRule | null> = {
   converted: null,
 };
 
-/** پیش‌فرضِ اقدام بدون نتیجه (تماس/پیام انجام شد — بدون نتیجهٔ مشخص) */
+/** پیش‌فرضِ اقدام بدون نتیجه (اقدام انجام شد — بدون نتیجهٔ مشخص) */
 const NO_RESULT_RULES: Partial<Record<FollowActionKind, FollowUpRule | null>> = {
   register: { type: "call", days: 1, nextLabel: "تماس آشنایی و نیازسنجی" },
   offer: { type: "call", days: 1, nextLabel: "تماس پیگیری پیشنهاد" },
   visit: { type: "call", days: 1, nextLabel: "تماس پیگیری بازدید" },
   call: { type: "call", days: 3, nextLabel: "تماس بعدی" },
   sms: { type: "call", days: 3, nextLabel: "تماس بعدی" },
+  // مذاکره (گام اول بند ۵ — ۲۰۲۶-۱۲-۳۰): شتاب مذاکره حفظ شود — تماس ادامهٔ مذاکره فردا
+  negotiation: { type: "call", days: 1, nextLabel: "ادامهٔ مذاکره" },
   reopen: { type: "call", days: 1, nextLabel: "تماس احیا" },
   reschedule: null, // جابه‌جایی خودش تاریخ را می‌آورد — قاعده ندارد
 };

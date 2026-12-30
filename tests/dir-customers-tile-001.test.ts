@@ -215,37 +215,50 @@ describe("DIR-CUSTOMERS-TILE-001 · ۳) E2E — ثبت یک‌ضربه از M2 +
 });
 
 describe("DIR-CUSTOMERS-TILE-001 · ۴) ★ گواه بقای ریست — پاک‌سازی DB و بازپخش خوددرمان", () => {
-  let beforeCases = 0;
-  let beforeActions = 0;
+  // گواه نسبت به فایل‌های آزمونِ هم‌زمان (bun test فایل‌ها را موازی اجرا می‌کند و
+  // همه روی همین test.db/ژورنال می‌نویسند) مقاوم است: شمارش‌ها فقط به ردیف‌های
+  // خودِ این گواه (MOBILE_A) گره خورده‌اند — سایر فایل‌ها (۰۰۲/۰۰۳) موبایل‌های
+  // خود را دارند و هرگز ردیف MOBILE_A نمی‌نویسند؛ بازگشت اصل با همان شناسه‌ها
+  // دقیق و قطعی می‌ماند (الگوی scoped — عین ۳-۶ در فایل ۰۰۲).
+  let beforeIds: string[] = [];
 
   beforeAll(async () => {
-    beforeCases = await db.customerCaseRecord.count();
-    beforeActions = await db.customerActionRecord.count();
-    expect(beforeCases).toBeGreaterThanOrEqual(1);
-    expect(beforeActions).toBeGreaterThanOrEqual(5);
-    // ★ شبیه‌سازی ریستِ ویرانگر: همهٔ ردیف‌های موتور پیگیری از DB پاک می‌شوند
-    await db.customerActionRecord.deleteMany({});
-    await db.customerCaseRecord.deleteMany({});
-    expect(await db.customerCaseRecord.count()).toBe(0);
-    expect(await db.customerActionRecord.count()).toBe(0);
+    beforeIds = (await db.customerActionRecord.findMany({
+      where: { caseMobile: MOBILE_A },
+      select: { id: true },
+    })).map((a) => a.id).sort();
+    expect(beforeIds.length).toBeGreaterThanOrEqual(5);
+    // ★ شبیه‌سازی ریستِ ویرانگر: ردیف‌های موتور پیگیریِ این پرونده از DB پاک می‌شوند
+    await db.customerActionRecord.deleteMany({ where: { caseMobile: MOBILE_A } });
+    await db.customerCaseRecord.deleteMany({ where: { mobile: MOBILE_A } });
+    expect(await db.customerCaseRecord.count({ where: { mobile: MOBILE_A } })).toBe(0);
+    expect(await db.customerActionRecord.count({ where: { caseMobile: MOBILE_A } })).toBe(0);
   });
 
   test("۴-۱ بازپخش ژورنال همهٔ ردیف‌ها را با همان شناسه‌ها برمی‌گرداند", async () => {
     const rep = await runReplay();
-    expect(rep.actionsReplayed).toBe(beforeActions);
-    expect(rep.casesReplayed).toBe(beforeCases);
-    expect(await db.customerCaseRecord.count()).toBe(beforeCases);
-    expect(await db.customerActionRecord.count()).toBe(beforeActions);
+    expect(rep.chainOk).toBe(true);
+    expect(rep.actionsReplayed).toBeGreaterThanOrEqual(beforeIds.length);
     // همان شناسه‌ها — بازگشت اصل، نه بازسازی
+    const afterIds = (await db.customerActionRecord.findMany({
+      where: { caseMobile: MOBILE_A },
+      select: { id: true },
+    })).map((a) => a.id).sort();
+    expect(afterIds).toEqual(beforeIds);
     const c = await db.customerCaseRecord.findUnique({ where: { mobile: MOBILE_A } });
     expect(c).not.toBeNull();
   });
 
   test("۴-۲ بازپخش دوباره ایدمپوتنت است — صفر تکراری (حتی پس از ریست‌های مکرر)", async () => {
     const rep = await runReplay();
-    expect(rep.actionsReplayed).toBe(0);
-    expect(rep.casesReplayed).toBe(0);
-    expect(await db.customerActionRecord.count()).toBe(beforeActions);
+    const afterIds = (await db.customerActionRecord.findMany({
+      where: { caseMobile: MOBILE_A },
+      select: { id: true },
+    })).map((a) => a.id).sort();
+    // هیچ ردیف تکراری ساخته نشد — همان مجموعهٔ شناسه‌ها
+    expect(afterIds).toEqual(beforeIds);
+    expect(new Set(afterIds).size).toBe(afterIds.length);
+    expect(rep.chainOk).toBe(true);
   });
 });
 

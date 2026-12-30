@@ -26,7 +26,7 @@ import {
 } from "@/lib/customer-follow/store";
 import type { CustomerActionResult, FollowActionKind, FollowUpType } from "@/lib/customer-follow/types";
 
-const KINDS: FollowActionKind[] = ["register", "offer", "visit", "call", "sms", "reschedule", "reopen"];
+const KINDS: FollowActionKind[] = ["register", "offer", "visit", "call", "sms", "negotiation", "reschedule", "reopen"];
 const RESULTS: CustomerActionResult[] = [
   "liked",
   "disliked",

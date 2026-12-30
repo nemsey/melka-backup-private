@@ -190,12 +190,14 @@ describe("DIR-CUSTOMERS-TILE-002 · گام ۳) E2E — قیمت/منطقه از 
     });
   });
 
-  test("۳-۱ برچسب قیمت عین قالب ستون قیمت M2 ساخته می‌شود", () => {
-    expect(priceLabelFromRequest({ priceFrom: 1500000000, priceTo: 3000000000 })).toContain("از");
-    expect(priceLabelFromRequest({ priceFrom: 1500000000, priceTo: 3000000000 })).toContain("تا");
-    expect(priceLabelFromRequest({ priceFrom: 1500000000, priceTo: 3000000000 })).toContain("تومان");
-    expect(priceLabelFromRequest({ priceFrom: null, priceTo: 500000000 })).toMatch(/^تا .+ تومان$/);
-    expect(priceLabelFromRequest({ priceFrom: 100, priceTo: null })).toMatch(/^از .+ تومان$/);
+  test("۳-۱ برچسب قیمت عین قالب ستون قیمت M2 — بدون «تومان» (گام اول بند ۲ · ۲۰۲۶-۱۲-۳۰)", () => {
+    const both = priceLabelFromRequest({ priceFrom: 1500000000, priceTo: 3000000000 });
+    expect(both).toContain("از");
+    expect(both).toContain("تا");
+    expect(both).not.toContain("تومان");
+    expect(both).toMatch(/^از .+ تا .+$/);
+    expect(priceLabelFromRequest({ priceFrom: null, priceTo: 500000000 })).toMatch(/^تا .+$/);
+    expect(priceLabelFromRequest({ priceFrom: 100, priceTo: null })).toMatch(/^از .+$/);
     expect(priceLabelFromRequest({ priceFrom: null, priceTo: null })).toBeNull();
   });
 
@@ -213,7 +215,7 @@ describe("DIR-CUSTOMERS-TILE-002 · گام ۳) E2E — قیمت/منطقه از 
     expect(c).not.toBeNull();
     expect(c!.priceLabel).toContain("از");
     expect(c!.priceLabel).toContain("تا");
-    expect(c!.priceLabel).toContain("تومان");
+    expect(c!.priceLabel).not.toContain("تومان");
     expect(c!.regionLabel).toBe("ولنجک، الهیه، تجریش");
   });
 
@@ -254,7 +256,7 @@ describe("DIR-CUSTOMERS-TILE-002 · گام ۳) E2E — قیمت/منطقه از 
     const s = await buildSummary({ isOwner: true, personnelCode: "410031320" });
     const mine = s.cases.find((c) => c.mobile === MOBILE_P);
     expect(mine).toBeDefined();
-    expect(mine!.priceLabel).toContain("تومان");
+    expect(mine!.priceLabel).not.toContain("تومان");
     expect(mine!.regionLabel).toBe("ولنجک، الهیه، تجریش");
     const noteItem = mine!.timeline.find((t) => t.note !== null);
     expect(noteItem).toBeDefined();
@@ -334,15 +336,17 @@ describe("DIR-CUSTOMERS-TILE-002 · گام ۳) گاردهای UI کاشی مشت
     expect(page).toMatch(/text-\[10px\][^"]*">\s*\{t.note\}/);
   });
 
-  test("۳-۱۰ خامساً — نام کامل مشتری بدون برش + کلیدهای تماس/ثبت نتیجه هم‌اندازه در یک سطر", () => {
+  test("۳-۱۰ گام اول بند ۹ — مشتری + وضعیت + تماس + ثبت نتیجه: یک سطر، یک اندازه فونت", () => {
     const page = read("src/core/tiles/tiles/customers/CustomersPage.tsx");
-    // نام: بدون truncate — break-words (نام کامل همیشه پیداست؛ وضعیت دیگر نام را نمی‌پوشاند)
-    expect(page).toContain("break-words");
-    // دو کلید هم‌اندازه: هر دو flex-1 و هم‌ارتفاع h-9
-    expect(page).toMatch(/className="flex-1 inline-flex[^"]*h-9[^"]*"/);
-    expect(page).toMatch(/className="flex-1 h-9[^"]*"/);
-    // وضعیت: shrink-0 (دیگر روی نام نمی‌نشیند)
-    expect(page).toMatch(/STATUS_CLASS\[c\.status\]\}[^>]*>/);
+    // چهار عنصر در یک سطر: یک flex واحد با نام truncate + وضعیت + دو کلید
+    expect(page).toMatch(/flex items-center gap-1\.5 min-w-0/);
+    expect(page).toMatch(/truncate text-xs font-bold text-right/);
+    expect(page).toMatch(/text-xs rounded-full border px-1\.5 py-0\.5 shrink-0/);
+    // دو کلید هم‌اندازه: هر دو h-9 و text-xs و هم‌عرض حداقلی
+    expect(page).toMatch(/px-3 h-9 min-w-\[84px\] text-xs font-bold/);
+    expect(page).toMatch(/h-9 px-3 min-w-\[84px\] gap-1 text-xs font-bold/);
+    // نام کامل در title پشتیبانی می‌شود ( accessibility)
+    expect(page).toMatch(/title=\{c\.name \?\? c\.mobile\}/);
   });
 
   test("۳-۱۱ اولاً — ستون «ثبت مشتری» در M2 مابین شعبه و متقاضی (گارد در pn020-ب-۶ هم هست)", () => {

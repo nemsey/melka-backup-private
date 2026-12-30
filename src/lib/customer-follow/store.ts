@@ -62,8 +62,9 @@ const TIMELINE_CAP = 30;
 // ===================== اسنپ‌شات درخواست M2 (شورا · گام سوم · رابعاً) =====================
 
 /**
- * برچسب بازهٔ قیمت متقاضی — عین قالب ستون «قیمت» فهرست درخواست M2:
- * «از X تا Y تومان» (faAmountFull فارسی + تومان). هنگام ثبت مشتری اسنپ‌شات
+ * برچسب بازهٔ قیمت متقاضی — عین قالب ستون «قیمت» فهرست درخواست M2
+ * (گام اول بند ۲ — ۲۰۲۶-۱۲-۳۰): «از X تا Y» با ارقام فارسی و کاما — «تومان» حذف شد
+ * (نمایش دوخطی در جدول؛ واژهٔ تومان فقط در tooltip). هنگام ثبت مشتری اسنپ‌شات
  * می‌شود تا جدول پرونده‌ها بدون کوئری دوم، قیمتِ درخواستِ مشتری را نشان دهد.
  */
 export function priceLabelFromRequest(req: {
@@ -73,9 +74,9 @@ export function priceLabelFromRequest(req: {
   if (req.priceFrom == null && req.priceTo == null) return null;
   const from = req.priceFrom != null ? faAmountFull(req.priceFrom, "") : null;
   const to = req.priceTo != null ? faAmountFull(req.priceTo, "") : null;
-  if (from && to) return `از ${from} تا ${to} تومان`;
-  if (from) return `از ${from} تومان`;
-  return `تا ${to} تومان`;
+  if (from && to) return `از ${from} تا ${to}`;
+  if (from) return `از ${from}`;
+  return `تا ${to}`;
 }
 
 /** نام مناطق درخواستی — اسنپ‌شات از areaNamesJson خود ردیف M2 هنگام ثبت مشتری */

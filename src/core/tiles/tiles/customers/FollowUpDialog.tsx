@@ -3,39 +3,49 @@
 /**
  * FollowUpDialog — دیالوگ «ثبت اقدام/نتیجه» کاشی مشتریان (DIR-CUSTOMERS-TILE-001)
  * ---------------------------------------------------------------------------
- * اصل «بدون تایپ» (نکتهٔ بسیار مهم ۱ — دستور مالک): همهٔ ورودی‌های اصلی چیپ/دکمه‌ای‌اند —
- *   · نوع اقدام: پیشنهاد / بازدید / تماس / پیام
- *   · نتیجه: پسندید / نپسندید / مشروط / پیشنهاد جدید / بدون بازخورد / انصراف / معامله شد
- *   · پیگیری بعدی: قانون خودکار (پیش‌فرض) / امروز / فردا / ۳ روز / ۷ روز
+ * اصل «بدون تایپ» (نکتهٔ بسیار مهم ۱ — دستور مالک): همهٔ ورودی‌های اصلی چیپ/دکمه‌ای‌اند.
+ *
+ * گام اول دستور مالک ۲۰۲۶-۱۲-۳۰ (بندهای ۴ تا ۸ و ۱۰):
+ *   · بند ۴ — توضیح پایین سربرگ حذف شد (دیالوگ خلوت‌تر).
+ *   · بند ۵ — نام بخش «اقدام:» و گزینه‌ها دقیقاً: پیام · پیشنهاد · بازدید · مذاکره.
+ *   · بند ۶ — نام بخش «نتیجه اقدام:».
+ *   · بند ۷ — نام بخش «توضیحات:» + گزینهٔ نتیجهٔ «تبدیل‌شده» حذف شد (بستن پرونده از
+ *     مسیر پیش‌فرض نیست؛ انصراف هنوز می‌بندد و تبدیل‌شده میراث تاریخچه باقی می‌ماند).
+ *   · بند ۸ — نام بخش «پیگیری بعدی:».
+ *   · بند ۱۰ — هارمونی رنگی ثابت: هر بخش رنگ متمایز خود را دارد (اقدام=زمردی،
+ *     نتیجه=بنفش، کدملک=کهربایی، توضیحات=آسمانی، پیگیری=نیلی) و رنگ هر گزینه در
+ *     «همهٔ» بخش‌های کاشی عیناً همان است (تک‌منبع: RESULT_CLASS در types.ts).
+ *
  * ورودی‌های اختیاری متن: کدملک (فقط برای پیشنهاد/بازدید) و «توضیحات» —
- *   ثانیاً شورا ۲۰۲۶-۱۲-۳۰: امکان تایپ توضیحات (شرح شرایط خاص مشتری و نکات
- *   جهت بازدیدهای آتی) — خالی ماندنش عادی است؛ در خط زمانی با فونت ریز ثبت می‌شود.
+ * ثانیاً شورا ۲۰۲۶-۱۲-۳۰: امکان تایپ توضیحات (شرح شرایط خاص مشتری و نکات
+ * جهت بازدیدهای آتی) — خالی ماندنش عادی است؛ در خط زمانی با فونت ریز ثبت می‌شود.
  *
  * قاعدهٔ موتور (نمای پایین دیالوگ): «هر نتیجه یک اقدام بعدی تولید می‌کند» —
  * کاربر می‌بیند قاعدهٔ خودکار چه پیگیری‌ای می‌سازد و با یک ضربه می‌پذیرد یا جابه‌جا می‌کند.
  */
 
 import { useEffect, useMemo, useState } from "react";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
-import { Loader2, Sparkles, Phone, Home, Eye, MessageSquare, CalendarClock, NotebookPen } from "lucide-react";
+import { Loader2, Sparkles, Phone, Home, Eye, MessageSquare, Handshake, CalendarClock, NotebookPen } from "lucide-react";
 import { api, ApiClientError } from "@/lib/client/api";
 import { ruleForAction } from "@/lib/customer-follow/engine";
 import type { CaseView, FollowActionKind, FollowActionResult } from "@/lib/customer-follow/types";
-import { FOLLOW_TYPE_FA, RESULT_FA } from "@/lib/customer-follow/types";
+import { FOLLOW_TYPE_FA, RESULT_CLASS, RESULT_FA } from "@/lib/customer-follow/types";
 import { faDigits } from "@/lib/jalali";
 
-/** انواع اقدام قابل ثبت از دیالوگ (ثبت/جابه‌جایی از مسیرهای خودشان می‌آیند) */
+/** بند ۵ — گزینه‌های اقدام، دقیقاً به همین ترتیب: پیام · پیشنهاد · بازدید · مذاکره */
 const KIND_OPTIONS: Array<{ value: FollowActionKind; label: string; icon: typeof Phone }> = [
-  { value: "offer", label: "پیشنهاد ملک", icon: Home },
-  { value: "visit", label: "بازدید", icon: Eye },
-  { value: "call", label: "تماس", icon: Phone },
   { value: "sms", label: "پیام", icon: MessageSquare },
+  { value: "offer", label: "پیشنهاد", icon: Home },
+  { value: "visit", label: "بازدید", icon: Eye },
+  { value: "negotiation", label: "مذاکره", icon: Handshake },
 ];
 
+/** بند ۷ — گزینهٔ تبدیل‌شده حذف شد (باقی گزینه‌ها عین موتور پیگیری‌اند) */
 const RESULT_OPTIONS: FollowActionResult[] = [
   "liked",
   "disliked",
@@ -43,18 +53,16 @@ const RESULT_OPTIONS: FollowActionResult[] = [
   "new_offer",
   "no_feedback",
   "withdrawn",
-  "converted",
 ];
 
-const RESULT_CLASS: Record<FollowActionResult, string> = {
-  liked: "bg-teal-100 text-teal-800 dark:bg-teal-950 dark:text-teal-300",
-  disliked: "bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300",
-  conditional: "bg-sky-100 text-sky-800 dark:bg-sky-950 dark:text-sky-300",
-  new_offer: "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300",
-  no_feedback: "bg-muted text-muted-foreground",
-  withdrawn: "bg-stone-200 text-stone-700 dark:bg-stone-900 dark:text-stone-300",
-  converted: "bg-fuchsia-100 text-fuchsia-800 dark:bg-fuchsia-950 dark:text-fuchsia-300",
-};
+/** بند ۱۰ — رنگ بخش‌ها: هر بخش هویت رنگی متمایز و ثابت خود را دارد */
+const SECTION_ACCENT = {
+  action: "bg-teal-500",
+  result: "bg-violet-500",
+  property: "bg-amber-500",
+  note: "bg-sky-500",
+  followUp: "bg-indigo-500",
+} as const;
 
 /** انتخاب‌های سریع پیگیری — قانون خودکار (پیش‌فرض) یا روز صریح */
 const FOLLOW_MODES: Array<{ value: "auto" | 0 | 1 | 3 | 7; label: string }> = [
@@ -68,6 +76,16 @@ const FOLLOW_MODES: Array<{ value: "auto" | 0 | 1 | 3 | 7; label: string }> = [
 /** حداکثر طول توضیحات — کوتاه و میدانی (یادداشت شرح شرایط، نه نامه) */
 const NOTE_MAX = 280;
 
+/** سربرگ بخش — نقطهٔ رنگی متمایزِ بخش + نام کوتاه (بند ۱۰) */
+function SectionTitle({ accent, children }: { accent: keyof typeof SECTION_ACCENT; children: React.ReactNode }) {
+  return (
+    <p className="text-xs font-bold flex items-center gap-1.5">
+      <span className={`w-2 h-2 rounded-full ${SECTION_ACCENT[accent]}`} aria-hidden />
+      {children}
+    </p>
+  );
+}
+
 export function FollowUpDialog({
   caseView,
   open,
@@ -80,7 +98,7 @@ export function FollowUpDialog({
   onSaved: () => void;
 }) {
   const { toast } = useToast();
-  const [kind, setKind] = useState<FollowActionKind>("call");
+  const [kind, setKind] = useState<FollowActionKind>("sms");
   const [result, setResult] = useState<FollowActionResult | null>(null);
   const [followMode, setFollowMode] = useState<"auto" | 0 | 1 | 3 | 7>("auto");
   const [propertyCode, setPropertyCode] = useState("");
@@ -89,7 +107,7 @@ export function FollowUpDialog({
 
   useEffect(() => {
     if (open) {
-      setKind("call");
+      setKind("sms");
       setResult(null);
       setFollowMode("auto");
       setPropertyCode("");
@@ -100,7 +118,7 @@ export function FollowUpDialog({
   /** نتیجه برای پیشنهاد/بازدید الزامی است — پیش‌فرض هوشمند: بدون بازخورد */
   useEffect(() => {
     if ((kind === "offer" || kind === "visit") && !result) setResult("no_feedback");
-    if ((kind === "call" || kind === "sms") && result) setResult(null);
+    if (kind === "sms" && result) setResult(null);
   }, [kind]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const needsProperty = kind === "offer" || kind === "visit";
@@ -149,15 +167,12 @@ export function FollowUpDialog({
           <DialogTitle className="text-right flex items-center gap-2">
             <Sparkles className="w-5 h-5 text-teal-600" aria-hidden /> ثبت اقدام — {caseView.name ?? caseView.mobile}
           </DialogTitle>
-          <DialogDescription className="text-right leading-relaxed">
-            انتخاب‌ها با لمس انجام می‌شود — تایپ لازم نیست. کدملک و توضیحات اختیاری‌اند.
-          </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4">
-          {/* ۱ — نوع اقدام (چیپ‌های لمسی) */}
+          {/* بند ۵ — اقدام (چیپ‌های لمسی: پیام · پیشنهاد · بازدید · مذاکره) */}
           <div className="space-y-1.5">
-            <p className="text-xs font-bold">۱) چه اقدامی انجام شد؟</p>
+            <SectionTitle accent="action">اقدام:</SectionTitle>
             <div className="grid grid-cols-4 gap-2">
               {KIND_OPTIONS.map((k) => {
                 const Icon = k.icon;
@@ -178,11 +193,12 @@ export function FollowUpDialog({
             </div>
           </div>
 
-          {/* ۲ — نتیجه (چیپ‌های لمسی — برای پیشنهاد/بازدید الزامی) */}
+          {/* بند ۶ — نتیجه اقدام (رنگ هر گزینه ثابت است — همان رنگ در کل کاشی) */}
           <div className="space-y-1.5">
-            <p className="text-xs font-bold">
-              ۲) نتیجه {kind === "offer" || kind === "visit" ? "(الزامی)" : "(اختیاری — خالی یعنی صرفاً ثبت تماس/پیام)"}
-            </p>
+            <SectionTitle accent="result">
+              نتیجه اقدام:
+              {needsProperty && <span className="font-normal text-muted-foreground">(الزامی برای پیشنهاد/بازدید)</span>}
+            </SectionTitle>
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
               {RESULT_OPTIONS.map((r) => {
                 const active = result === r;
@@ -201,10 +217,10 @@ export function FollowUpDialog({
             </div>
           </div>
 
-          {/* ۳ — کدملک (تنها ورودی — اختیاری) */}
+          {/* کدملک (تنها ورودی عددی — اختیاری؛ فقط برای پیشنهاد/بازدید) */}
           {needsProperty && (
             <div className="space-y-1.5">
-              <p className="text-xs font-bold">۳) کدملک پیشنهادی/بازدیدشده (اختیاری)</p>
+              <SectionTitle accent="property">کدملک:</SectionTitle>
               <Input
                 dir="ltr"
                 inputMode="numeric"
@@ -216,12 +232,11 @@ export function FollowUpDialog({
             </div>
           )}
 
-          {/* ۴ — توضیحات (ثانیاً شورا — شرح شرایط خاص مشتری و نکات جهت بازدیدهای آتی) */}
+          {/* بند ۷ — توضیحات (اختیاری) */}
           <div className="space-y-1.5">
-            <p className="text-xs font-bold flex items-center gap-1">
-              {needsProperty ? "۴" : "۳"}) توضیحات <span className="font-normal text-muted-foreground">(اختیاری — شرایط خاص مشتری و نکات بازدیدهای آتی)</span>
-              <NotebookPen className="w-3.5 h-3.5 text-teal-600" aria-hidden />
-            </p>
+            <SectionTitle accent="note">
+              توضیحات: <NotebookPen className="w-3.5 h-3.5 text-sky-600" aria-hidden />
+            </SectionTitle>
             <Textarea
               dir="rtl"
               rows={2}
@@ -236,9 +251,9 @@ export function FollowUpDialog({
             </p>
           </div>
 
-          {/* ۵ — پیگیری بعدی (قانون خودکار پیش‌فرض) */}
+          {/* بند ۸ — پیگیری بعدی (قانون خودکار پیش‌فرض) */}
           <div className="space-y-1.5">
-            <p className="text-xs font-bold">{needsProperty ? "۵" : "۴"}) پیگیری بعدی کِی باشد؟</p>
+            <SectionTitle accent="followUp">پیگیری بعدی:</SectionTitle>
             <div className="grid grid-cols-5 gap-1.5">
               {FOLLOW_MODES.map((m) => {
                 const active = followMode === m.value;
@@ -247,7 +262,7 @@ export function FollowUpDialog({
                     key={String(m.value)}
                     type="button"
                     onClick={() => setFollowMode(m.value)}
-                    className={`text-[10px] rounded-lg border px-1 py-2 transition-colors ${active ? "bg-sky-600 text-white border-sky-600 shadow" : "bg-background hover:bg-muted"}`}
+                    className={`text-[10px] rounded-lg border px-1 py-2 transition-colors ${active ? "bg-indigo-600 text-white border-indigo-600 shadow" : "bg-background hover:bg-muted"}`}
                     aria-pressed={active}
                   >
                     {m.label}
@@ -256,8 +271,8 @@ export function FollowUpDialog({
               })}
             </div>
             {/* پیش‌نمایش قاعدهٔ موتور — «هر نتیجه یک اقدام بعدی تولید می‌کند» */}
-            <div className="rounded-lg border border-dashed border-sky-300 bg-sky-50/60 dark:bg-sky-950/30 px-3 py-2 text-[11px] leading-5 flex items-start gap-1.5">
-              <CalendarClock className="w-3.5 h-3.5 text-sky-600 mt-0.5 shrink-0" aria-hidden />
+            <div className="rounded-lg border border-dashed border-indigo-300 bg-indigo-50/60 dark:bg-indigo-950/30 px-3 py-2 text-[11px] leading-5 flex items-start gap-1.5">
+              <CalendarClock className="w-3.5 h-3.5 text-indigo-600 mt-0.5 shrink-0" aria-hidden />
               <span>
                 {followMode === "auto" ? (
                   rule ? (
@@ -265,7 +280,7 @@ export function FollowUpDialog({
                       قانون خودکار: <b>{rule.nextLabel}</b> ({FOLLOW_TYPE_FA[rule.type]}) — <b>{faDigits(String(rule.days))}</b> روز بعد.
                     </>
                   ) : (
-                    <>قانون خودکار: این نتیجه پرونده را می‌بندد (بدون پیگیری — انصراف/معامله).</>
+                    <>قانون خودکار: این نتیجه پرونده را می‌بندد (بدون پیگیری — انصراف).</>
                   )
                 ) : (
                   <>پیگیری {followMode === 0 ? "همان امروز" : `${faDigits(String(followMode))} روز بعد`} ثبت می‌شود.</>
