@@ -100,7 +100,33 @@ park_one() { # $1 = مسیر (فایل یا پوشه) — همیشه mv=rename،
   fi
 }
 
+# ─── DIR-RESURRECT-BUILD-001 (۲۰۲-۱۲-۳۰): پارک هم‌دستگاههٔ ossfs ───
+# درس رستاخیز ۱۶:۴۵ ۲۰۲۶-۱۲-۳۰: تراسر Next پوشهٔ upload/.data/sacred را
+# (ارجاعِ کد در src/core/runtime/jobs.ts) در بیلدِ داخل‌جا می‌بیند؛
+# outputFileTracingExcludes فایل‌ها را می‌پوشاند اما «ورودیِ پوشه» را نه
+# → mkdir غیربازگشتی standalone → ENOENT → مرگ بیلد داخل‌جا (رستاخیز ناکام).
+# پارکِ عادی بین‌دستگاهی است (ossfs ≠ ریشه) و رد می‌شود؛ rename درون‌ماونت
+# آنی است (متادیتا) — تراسر پوشه را اصلاً نمی‌بیند.
+XPARKS=()
+xpark() { [ -e "$1" ] || return 0; if mv -f "$1" "$1.__xpark" 2>/dev/null; then XPARKS+=("$1"); fi; }
+xrestore() {
+  local p f
+  for p in "${XPARKS[@]:-}"; do
+    [ -e "$p.__xpark" ] || continue
+    if [ ! -e "$p" ]; then
+      mv -f "$p.__xpark" "$p" 2>/dev/null
+    else
+      # مقصد در حین بیلد توسط دیمن‌ها (آینهٔ داغ و…) بازسازی شده — ادغام:
+      # محتوای پارک‌شده برندهٔ تعارض نام است؛ دیمن در چرخهٔ بعد دوباره سنک می‌کند.
+      ( shopt -s dotglob nullglob
+        for f in "$p.__xpark"/*; do mv -f "$f" "$p/" 2>/dev/null; done )
+      rmdir "$p.__xpark" 2>/dev/null || true
+    fi
+  done
+}
+
 restore_park   # پارکِ جاماندهٔ بیلدِ کشته‌شدهٔ قبل
+xrestore       # پارکِ جاماندهٔ هم‌دستگاههٔ بیلدِ کشته‌شدهٔ قبل
 
 # ─── فهرست پارک‌شونده‌ها (سنگین + ارجاع‌شده از تراسر + بی‌نیاز حین بیلد) ───
 # هرگز پارک نمی‌شوند: db/custom.db (زنده) · download/ (سرو /deliver)
@@ -119,9 +145,21 @@ PARK_PATHS=(
 )
 for p in "${PARK_PATHS[@]}"; do park_one "$p"; done
 for f in db/custom.db.broken-* ; do [ -f "$f" ] && park_one "$f"; done
-echo "[parking] $( [ -f "$PARK/manifest" ] && wc -l < "$PARK/manifest" || echo 0 ) مورد پارک شد"
+# DIR-RESURRECT-BUILD-001: کل upload/.data + .survival/.mirror/dataset-backups.
+# نکتهٔ حیاتی (درس بیلد ۳): تراسر محتوای upload/.data را با readdirSyncِ
+# کد اسکن می‌کند — پارکِ «زیرپوشه‌ها» خودشانِ همان زیرپوشه‌ها را trace
+# می‌کند (rolling.__xpark). تنها پارک کاملِ دایرهٔ ریشه نادیده‌اش می‌کند
+# (مسیر غایب → صفر وابستگی). فایل‌های زیر .data همگی exclude می‌شوند؛
+# خودِ ورودی دایرکتوری ریشه بی‌خطر است (والد upload توسط کپی .runtime
+# ساخته می‌شود). دیمن‌های همزمان (آینهٔ داغ) ممکن است .data را در حین
+# بیلد بازسازی کنند — xrestore ادغام می‌کند (پایین).
+xpark "upload/.data"
+xpark "upload/.survival"
+xpark "upload/.mirror"
+xpark "upload/dataset-backups"
+echo "[parking] $( [ -f "$PARK/manifest" ] && wc -l < "$PARK/manifest" || echo 0 ) مورد پارک شد · xpark: ${#XPARKS[@]} مورد"
 
-trap 'rc=$?; restore_park; exit $rc' EXIT
+trap 'rc=$?; restore_park; xrestore; exit $rc' EXIT
 
 # ═══ عین توالی بیلد قبلی (کپ حافظه: ۳۰۰۰ → ۲۰۴۸ = پایان OOM-kill کرنل) ═══
 mkdir -p upload/.runtime
