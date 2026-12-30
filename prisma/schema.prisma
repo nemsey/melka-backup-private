@@ -1556,6 +1556,9 @@ model CustomerCaseRecord {
   priceLabel       String?
   /// نام مناطق درخواستی — اسنپ‌شات از areaNamesJson درخواست M2 هنگام ثبت (شورا · رابعاً)
   regionLabel      String?
+  /// هوشمندی مشتق — JSON اسنپ‌شات {priority, conversion, silence, summary} (DIR-CRM-INTELLIGENCE-001 · قانون ۰۱/۰۲:
+  /// فیلد افزایشی؛ ستون‌های اصلی دست‌نخورده — همان مقدار با kind: intelligence_snapshot در ژورنال بقا)
+  derivedIntelligence String?
   /// کد پرسنلی ایجادکنندهٔ پرونده (دامنهٔ دید مشاور — مالک همه را می‌بیند)
   creatorCode      String
   createdAt        DateTime @default(now())

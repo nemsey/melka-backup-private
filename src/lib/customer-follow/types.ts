@@ -139,6 +139,10 @@ export interface CaseView {
   requestCount: number;
   createdAt: string;
   timeline: TimelineItemView[];
+  /** هوشمندی مشتق (DIR-CRM-INTELLIGENCE-001) — اولویت/تبدیل/سکوت/خلاصه با دلایل قابل نمایش */
+  intelligence: CaseIntelligenceView | null;
+  /** ملک‌های مرتبط با درخواست مشتری (دستور ۶ — حداکثر ۳) */
+  relatedListings: RelatedListingView[];
 }
 
 /** KPI زندهٔ بالای کاشی */
@@ -151,6 +155,48 @@ export interface CustomerFollowKpis {
   total: number;
   lost: number;
   converted: number;
+}
+
+// ===================== هوشمندی مشتق (DIR-CRM-INTELLIGENCE-001) =====================
+
+/** سطح اولویت — نمایش فقط با رنگ (صفر عدد در UI) */
+export type CasePriorityLevel = "high" | "medium" | "normal";
+/** سطح احتمال تبدیل — 🟢 آمادهٔ تصمیم · 🟡 در حال پیشرفت · 🔴 سرد */
+export type CaseConversionLevel = "ready" | "progressing" | "cold";
+/** سطح ریسک سکوت — قرمز (≥۱۰ روز) · زرد (۷-۹ روز) · بدون برچسب */
+export type CaseSilenceLevel = "critical" | "warning" | "none";
+
+/** دلیل قابل نمایش (قانون ۰۳ — هر عدد یک شرح دارد: کلیک → دلیل) */
+export interface IntelligenceReasonView {
+  label: string;
+  points: number;
+  detail: string;
+}
+
+/** هوشمندی هر پرونده — محاسبهٔ شفاف با ۴-۶ سیگنال (قانون ۰۶ — نه ML) */
+export interface CaseIntelligenceView {
+  priority: {
+    score: number;
+    level: CasePriorityLevel;
+    reasons: IntelligenceReasonView[];
+  };
+  conversion: {
+    percent: number;
+    level: CaseConversionLevel;
+    reasons: IntelligenceReasonView[];
+  };
+  silence: { days: number; level: CaseSilenceLevel };
+  /** خلاصهٔ یک‌خطی — تاریخچهٔ مشتری در یک نگاه (دستور ۲) */
+  summary: string;
+}
+
+/** ملک مرتبط با درخواست مشتری — پیوند کاشی مشتریان ↔ آگهی‌ها M1 (دستور ۶) */
+export interface RelatedListingView {
+  id: string;
+  areaName: string;
+  price: number;
+  tradeTypeName: string | null;
+  propertyTypeName: string | null;
 }
 
 /** پاسخ GET /api/customer-follow */

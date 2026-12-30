@@ -24,6 +24,18 @@ import {
   daysFromNow,
 } from "./engine";
 import { appendJournalLines, type CustomerFollowJournalLine } from "./journal";
+import {
+  buildIntelligenceSnapshot,
+  computeConversionProbability,
+  computeOneLineSummary,
+  computePriorityScore,
+  computeSilenceRisk,
+  findRelatedListings,
+  type IntelligenceAction,
+  type IntelligenceCustomer,
+  type IntelligenceRequest,
+  type IntelligenceSnapshot,
+} from "@/lib/customers/intelligence";
 import type {
   CaseStatus,
   CaseView,
@@ -32,6 +44,7 @@ import type {
   CustomerFollowSummary,
   FollowActionKind,
   FollowUpType,
+  RelatedListingView,
   TimelineItemView,
 } from "./types";
 import { FOLLOW_TYPE_FA } from "./types";
@@ -116,6 +129,51 @@ function toTimelineItem(a: {
   };
 }
 
+// ===================== هوشمندی مشتق (DIR-CRM-INTELLIGENCE-001 · قانون ۰۱/۰۲) =====================
+
+/** نمای کمینهٔ اقدام برای ماژول هوشمندی خالص */
+function toIntelActions(items: TimelineItemView[]): IntelligenceAction[] {
+  return items.map((t) => ({ kind: t.kind, result: t.result, createdAt: t.createdAt }));
+}
+
+/** ساخت اسنپ‌شات هوشمندی از ردیف‌های خام — journal_first (قانون ۰۲) */
+function snapshotFor(
+  c: { mobile: string; name: string | null; status: string; followUpAt: Date | string | null; createdAt: Date | string },
+  actions: IntelligenceAction[],
+  req: IntelligenceRequest | null,
+  now: Date,
+): IntelligenceSnapshot {
+  const customer: IntelligenceCustomer = {
+    mobile: c.mobile,
+    name: c.name,
+    status: (c.status as CaseStatus) ?? "active",
+    followUpAt: c.followUpAt ? new Date(c.followUpAt as Date | string).toISOString() : null,
+    createdAt: new Date(c.createdAt).toISOString(),
+  };
+  return buildIntelligenceSnapshot(customer, actions, req, now);
+}
+
+/** خط ژورنال اسنپ‌شات هوشمندی — kind: intelligence_snapshot (قانون ۰۲) */
+function journalSnapshotLine(
+  snap: IntelligenceSnapshot,
+  actorCode: string,
+): Omit<CustomerFollowJournalLine, "hash" | "prevHash"> {
+  return {
+    v: 1,
+    id: `intel-${snap.mobile}-${snap.computedAt}`,
+    type: "intelligence_snapshot",
+    payload: snap as unknown as Record<string, unknown>,
+    at: snap.computedAt,
+    actorCode,
+  };
+}
+
+/** نگاشت نوع معاملهٔ درخواست → آگهی (فقط «خرید»→«فروش» — بقیه هم‌واژگانند) */
+function requestTradeToListingTrade(tradeTypeName: string | null | undefined): string | null {
+  if (!tradeTypeName) return null;
+  return tradeTypeName === "خرید" ? "فروش" : tradeTypeName;
+}
+
 // ===================== نوشتن — ثبت مشتری از فهرست درخواست M2 =====================
 
 export interface RegisterResult {
@@ -190,10 +248,28 @@ export async function registerCustomerFromRequest(
       actorCode,
       createdAt: now.toISOString(),
     };
-    // ژورنال-اول (fsync) → سپس DB
-    appendJournalLines([journalBase("case", caseRow, caseRow.creatorCode), journalBase("action", actionRow, actorCode)]);
+    // هوشمندی مشتق — همان لحظهٔ ثبت، با ژورنال-اول (قانون ۰۲ · دستور ۰ بند ۳)
+    const snapshot = snapshotFor(
+      { mobile, name: caseRow.name, status: "active", followUpAt, createdAt: now },
+      [{ kind: "register", result: null, createdAt: now.toISOString() }],
+      {
+        priceFrom: req.priceFrom ?? null,
+        priceTo: req.priceTo ?? null,
+        areaNames: regionLabel ? regionLabel.split("، ") : [],
+        tradeTypeName: req.tradeTypeName ?? null,
+      },
+      now,
+    );
+    // ژورنال-اول (fsync) → سپس DB — اسنپ‌شات هوشمندی هم در زنجیره ثبت می‌شود
+    appendJournalLines([
+      journalBase("case", caseRow, caseRow.creatorCode),
+      journalBase("action", actionRow, actorCode),
+      journalSnapshotLine(snapshot, actorCode),
+    ]);
     await db.$transaction([
-      db.customerCaseRecord.create({ data: { ...caseRow, createdAt: now, updatedAt: now } }),
+      db.customerCaseRecord.create({
+        data: { ...caseRow, derivedIntelligence: JSON.stringify(snapshot), createdAt: now, updatedAt: now },
+      }),
       db.customerActionRecord.create({
         data: {
           id: actionId,
@@ -316,7 +392,35 @@ export async function logFollowAction(input: FollowActionInput, actorCode: strin
   const derived = deriveCaseStatus(input.kind, input.result ?? null);
   const newStatus = (derived ?? caseRow.status) as CaseStatus;
 
-  // ژورنال-اول: اقدام + آخرین وضعیت پرونده (به‌همراه اسنپ‌شات قیمت/منطقه — رابعاً)
+  // هوشمندی مشتق — با تاریخچهٔ کامل + همین اقدامِ تازه (قانون ۰۲ · journal_first)
+  const existingActions = await db.customerActionRecord.findMany({
+    where: { caseMobile: mobile },
+    orderBy: { createdAt: "asc" },
+  });
+  const intelActions: IntelligenceAction[] = existingActions.map((a) => ({
+    kind: a.kind as FollowActionKind,
+    result: (a.result as FollowActionResult | null) ?? null,
+    createdAt: a.createdAt.toISOString(),
+  }));
+  intelActions.push({ kind: input.kind, result: input.result ?? null, createdAt: now.toISOString() });
+  const srcReq = caseRow.sourceRequestId
+    ? await db.requestRecord.findUnique({ where: { id: caseRow.sourceRequestId } })
+    : null;
+  const snapshot = snapshotFor(
+    { mobile, name: caseRow.name, status: newStatus, followUpAt: followUpAt ?? caseRow.updatedAt, createdAt: caseRow.createdAt },
+    intelActions,
+    srcReq
+      ? {
+          priceFrom: srcReq.priceFrom ?? null,
+          priceTo: srcReq.priceTo ?? null,
+          areaNames: regionLabelFromRequest({ areaNamesJson: srcReq.areaNamesJson })?.split("، ") ?? [],
+          tradeTypeName: srcReq.tradeTypeName ?? null,
+        }
+      : null,
+    now,
+  );
+
+  // ژورنال-اول: اقدام + آخرین وضعیت پرونده + اسنپ‌شات هوشمندی (به‌همراه اسنپ‌شات قیمت/منطقه — رابعاً)
   const casePayload = {
     id: caseRow.id,
     mobile,
@@ -329,7 +433,11 @@ export async function logFollowAction(input: FollowActionInput, actorCode: strin
     creatorCode: caseRow.creatorCode,
     createdAt: caseRow.createdAt.toISOString(),
   };
-  appendJournalLines([journalBase("action", actionPayload, actorCode), journalBase("case", casePayload, caseRow.creatorCode)]);
+  appendJournalLines([
+    journalBase("action", actionPayload, actorCode),
+    journalBase("case", casePayload, caseRow.creatorCode),
+    journalSnapshotLine(snapshot, actorCode),
+  ]);
 
   await db.$transaction([
     db.customerActionRecord.create({
@@ -347,7 +455,10 @@ export async function logFollowAction(input: FollowActionInput, actorCode: strin
         createdAt: now,
       },
     }),
-    db.customerCaseRecord.update({ where: { mobile }, data: { status: newStatus, updatedAt: now } }),
+    db.customerCaseRecord.update({
+      where: { mobile },
+      data: { status: newStatus, derivedIntelligence: JSON.stringify(snapshot), updatedAt: now },
+    }),
   ]);
 
   return { ok: true, mobile, status: newStatus, followUpAt: followUpAt ? followUpAt.toISOString() : null, nextLabel };
@@ -384,12 +495,21 @@ export async function buildSummary(scope: FollowScope): Promise<CustomerFollowSu
     countByMobile.set(a.caseMobile, (countByMobile.get(a.caseMobile) ?? 0) + 1);
   }
 
+  // ── هوشمندی مشتق (DIR-CRM-INTELLIGENCE-001): درخواست‌های مبدأ — بودجه/منطقه/نوع معامله ──
+  const sourceIds = [
+    ...new Set(cases.map((c) => c.sourceRequestId).filter((x): x is string => typeof x === "string" && x.length > 0)),
+  ];
+  const reqRows =
+    sourceIds.length === 0 ? [] : await db.requestRecord.findMany({ where: { id: { in: sourceIds } } });
+  const reqById = new Map(reqRows.map((r) => [r.id, r]));
+
   const now = new Date();
-  const views: CaseView[] = cases.map((c) => {
+  const views: CaseView[] = [];
+  for (const c of cases) {
     const timeline = sortTimeline(byMobile.get(c.mobile) ?? []);
     // آخرین اقدامِ معنادار (جابه‌جایی/احیا در «آخرین خدمت» نمی‌آید — نویز است)
     const substantive = [...timeline].reverse().find(
-      (t) => t.kind === "offer" || t.kind === "visit" || t.kind === "call" || t.kind === "sms" || t.kind === "register",
+      (t) => t.kind === "offer" || t.kind === "visit" || t.kind === "call" || t.kind === "sms" || t.kind === "register" || t.kind === "negotiation",
     );
     const last = substantive ?? timeline[timeline.length - 1] ?? null;
     const follow = latestFollowUp(timeline);
@@ -404,7 +524,60 @@ export async function buildSummary(scope: FollowScope): Promise<CustomerFollowSu
         nextLabel = FOLLOW_TYPE_FA[follow.type ?? "call"];
       }
     }
-    return {
+
+    // هوشمندی مشتق — محاسبهٔ شفاف با دلایل قابل نمایش (قوانین ۰۳/۰۶)
+    const src = c.sourceRequestId ? reqById.get(c.sourceRequestId) ?? null : null;
+    const intelReq: IntelligenceRequest | null = src
+      ? {
+          priceFrom: src.priceFrom ?? null,
+          priceTo: src.priceTo ?? null,
+          areaNames: regionLabelFromRequest({ areaNamesJson: src.areaNamesJson })?.split("، ") ?? [],
+          tradeTypeName: src.tradeTypeName ?? null,
+        }
+      : null;
+    const intelCustomer: IntelligenceCustomer = {
+      mobile: c.mobile,
+      name: c.name,
+      status: c.status as CaseStatus,
+      followUpAt: follow?.at ?? null,
+      createdAt: c.createdAt.toISOString(),
+    };
+    const intelActions = toIntelActions(timeline);
+    const p = computePriorityScore(intelCustomer, intelActions, intelReq, now);
+    const conv = computeConversionProbability(intelCustomer, intelActions, intelReq, now);
+    const silence = computeSilenceRisk(intelActions, now);
+    const summary = computeOneLineSummary(intelCustomer, intelActions, now);
+    const intelligence: CaseView["intelligence"] = {
+      priority: { score: p.score, level: p.level, reasons: p.reasons },
+      conversion: { percent: conv.percent, level: conv.level, reasons: conv.reasons },
+      silence: { days: silence.days, level: silence.level },
+      summary,
+    };
+
+    // ملک‌های مرتبط (دستور ۶) — تطبیق سبک روی آگهی‌های M1 (PropertyRecord)
+    let relatedListings: RelatedListingView[] = [];
+    const regionNames = (c.regionLabel ?? "").split("، ").map((s) => s.trim()).filter(Boolean);
+    const budget = intelReq?.priceTo ?? intelReq?.priceFrom ?? null;
+    if (src && regionNames.length > 0 && budget != null && budget > 0) {
+      const rows = await db.propertyRecord.findMany({
+        where: { areaName: { in: regionNames }, price: { gte: budget * 0.7, lte: budget * 1.2 } },
+        select: { id: true, areaName: true, price: true, tradeTypeName: true, propertyTypeName: true },
+        take: 120,
+      });
+      relatedListings = findRelatedListings(
+        { regionNames, budgetFrom: intelReq?.priceFrom ?? null, budgetTo: intelReq?.priceTo ?? null, tradeTypeName: requestTradeToListingTrade(src.tradeTypeName) },
+        rows.map((r) => ({
+          id: r.id,
+          areaName: r.areaName,
+          price: r.price,
+          tradeTypeName: r.tradeTypeName,
+          propertyTypeName: r.propertyTypeName,
+        })),
+        3,
+      );
+    }
+
+    views.push({
       mobile: c.mobile,
       name: c.name,
       status: c.status as CaseStatus,
@@ -420,8 +593,10 @@ export async function buildSummary(scope: FollowScope): Promise<CustomerFollowSu
       requestCount: parseLinkedIds(c.linkedRequestIds).length,
       createdAt: c.createdAt.toISOString(),
       timeline: timeline.slice(-TIMELINE_CAP),
-    };
-  });
+      intelligence,
+      relatedListings,
+    });
+  }
 
   const kpis: CustomerFollowKpis = {
     total: views.length,

@@ -15,6 +15,7 @@
 
 import { db } from "@/lib/db";
 import { logEvent } from "@/lib/logger";
+import { parseIntelligenceSnapshot } from "@/lib/customers/intelligence";
 import {
   fortressJournalPath,
   primaryJournalPath,
@@ -27,6 +28,8 @@ export interface ReplayReport {
   linesRead: number;
   casesReplayed: number;
   actionsReplayed: number;
+  /** اسنپ‌شات‌های هوشمندی که بازگردانده شدند (DIR-CRM-INTELLIGENCE-001 · قانون ۰۲) */
+  snapshotsReplayed: number;
   chainOk: boolean;
   files: Array<{ path: string; lines: number; ok: boolean }>;
 }
@@ -48,7 +51,7 @@ export function ensureReplayedOnce(): Promise<ReplayReport> {
         errorCode: "REPLAY_ERROR",
         detail: { error: String(err) },
       });
-      return { linesRead: 0, casesReplayed: 0, actionsReplayed: 0, chainOk: false, files: [] } satisfies ReplayReport;
+      return { linesRead: 0, casesReplayed: 0, actionsReplayed: 0, snapshotsReplayed: 0, chainOk: false, files: [] } satisfies ReplayReport;
     });
   }
   return replayInflight;
@@ -64,6 +67,8 @@ export async function runReplay(): Promise<ReplayReport> {
     { id: string; payload: Record<string, unknown>; at: string; actorCode: string }
   >();
   const actions = new Map<string, { payload: Record<string, unknown> }>();
+  // اسنپ‌شات‌های هوشمندی — آخرین اسنپ‌شات هر موبایل برنده است (زنجیرهٔ زمانی computedAt)
+  const snapshots = new Map<string, { payload: Record<string, unknown>; computedAt: string }>();
   let chainOk = true;
   let linesRead = 0;
 
@@ -83,8 +88,18 @@ export async function runReplay(): Promise<ReplayReport> {
         if (!prev || new Date(l.at).getTime() >= new Date(prev.at).getTime()) {
           caseByMobile.set(mobile, { id: l.id, payload: l.payload, at: l.at, actorCode: l.actorCode });
         }
-      } else {
+      } else if (l.type === "action") {
         actions.set(l.id, { payload: l.payload });
+      } else {
+        // intelligence_snapshot — آخرین اسنپ‌شات هر موبایل برنده است (DIR-CRM-INTELLIGENCE-001)
+        const mobile = String(l.payload.mobile ?? "");
+        const computedAt = String(l.payload.computedAt ?? l.at ?? "");
+        if (mobile) {
+          const prev = snapshots.get(mobile);
+          if (!prev || new Date(computedAt).getTime() >= new Date(prev.computedAt).getTime()) {
+            snapshots.set(mobile, { payload: l.payload, computedAt });
+          }
+        }
       }
     }
   }
@@ -170,7 +185,29 @@ export async function runReplay(): Promise<ReplayReport> {
     }
   }
 
-  const report: ReplayReport = { linesRead, casesReplayed, actionsReplayed, chainOk, files };
+  // ── بازگردانی اسنپ‌شات‌های هوشمندی — آخرینِ هر پرونده در derivedIntelligence می‌نشیند ──
+  // (قانون ۰۲: پس از ریست، همان امتیاز/درصد/خلاصه بازمی‌گردد — فیلد افزایشی، بدون
+  // تغییر ردیف‌های اصلی؛ ایدمپوتنت: اسنپ‌شات کهنه‌تر از مقدار موجود هرگز بازنویسی نمی‌کند)
+  let snapshotsReplayed = 0;
+  for (const [mobile, snap] of snapshots) {
+    try {
+      const existing = await db.customerCaseRecord.findUnique({ where: { mobile } });
+      if (!existing) continue; // پروندهٔ خودش (خط case) هنوز نیامده/حذف‌شده — نادیده
+      const stored = parseIntelligenceSnapshot(existing.derivedIntelligence);
+      if (stored && new Date(stored.computedAt).getTime() >= new Date(snap.computedAt).getTime()) {
+        continue; // مقدار موجود تازه‌تر است — بازنویسی ممنوع (حذف‌ناپذیری)
+      }
+      await db.customerCaseRecord.update({
+        where: { mobile },
+        data: { derivedIntelligence: JSON.stringify(snap.payload) },
+      });
+      snapshotsReplayed += 1;
+    } catch {
+      // ردیف بعدی — قانون ۱۸: یک رکورد خراب کل بازپخش را نمی‌شکند
+    }
+  }
+
+  const report: ReplayReport = { linesRead, casesReplayed, actionsReplayed, snapshotsReplayed, chainOk, files };
   if (casesReplayed > 0 || actionsReplayed > 0) {
     logEvent({
       category: "system",
@@ -180,6 +217,7 @@ export async function runReplay(): Promise<ReplayReport> {
         note: "بازپخش ژورنال بقای پیگیری مشتریان — ردیف‌های غایب در DB بازگردانده شدند",
         casesReplayed,
         actionsReplayed,
+        snapshotsReplayed,
         linesRead,
         chainOk,
       },

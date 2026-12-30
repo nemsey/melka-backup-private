@@ -33,8 +33,8 @@ export interface CustomerFollowJournalLine {
   v: number;
   /** شناسهٔ رکورد (ایدمپوتنتِ بازپخش) */
   id: string;
-  /** case — پرونده (آخرین وضعیت) | action — اقدام (فقط-افزوده) */
-  type: "case" | "action";
+  /** case — پرونده (آخرین وضعیت) | action — اقدام (فقط-افزوده) | intelligence_snapshot — اسنپ‌شات هوشمندی مشتق (DIR-CRM-INTELLIGENCE-001 · قانون ۰۲) */
+  type: "case" | "action" | "intelligence_snapshot";
   /** کل رکورد به‌صورت نگاشت فیلد→مقدار (JSON) */
   payload: Record<string, unknown>;
   /** ISO زمان اصلی ثبت — در بازپخش عیناً حفظ می‌شود */
@@ -238,7 +238,7 @@ export function readJournalLines(path: string): CustomerFollowJournalLine[] {
         parsed &&
         parsed.v === JOURNAL_VERSION &&
         typeof parsed.id === "string" &&
-        (parsed.type === "case" || parsed.type === "action") &&
+        (parsed.type === "case" || parsed.type === "action" || parsed.type === "intelligence_snapshot") &&
         parsed.payload &&
         typeof parsed.at === "string"
       ) {
