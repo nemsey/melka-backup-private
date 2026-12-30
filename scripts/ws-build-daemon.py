@@ -260,6 +260,10 @@ def _run_inner(t0):
     if merged > 0:
         ev("chunk_merge_done", merged_files=merged)
         log(f"chunk-merge: {merged} چانک استاتیک نسل قبل در بیلد تازه ادغام شد (درمان ریشه‌ای پنجرهٔ ۴۰۴)")
+    # DIR-STATIC-404-RACE: پیش از سواپ — پایداری استاتیک standalone (خوددرمانی)
+    parity_fixed = ensure_standalone_static_parity()
+    if parity_fixed > 0:
+        ev("standalone_static_parity_fixed", files=parity_fixed)
 
     # جابه‌جایی به فروشگاه (mv هم‌فایل‌سیستم = آنی)
     # DIR-STATIC-500-002: next.old دیگر بلافاصله حذف نمی‌شود — درختِ کهنه ممکن
@@ -331,9 +335,16 @@ def merge_old_static_into_build() -> int:
     در WS/.next/static کپی می‌شوند (بدون بازنویسی — content-hash ⇒ تداخلی
     ندارند). نتیجه: در طول پنجرهٔ سواپ→ری‌استارت، فرزند کهنه چانک‌هایش را
     روی دیسک دارد و مرورگرهای باز هیچ‌گاه ۴۰۴ نمی‌گیرند. فقط یک نسل عقب
-    (next.old) ادغام می‌شود تا رشد خطی نکند."""
+    (next.old) ادغام می‌شود تا رشد خطی نکند.
+
+    DIR-STATIC-404-RACE (۲۰۲۶-۱۲-۳۰): ادغام اکنون در «هر دو» مقصد نوشته
+    می‌شود — ‎.next/static و ‎.next/standalone/.next/static — چون منبعِ
+    درخت زندهٔ melka-live همان standalone است؛ نادیده‌گرفتن مقصد دوم یعنی
+    چانک‌های ادغام‌شده هرگز به سرورِ واقعی نمی‌رسیدند (ریشهٔ مکمل حادثهٔ
+    ۰۵:۲۷: ۳۵ چانک غایب از melka-live)."""
     old_static = f"{STORE}/next.old/static"
     new_static = f"{WS}/.next/static"
+    standalone_static = f"{WS}/.next/standalone/.next/static"
     if not os.path.isdir(old_static):
         return 0
     copied = 0
@@ -342,40 +353,88 @@ def merge_old_static_into_build() -> int:
         for name in files:
             src = os.path.join(root, name)
             dst = os.path.join(new_static, rel, name)
+            dst_sa = os.path.join(standalone_static, rel, name)
+            for d in (dst, dst_sa):
+                if os.path.exists(d):
+                    continue
+                try:
+                    os.makedirs(os.path.dirname(d), exist_ok=True)
+                    shutil.copy2(src, d)
+                    if d == dst:
+                        copied += 1
+                except OSError:
+                    pass  # بهترین-تلاش — نبود یک چانک قدیمی، دیپلوی را نمی‌بندد
+    return copied
+
+
+def ensure_standalone_static_parity() -> int:
+    """DIR-STATIC-404-RACE — خوددرمانی پایداری استاتیک standalone.
+    هر پروندهٔ ‎WS/.next/static که در ‎WS/.next/standalone/.next/static
+    نیست، همان‌جا کپی می‌شود (content-hash ⇒ افزودهٔ امن). ریشه: cp -r
+    در build-with-parking با نوشتن دیرهنگام استاتیک مسابقه می‌داد
+    (۴ چانک نسل تازه در حادثهٔ ۰۵:۲۷ جا ماند) و مبدأ درخت زنده فقط
+    standalone است ⇒ هر غیبتی = ۴۰۴ ابدی برای مرورگر. خروجی: شمار
+    پرونده‌های ترمیم‌شده."""
+    src_root = f"{WS}/.next/static"
+    dst_root = f"{WS}/.next/standalone/.next/static"
+    if not os.path.isdir(src_root):
+        return 0
+    fixed = 0
+    for root, _dirs, files in os.walk(src_root):
+        rel = os.path.relpath(root, src_root)
+        for name in files:
+            src = os.path.join(root, name)
+            dst = os.path.join(dst_root, rel, name)
             if os.path.exists(dst):
                 continue
             try:
                 os.makedirs(os.path.dirname(dst), exist_ok=True)
                 shutil.copy2(src, dst)
-                copied += 1
+                fixed += 1
             except OSError:
-                pass  # بهترین-تلاش — نبود یک چانک قدیمی، دیپلوی را نمی‌بندد
-    return copied
+                pass
+    if fixed:
+        log(f"standalone-static-parity: {fixed} فایل غایب ترمیم شد (dir-static-404-race)")
+    return fixed
 
 
 def probe_static_chunk() -> bool | None:
     """شورا · گام اول · بند ۱ — پروب زندهٔ چانک استاتیک.
-    صفحهٔ هوم را می‌گیرد، نخستین URL چانک استاتیک را بیرون می‌کشد و آن را
-    GET می‌کند. True=۲۰۰ · False=۴۰۴ (چانک گم — رخداد ثبت شد) · None=نامشخص
-    (پروب خودش نتوانست اجرا شود — خطا نیست، فقط نتیجه‌ای نیست)."""
+    DIR-STATIC-404-RACE: همهٔ چانک‌های ارجاع‌شده در HTML صفحهٔ هوم پروب
+    می‌شوند (نه فقط نخستین) — در حادثهٔ ۰۵:۲۷ نخستین چانک ۲۰۰ بود و
+    چانکِ شکسته (۷۴۲۷b5ca… — جزیرهٔ AuthFlow) فقط با ناوبری ظاهر
+    می‌شد. True=همه ۲۰۰ · False=حداقل یک ۴۰۴ · None=نامشخص."""
     import re
     import urllib.request
-    url = None
+    paths: list[str] = []
     try:
         with urllib.request.urlopen("http://127.0.0.1:3000/", timeout=10) as r:
             html = r.read().decode("utf-8", "replace")
-        m = re.search(r"/_next/static/[A-Za-z0-9_./-]+?\.(?:js|css|woff2?)", html)
-        if not m:
+        paths = list(dict.fromkeys(re.findall(r"/_next/static/[A-Za-z0-9_./-]+?\.(?:js|css|woff2?)", html)))[:20]
+        if not paths:
             return None
-        url = m.group(0)
-        req = urllib.request.Request(f"http://127.0.0.1:3000{url}")
-        with urllib.request.urlopen(req, timeout=10) as r2:
-            ok = r2.status == 200
-        ev("chunk_probe", path=url, status=200 if ok else r2.status)
-        return ok
+        bad: list[str] = []
+        for url in paths:
+            try:
+                req = urllib.request.Request(f"http://127.0.0.1:3000{url}")
+                with urllib.request.urlopen(req, timeout=10) as r2:
+                    if r2.status != 200:
+                        bad.append(url)
+            except Exception as e:
+                code = getattr(e, "code", None)
+                if code == 404:
+                    bad.append(url)
+                else:
+                    ev("chunk_probe", path=url, status=code if code is not None else "error", error=str(e)[:120])
+                    return None
+        if bad:
+            ev("chunk_probe", bad=bad, probed=len(paths))
+            return False
+        ev("chunk_probe", probed=len(paths), status=200)
+        return True
     except Exception as e:
         code = getattr(e, "code", None)
-        ev("chunk_probe", path=url or "unknown", status=code if code is not None else "error", error=str(e)[:120])
+        ev("chunk_probe", path=paths[0] if paths else "unknown", status=code if code is not None else "error", error=str(e)[:120])
         return False if code == 404 else None
 
 

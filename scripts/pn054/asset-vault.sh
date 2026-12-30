@@ -56,6 +56,42 @@ read_bid() { # $1 = مسیر BUILD_ID
 }
 
 # ─── snapshot: درخت زنده + خزانهٔ tar ───
+# DIR-STATIC-404-RACE (۲۰۲۶-۱۲-۳۰): مهر کامل بودن + پرچم همگام‌سازی.
+# ریشهٔ حادثهٔ «یک خطای غیرمنتظره رخ داد» ساعت ۰۵:۲۷: سرور (spawn 05:18:41)
+# میانِ rsync (05:16→05:21:55) از درختِ نیمه‌همگام بالا آمد؛ Next در بوت
+# فهرست استاتیک را یک‌بار در حافظه می‌سازد (router-utils/filesystem.js:
+# recursiveReadDir در nextStaticFolderItems) ⇒ دو چانکِ روی دیسک موجود،
+# از دید سرور ۴۰۴ ⇒ dynamic import جزیره شکست ⇒ error boundary.
+# درمان: (۱) پرچم SYNC_RUNNING پیش از rsync — socket-master درختِ علامت‌خورده
+# را اسپاون نمی‌کند؛ (۲) وارسی شمار پروندهٔ استاتیک پس از rsync — مهر
+# ‎.melka-live-complete فقط با پایداری کامل نوشته می‌شود (bid|count).
+SYNC_FLAG="$LIVE/.melka-sync-running"
+STAMP="$LIVE/.melka-live-complete"
+
+sync_flag_set()   { printf '%s\n' "$(date +%s)" > "$SYNC_FLAG" 2>/dev/null || true; }
+sync_flag_clear() { rm -f "$SYNC_FLAG" 2>/dev/null || true; }
+sync_flag_fresh() { # پرچمِ تازه = همگام‌سازی واقعاً در جریان است
+  [ -f "$SYNC_FLAG" ] || return 1
+  local age=$(( $(date +%s) - $(cat "$SYNC_FLAG" 2>/dev/null || echo 0) ))
+  [ "$age" -lt 900 ]
+}
+
+count_static_files() { # شمار پرونده‌های استاتیکِ درخت $1
+  ( cd "$1" 2>/dev/null && find .next/static -type f 2>/dev/null | wc -l ) || echo 0
+}
+
+write_readiness_stamp() { # $1=bid $2=شمار انتظار
+  local live_n; live_n="$(count_static_files "$LIVE")"
+  if [ "$2" -gt 0 ] && [ "$live_n" = "$2" ]; then
+    printf '%s|%s\n' "$1" "$live_n" > "$STAMP" 2>/dev/null || true
+    note "مهر کامل بودن نوشته شد: static=$live_n (buildId=$1)"
+    return 0
+  fi
+  rm -f "$STAMP" 2>/dev/null || true
+  note "وارسی کامل بودن ناموفق: src=$2 live=$live_n — مهر نوشته نشد"
+  return 1
+}
+
 do_snapshot() {
   if ! [ -f "$SRC_STANDALONE/server.js" ] || ! [ -f "$SRC_BID" ]; then
     note "snapshot رد شد — بیلد پروژه کامل نیست (server.js/BUILD_ID غایب)"
@@ -65,11 +101,28 @@ do_snapshot() {
   bid="$(read_bid "$SRC_BID")"
   git_sha="$(git -C "$REPO" rev-parse --short HEAD 2>/dev/null || echo '?')"
   mkdir -p "$LIVE"
-  if ! rsync -a --delete "$SRC_STANDALONE/" "$LIVE/" 2>>"$LOG"; then
+  sync_flag_set
+  if ! rsync -a --delete --exclude='.melka-sync-running' "$SRC_STANDALONE/" "$LIVE/" 2>>"$LOG"; then
     note "خطای rsync در snapshot"
+    sync_flag_clear
     return 1
   fi
+  # DIR-STATIC-404-RACE: وارسی کامل بودن — یک تلاش دوم خوددرمان
+  local expect_n live_n
+  expect_n="$(count_static_files "$SRC_STANDALONE")"
+  live_n="$(count_static_files "$LIVE")"
+  if [ "$live_n" != "$expect_n" ]; then
+    note "snapshot ناقص بود (src=$expect_n live=$live_n) — تلاش دوم rsync (خوددرمانی)"
+    rsync -a --delete --exclude='.melka-sync-running' "$SRC_STANDALONE/" "$LIVE/" 2>>"$LOG" || true
+    live_n="$(count_static_files "$LIVE")"
+  fi
   printf '{"buildId":"%s","gitSha":"%s","snappedAt":"%s"}\n' "$bid" "$git_sha" "$(ts)" > "$LIVE/asset-vault-manifest.json"
+  sync_flag_clear
+  write_readiness_stamp "$bid" "$expect_n" || true
+  if [ "$live_n" != "$expect_n" ]; then
+    note "snapshot ناقص ماند (src=$expect_n live=$live_n) — پرچم آمادگی صادر نشد"
+    return 1
+  fi
   # بیمهٔ deliver-store (APK ملکا + QR + رله — DIR-APK-MELKA-001): کپی کوچک روی مانت پایدار
   if [ -d "$REPO/deliver-store" ]; then
     mkdir -p "$VAULT_DELIVER"
@@ -80,7 +133,7 @@ do_snapshot() {
   [ -f "$VAULT/build-id.txt" ] && vault_bid="$(tr -d ' \n\r' < "$VAULT/build-id.txt")"
   if [ "$bid" != "$vault_bid" ] || [ ! -f "$VAULT_TAR" ]; then
     if [ -f "$VAULT_TAR" ]; then mv -f "$VAULT_TAR" "$VAULT_TAR_PREV" 2>/dev/null || true; fi
-    if tar -I 'gzip -1' -cf "$VAULT_TAR.tmp" -C /home/z melka-live 2>>"$LOG"; then
+    if tar -I 'gzip -1' -cf "$VAULT_TAR.tmp" --exclude='melka-live/.melka-sync-running' -C /home/z melka-live 2>>"$LOG"; then
       mv -f "$VAULT_TAR.tmp" "$VAULT_TAR"
       printf '%s' "$bid" > "$VAULT/build-id.txt"
       sha256sum "$VAULT_TAR" | awk '{print $1}' > "$VAULT/melka-live.tar.gz.sha256" 2>/dev/null || true
@@ -97,7 +150,9 @@ do_snapshot() {
 # ─── check: سلامت درخت زنده ───
 do_check() {
   if [ -f "$LIVE/server.js" ] && [ -f "$LIVE/.next/BUILD_ID" ]; then
-    echo "healthy buildId=$(read_bid "$LIVE/.next/BUILD_ID")"
+    local stamp="(بدون مهر کامل بودن)"
+    [ -f "$STAMP" ] && stamp="(مهر: $(cat "$STAMP" 2>/dev/null))"
+    echo "healthy buildId=$(read_bid "$LIVE/.next/BUILD_ID") $stamp"
     return 0
   fi
   echo "live-tree-missing"

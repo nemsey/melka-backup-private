@@ -91,7 +91,14 @@ if (LISTEN_FD > 0) {
 // در ‎.next/static/chunks روی دیسک هست؟ پاک‌شدن «جزئی» (درخت زنده اما
 // استاتیک غایب → همهٔ چانک‌ها ۵۰۰ → سیاه‌وسفید) با این سنجه در
 // healthz آشکار و توسط drift پایش socket-master خودترمیم می‌شود.
-const { readFileSync, readdirSync } = require('fs');
+// DIR-STATIC-404-RACE (2026-12-30): staticOk v3 — سنجهٔ قوی‌تر. حادثهٔ
+// ۰۵:۲۷: درخت زنده ۳۵ چانک کم داشت و سرورِ بوت‌شده در میانِ rsync دو
+// چانکِ روی‌دیسک را هم در فهرست حافظه نداشت (۴۰۴) — نسخهٔ CSS-فقط و
+// buildId-فقط هر دو «سالم» گزارش می‌دادند. اکنون: اگر مهر کامل بودنِ
+// خزانه (‎.melka-live-complete = bid|count) حاضر باشد، staticOk تنها
+// وقتی درست است که شمار واقعی پرونده‌های استاتیک ‎≥ شمار مهر باشد؛
+// اختلاف ⇒ staticOk=false ⇒ drift خودکار Blue/Green ⇒ همگرایی.
+const { readFileSync, readdirSync, statSync } = require('fs');
 const { join } = require('path');
 
 function readTreeIdentity() {
@@ -99,14 +106,48 @@ function readTreeIdentity() {
     const p = join(process.cwd(), '.next', 'BUILD_ID');
     const bid = readFileSync(p, 'utf8').trim();
     let staticOk = false;
+    let staticCount = -1;
+    let stampCount = -1;
     try {
       const chunksDir = join(process.cwd(), '.next', 'static', 'chunks');
       staticOk = readdirSync(chunksDir).some((n) => n.endsWith('.css'));
     } catch (_) { /* static غایب = staticOk false */ }
-    return { buildId: bid || null, treeAlive: true, staticOk };
+    // شمار واقعی پرونده‌های استاتیک (walk بازگشتی سبک)
+    let realCount = -1;
+    try {
+      realCount = countStaticFiles(join(process.cwd(), '.next', 'static'));
+      if (realCount > 0) staticCount = realCount;
+    } catch (_) { /* نگه‌داشتن مقدار قبلی */ }
+    // مهر کامل بودن خزانه (bid|count) — فقط وقتی مال همین bid است معتبر
+    try {
+      const stamp = readFileSync(join(process.cwd(), '.melka-live-complete'), 'utf8').trim();
+      const [stampBid, cnt] = stamp.split('|');
+      if (stampBid && stampBid === bid) {
+        stampCount = Number(cnt) || -1;
+        if (stampCount > 0) {
+          staticOk = realCount >= stampCount;
+        }
+      }
+    } catch (_) { /* بدون مهر = سنجهٔ قدیمی CSS-فقط (سازگاری) */ }
+    return { buildId: bid || null, treeAlive: true, staticOk, staticCount, stampCount };
   } catch {
-    return { buildId: null, treeAlive: false, staticOk: false };
+    return { buildId: null, treeAlive: false, staticOk: false, staticCount: -1, stampCount: -1 };
   }
+}
+
+function countStaticFiles(root) {
+  let n = 0;
+  const stack = [root];
+  while (stack.length > 0) {
+    const dir = stack.pop();
+    let entries;
+    try { entries = readdirSync(dir, { withFileTypes: true }); } catch (_) { continue; }
+    for (const e of entries) {
+      if (e.isDirectory()) stack.push(join(dir, e.name));
+      else if (e.isFile()) n += 1;
+    }
+  }
+  return n;
 }
 
 if (HEALTH_PORT > 0) {
@@ -127,6 +168,8 @@ if (HEALTH_PORT > 0) {
           buildId: tree.buildId,
           treeAlive: tree.treeAlive,
           staticOk: tree.staticOk,
+          staticCount: tree.staticCount,
+          stampCount: tree.stampCount,
           ts: new Date().toISOString(),
         }));
         return;

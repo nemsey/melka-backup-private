@@ -142,6 +142,26 @@ date +%s > upload/.runtime/BUILD_RUNNING
   NODE_OPTIONS=--max-old-space-size=2048 RAYON_NUM_THREADS=1 next build --experimental-build-mode generate &&
   cp -r .next/static .next/standalone/.next/ &&
   cp -r public .next/standalone/ &&
+  # DIR-STATIC-404-RACE (2026-12-30): وارسی پایداری استاتیک standalone.
+  # ریشه: cp -r با نوشتن دیرهنگام استاتیک مسابقه می‌داد و مبدأِ درخت زندهٔ
+  # melka-live همین standalone است ⇒ هر فایلِ جا‌مانده = ۴۰۴ ابدی برای
+  # مرورگر ⇒ error boundary. درمان: خوددرمانیِ پرونده‌های غایب + گاردِ
+  # «هنوز ناقص؟ زنجیره بشکند (سواپ نکن — پرچم بیلد توسط فراخواننده پاک می‌شود)».
+  { _miss_list="$(find .next/static -type f | sed 's|^\.next/static/||' | while IFS= read -r _f; do
+      [ -n "$_f" ] && [ ! -f ".next/standalone/.next/static/$_f" ] && echo "$_f"
+    done)";
+    if [ -n "$_miss_list" ]; then
+      echo "[parking] standalone static ناقص ($(printf '%s\n' "$_miss_list" | wc -l) فایل) — خوددرمانی…"
+      while IFS= read -r _miss_f; do
+        [ -n "$_miss_f" ] || continue
+        mkdir -p ".next/standalone/.next/static/$(dirname "$_miss_f")"
+        cp -a ".next/static/$_miss_f" ".next/standalone/.next/static/$_miss_f"
+      done <<< "$_miss_list"
+    fi;
+    _miss_n="$(find .next/static -type f | sed 's|^\.next/static/||' | while IFS= read -r _f; do
+      [ -f ".next/standalone/.next/static/$_f" ] || echo x; done | wc -l)";
+    [ "$_miss_n" -eq 0 ] || { echo "[parking] standalone static پس از خوددرمانی هنوز ناقص است ($_miss_n فایل) — سواپ نمی‌شود (dir-static-404-race)"; false; }
+  } &&
   (cp env.platform.json .next/standalone/ 2>/dev/null || true) &&
   rm -rf .next/standalone/backups .next/standalone/db .next/standalone/prisma/db \
         .next/standalone/download .next/standalone/skills .next/standalone/scripts \

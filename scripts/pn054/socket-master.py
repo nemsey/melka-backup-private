@@ -58,6 +58,38 @@ PRELOAD = os.path.join(REPO, "scripts", "pn054", "listen-patch.cjs")
 # درمان: درخت بیلد کامل به /home/z/melka-live (بیرون از پروژه — پایدار بین
 # فراخوانی‌ها) کپی می‌شود و socket-master ترجیحاً همان‌جا را اسپاون می‌کند؛
 # .next پروژه همچنان مسیر رسمی بیلد رسمی می‌ماند (فقط «جای پذیرش» تازه است).
+# ─── DIR-STATIC-404-RACE (2026-12-30): گیت آمادگی درخت زنده ───
+# ریشه: سرور میانِ rsync همگام‌سازِ melka-live اسپاون شد و Next فهرست
+# استاتیک را از درختِ نیمه‌کاره در حافظه سنجاق کرد (چانک روی دیسک = ۴۰۴
+# از دید سرور تا ابد). دو گارد: (۱) پرچم SYNC_RUNNING تازه = همگام‌سازی
+# در جریان؛ (۲) مهر .melka-live-complete (bid|count) — bid مهر باید با
+# BUILD_ID درخت یکی باشد. غیبِ هر دو = وضعیت قدیمی/پایدار (پذیرفته — سازگار
+# با محیط‌های بدون خزانه) — فقط «در جریان» یا «ناهمگام» رد می‌شود.
+LIVE_SYNC_FLAG = "/home/z/melka-live/.melka-sync-running"
+LIVE_STAMP_PATH = "/home/z/melka-live/.melka-live-complete"
+
+
+def _live_tree_ready() -> bool:
+    """درخت زنده اسپاون‌پذیر است؟ (فقط گیت‌های قطعی رد می‌کنند)"""
+    import time as _t
+    try:
+        age = _t.time() - os.stat(LIVE_SYNC_FLAG).st_mtime
+        if age < 900:  # پرچم تازه = rsync در جریان
+            return False
+    except OSError:
+        pass
+    try:
+        with open(LIVE_STAMP_PATH) as f:
+            stamp_bid = f.read().strip().split("|", 1)[0]
+        if stamp_bid:
+            with open(LIVE_BID_PATH) as f:
+                live_bid = f.read().strip()
+            return stamp_bid == live_bid  # مهر کهنه = درخت نیمه‌سواپ‌شده
+    except (OSError, ValueError, IndexError):
+        pass
+    return True  # بدون مهر و بدون پرچم = وضعیت پایدار/قدیمی — مجاز
+
+
 def _resolve_server_js() -> str | None:
     """درخت اسپاون را «در لحظهٔ فراخوانی» تعیین می‌کند.
 
@@ -69,10 +101,13 @@ def _resolve_server_js() -> str | None:
     هر اسپاون سبز MODULE_NOT_FOUND → آبیِ شکسته (استاتیک ۵۰۰ =
     سیاه‌وسفید) تا ابد سرو می‌ماند. درمان: تفکیک پویا در هر اسپاون +
     بازگشت None وقتی هیچ درختی حاضر نیست (فراخواننده صبر می‌کند، نه
-    خروجِ پُرشتاب)."""
+    خروجِ پُرشتاب).
+    DIR-STATIC-404-RACE: درخت زنده فقط با گیت آمادگی پذیرفته می‌شود."""
     live = "/home/z/melka-live/server.js"
-    if os.path.exists(live):
+    if os.path.exists(live) and _live_tree_ready():
         return live
+    if os.path.exists(live) and not _live_tree_ready():
+        log("⏳ درخت زنده در حال همگام‌سازی/ناهمگام است — اسپاون از آن به تعویق (dir-static-404-race)")
     proj = os.path.join(REPO, ".next", "standalone", "server.js")
     if os.path.exists(proj):
         return proj
@@ -80,10 +115,15 @@ def _resolve_server_js() -> str | None:
 
 
 def _server_tree_candidates() -> list[str]:
-    """هر دو درخت ممکن به‌ترتیب ترجیح — برای تلاش پیاپی در Blue/Green."""
-    live = "/home/z/melka-live/server.js"
+    """هر دو درخت ممکن به‌ترتیب ترجیح — برای تلاش پیاپی در Blue/Green.
+    DIR-STATIC-404-RACE: درخت زندهٔ در حال همگام‌سازی/ناهمگام حذف می‌شود."""
+    cands = []
+    if os.path.exists("/home/z/melka-live/server.js") and _live_tree_ready():
+        cands.append("/home/z/melka-live/server.js")
     proj = os.path.join(REPO, ".next", "standalone", "server.js")
-    return [live, proj]
+    if os.path.exists(proj):
+        cands.append(proj)
+    return cands
 
 # ─── DIR-STATIC-500-002: پایش drift ساختار (زیرساختِ همگرایی خودکار) ───
 # درس حادثهٔ 2026-11-20 14:00: هر سواپ درخت فروشگاه بدون ری‌استارت = مرگ
