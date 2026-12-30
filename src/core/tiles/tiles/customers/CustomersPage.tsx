@@ -33,6 +33,7 @@ import { useAppStore } from "@/lib/client/store";
 import { api, ApiClientError } from "@/lib/client/api";
 import { faNumber, faDateTime, faAmountFull } from "@/lib/format";
 import { faDigits } from "@/lib/jalali";
+import { tenantDbValueToFa } from "@/lib/tenants";
 import { bucketOf } from "@/lib/customer-follow/engine";
 import type { CaseConversionLevel, CasePriorityLevel, CaseStatus, CaseView, CustomerFollowSummary } from "@/lib/customer-follow/types";
 import { FOLLOW_TYPE_FA, KIND_FA, RESULT_CLASS, RESULT_FA, STATUS_CLASS, STATUS_FA } from "@/lib/customer-follow/types";
@@ -679,9 +680,19 @@ function TodayBucket({
 
 // ===================== خط زمانی مشتری — تاریخچهٔ کامل بازشونده =====================
 
+/**
+ * گام دوم (۲۰۲۶-۱۲-۳۰) — راست‌چینی پایدار خط زمانی:
+ * ریشهٔ مشکل: سلول بازشده (colSpan=11) به عرض کل جدول (~۱۳۰۰px در موبایل) کشیده
+ * می‌شد و متنِ راست‌چین در انتهای نامرئی باکس می‌نشست — کاربر تنها خرده‌ریزهای
+ * چپ‌افتاده (مثلاً قیمت‌های justify-between) را می‌دید. درمان دوچند:
+ *   ۱. w-[min(94vw,44rem)] — باکس هرگز از عرض دید پهن‌تر نمی‌شود؛
+ *   ۲. sticky start-0 — لبهٔ راست باکس همیشه به لبهٔ راستِ «ناحیهٔ مرئی» چسبیده
+ *      است (در RTL خط عمودی و متن همیشه سمت راستِ صفحهٔ کاربر دیده می‌شوند)؛
+ *   ۳. محتوای درونی عین قبل راست‌چین است (border-s = راست · ps = پدینگ راست).
+ */
 function TimelineView({ c }: { c: CaseView }) {
   return (
-    <div className="space-y-2 p-2">
+    <div className="space-y-2 p-2 w-[min(94vw,44rem)] sticky start-0 bg-muted/30">
       <p className="text-[11px] font-bold flex items-center gap-1.5">
         <CalendarClock className="w-3.5 h-3.5 text-teal-600" aria-hidden />
         خط زمانی {c.name ?? c.mobile} — {faNumber(c.actionCount)} اقدام · {faNumber(c.requestCount)} درخواست پیوندی
@@ -692,22 +703,30 @@ function TimelineView({ c }: { c: CaseView }) {
           {c.intelligence.summary}
         </p>
       )}
-      {/* ملک‌های مرتبط (دستور ۶) — پیوند کاشی مشتریان ↔ آگهی‌های M1؛ حداکثر ۳ نزدیک‌ترین به بودجه */}
+      {/* ملک‌های مرتبط (دستور ۶ · گام اول ۲۰۲۶-۱۲-۳۰) — چهار بند:
+          اولاً همهٔ دپارتمان‌ها · ثانیاً آگهی‌های شش‌ماهه · ثالثاً سقف ±۵٪ ·
+          رابعاً نمایش فقط با کدملک هر فایل (جزئیات در tooltip) */}
       {c.relatedListings.length > 0 && (
         <div className="rounded-lg border border-dashed border-teal-300 bg-teal-50/40 dark:bg-teal-950/20 px-2.5 py-2 space-y-1" data-testid="related-listings">
           <p className="text-[10px] font-bold flex items-center gap-1.5">
             <Building2 className="w-3.5 h-3.5 text-teal-600" aria-hidden />
-            ملک‌های مرتبط با درخواست ({faNumber(c.relatedListings.length)}) — منطبق با منطقه و بازهٔ بودجه
+            ملک‌های مرتبط با درخواست ({faNumber(c.relatedListings.length)}) — همهٔ دپارتمان‌ها · شش ماه اخیر · سقف بودجه ±۵٪
           </p>
           <ul className="space-y-1">
             {c.relatedListings.map((l) => (
-              <li key={l.id} className="text-[10px] flex items-center justify-between gap-2 leading-4">
-                <span className="font-bold min-w-0 truncate">
-                  {l.propertyTypeName ?? "ملک"} · {l.areaName}
-                  {l.tradeTypeName ? <span className="font-normal text-muted-foreground"> · {l.tradeTypeName}</span> : null}
-                </span>
-                <span className="tabular-nums font-bold shrink-0" title={`${faAmountFull(l.price, "")} — تومان`}>
-                  {faAmountFull(l.price, "")}
+              <li key={l.id} className="text-[11px] leading-5 flex justify-end">
+                <span
+                  className="font-bold tabular-nums rounded-md bg-teal-100/60 dark:bg-teal-900/30 border border-teal-200 dark:border-teal-800 px-2 py-0.5"
+                  title={[
+                    tenantDbValueToFa(l.tenantId) ? `دپارتمان: ${tenantDbValueToFa(l.tenantId)}` : null,
+                    l.areaName,
+                    l.propertyTypeName,
+                    l.tradeTypeName,
+                    `${faAmountFull(l.price, "")} — تومان`,
+                  ].filter(Boolean).join(" · ")}
+                  data-testid="related-listing-code"
+                >
+                  کدملک {faDigits(l.propertyCode)}
                 </span>
               </li>
             ))}

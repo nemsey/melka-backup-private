@@ -190,13 +190,18 @@ export interface CaseIntelligenceView {
   summary: string;
 }
 
-/** ملک مرتبط با درخواست مشتری — پیوند کاشی مشتریان ↔ آگهی‌ها M1 (دستور ۶) */
+/** ملک مرتبط با درخواست مشتری — پیوند کاشی مشتریان ↔ آگهی‌ها M1 (دستور ۶ · گام اول ۲۰۲۶-۱۲-۳۰)
+ *  رابعاً: نمایش فقط با کدملک — propertyCode کلید نمایشی است؛ tenantId فقط برای tooltip دپارتمان */
 export interface RelatedListingView {
   id: string;
+  /** کدملک — کدآگهی یکتای فایل (نمایشی) */
+  propertyCode: string;
   areaName: string;
   price: number;
   tradeTypeName: string | null;
   propertyTypeName: string | null;
+  /** دپارتمان مبدأ فایل (اولاً — همهٔ دپارتمان‌ها) */
+  tenantId: string | null;
 }
 
 /** پاسخ GET /api/customer-follow */

@@ -25,6 +25,8 @@ import {
 } from "./engine";
 import { appendJournalLines, type CustomerFollowJournalLine } from "./journal";
 import {
+  RELATED_LISTING_CEILING_BAND,
+  RELATED_LISTING_MAX_AGE_DAYS,
   buildIntelligenceSnapshot,
   computeConversionProbability,
   computeOneLineSummary,
@@ -554,24 +556,50 @@ export async function buildSummary(scope: FollowScope): Promise<CustomerFollowSu
       summary,
     };
 
-    // ملک‌های مرتبط (دستور ۶) — تطبیق سبک روی آگهی‌های M1 (PropertyRecord)
+    // ملک‌های مرتبط (دستور ۶ · به‌روزشده گام اول ۲۰۲۶-۱۲-۳۰) — تطبیق چهاربندی:
+    //   اولاً: فایل‌های «همهٔ دپارتمان‌ها» (هیچ فیلتر tenantId نیست) ·
+    //   ثانیاً: فقط آگهی‌های ثبت‌شده در شش ماه اخیر (createdAt ≥ ۱۸۳ روز قبل) ·
+    //   ثالثاً: پنجرهٔ قیمت «حداکثر سقف مشتری ±۵٪» (سقف ۱۰۰ میلیارد → ۹۵ تا ۱۰۵) ·
+    //   رابعاً: نمایش فقط با کدملک (propertyCode) — در UI کاشی مشتریان.
     let relatedListings: RelatedListingView[] = [];
     const regionNames = (c.regionLabel ?? "").split("، ").map((s) => s.trim()).filter(Boolean);
-    const budget = intelReq?.priceTo ?? intelReq?.priceFrom ?? null;
-    if (src && regionNames.length > 0 && budget != null && budget > 0) {
+    const ceiling = intelReq?.priceTo ?? intelReq?.priceFrom ?? null;
+    if (src && regionNames.length > 0 && ceiling != null && ceiling > 0) {
+      const sixMonthsAgo = new Date(now.getTime() - RELATED_LISTING_MAX_AGE_DAYS * 24 * 3600 * 1000);
       const rows = await db.propertyRecord.findMany({
-        where: { areaName: { in: regionNames }, price: { gte: budget * 0.7, lte: budget * 1.2 } },
-        select: { id: true, areaName: true, price: true, tradeTypeName: true, propertyTypeName: true },
+        where: {
+          areaName: { in: regionNames },
+          price: { gte: ceiling * (1 - RELATED_LISTING_CEILING_BAND), lte: ceiling * (1 + RELATED_LISTING_CEILING_BAND) },
+          createdAt: { gte: sixMonthsAgo },
+        },
+        select: {
+          id: true,
+          propertyCode: true,
+          areaName: true,
+          price: true,
+          tradeTypeName: true,
+          propertyTypeName: true,
+          tenantId: true,
+          createdAt: true,
+        },
         take: 120,
       });
       relatedListings = findRelatedListings(
-        { regionNames, budgetFrom: intelReq?.priceFrom ?? null, budgetTo: intelReq?.priceTo ?? null, tradeTypeName: requestTradeToListingTrade(src.tradeTypeName) },
+        {
+          regionNames,
+          budgetFrom: intelReq?.priceFrom ?? null,
+          budgetTo: intelReq?.priceTo ?? null,
+          tradeTypeName: requestTradeToListingTrade(src.tradeTypeName),
+        },
         rows.map((r) => ({
           id: r.id,
+          propertyCode: r.propertyCode,
           areaName: r.areaName,
           price: r.price,
           tradeTypeName: r.tradeTypeName,
           propertyTypeName: r.propertyTypeName,
+          tenantId: r.tenantId,
+          createdAt: r.createdAt ? r.createdAt.toISOString() : null,
         })),
         3,
       );

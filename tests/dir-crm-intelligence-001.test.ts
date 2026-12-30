@@ -256,26 +256,34 @@ describe("DIR-CRM-INTELLIGENCE-001 · دستور ۰) suggestCallText + دستو�
     }
   });
 
-  test("۶-۲ تطبیق: منطقهٔ کامل + قیمت در [۰٫۷×، ۱٫۲×] + نوع معامله", () => {
+  test("۶-۲ تطبیق (گام اول ۲۰۲۶-۱۲-۳۰): منطقه + قیمت در سقف ±۵٪ + نوع معامله + شش‌ماهه", () => {
     const customer = {
       regionNames: ["ولنجک", "الهیه"],
       budgetFrom: 8 * B,
       budgetTo: 10 * B,
       tradeTypeName: "خرید",
     };
+    // سقف مشتری = ۱۰ میلیارد → پنجرهٔ ثالثاً: [۹٫۵ ، ۱۰٫۵] میلیارد
+    const NOW = new Date("2026-12-30T12:00:00.000Z");
     const listings = [
-      { id: "l1", areaName: "ولنجک", price: 10 * B, tradeTypeName: "خرید", propertyTypeName: "آپارتمان" }, // ✓ نزدیک‌ترین
-      { id: "l2", areaName: "الهیه", price: 8.5 * B, tradeTypeName: "خرید", propertyTypeName: "ویلایی" }, // ✓
-      { id: "l3", areaName: "ولنجک", price: 7 * B, tradeTypeName: "خرید" }, // ✓ لبهٔ پایین (۸×۰٫۷=۵٫۶؟ نه: مبنا ۱۰ → ۷ ✓)
-      { id: "l4", areaName: "ولنجک", price: 12.5 * B, tradeTypeName: "خرید" }, // ✗ بالای ۱۲
-      { id: "l5", areaName: "سعادت‌آباد", price: 9 * B, tradeTypeName: "خرید" }, // ✗ منطقه
-      { id: "l6", areaName: "ولنجک", price: 9 * B, tradeTypeName: "رهن و اجاره" }, // ✗ نوع معامله
-      { id: "l7", areaName: "ولنجک", price: null, tradeTypeName: "خرید" }, // ✗ بدون قیمت
+      { id: "l1", areaName: "ولنجک", price: 10 * B, tradeTypeName: "خرید", propertyTypeName: "آپارتمان", createdAt: NOW.toISOString() }, // ✓ نزدیک‌ترین
+      { id: "l2", areaName: "الهیه", price: 9.8 * B, tradeTypeName: "خرید", propertyTypeName: "ویلایی", createdAt: NOW.toISOString() }, // ✓
+      { id: "l3", areaName: "ولنجک", price: 10.4 * B, tradeTypeName: "خرید", createdAt: NOW.toISOString() }, // ✓ لبهٔ بالا
+      { id: "l3b", areaName: "ولنجک", price: 9.5 * B, tradeTypeName: "خرید", createdAt: NOW.toISOString() }, // ✓ لبهٔ پایین
+      { id: "l4", areaName: "ولنجک", price: 12.5 * B, tradeTypeName: "خرید", createdAt: NOW.toISOString() }, // ✗ بالای ۱۰٫۵
+      { id: "l4b", areaName: "ولنجک", price: 9.4 * B, tradeTypeName: "خرید", createdAt: NOW.toISOString() }, // ✗ زیر ۹٫۵
+      { id: "l5", areaName: "سعادت‌آباد", price: 9 * B, tradeTypeName: "خرید", createdAt: NOW.toISOString() }, // ✗ منطقه
+      { id: "l6", areaName: "ولنجک", price: 9 * B, tradeTypeName: "رهن و اجاره", createdAt: NOW.toISOString() }, // ✗ نوع معامله
+      { id: "l7", areaName: "ولنجک", price: null, tradeTypeName: "خرید", createdAt: NOW.toISOString() }, // ✗ بدون قیمت
+      { id: "l8", areaName: "ولنجک", price: 10.2 * B, tradeTypeName: "خرید", createdAt: "2026-04-01T00:00:00.000Z" }, // ✗ قدیمی‌تر از شش ماه
+      { id: "l9", areaName: "ولنجک", price: 10.1 * B, tradeTypeName: "خرید" }, // ✓ بدون createdAt (پرس‌وجوی DB پیش‌فیلتر کرده) — پذیرفته
     ];
-    const r = findRelatedListings(customer, listings, 3);
-    expect(r.map((x) => x.id)).toEqual(["l1", "l2", "l3"]);
-    // مرتب‌سازی نزدیک‌ترین به بودجهٔ ۱۰ میلیارد
+    const r = findRelatedListings(customer, listings, 4, { now: NOW });
+    expect(r.map((x) => x.id)).toEqual(["l1", "l9", "l2", "l3"]);
+    // مرتب‌سازی نزدیک‌ترین به سقفِ ۱۰ میلیارد
     expect(r[0].id).toBe("l1");
+    // کدملک حمل می‌شود (رابعاً) — بدون کد، از id استفاده می‌شود
+    expect(r[0].propertyCode).toBe("l1");
   });
 
   test("۶-۳ سقف نمایش: حداکثر ۳ ملک — و بدون بودجه/منطقه هیچی", () => {
@@ -430,32 +438,52 @@ describe("DIR-CRM-INTELLIGENCE-001 · E2E) اسنپ‌شات هوشمندی — 
     expect(again!.priority).toEqual(beforeSnap!.priority);
   });
 
-  test("E2E-۴ ملک‌های مرتبط (دستور ۶) — تطبیق منطقه/بازهٔ بودجه/نوع معامله روی آگهی‌های M1", async () => {
-    // کاشت سه آگهی آزمونی: مطابق (داخل بازهٔ [۴۲، ۱۰۸] میلیارد) + خارج از منطقه + خارج از بازه
+  test("E2E-۴ ملک‌های مرتبط (دستور ۶ · گام اول ۲۰۲۶-۱۲-۳۰) — چهار بند: همهٔ دپارتمان‌ها · شش‌ماهه · سقف ±۵٪ · کدملک", async () => {
+    // سقف درخواست مشتری = ۹۰ میلیارد → پنجرهٔ ثالثاً: [۸۵٫۵ ، ۹۴٫۵] میلیارد
+    const OLD = new Date(Date.now() - 245 * 24 * 3600 * 1000); // ~۸ ماه پیش (خارج از قاعدهٔ شش‌ماهه)
     const seed = [
-      { id: "dir-intel-l-1", code: "DIL1", areaName: "ولیعصر", price: 85_000_000_000, tradeTypeName: "فروش", propertyTypeName: "آپارتمان" },
-      { id: "dir-intel-l-2", code: "DIL2", areaName: "فرشته شمالی", price: 70_000_000_000, tradeTypeName: "فروش", propertyTypeName: "ویلایی" },
-      { id: "dir-intel-l-3", code: "DIL3", areaName: "ولیعصر", price: 200_000_000_000, tradeTypeName: "فروش", propertyTypeName: "آپارتمان" },
-      { id: "dir-intel-l-4", code: "DIL4", areaName: "ابوریحان", price: 80_000_000_000, tradeTypeName: "فروش", propertyTypeName: "آپارتمان" },
-      { id: "dir-intel-l-5", code: "DIL5", areaName: "ولیعصر", price: 80_000_000_000, tradeTypeName: "رهن و اجاره", propertyTypeName: "آپارتمان" },
+      // مطابق‌ها: داخل پنجرهٔ ±۵٪ سقف + منطقه + نوع معامله + ثبت‌شده در شش ماه اخیر
+      { id: "dir-intel-l-1", code: "DIL1", areaName: "ولیعصر", price: 90_000_000_000, tradeTypeName: "فروش", propertyTypeName: "آپارتمان", tenantId: "melk-tabriz", createdAt: new Date() },
+      { id: "dir-intel-l-2", code: "DIL2", areaName: "فرشته شمالی", price: 88_000_000_000, tradeTypeName: "فروش", propertyTypeName: "ویلایی", tenantId: "melk-tabriz", createdAt: new Date() },
+      // اولاً — فایلِ دپارتمان دیگر (ملک‌تون) هم داوطلب است و نباید حذف شود
+      { id: "dir-intel-l-2b", code: "DIL2B", areaName: "ولیعصر", price: 93_000_000_000, tradeTypeName: "فروش", propertyTypeName: "آپارتمان", tenantId: "melketun", createdAt: new Date() },
+      // خارج از پنجرهٔ ±۵٪ (۲۰۰ میلیارد ≫ ۹۴٫۵)
+      { id: "dir-intel-l-3", code: "DIL3", areaName: "ولیعصر", price: 200_000_000_000, tradeTypeName: "فروش", propertyTypeName: "آپارتمان", tenantId: "melk-tabriz", createdAt: new Date() },
+      // خارج از پنجره به سمت پایین (۸۴ میلیارد < ۸۵٫۵)
+      { id: "dir-intel-l-3b", code: "DIL3B", areaName: "ولیعصر", price: 84_000_000_000, tradeTypeName: "فروش", propertyTypeName: "آپارتمان", tenantId: "melk-tabriz", createdAt: new Date() },
+      // منطقهٔ دیگر
+      { id: "dir-intel-l-4", code: "DIL4", areaName: "ابوریحان", price: 90_000_000_000, tradeTypeName: "فروش", propertyTypeName: "آپارتمان", tenantId: "melk-tabriz", createdAt: new Date() },
+      // نوع معاملهٔ ناهمخوان (رهن و اجاره)
+      { id: "dir-intel-l-5", code: "DIL5", areaName: "ولیعصر", price: 90_000_000_000, tradeTypeName: "رهن و اجاره", propertyTypeName: "آپارتمان", tenantId: "melk-tabriz", createdAt: new Date() },
+      // ثانیاً — آگهیِ قدیمی‌تر از شش ماه: هرچند قیمت/منطقه/نوع مطابق است، تطبیق نمی‌خورد
+      { id: "dir-intel-l-6", code: "DIL6", areaName: "ولیعصر", price: 90_000_000_000, tradeTypeName: "فروش", propertyTypeName: "آپارتمان", tenantId: "melk-tabriz", createdAt: OLD },
     ];
     for (const l of seed) {
       await db.propertyRecord.upsert({
         where: { id: l.id },
-        create: { id: l.id, propertyCode: l.code, areaName: l.areaName, price: l.price, tradeTypeName: l.tradeTypeName, propertyTypeName: l.propertyTypeName },
-        update: { areaName: l.areaName, price: l.price, tradeTypeName: l.tradeTypeName, propertyTypeName: l.propertyTypeName },
+        create: { id: l.id, propertyCode: l.code, areaName: l.areaName, price: l.price, tradeTypeName: l.tradeTypeName, propertyTypeName: l.propertyTypeName, tenantId: l.tenantId, createdAt: l.createdAt },
+        update: { areaName: l.areaName, price: l.price, tradeTypeName: l.tradeTypeName, propertyTypeName: l.propertyTypeName, tenantId: l.tenantId, createdAt: l.createdAt },
       });
     }
     const s = await buildSummary({ isOwner: true, personnelCode: "410031320" });
     const mine = s.cases.find((c) => c.mobile === MOBILE_I);
     expect(mine).toBeDefined();
     const ids = mine!.relatedListings.map((l) => l.id);
-    // فقط مطابق‌ها: l-1 و l-2 (منطقه + بازهٔ بودجه + نوع معاملهٔ فروش — «خرید» درخواست ↔ «فروش» آگهی)
+    // فقط مطابق‌ها: l-1 و l-2 (منطقه + پنجرهٔ ±۵٪ سقف ۹۰ میلیارد + نوع فروش) و l-2b (دپارتمان دیگر — اولاً)
     expect(ids).toContain("dir-intel-l-1");
     expect(ids).toContain("dir-intel-l-2");
-    expect(ids).not.toContain("dir-intel-l-3"); // خارج از بازهٔ بودجه
+    expect(ids).toContain("dir-intel-l-2b"); // اولاً — دپارتمان دیگر هم داوافق است
+    expect(ids).not.toContain("dir-intel-l-3"); // خارج از پنجرهٔ سقف (بالا)
+    expect(ids).not.toContain("dir-intel-l-3b"); // خارج از پنجرهٔ سقف (پایین)
     expect(ids).not.toContain("dir-intel-l-4"); // منطقهٔ دیگر
     expect(ids).not.toContain("dir-intel-l-5"); // نوع معاملهٔ ناهمخوان (رهن و اجاره)
+    expect(ids).not.toContain("dir-intel-l-6"); // ثانیاً — قدیمی‌تر از شش ماه
+    // رابعاً — نمایش فقط با کدملک: هر موردِ تطبیقی کدملک یکتای خودش را حمل می‌کند
+    for (const l of mine!.relatedListings) {
+      expect(typeof l.propertyCode).toBe("string");
+      expect(l.propertyCode.length).toBeGreaterThan(0);
+    }
+    expect(mine!.relatedListings.find((l) => l.id === "dir-intel-l-2b")!.propertyCode).toBe("DIL2B");
     // حداکثر ۳ مورد
     expect(mine!.relatedListings.length).toBeLessThanOrEqual(3);
   });

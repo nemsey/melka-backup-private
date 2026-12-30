@@ -89,19 +89,29 @@ export interface IntelligenceRequest {
 /** ملک مرتبط — نمای کمینه از ListingRecord (دستور ۶) */
 export interface RelatedListingInput {
   id: string;
+  /** کدآگهی ARM — کدملک یکتای فایل (گام اول · رابعاً — نمایش فقط با کدملک) */
+  propertyCode?: string | null;
   areaName: string | null;
   /** قیمت فایل — تومان */
   price: number | null;
   tradeTypeName: string | null;
   propertyTypeName?: string | null;
+  /** دپارتمان مبدأ فایل — tenantId (گام اول · اولاً: همهٔ دپارتمان‌ها) */
+  tenantId?: string | null;
+  /** تاریخ ثبت فایل (ISO) — برای قاعدهٔ شش‌ماهه (گام اول · ثانیاً) */
+  createdAt?: string | null;
 }
 
 export interface RelatedListingView {
   id: string;
+  /** کدملک — کلید نمایشی یکتا (گام اول · رابعاً: موارد تطبیقی فقط با کدملک نمایش داده می‌شوند) */
+  propertyCode: string;
   areaName: string;
   price: number;
   tradeTypeName: string | null;
   propertyTypeName: string | null;
+  /** دپارتمان مبدأ — فقط tooltip؛ نمایش اصلی کدملک است */
+  tenantId: string | null;
 }
 
 // ===================== ثابت‌های شفاف (قانون ۰۵ — بدون تنظیم کاربر) =====================
@@ -423,14 +433,23 @@ export function suggestCallText(stage: string): string {
   return T[stage] ?? T.call;
 }
 
-// ===================== دستور ۶ — ملک‌های مرتبط =====================
+// ===================== دستور ۶ — ملک‌های مرتبط (به‌روزشده گام اول · ۲۰۲۶-۱۲-۳۰) =====================
+
+/** ثانیاً — فقط آگهی‌های ثبت‌شده در شش ماه اخیر (۱۸۳ روز) */
+export const RELATED_LISTING_MAX_AGE_DAYS = 183;
+/** ثالثاً — پنجرهٔ قیمت: حداکثر سقف مشتری ±۵٪ (سقف ۱۰۰ میلیارد → بازهٔ ۹۵ تا ۱۰۵) */
+export const RELATED_LISTING_CEILING_BAND = 0.05;
 
 /**
- * پیوند کاشی مشتریان (CRM) با کاشی آگهی‌ها (M1) — منطق تطبیق سبک:
- *   · areaName — تطابق کامل با یکی از مناطق درخواستی
- *   · price — در بازهٔ [بودجه × ۰٫۷ ، بودجه × ۱٫۲]
- *   · tradeTypeName — تطابق نوع معامله
- * مرتب‌سازی: نزدیک‌ترین قیمت به بودجه اول — حداکثر max مورد (پیش‌فرض ۳).
+ * پیوند کاشی مشتریان (CRM) با کاشی آگهی‌ها (M1) — منطق تطبیق چهاربندی گام اول:
+ *   · اولاً — فایل‌های «همهٔ دپارتمان‌ها» داوطلب‌اند؛ هیچ فیلتر دپارتمانی نیست
+ *     (پرس‌وجوی store هم tenant را محدود نمی‌کند — شش دپارتمان زیر یک چتر).
+ *   · ثانیاً — فقط آگهی‌های «ثبت‌شده در شش ماه اخیر»؛ فایل کهنه تطبیق نمی‌شود.
+ *   · ثالثاً — پنجرهٔ قیمت: «حداکثر سقف تعیین‌شدهٔ مشتری ±۵٪» — سقف ۱۰۰ میلیارد
+ *     تومان → بازهٔ [۹۵ ، ۱۰۵] میلیارد (به جای بازهٔ قدیمی ۰٫۷ تا ۱٫۲ برابر).
+ *   · رابعاً — نمایش فقط با کدملک (در لایهٔ UI؛ این‌جا propertyCode حمل می‌شود).
+ *   · منطقه و نوع معامله عین قبل: تطابق کامل با یکی از مناطق درخواستی + نوع معامله.
+ * مرتب‌سازی: نزدیک‌ترین قیمت به سقف اول — حداکثر max مورد (پیش‌فرض ۳).
  */
 export function findRelatedListings(
   customer: {
@@ -441,28 +460,39 @@ export function findRelatedListings(
   },
   listings: RelatedListingInput[],
   max = 3,
+  opts?: { now?: Date },
 ): RelatedListingView[] {
-  const budget = customer.budgetTo ?? customer.budgetFrom ?? null;
-  if (budget == null || budget <= 0 || customer.regionNames.length === 0) return [];
-  const lo = budget * 0.7;
-  const hi = budget * 1.2;
+  // سقف تعیین‌شدهٔ مشتری = priceTo و در نبودش priceFrom درخواست مبدأ
+  const ceiling = customer.budgetTo ?? customer.budgetFrom ?? null;
+  if (ceiling == null || ceiling <= 0 || customer.regionNames.length === 0) return [];
+  const lo = ceiling * (1 - RELATED_LISTING_CEILING_BAND); // ۹۵٪ سقف
+  const hi = ceiling * (1 + RELATED_LISTING_CEILING_BAND); // ۱۰۵٪ سقف
   const regions = new Set(customer.regionNames.map((r) => r.trim()).filter(Boolean));
+  const now = opts?.now ?? new Date();
+  const minCreatedAt = now.getTime() - RELATED_LISTING_MAX_AGE_DAYS * 24 * 3600 * 1000;
 
   return listings
     .filter((l) => {
       if (!l.areaName || !regions.has(l.areaName.trim())) return false;
       if (l.price == null || l.price <= 0 || l.price < lo || l.price > hi) return false;
       if (customer.tradeTypeName && l.tradeTypeName && customer.tradeTypeName !== l.tradeTypeName) return false;
+      // ثانیاً — سن فایل: فقط آگهی‌های ثبت‌شده در شش ماه اخیر
+      if (l.createdAt) {
+        const t = new Date(l.createdAt).getTime();
+        if (!Number.isNaN(t) && t < minCreatedAt) return false;
+      }
       return true;
     })
     .map((l) => ({
       id: l.id,
+      propertyCode: l.propertyCode?.trim() || l.id, // کدملک — کلید نمایشی (رابعاً)
       areaName: l.areaName!.trim(),
       price: l.price!,
       tradeTypeName: l.tradeTypeName,
       propertyTypeName: l.propertyTypeName ?? null,
+      tenantId: l.tenantId ?? null,
     }))
-    .sort((a, b) => Math.abs(a.price - budget) - Math.abs(b.price - budget))
+    .sort((a, b) => Math.abs(a.price - ceiling) - Math.abs(b.price - ceiling))
     .slice(0, Math.max(0, max));
 }
 

@@ -65,6 +65,7 @@ import { listExpertProfiles } from "@/lib/experts/profile-store";
 import { expandPropertyTypeFilter } from "@/lib/property-type-registry";
 // PN-082 (فاز ۴-۲ · دستور مالک ۱۴۰۵/۰۹/۱۶) — کش ۶۰ثانیه‌ای KPIهای کاشی
 import { cachedKpi, cachedKpiServer, stableFilterKey } from "@/lib/http/kpi-cache";
+import { ensureListsReplayedOnce } from "@/lib/lists-survival/replay";
 
 // PN-027 · ۵-پ-۴ — کش ۵ دقیقه‌ای غنی‌سازی هدفمند جست‌وجوی کد (جلسهٔ ۰۳۴)
 const ENRICH_CACHE_TTL_MS = 5 * 60 * 1000;
@@ -101,6 +102,8 @@ export async function GET(request: NextRequest) {
   // PN-008 BLOCK 7 (بند ۷.۴) — دسترسی کاشی («arm-listings») از PersonnelAccess
   const tileErr = await requireTileAccessFor(guard, "arm-listings");
   if (tileErr) return errorResponse(tileErr);
+  // گام سوم — بازپخش خوددرمان ژورنال بقای فهرستهای چهارگانه در نخستین GET (پوشش دوم پس از بوت)
+  await ensureListsReplayedOnce();
 
   try {
     const sp = request.nextUrl.searchParams;

@@ -59,6 +59,7 @@ import { buildExpertMobileIndex, expertMobileFor } from "@/lib/experts/expert-mo
 import { buildMktSpecialistBridge, resolveMktSpecialistName } from "@/lib/integrations/melketun/mkt-specialist-resolver";
 // DIR-M2-DEPT-STATS-001 (اولاً/ثالثاً-ب) — آمار تفکیکی دپارتمان + مرز نیمه‌شب تهران
 import { tehranDayStartMs } from "@/lib/jalali";
+import { ensureListsReplayedOnce } from "@/lib/lists-survival/replay";
 
 // PN-027 · ۵-پ-۶ (جلسهٔ ۰۳۴) — کش تجمع‌های کمکی فهرست M2 (۶۰ ثانیه):
 // شمارش غنی‌سازی (۲× count روی ۲۵٫۵k) + توزیع وضعیت (groupBy) در هر درخواست
@@ -93,6 +94,8 @@ export async function GET(request: NextRequest) {
   // PN-008 BLOCK 7 (بند ۷.۴) — دسترسی کاشی («arm-requests») از PersonnelAccess
   const tileErr = await requireTileAccessFor(guard, "arm-requests");
   if (tileErr) return errorResponse(tileErr);
+  // گام سوم — بازپخش خوددرمان ژورنال بقای فهرستهای چهارگانه در نخستین GET (پوشش دوم پس از بوت)
+  await ensureListsReplayedOnce();
 
   try {
     const sp = request.nextUrl.searchParams;

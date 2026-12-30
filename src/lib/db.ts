@@ -1,5 +1,9 @@
 import { PrismaClient } from '@prisma/client'
 import { requestNormColumns, propertyNormColumns } from './search-norm'
+// گام سوم (۲۰۲۶-۱۲-۳۰) — ژورنال بقای فهرستهای چهارگانه (lists-survival):
+// همان $extends موجود، نقش تازه‌ای هم می‌گیرد: «پیش از» هر نوشتنِ DB روی پنج مدل
+// فهرست‌ها (M1/M2/M3/M4/TXE)، خطِ ژورنال بقای فهرست‌ها را می‌نویسد (write-ahead).
+import { journalListsWrite } from './lists-survival/hooks'
 
 // ===================== PN-050 · دستور ۵ — دوام دیسک (WAL + checkpoint) =====================
 /**
@@ -184,6 +188,29 @@ async function warnNormStale(table: string): Promise<void> {
   }
 }
 
+/**
+ * گام سوم (۲۰۲۶-۱۲-۳۰) — کارخانهٔ قلاب‌های ژورنال بقای فهرست‌ها برای مدل‌هایی که
+ * قلاب نرمال‌سازی جست‌وجو ندارند (M3 معاملات · M4 مشاوران · TXE غنی‌سازی):
+ * هر عملیات نوشتن، پیش از اجرا در ژورنال بقای فهرست‌ها ثبت می‌شود (write-ahead).
+ */
+function makeListsJournalHooks(model: 'M3' | 'M4' | 'TXE') {
+  // هر عملیات، قلاب خودش را می‌گیرد (args/query امضای یکسانی دارند)
+  const wrap = (op: 'create' | 'createMany' | 'upsert' | 'update' | 'updateMany' | 'delete' | 'deleteMany') =>
+    async ({ args, query }: { args: AnyRecord; query: (a: unknown) => Promise<unknown> }) => {
+      journalListsWrite(model, op, args)
+      return query(args)
+    }
+  return {
+    create: wrap('create'),
+    createMany: wrap('createMany'),
+    upsert: wrap('upsert'),
+    update: wrap('update'),
+    updateMany: wrap('updateMany'),
+    delete: wrap('delete'),
+    deleteMany: wrap('deleteMany'),
+  }
+}
+
 function createDbWithNormExtension(): PrismaClient {
   const base = new PrismaClient({ log: resolvePrismaLogConfig() })
   try {
@@ -192,6 +219,7 @@ function createDbWithNormExtension(): PrismaClient {
         requestRecord: {
           async create({ args, query }) {
             args.data = { ...(args.data as AnyRecord), ...requestNormColumns(args.data as AnyRecord) } as never
+            journalListsWrite("M2", "create", args as unknown as AnyRecord)
             return query(args)
           },
           async createMany({ args, query }) {
@@ -200,6 +228,7 @@ function createDbWithNormExtension(): PrismaClient {
             } else {
               args.data = { ...(args.data as AnyRecord), ...requestNormColumns(args.data as AnyRecord) } as never
             }
+            journalListsWrite("M2", "createMany", args as unknown as AnyRecord)
             return query(args)
           },
           async upsert({ args, query }) {
@@ -208,6 +237,7 @@ function createDbWithNormExtension(): PrismaClient {
             if (hasFields(upd, REQ_SOURCE_FIELDS)) {
               args.update = { ...upd, ...requestNormColumns(await mergeRequestSources(base, args.where as AnyRecord, upd)) } as never
             }
+            journalListsWrite("M2", "upsert", args as unknown as AnyRecord)
             return query(args)
           },
           async update({ args, query }) {
@@ -215,6 +245,7 @@ function createDbWithNormExtension(): PrismaClient {
             if (hasFields(upd, REQ_SOURCE_FIELDS)) {
               args.data = { ...upd, ...requestNormColumns(await mergeRequestSources(base, args.where as AnyRecord, upd)) } as never
             }
+            journalListsWrite("M2", "update", args as unknown as AnyRecord)
             return query(args)
           },
           async updateMany({ args, query }) {
@@ -224,12 +255,22 @@ function createDbWithNormExtension(): PrismaClient {
             } else if (hasFields(upd, REQ_SOURCE_FIELDS)) {
               void warnNormStale("RequestRecord")
             }
+            journalListsWrite("M2", "updateMany", args as unknown as AnyRecord)
+            return query(args)
+          },
+          async delete({ args, query }) {
+            journalListsWrite("M2", "delete", args as unknown as AnyRecord)
+            return query(args)
+          },
+          async deleteMany({ args, query }) {
+            journalListsWrite("M2", "deleteMany", args as unknown as AnyRecord)
             return query(args)
           },
         },
         propertyRecord: {
           async create({ args, query }) {
             args.data = { ...(args.data as AnyRecord), ...propertyNormColumns(args.data as AnyRecord) } as never
+            journalListsWrite("M1", "create", args as unknown as AnyRecord)
             return query(args)
           },
           async createMany({ args, query }) {
@@ -238,6 +279,7 @@ function createDbWithNormExtension(): PrismaClient {
             } else {
               args.data = { ...(args.data as AnyRecord), ...propertyNormColumns(args.data as AnyRecord) } as never
             }
+            journalListsWrite("M1", "createMany", args as unknown as AnyRecord)
             return query(args)
           },
           async upsert({ args, query }) {
@@ -246,6 +288,7 @@ function createDbWithNormExtension(): PrismaClient {
             if (hasFields(upd, PROP_SOURCE_FIELDS)) {
               args.update = { ...upd, ...propertyNormColumns(await mergePropertySources(base, args.where as AnyRecord, upd)) } as never
             }
+            journalListsWrite("M1", "upsert", args as unknown as AnyRecord)
             return query(args)
           },
           async update({ args, query }) {
@@ -253,6 +296,7 @@ function createDbWithNormExtension(): PrismaClient {
             if (hasFields(upd, PROP_SOURCE_FIELDS)) {
               args.data = { ...upd, ...propertyNormColumns(await mergePropertySources(base, args.where as AnyRecord, upd)) } as never
             }
+            journalListsWrite("M1", "update", args as unknown as AnyRecord)
             return query(args)
           },
           async updateMany({ args, query }) {
@@ -262,9 +306,22 @@ function createDbWithNormExtension(): PrismaClient {
             } else if (hasFields(upd, PROP_SOURCE_FIELDS)) {
               void warnNormStale("PropertyRecord")
             }
+            journalListsWrite("M1", "updateMany", args as unknown as AnyRecord)
+            return query(args)
+          },
+          async delete({ args, query }) {
+            journalListsWrite("M1", "delete", args as unknown as AnyRecord)
+            return query(args)
+          },
+          async deleteMany({ args, query }) {
+            journalListsWrite("M1", "deleteMany", args as unknown as AnyRecord)
             return query(args)
           },
         },
+        // ── گام سوم: بقیهٔ فهرستهای چهارگانه — M3 معاملات · M4 مشاوران · TXE غنی‌سازی ──
+        transactionRecord: makeListsJournalHooks("M3"),
+        expertRecord: makeListsJournalHooks("M4"),
+        transactionEnrichment: makeListsJournalHooks("TXE"),
       },
     })
     return extended as unknown as PrismaClient
