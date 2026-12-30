@@ -25,19 +25,22 @@ import {
 } from "./engine";
 import { appendJournalLines, type CustomerFollowJournalLine } from "./journal";
 import {
-  RELATED_LISTING_CEILING_BAND,
-  RELATED_LISTING_MAX_AGE_DAYS,
   buildIntelligenceSnapshot,
   computeConversionProbability,
   computeOneLineSummary,
   computePriorityScore,
   computeSilenceRisk,
-  findRelatedListings,
   type IntelligenceAction,
   type IntelligenceCustomer,
   type IntelligenceRequest,
   type IntelligenceSnapshot,
 } from "@/lib/customers/intelligence";
+import {
+  findBestMatches,
+  RELATED_LISTING_CEILING_BAND,
+  RELATED_LISTING_MAX_AGE_DAYS,
+  resolveCustomerMeterage,
+} from "@/lib/customers/match-engine";
 import type {
   CaseStatus,
   CaseView,
@@ -170,10 +173,16 @@ function journalSnapshotLine(
   };
 }
 
-/** نگاشت نوع معاملهٔ درخواست → آگهی (فقط «خرید»→«فروش» — بقیه هم‌واژگانند) */
-function requestTradeToListingTrade(tradeTypeName: string | null | undefined): string | null {
-  if (!tradeTypeName) return null;
-  return tradeTypeName === "خرید" ? "فروش" : tradeTypeName;
+/** پارس ایمن آرایهٔ JSON نام‌ها — الگوی مشترک areaNamesJson/lineNamesJson */
+function parseNamesJson(json: string | null): string[] {
+  if (!json) return [];
+  try {
+    const v = JSON.parse(json) as unknown;
+    if (!Array.isArray(v)) return [];
+    return v.filter((x): x is string => typeof x === "string" && x.trim().length > 0).map((x) => x.trim());
+  } catch {
+    return [];
+  }
 }
 
 // ===================== نوشتن — ثبت مشتری از فهرست درخواست M2 =====================
@@ -556,11 +565,12 @@ export async function buildSummary(scope: FollowScope): Promise<CustomerFollowSu
       summary,
     };
 
-    // ملک‌های مرتبط (دستور ۶ · به‌روزشده گام اول ۲۰۲۶-۱۲-۳۰) — تطبیق چهاربندی:
-    //   اولاً: فایل‌های «همهٔ دپارتمان‌ها» (هیچ فیلتر tenantId نیست) ·
-    //   ثانیاً: فقط آگهی‌های ثبت‌شده در شش ماه اخیر (createdAt ≥ ۱۸۳ روز قبل) ·
-    //   ثالثاً: پنجرهٔ قیمت «حداکثر سقف مشتری ±۵٪» (سقف ۱۰۰ میلیارد → ۹۵ تا ۱۰۵) ·
-    //   رابعاً: نمایش فقط با کدملک (propertyCode) — در UI کاشی مشتریان.
+    // ملک‌های مرتبط — موتور «شاهکار تطبیق» (DIR-MATCH-MASTERPIECE-001 · ۲۰۲۶-۱۲-۳۰):
+    //   لایهٔ ۱ · شرایط ورود چهاربند گام اول (عیناً محفوظ): همهٔ دپارتمان‌ها · شش‌ماهه ·
+    //   سقف بودجه ±۵٪ + تلاقی منطقه + هم‌خوانی نوع معامله — پیش‌فیلتر SQL همان پنجره است.
+    //   لایهٔ ۲ · کارت امتیاز ۹ بُعدی چندوجهی (۰ تا ۱۰۰) + تعدیل وزن هوشمند
+    //   (فوریت درخواست → تازگی ×۱٫۵ · بودجهٔ تنگ → قیمت ×۱٫۲۵) + پوشش سیگنال —
+    //   کلیک روی «درصد تطبیق» در UI کاشی، کارت کامل را با دلایل و شرایط نشان می‌دهد.
     let relatedListings: RelatedListingView[] = [];
     const regionNames = (c.regionLabel ?? "").split("، ").map((s) => s.trim()).filter(Boolean);
     const ceiling = intelReq?.priceTo ?? intelReq?.priceFrom ?? null;
@@ -581,27 +591,59 @@ export async function buildSummary(scope: FollowScope): Promise<CustomerFollowSu
           propertyTypeName: true,
           tenantId: true,
           createdAt: true,
+          meterage: true,
+          rooms: true,
+          floor: true,
+          buildYear: true,
+          lineName: true,
+          title: true,
         },
         take: 120,
       });
-      relatedListings = findRelatedListings(
+      // متراژ درخواست — اولویت دادهٔ ساختاری (spaceFrom/To ← inputsJson ← عنوان)
+      const meterage = resolveCustomerMeterage({
+        spaceFrom: src.spaceFrom ?? null,
+        spaceTo: src.spaceTo ?? null,
+        inputsJson: src.inputsJson ?? null,
+        title: src.title ?? null,
+      });
+      relatedListings = findBestMatches(
         {
           regionNames,
-          budgetFrom: intelReq?.priceFrom ?? null,
-          budgetTo: intelReq?.priceTo ?? null,
-          tradeTypeName: requestTradeToListingTrade(src.tradeTypeName),
+          lineNames: parseNamesJson(src.lineNamesJson ?? null),
+          budgetFrom: src.priceFrom ?? null,
+          budgetTo: src.priceTo ?? null,
+          tradeTypeName: src.tradeTypeName ?? null,
+          wantedPropertyTypeName: src.propertyTypeName ?? null,
+          title: src.title ?? null,
+          meterageFrom: meterage.meterageFrom,
+          meterageTo: meterage.meterageTo,
+          roomsFrom: src.roomsFrom ?? null,
+          roomsTo: src.roomsTo ?? null,
+          floorFrom: src.floorFrom ?? null,
+          floorTo: src.floorTo ?? null,
+          buildYearFrom: src.buildYearFrom ?? null,
+          buildYearTo: src.buildYearTo ?? null,
+          urgent: src.urgent ?? null,
         },
         rows.map((r) => ({
           id: r.id,
           propertyCode: r.propertyCode,
           areaName: r.areaName,
+          lineName: r.lineName ?? null,
           price: r.price,
           tradeTypeName: r.tradeTypeName,
-          propertyTypeName: r.propertyTypeName,
+          propertyTypeName: r.propertyTypeName ?? null,
+          title: r.title ?? null,
+          meterage: r.meterage ?? null,
+          rooms: r.rooms ?? null,
+          floor: r.floor ?? null,
+          buildYear: r.buildYear ?? null,
           tenantId: r.tenantId,
           createdAt: r.createdAt ? r.createdAt.toISOString() : null,
         })),
         3,
+        { now },
       );
     }
 
