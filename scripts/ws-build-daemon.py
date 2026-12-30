@@ -472,25 +472,29 @@ def restart_and_verify(bid: str, timeout_s: int = 90) -> bool:
     می‌کند — وابسته به هیچ عاملی از بیرون نیست."""
     import urllib.request
     RUNTIME = f"{REPO}/upload/.runtime"
-    # ─── DIR-RESURRECT-BUILD-001-b (درس دو verify_failed کاذب: ۱۵:۵۴ و ۱۷:۲۸
-    # ۲۰۲۶-۱۲-۳۰): فرزندِ سرور از درخت زندهٔ melka-live اسپاون می‌شود؛ اگر فرمانِ
+    # ─── DIR-RESURRECT-BUILD-001-b (درس سه verify_failed کاذب: ۱۵:۵۴ و ۱۷:۲۸ و
+    # ۱۷:۴۰ ۲۰۲۶-۱۲-۳۰): فرزندِ سرور از درخت زندهٔ melka-live اسپاون می‌شود؛ اگر فرمانِ
     # ری‌استارت پیش از پایان سنکِ آن درخت فرستاده شود، فرزندِ تازه از بیلد کهنه
     # بالا می‌آید → live≠disk تا پایان هر دو پنجره → convergence_failed کاذب
-    # (امضای یکسان در هر دو حادثه). درمان: پیش از فرمان، تا ۱۸۰ث برای مهرِ
-    # همگامیِ درخت زنده (bid یکسان) صبر کن — سنک کامل چند دقیقه طول می‌کشد.
+    # (امضای یکسان در هر سه حادثه؛ در سومین حادثه درخت زنده ۱۳ ثانیه پس از
+    # تسلیم دیمن آماده شد — سنک کامل زیر بار دیسک تا ۸+ دقیقه طول می‌کشد).
+    # درمان: پیش‌انتظار تا ۶۰۰ث برای مهر همگامی درخت زنده (bid یکسان) + فرصت
+    # آخر پس از پنجرهٔ دوم.
     LIVE_STAMP = "/home/z/melka-live/.melka-live-complete"
-    _t_live = time.time()
-    while time.time() - _t_live < 180:
+    def _live_stamp_bid() -> str:
         try:
             with open(LIVE_STAMP) as _f:
-                if _f.read().strip().split("|")[0] == bid:
-                    log("live-tree stamp ready (melka-live == bid)")
-                    break
+                return _f.read().strip().split("|")[0]
         except OSError:
-            pass
+            return ""
+    _t_live = time.time()
+    while time.time() - _t_live < 600:
+        if _live_stamp_bid() == bid:
+            log("live-tree stamp ready (melka-live == bid)")
+            break
         time.sleep(2.0)
     else:
-        log("WARN: مهر درخت زنده در ۱۸۰ث هم‌راستا نشد — فرمان ری‌استارت با این حال فرستاده می‌شود (چرخهٔ بعدی دیمن پوشش می‌دهد)")
+        log("WARN: مهر درخت زنده در ۶۰۰ث هم‌راستا نشد — فرمان ری‌استارت با این حال فرستاده می‌شود (چرخهٔ بعدی دیمن پوشش می‌دهد)")
     t0 = time.time()
     try:
         with open(f"{RUNTIME}/pn054-cmd", "w") as f:
@@ -552,6 +556,19 @@ def restart_and_verify(bid: str, timeout_s: int = 90) -> bool:
     if wait_convergence(90):  # مرحلهٔ ۲ — پس از ری‌استارت فرزند، ۳ دقیقه صبر
         ev("convergence_after_child_restart", disk=bid)
         return True
+    # ─── فرصت آخر (DIR-RESURRECT-BUILD-001-b): درخت زنده ممکن است در همین
+    # لحظه آماده شده باشد (حادثهٔ ۱۷:۴۰: دیمن ۱۳ ثانیه زودتر از مهر تسلیم
+    # شد) — یک ری‌استارت نهایی و پنجرهٔ کوتاه.
+    if _live_stamp_bid() == bid:
+        log("last-chance: درخت زنده اکنون آماده است — ری‌استارت نهایی…")
+        try:
+            with open(f"{RUNTIME}/pn054-cmd", "w") as f:
+                f.write('{"cmd":"restart"}')
+            if wait_convergence(30):
+                ev("convergence_last_chance", disk=bid)
+                return True
+        except OSError:
+            pass
     log(f"FAIL: live buildId پس از ری‌استارت همگرا نشد (disk={bid}) — next.old محفوظ می‌ماند")
     ev("convergence_failed", disk=bid)
     return False
