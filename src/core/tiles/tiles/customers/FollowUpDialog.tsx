@@ -167,6 +167,16 @@ export function FollowUpDialog({
           <DialogTitle className="text-right flex items-center gap-2">
             <Sparkles className="w-5 h-5 text-teal-600" aria-hidden /> ثبت اقدام — {caseView.name ?? caseView.mobile}
           </DialogTitle>
+          {/* خلاصهٔ یک‌خطی (دستور ۲ · DIR-CRM-INTELLIGENCE-001) — زمینهٔ مشتری بالای فرم؛
+              با هر اقدام تازه خودکار به‌روز می‌شود — صفر تایپ */}
+          {caseView.intelligence?.summary && (
+            <p
+              className="text-[10px] text-muted-foreground leading-4 rounded-md bg-muted/50 border-r-2 border-teal-300 px-1.5 py-1"
+              data-testid="summary-line"
+            >
+              {caseView.intelligence.summary}
+            </p>
+          )}
         </DialogHeader>
 
         <div className="space-y-4">

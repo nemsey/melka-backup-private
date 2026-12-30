@@ -460,3 +460,95 @@ describe("DIR-CRM-INTELLIGENCE-001 · E2E) اسنپ‌شات هوشمندی — 
     expect(mine!.relatedListings.length).toBeLessThanOrEqual(3);
   });
 });
+
+// ───────────────────── گاردهای UI فاز ۱-۲ (منبع — عین الگوی پروژه) ─────────────────────
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+
+const ROOT2 = "/home/z/my-project";
+const read2 = (p: string) => readFileSync(join(ROOT2, p), "utf8");
+
+describe("DIR-CRM-INTELLIGENCE-001 · گاردهای UI کاشی مشتریان", () => {
+  test("دستور ۱ — نقطهٔ اولویت ۸px کنار نام + tooltip چهار عامل (صفر عدد در خود نقطه)", () => {
+    const page = read2("src/core/tiles/tiles/customers/CustomersPage.tsx");
+    expect(page).toContain("function PriorityDot");
+    expect(page).toMatch(/w-2 h-2 rounded-full/); // ۸ پیکسل
+    expect(page).toContain('data-testid="priority-dot"');
+    // کلیک → tooltip چهار عامل با امتیاز هر یک (قانون ۰۳)
+    expect(page).toContain("intel.priority.reasons.map");
+    // رنگ‌های سطح ثابت: ≥۷۰ قرمز · ۴۰-۶۹ کهربایی · <۴۰ خاکستری
+    expect(page).toContain('high: "bg-rose-500"');
+    expect(page).toContain('medium: "bg-amber-400"');
+    // در جدول پرونده‌ها و سطرهای سطل‌ها هر دو
+    expect(page).toMatch(/<PriorityDot caseView=\{c\} \/>/);
+  });
+
+  test("دستور ۲ — خلاصهٔ یک‌خطی: زیر نام در جدول + بالای خط زمانی + دیالوگ ثبت اقدام", () => {
+    const page = read2("src/core/tiles/tiles/customers/CustomersPage.tsx");
+    const dlg = read2("src/core/tiles/tiles/customers/FollowUpDialog.tsx");
+    // جدول — زیر نام مشتری
+    expect(page).toContain("c.intelligence?.summary &&");
+    expect(page).toContain('data-testid="summary-line"');
+    // بالای خط زمانی
+    expect(page).toContain("خط زمانی");
+    const iSummary = page.indexOf("data-testid=\"summary-line\"");
+    const iTimeline = page.indexOf("خط زمانی");
+    expect(iSummary).toBeGreaterThan(iTimeline); // خلاصه پس از سربرگ خط زمانی (بالای فهرست اقدام‌ها)
+    // دیالوگ ثبت نتیجه
+    expect(dlg).toContain("caseView.intelligence?.summary &&");
+    expect(dlg).toContain('data-testid="summary-line"');
+  });
+
+  test("دستور ۳ — صف هوشمند: دو دکمه [فوری‌ترین/همه]، پیش‌فرض فوری‌ترین، مرتب‌سازی سطل‌ها", () => {
+    const page = read2("src/core/tiles/tiles/customers/CustomersPage.tsx");
+    expect(page).toContain('data-testid="smart-queue"');
+    expect(page).toContain("فوری‌ترین");
+    expect(page).toMatch(/>\s*همه\s*<\/Button>/);
+    // پیش‌فرض urgent
+    expect(page).toMatch(/useState<"urgent" \| "all">\("urgent"\)/);
+    // مرتب‌سازی: urgent = امتیاز نزولی · all = تاریخ پیگیری
+    expect(page).toContain("intelligence?.priority.score ?? 0) - (");
+    expect(page).toContain("new Date(a.followUpAt ?? 0).getTime()");
+    // هر سه سطل از مرتب‌سازی می‌گذرند
+    expect(page).toMatch(/items=\{sortBucket\(buckets\?\.overdue/);
+    expect(page).toMatch(/items=\{sortBucket\(buckets\?\.today/);
+    expect(page).toMatch(/items=\{sortBucket\(buckets\?\.upcoming/);
+  });
+
+  test("دستور ۴ — برچسب درصدی احتمال تبدیل با tooltip شش سیگنال (هرگز بدون tooltip)", () => {
+    const page = read2("src/core/tiles/tiles/customers/CustomersPage.tsx");
+    expect(page).toContain("function ConversionLabel");
+    expect(page).toContain('data-testid="conversion-label"');
+    // درصد + سطح‌ها
+    expect(page).toContain("intel.conversion.percent");
+    expect(page).toContain('ready: "bg-emerald-100');
+    expect(page).toContain('cold: "bg-rose-100');
+    // tooltip شش سیگنال
+    expect(page).toContain("intel.conversion.reasons.map");
+    // برچسب داخل Popover است (هرگز بدون tooltip نمایش داده نمی‌شود)
+    expect(page).toMatch(/<ConversionLabel caseView=\{c\} \/>/);
+  });
+
+  test("دستور ۵ — برچسب ریسک سکوت کنار نقطهٔ اولویت (قرمز ≥۱۰ · زرد ۷-۹)", () => {
+    const page = read2("src/core/tiles/tiles/customers/CustomersPage.tsx");
+    expect(page).toContain("function SilenceBadge");
+    expect(page).toContain('data-testid="silence-badge"');
+    expect(page).toContain("روز سکوت");
+    // قرمز برای بحرانی (≥۱۰ روز) و زرد برای هشدار (۷-۹ روز) — شاخهٔ else همان سه‌گانه
+    expect(page).toMatch(/"critical"[\s\S]{0,40}"bg-rose-100/);
+    expect(page).toMatch(/: "bg-amber-100/);
+    // در جدول و سطل‌ها — کنار نقطهٔ اولویت
+    expect(page).toMatch(/<PriorityDot caseView=\{c\} \/>\s*\n\s*<p className="flex-1/);
+  });
+
+  test("دستور ۶ — ملک‌های مرتبط در نمای پرونده: حداکثر ۳، با منطقه/قیمت/نوع", () => {
+    const page = read2("src/core/tiles/tiles/customers/CustomersPage.tsx");
+    expect(page).toContain('data-testid="related-listings"');
+    expect(page).toContain("c.relatedListings.map");
+    expect(page).toContain("ملک‌های مرتبط");
+    // سقف ۳ در موتور (findRelatedListings) — E2E-۴ همین فایل گارد عملکردی را دارد
+    const store = read2("src/lib/customer-follow/store.ts");
+    expect(store).toMatch(/findRelatedListings\(/);
+    expect(store).toMatch(/,\s*3,\s*\)/);
+  });
+});

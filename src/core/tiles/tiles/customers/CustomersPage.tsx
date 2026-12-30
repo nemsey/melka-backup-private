@@ -26,19 +26,20 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { useToast } from "@/hooks/use-toast";
 import { usePullToRefresh, PtrIndicator } from "@/hooks/use-pull-to-refresh";
 import { useAppStore } from "@/lib/client/store";
 import { api, ApiClientError } from "@/lib/client/api";
-import { faNumber, faDateTime } from "@/lib/format";
+import { faNumber, faDateTime, faAmountFull } from "@/lib/format";
 import { faDigits } from "@/lib/jalali";
 import { bucketOf } from "@/lib/customer-follow/engine";
-import type { CaseStatus, CaseView, CustomerFollowSummary } from "@/lib/customer-follow/types";
+import type { CaseConversionLevel, CasePriorityLevel, CaseStatus, CaseView, CustomerFollowSummary } from "@/lib/customer-follow/types";
 import { FOLLOW_TYPE_FA, KIND_FA, RESULT_CLASS, RESULT_FA, STATUS_CLASS, STATUS_FA } from "@/lib/customer-follow/types";
 import { AreasFileCell } from "@/core/tiles/tiles/arm-request/AreasFileCell";
 import {
   Users, RefreshCw, Loader2, Phone, Sparkles, CalendarClock, AlarmClock, ChevronDown, ChevronLeft,
-  UserPlus, Home, Eye, MessageSquare, RotateCcw, ClipboardList, ArrowLeftRight,
+  UserPlus, Home, Eye, MessageSquare, RotateCcw, ClipboardList, ArrowLeftRight, Building2, TrendingUp,
 } from "lucide-react";
 import { FollowUpDialog, ReopenCaseButton } from "./FollowUpDialog";
 import type { TilePageProps } from "@/core/tiles/tile-contract";
@@ -53,6 +54,110 @@ const KIND_ICON: Record<string, typeof Phone> = {
   reopen: RotateCcw,
 };
 
+// ===================== هوشمندی مشتق — رنگ‌های ثابت (DIR-CRM-INTELLIGENCE-001) =====================
+
+/** نقطهٔ اولویت — فقط رنگ، صفر عدد (دستور ۱: ≥۷۰ قرمز · ۴۰-۶۹ کهربایی · <۴۰ خاکستری) */
+const PRIORITY_DOT_CLASS: Record<CasePriorityLevel, string> = {
+  high: "bg-rose-500",
+  medium: "bg-amber-400",
+  normal: "bg-zinc-300 dark:bg-zinc-600",
+};
+
+/** سطح احتمال تبدیل (دستور ۴) — سبز=آماده · کهربایی=در حال پیشرفت · رز=سرد */
+const CONVERSION_CLASS: Record<CaseConversionLevel, string> = {
+  ready: "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300",
+  progressing: "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300",
+  cold: "bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300",
+};
+
+/**
+ * نقطهٔ اولویت ۸ پیکسلی کنار نام (دستور ۱) — کلیک → tooltip چهار عامل با امتیاز هر یک
+ * (قانون ۰۳ — هر رنگ یک دلیل قابل نمایش دارد).
+ */
+function PriorityDot({ caseView }: { caseView: CaseView }) {
+  const intel = caseView.intelligence;
+  if (!intel) return null;
+  return (
+    <Popover>
+      <PopoverTrigger asChild>
+        <button
+          type="button"
+          data-testid="priority-dot"
+          aria-label="اولویت تماس — عوامل چهارگانه"
+          className={`w-2 h-2 rounded-full shrink-0 ${PRIORITY_DOT_CLASS[intel.priority.level]}`}
+        />
+      </PopoverTrigger>
+      <PopoverContent side="top" align="center" dir="rtl" className="w-72 p-3 space-y-1.5">
+        <p className="text-xs font-bold flex items-center gap-1.5">
+          <TrendingUp className="w-3.5 h-3.5 text-teal-600" aria-hidden /> اولویت — اول با چه کسی تماس بگیرم؟
+        </p>
+        <ul className="space-y-1">
+          {intel.priority.reasons.map((r) => (
+            <li key={r.label} className="text-[11px] leading-4 flex items-start justify-between gap-2">
+              <span className="font-bold shrink-0">{r.label}</span>
+              <span className="text-muted-foreground text-right">
+                {r.detail} <b className="tabular-nums">({faNumber(r.points)})</b>
+              </span>
+            </li>
+          ))}
+        </ul>
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+/**
+ * برچسب درصدی احتمال تبدیل کنار نام (دستور ۴) — هرگز بدون tooltip نمایش داده نمی‌شود:
+ * کلیک → شش سیگنال شفاف با سهم هر یک (قانون ۰۶ — نه ML).
+ */
+function ConversionLabel({ caseView }: { caseView: CaseView }) {
+  const intel = caseView.intelligence;
+  if (!intel) return null;
+  return (
+    <Popover>
+      <PopoverTrigger asChild>
+        <button
+          type="button"
+          data-testid="conversion-label"
+          aria-label={`احتمال تبدیل ${faNumber(intel.conversion.percent)} درصد — سیگنال‌ها`}
+          className={`text-[10px] rounded-full px-1.5 py-0.5 font-bold tabular-nums shrink-0 ${CONVERSION_CLASS[intel.conversion.level]}`}
+        >
+          {faNumber(intel.conversion.percent)}٪
+        </button>
+      </PopoverTrigger>
+      <PopoverContent side="top" align="center" dir="rtl" className="w-72 p-3 space-y-1.5">
+        <p className="text-xs font-bold">احتمال تبدیل — سیگنال‌های شفاف</p>
+        <ul className="space-y-1">
+          {intel.conversion.reasons.map((r) => (
+            <li key={r.label} className="text-[11px] leading-4 flex items-start justify-between gap-2">
+              <span className="font-bold shrink-0">{r.label}</span>
+              <span className="text-muted-foreground text-right">
+                {r.detail} <b className={`tabular-nums ${r.points < 0 ? "text-rose-600" : ""}`}>({r.points > 0 ? "+" : ""}{faNumber(r.points)})</b>
+              </span>
+            </li>
+          ))}
+        </ul>
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+/** برچسب ریسک سکوت کنار نقطهٔ اولویت (دستور ۵) — قرمز ≥۱۰ روز · زرد ۷-۹ روز */
+function SilenceBadge({ caseView }: { caseView: CaseView }) {
+  const s = caseView.intelligence?.silence;
+  if (!s || s.level === "none") return null;
+  const cls =
+    s.level === "critical"
+      ? "bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300 border-rose-300"
+      : "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300 border-amber-300";
+  const icon = s.level === "critical" ? "⚠️" : "🔔";
+  return (
+    <span className={`text-[10px] rounded-full border px-1.5 py-0.5 shrink-0 tabular-nums ${cls}`} data-testid="silence-badge">
+      {icon} {faNumber(s.days)} روز سکوت
+    </span>
+  );
+}
+
 export function CustomersPage({ settings }: TilePageProps) {
   const { toast } = useToast();
   const [data, setData] = useState<CustomerFollowSummary | null>(null);
@@ -65,6 +170,8 @@ export function CustomersPage({ settings }: TilePageProps) {
   const [dialogCase, setDialogCase] = useState<CaseView | null>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [rescheduling, setRescheduling] = useState<string | null>(null);
+  /** صف هوشمند (دستور ۳) — فوری‌ترین (پیش‌فرض: امتیاز اولویت نزولی) | همه (تاریخ پیگیری) */
+  const [queueMode, setQueueMode] = useState<"urgent" | "all">("urgent");
   const openTile = useAppStore((s) => s.openTile);
 
   const load = useCallback(async () => {
@@ -112,6 +219,19 @@ export function CustomersPage({ settings }: TilePageProps) {
   }, []);
 
   const { ptrRef, refreshing: ptrSpinning } = usePullToRefresh(() => void load());
+
+  /** مرتب‌سازی سطل‌ها (دستور ۳): فوری‌ترین = اولویت داخلی نزولی · همه = تاریخ پیگیری */
+  const sortBucket = useCallback(
+    (items: CaseView[]): CaseView[] =>
+      queueMode === "urgent"
+        ? [...items].sort(
+            (a, b) => (b.intelligence?.priority.score ?? 0) - (a.intelligence?.priority.score ?? 0),
+          )
+        : [...items].sort(
+            (a, b) => new Date(a.followUpAt ?? 0).getTime() - new Date(b.followUpAt ?? 0).getTime(),
+          ),
+    [queueMode],
+  );
 
   const kpis = data?.kpis;
   const buckets = data?.buckets;
@@ -232,11 +352,30 @@ export function CustomersPage({ settings }: TilePageProps) {
       ) : tab === "today" ? (
         /* ─────────── نمای «امروز» — برای اقدام ─────────── */
         <div className="space-y-5">
+          {/* صف هوشمند (دستور ۳ — DIR-CRM-INTELLIGENCE-001): فوری‌ترین (پیش‌فرض) | همه */}
+          <div className="flex items-center gap-1.5" data-testid="smart-queue">
+            <Button
+              size="sm"
+              variant={queueMode === "urgent" ? "default" : "outline"}
+              onClick={() => setQueueMode("urgent")}
+              aria-pressed={queueMode === "urgent"}
+            >
+              فوری‌ترین
+            </Button>
+            <Button
+              size="sm"
+              variant={queueMode === "all" ? "default" : "outline"}
+              onClick={() => setQueueMode("all")}
+              aria-pressed={queueMode === "all"}
+            >
+              همه
+            </Button>
+          </div>
           <TodayBucket
             title="معوق"
             tone="rose"
             count={buckets?.overdue.length ?? 0}
-            items={buckets?.overdue ?? []}
+            items={sortBucket(buckets?.overdue ?? [])}
             emptyText="هیچ پیگیری عقب‌افتاده‌ای ندارید — عالی!"
             onAction={(c) => { setDialogCase(c); setDialogOpen(true); }}
             onReschedule={reschedule}
@@ -246,7 +385,7 @@ export function CustomersPage({ settings }: TilePageProps) {
             title="امروز"
             tone="sky"
             count={buckets?.today.length ?? 0}
-            items={buckets?.today ?? []}
+            items={sortBucket(buckets?.today ?? [])}
             emptyText="پیگیریِ موعد امروز در این‌جا ظاهر می‌شود."
             onAction={(c) => { setDialogCase(c); setDialogOpen(true); }}
             onReschedule={reschedule}
@@ -256,7 +395,7 @@ export function CustomersPage({ settings }: TilePageProps) {
             title="پیش‌رو (۷ روز آینده)"
             tone="muted"
             count={buckets?.upcoming.length ?? 0}
-            items={buckets?.upcoming ?? []}
+            items={sortBucket(buckets?.upcoming ?? [])}
             emptyText="هیچ پیگیری‌ای در ۷ روز آینده نیست."
             onAction={(c) => { setDialogCase(c); setDialogOpen(true); }}
             onReschedule={rescheduling ? undefined : reschedule}
@@ -308,13 +447,24 @@ export function CustomersPage({ settings }: TilePageProps) {
                       <Fragment key={c.mobile}>
                         <TableRow>
                           <TableCell className="text-muted-foreground tabular-nums">{faNumber(i + 1)}</TableCell>
-                          {/* مشتری — نام + موبایل قابل تماس (وسط‌چین · گام اول بند ۱) */}
+                          {/* مشتری — نقطهٔ اولویت + نام + احتمال تبدیل + ریسک سکوت + خلاصهٔ یک‌خطی */}
                           <TableCell>
                             <div className="flex flex-col items-center gap-0.5">
-                              <span className="font-bold text-[12px]">{c.name ?? "بی‌نام"}</span>
+                              <div className="flex items-center gap-1.5 min-w-0">
+                                <PriorityDot caseView={c} />
+                                <span className="font-bold text-[12px]">{c.name ?? "بی‌نام"}</span>
+                                <ConversionLabel caseView={c} />
+                                <SilenceBadge caseView={c} />
+                              </div>
                               <a href={`tel:${c.mobile}`} dir="ltr" className="font-mono text-[11px] text-teal-700 dark:text-teal-300 hover:underline tabular-nums">
                                 {faDigits(c.mobile)}
                               </a>
+                              {/* خلاصهٔ یک‌خطی (دستور ۲) — زیر نام؛ با هر اقدام تازه خودکار به‌روز می‌شود */}
+                              {c.intelligence?.summary && (
+                                <p className="text-[10px] text-muted-foreground leading-4 max-w-44" title={c.intelligence.summary}>
+                                  {c.intelligence.summary}
+                                </p>
+                              )}
                             </div>
                           </TableCell>
                           {/* قیمت درخواست مشتری — دوخطی «از X» / «تا Y» بدون تومان (گام اول بند ۲) */}
@@ -477,15 +627,18 @@ function TodayBucket({
       ) : (
         <CardContent className="p-0 divide-y">
           {/* گام اول بند ۹ (۲۰۲۶-۱۲-۳۰) — مشتری + وضعیت + تماس + ثبت نتیجه:
-              همگی در یک سطر و در یک اندازه فونت (text-xs) و هم‌ارتفاع کلید (h-9) */}
+              همگی در یک سطر و در یک اندازه فونت (text-xs) و هم‌ارتفاع کلید (h-9)؛
+              نقطهٔ اولویت (دستور ۱) و برچسب سکوت (دستور ۵) هم‌ردیف نام‌اند */}
           {items.map((c) => (
             <div key={c.mobile} className="px-3 py-2.5 space-y-1.5">
               {/* یک سطر — چهار عنصر هم‌اندازه؛ نام بلند با title کامل پشتیبانی می‌شود */}
               <div className="flex items-center gap-1.5 min-w-0">
+                <PriorityDot caseView={c} />
                 <p className="flex-1 min-w-0 truncate text-xs font-bold text-right" title={c.name ?? c.mobile}>
                   {c.name ?? faDigits(c.mobile)}
                 </p>
                 <span className={`text-xs rounded-full border px-1.5 py-0.5 shrink-0 ${STATUS_CLASS[c.status]}`}>{STATUS_FA[c.status]}</span>
+                <SilenceBadge caseView={c} />
                 <a
                   href={`tel:${c.mobile}`}
                   title={`تماس با ${c.name ?? faDigits(c.mobile)}`}
@@ -533,6 +686,34 @@ function TimelineView({ c }: { c: CaseView }) {
         <CalendarClock className="w-3.5 h-3.5 text-teal-600" aria-hidden />
         خط زمانی {c.name ?? c.mobile} — {faNumber(c.actionCount)} اقدام · {faNumber(c.requestCount)} درخواست پیوندی
       </p>
+      {/* خلاصهٔ یک‌خطی (دستور ۲) — بالای خط زمانی؛ با هر اقدام تازه خودکار به‌روز می‌شود */}
+      {c.intelligence?.summary && (
+        <p className="text-[10px] text-muted-foreground leading-4 rounded-md bg-muted/50 border-r-2 border-teal-300 px-1.5 py-1" data-testid="summary-line">
+          {c.intelligence.summary}
+        </p>
+      )}
+      {/* ملک‌های مرتبط (دستور ۶) — پیوند کاشی مشتریان ↔ آگهی‌های M1؛ حداکثر ۳ نزدیک‌ترین به بودجه */}
+      {c.relatedListings.length > 0 && (
+        <div className="rounded-lg border border-dashed border-teal-300 bg-teal-50/40 dark:bg-teal-950/20 px-2.5 py-2 space-y-1" data-testid="related-listings">
+          <p className="text-[10px] font-bold flex items-center gap-1.5">
+            <Building2 className="w-3.5 h-3.5 text-teal-600" aria-hidden />
+            ملک‌های مرتبط با درخواست ({faNumber(c.relatedListings.length)}) — منطبق با منطقه و بازهٔ بودجه
+          </p>
+          <ul className="space-y-1">
+            {c.relatedListings.map((l) => (
+              <li key={l.id} className="text-[10px] flex items-center justify-between gap-2 leading-4">
+                <span className="font-bold min-w-0 truncate">
+                  {l.propertyTypeName ?? "ملک"} · {l.areaName}
+                  {l.tradeTypeName ? <span className="font-normal text-muted-foreground"> · {l.tradeTypeName}</span> : null}
+                </span>
+                <span className="tabular-nums font-bold shrink-0" title={`${faAmountFull(l.price, "")} — تومان`}>
+                  {faAmountFull(l.price, "")}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
       {c.timeline.length === 0 ? (
         <p className="text-[11px] text-muted-foreground">هنوز اقدامی ثبت نشده است.</p>
       ) : (
