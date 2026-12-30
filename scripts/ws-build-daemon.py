@@ -472,6 +472,25 @@ def restart_and_verify(bid: str, timeout_s: int = 90) -> bool:
     می‌کند — وابسته به هیچ عاملی از بیرون نیست."""
     import urllib.request
     RUNTIME = f"{REPO}/upload/.runtime"
+    # ─── DIR-RESURRECT-BUILD-001-b (درس دو verify_failed کاذب: ۱۵:۵۴ و ۱۷:۲۸
+    # ۲۰۲۶-۱۲-۳۰): فرزندِ سرور از درخت زندهٔ melka-live اسپاون می‌شود؛ اگر فرمانِ
+    # ری‌استارت پیش از پایان سنکِ آن درخت فرستاده شود، فرزندِ تازه از بیلد کهنه
+    # بالا می‌آید → live≠disk تا پایان هر دو پنجره → convergence_failed کاذب
+    # (امضای یکسان در هر دو حادثه). درمان: پیش از فرمان، تا ۱۸۰ث برای مهرِ
+    # همگامیِ درخت زنده (bid یکسان) صبر کن — سنک کامل چند دقیقه طول می‌کشد.
+    LIVE_STAMP = "/home/z/melka-live/.melka-live-complete"
+    _t_live = time.time()
+    while time.time() - _t_live < 180:
+        try:
+            with open(LIVE_STAMP) as _f:
+                if _f.read().strip().split("|")[0] == bid:
+                    log("live-tree stamp ready (melka-live == bid)")
+                    break
+        except OSError:
+            pass
+        time.sleep(2.0)
+    else:
+        log("WARN: مهر درخت زنده در ۱۸۰ث هم‌راستا نشد — فرمان ری‌استارت با این حال فرستاده می‌شود (چرخهٔ بعدی دیمن پوشش می‌دهد)")
     t0 = time.time()
     try:
         with open(f"{RUNTIME}/pn054-cmd", "w") as f:
