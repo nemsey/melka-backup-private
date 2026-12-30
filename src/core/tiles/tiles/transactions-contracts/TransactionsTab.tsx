@@ -108,15 +108,15 @@ interface TxRow {
   propertyRegistrarName: string | null;
   /** DIR-M3-REGISTRAR-COMPLETE-2026-12-26 — موبایل ثبت‌کنندهٔ آگهی (رجیستری M4) */
   propertyRegistrarMobile: string | null;
-  /** منبع نام — catalog | tx-creator */
-  propertyRegistrarSource: "catalog" | "tx-creator" | null;
+  /** منبع نام — catalog | tx-realtor (مشاور معامله — DIR-ELAHE-ATTR-001) */
+  propertyRegistrarSource: "catalog" | "tx-realtor" | null;
   /** نام کارشناس ثبت‌کنندهٔ درخواست (زیر کد درخواست — actorName کاتالوگ ARM؛
    *  پشتیبان: ثبت‌کنندهٔ معامله از صورت‌وضعیت MTB) */
   requestRegistrarName: string | null;
   /** DIR-M3-REGISTRAR-COMPLETE-2026-12-26 — موبایل ثبت‌کنندهٔ درخواست (رجیستری M4) */
   requestRegistrarMobile: string | null;
-  /** منبع نام — catalog | tx-creator */
-  requestRegistrarSource: "catalog" | "tx-creator" | null;
+  /** منبع نام — catalog | tx-realtor (مشاور معامله — DIR-ELAHE-ATTR-001) */
+  requestRegistrarSource: "catalog" | "tx-realtor" | null;
   // ---- P6.5-14 (BLOCK C) — فروشنده/خریدار مستقل از صورت‌وضعیت خود معامله ----
   sellerName: string | null;
   sellerMobile: string | null;
@@ -768,9 +768,11 @@ export function TransactionsTab({ sortBy, showCharts, updateSection, syncDoneSig
                             <>
                               <span
                                 className="truncate max-w-32 text-[10px] font-medium leading-tight text-foreground/75"
-                                title={`کارشناس ثبت‌کنندهٔ آگهی: ${t.propertyRegistrarName}${t.propertyRegistrarSource === "tx-creator" ? " (ثبت‌کنندهٔ معامله از صورت‌وضعیت MTB — رکورد آگهی در مبدأ حذف شده است)" : ""}`}
+                                title={t.propertyRegistrarSource === "tx-realtor"
+                                  ? `مشاور معامله: ${t.propertyRegistrarName} (رکورد آگهی در مبدأ حذف شده است — مشاور اصلی خود معامله از صورت‌وضعیت MTB)`
+                                  : `کارشناس ثبت‌کنندهٔ آگهی: ${t.propertyRegistrarName}`}
                               >
-                                {t.propertyRegistrarName}
+                                {t.propertyRegistrarSource === "tx-realtor" ? `مشاور معامله: ${t.propertyRegistrarName}` : t.propertyRegistrarName}
                               </span>
                               {t.propertyRegistrarMobile ? (
                                 <a href={`tel:${t.propertyRegistrarMobile}`} dir="ltr" className="font-mono text-[10px] text-primary hover:underline" title={`تماس با کارشناس ثبت‌کننده: ${t.propertyRegistrarMobile}`}>
@@ -826,9 +828,11 @@ export function TransactionsTab({ sortBy, showCharts, updateSection, syncDoneSig
                               <>
                                 <span
                                   className="truncate max-w-32 text-[10px] font-medium leading-tight text-foreground/75"
-                                  title={`کارشناس ثبت‌کنندهٔ درخواست: ${t.requestRegistrarName}${t.requestRegistrarSource === "tx-creator" ? " (ثبت‌کنندهٔ معامله از صورت‌وضعیت MTB — رکورد درخواست در مبدأ حذف شده است)" : ""}`}
+                                  title={t.requestRegistrarSource === "tx-realtor"
+                                    ? `مشاور معامله: ${t.requestRegistrarName} (رکورد درخواست در مبدأ حذف شده است — مشاور اصلی خود معامله از صورت‌وضعیت MTB)`
+                                    : `کارشناس ثبت‌کنندهٔ درخواست: ${t.requestRegistrarName}`}
                                 >
-                                  {t.requestRegistrarName}
+                                  {t.requestRegistrarSource === "tx-realtor" ? `مشاور معامله: ${t.requestRegistrarName}` : t.requestRegistrarName}
                                 </span>
                                 {t.requestRegistrarMobile ? (
                                   <a href={`tel:${t.requestRegistrarMobile}`} dir="ltr" className="font-mono text-[10px] text-primary hover:underline" title={`تماس با کارشناس ثبت‌کننده: ${t.requestRegistrarMobile}`}>

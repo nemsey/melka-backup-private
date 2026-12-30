@@ -63,10 +63,14 @@ describe("DIR-M3-M2-AZM-2026-12-26 · گام دوم — تکمیل ثبت‌کن
     expect(TXENRICH).toContain("requestRegistrarSource");
     expect(TXENRICH).toContain("registrarMobileLookup");
   });
-  test("۲-ب) پشتیبان صادقانه: نام ثبت‌کنندهٔ معامله از صورت‌وضعیت (creator)", () => {
-    expect(TXENRICH).toContain("parseTxCreatorFullName");
-    expect(TXENRICH).toContain('creator?.identifier?.fullName');
-    expect(TXENRICH).toContain('"tx-creator"');
+  test("۲-ب) پشتیبان صادقانه: مشاور اصلی خود معامله (DIR-ELAHE-ATTR-001 — جایگزین tx-creator)", () => {
+    // DIR-ELAHE-ATTR-001 (۲۰۲۶-۱۲-۳۰): fallback قدیم (خالق معامله — ۹۴٫۷٪ به نام
+    // «الهه عبدالهی») سوگیری ثبت‌کننده بود؛ نردبان جدید: catalog > tx-realtor > null.
+    expect(TXENRICH).toContain("parseTxCreatorFullName"); // صادر مانده (سازگاری عقبه)
+    expect(TXENRICH).toContain("creator?.identifier?.fullName"); // پارسر خالص باقی است
+    expect(TXENRICH).toContain("txPrimaryRealtorName"); // پشتیبان جدید: مشاور معامله
+    expect(TXENRICH).toContain('"tx-realtor"'); // منبع جدید — صادقانه برچسب‌خورده
+    expect(TXENRICH).not.toContain('"tx-creator"'); // کانال سوگیری حذف شد
   });
   test("۲-پ) روت معاملات: شاخص موبایل M4 تبریز پاس می‌شود", () => {
     const route = readFileSync("src/app/api/crm/transactions/route.ts", "utf8");

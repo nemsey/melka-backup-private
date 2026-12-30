@@ -209,15 +209,15 @@ export type EnrichedTxRow<R extends TxSourceRow = TxSourceRow> = R & {
   propertyRegistrarName: string | null;
   /** موبایل کارشناس ثبت‌کنندهٔ آگهی (رجیستری M4 — تطبیق دو‌سطحی نام) */
   propertyRegistrarMobile: string | null;
-  /** منبع نام ثبت‌کنندهٔ آگهی — catalog (رجیستری آگهی) | tx-creator (صورت‌وضعیت) */
-  propertyRegistrarSource: "catalog" | "tx-creator" | null;
+  /** منبع نام ثبت‌کنندهٔ آگهی — catalog (رجیستری آگهی) | tx-realtor (مشاور معامله — DIR-ELAHE-ATTR-001) */
+  propertyRegistrarSource: "catalog" | "tx-realtor" | null;
   /** نام کارشناس ثبت‌کنندهٔ درخواست (زیر کد درخواست — RequestRecord.actorName/relatedRealtor؛
    *  پشتیبان: ثبت‌کنندهٔ معامله از صورت‌وضعیت MTB) */
   requestRegistrarName: string | null;
   /** موبایل کارشناس ثبت‌کنندهٔ درخواست (رجیستری M4 — تطبیق دو‌سطحی نام) */
   requestRegistrarMobile: string | null;
-  /** منبع نام ثبت‌کنندهٔ درخواست — catalog | tx-creator */
-  requestRegistrarSource: "catalog" | "tx-creator" | null;
+  /** منبع نام ثبت‌کنندهٔ درخواست — catalog | tx-realtor (مشاور معامله — DIR-ELAHE-ATTR-001) */
+  requestRegistrarSource: "catalog" | "tx-realtor" | null;
 };
 
 // ==========================================================================
@@ -322,6 +322,40 @@ export function parseTxCreatorFullName(rawInfoJson: string | null | undefined): 
   } catch {
     return null;
   }
+}
+
+/** ساختار هر سهم مشاور در realtorSharesJson (عین mapTxInfoPayload) */
+interface TxShareEntry {
+  name?: unknown;
+  role?: unknown;
+}
+
+/**
+ * DIR-ELAHE-ATTR-001 (۲۰۲۶-۱۲-۳۰ · گام اول مالک) — مشاور اصلی خود معامله.
+ * ریشه‌یابی زنده: ۸۴۴/۸۹۱ معامله در ARM توسط «الهه عبدالهی» (کارشناس پشت‌صحنهٔ
+ * ثبت صورت‌وضعیت) ایجاد شده‌اند؛ fallback قبلی (tx-creator) نام او را به‌عنوان
+ * «کارشناس ثبت‌کنندهٔ آگهی/درخواست» زیر ~۴۶۰ کد ملک و ~۵۵۱ کد درخواست می‌چسباند —
+ * سوگیری نادرست (او ثبت‌کنندهٔ «معامله» است، نه آگهی/درخواست). درمان صادقانه:
+ * وقتی رکورد آگهی/درخواست در مبدأ حذف شده و رجیستری محلی کارشناس ندارد،
+ * «مشاور اصلی خود معامله» (primaryRealtorList — شاهد زنده: ۷۹۴/۸۴۴ معاملهٔ
+ * ثبت‌الهه دارای مشاور تأییدشده) به‌عنوان «مشاور معامله» نمایش داده می‌شود —
+ * با برچسب منبع tx-realtor که در UI صادقانه از «کارشناس ثبت‌کننده» تفکیک می‌شود.
+ * خالص: نام اولین سهم نقش primary (پشتیبان: اولین سهم هر نقش) یا null.
+ */
+export function txPrimaryRealtorName(realtorSharesJson: string | null | undefined): string | null {
+  if (!realtorSharesJson) return null;
+  let shares: TxShareEntry[] = [];
+  try {
+    const parsed = JSON.parse(realtorSharesJson) as unknown;
+    if (Array.isArray(parsed)) shares = parsed as TxShareEntry[];
+  } catch {
+    return null;
+  }
+  if (shares.length === 0) return null;
+  const primary = shares.find((s) => s && typeof s === "object" && s.role === "primary");
+  const chosen = primary ?? shares[0];
+  const name = chosen && typeof chosen.name === "string" ? chosen.name.trim() : "";
+  return name !== "" ? name : null;
 }
 
 /**
@@ -626,21 +660,26 @@ export function enrichTransactionRows<R extends TxSourceRow>(rows: R[], ctx: Enr
     const agency = tx.propertyCode ? agencyByProperty.get(tx.propertyCode) ?? null : null;
     const info = txInfoById.get(tx.id) ?? null;
     // PN-060 — کارشناس ثبت‌کنندهٔ آگهی/درخواست (فقط خواندن؛ نام عین سامانه ARM)
-    // DIR-M3-REGISTRAR-COMPLETE-2026-12-26 — پشتیبان صادقانه: وقتی رکورد آگهی/درخواست
-    // در مبدأ حذف شده باشد (ARM پس از انجام معامله رکورد مربوطه را از فهرست حذف می‌کند)،
-    // نام «ثبت‌کنندهٔ معامله» از صورت‌وضعیت خود معامله (creator.identifier.fullName)
-    // می‌آید — منبع با registrarSource برچسب می‌خورد (صفر جعل — قانون ۱۶).
+    // DIR-ELAHE-ATTR-001 (گام اول مالک · ۲۰۲۶-۱۲-۳۰) — درمان سوگیری «الهه عبدالهی»:
+    // fallback قبلی نام «خالق معامله» (creator.identifier.fullName — ثبت‌کنندهٔ
+    // پشت‌صحنهٔ صورت‌وضعیت؛ ۹۴٫۷٪ معاملات به نام یک نفر) را به‌جای کارشناس ثبت‌کنندهٔ
+    // آگهی می‌چسباند. نردبان جدید صادقانه:
+    //   ۱) catalog — رجیستری آگهی/درخواست (relatedRealtor عین سامانه)
+    //   ۲) tx-realtor — مشاور اصلی خود معامله (primaryRealtorList صورت‌وضعیت؛
+    //      شاهد زنده: ۷۹۴/۸۴۴ معاملهٔ ثبت‌الهه دارای مشاور) — با برچسب «مشاور معامله»
+    //   ۳) null — بی‌کارشناس صادقانه («—»)؛ هرگز نام خالق معامله به کارشناس ثبت‌کننده
+    //      تبدیل نمی‌شود (صفر جعل — قانون ۱۶).
     const propertyRegistrar = tx.propertyCode ? propertyRegistrarByCode.get(tx.propertyCode) : undefined;
     const requestRegistrar = tx.requestCode ? requestRegistrarByCode.get(tx.requestCode) : undefined;
-    const txCreatorName = parseTxCreatorFullName(info?.rawInfoJson ?? null);
-    const propertyRegistrarName = propertyRegistrar?.registrarName?.trim() || txCreatorName;
+    const txRealtorName = txPrimaryRealtorName(info?.realtorSharesJson ?? null);
+    const propertyRegistrarName = propertyRegistrar?.registrarName?.trim() || txRealtorName || null;
     const propertyRegistrarSource: EnrichedTxRow["propertyRegistrarSource"] = propertyRegistrar?.registrarName?.trim()
       ? "catalog"
-      : txCreatorName ? "tx-creator" : null;
-    const requestRegistrarName = requestRegistrar?.registrarName?.trim() || txCreatorName;
+      : txRealtorName ? "tx-realtor" : null;
+    const requestRegistrarName = requestRegistrar?.registrarName?.trim() || txRealtorName || null;
     const requestRegistrarSource: EnrichedTxRow["requestRegistrarSource"] = requestRegistrar?.registrarName?.trim()
       ? "catalog"
-      : txCreatorName ? "tx-creator" : null;
+      : txRealtorName ? "tx-realtor" : null;
     // موبایل ثبت‌کننده — رجیستری M4 همان دپارتمان (تطبیق دو‌سطحی نام)
     const propertyRegistrarMobile = ctx.registrarMobileLookup ? (propertyRegistrarName ? ctx.registrarMobileLookup(propertyRegistrarName) : null) : null;
     const requestRegistrarMobile = ctx.registrarMobileLookup ? (requestRegistrarName ? ctx.registrarMobileLookup(requestRegistrarName) : null) : null;
@@ -768,7 +807,7 @@ export function enrichTransactionRows<R extends TxSourceRow>(rows: R[], ctx: Enr
       propertyAddress: info?.propertyAddress?.trim() || contract?.propertyAddress?.trim() || null,
       ...financial,
       // PN-060 (دستورات الف و ب) — کارشناس ثبت‌کننده زیر کدملک/کددرخواست فهرست معاملات
-      // DIR-M3-REGISTRAR-COMPLETE-2026-12-26 — نام + موبایل + منبع (catalog/tx-creator)
+      // DIR-ELAHE-ATTR-001 — نام + موبایل + منبع (catalog/tx-realtor)
       propertyRegistrarName,
       propertyRegistrarMobile,
       propertyRegistrarSource,

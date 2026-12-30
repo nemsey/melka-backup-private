@@ -502,9 +502,20 @@ export async function runDepartmentsDiscoveryCycle(
         } else if (node.kind === "jahat" && node.dept) {
           const { resolveApplicantPhonesViaXdb } = await import("../applicant-resolver");
           if (node.dept.dialect === "v2-public") {
+            // DIR-KSH-APPLICANT-GOLDEN-002 (شاهکار طلایی متقاضی KSH/RLM · ۲۰۲۶-۱۲-۳۰)
+            // متقاضی‌یاب عمیق — نخستین حلقه: جزئیات تک‌تک درخواست‌های بی‌موبایل
+            // (clientEstateRequest/get → userId + user + مناطق هدف) + پیوند مالکان
+            // (نقشهٔ سراسری uuid-join + املاک مرتبط). خروجی‌اش دفترچهٔ نام/موبایل تازه
+            // می‌سازد که حل‌گرهای پایین‌دست (پیوند UUID · بین‌دپارتمانی · مثلث‌بندی)
+            // همان چرخه از آن تغذیه می‌شوند.
+            const { runGoldenApplicantDeepResolve } = await import("./applicant-deep-resolve");
+            const deep = await runGoldenApplicantDeepResolve(db, node.key, { source });
+            if (deep.ran) {
+              applicantNote = ` · متقاضی‌یاب عمیق: ${deep.directMobile} مستقیم + ${deep.ownerJoined} پیوند مالک${deep.areasFilled > 0 ? ` + ${deep.areasFilled} منطقه` : ""}`;
+            }
             const { runGoldenApplicantUuidJoin } = await import("./applicant-uuid-join");
             const j = await runGoldenApplicantUuidJoin(db, node.key, { source });
-            if (j.ran) applicantNote = ` · متقاضی: پیوند UUID ${j.mobilePatched} موبایل (${j.ownersIndexed} مالک uuid-دار)`;
+            if (j.ran) applicantNote += ` · پیوند UUID ${j.mobilePatched} موبایل (${j.ownersIndexed} مالک uuid-دار)`;
           }
           const x = await resolveApplicantPhonesViaXdb(db, node.key, { sourceRun: `cycle-xdb-${node.key}-${Date.now()}` });
           if (x.ran && x.resolved > 0) applicantNote += ` · بین‌دپارتمانی ${x.resolved}`;
