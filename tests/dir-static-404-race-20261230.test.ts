@@ -39,8 +39,8 @@
  */
 
 import { describe, expect, test } from "bun:test";
-import { readFileSync, existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { readFileSync, existsSync, mkdirSync, rmSync, writeFileSync, readdirSync } from "node:fs";
+import { join, sep } from "node:path";
 import { execSync } from "node:child_process";
 
 Object.assign(process.env, {
@@ -291,7 +291,7 @@ describe("DIR-STATIC-404-RACE · ز — گواه زنده", () => {
     expect(age).toBeGreaterThan(900);
   });
 
-  test("ز-۳ [زنده] چانک‌های حادثه‌ها (۰۵:۲۷ تا ۰۹:۱۴) و نمونهٔ درخت جاری ۲۰۰ می‌دهند", () => {
+  test("ز-۳ [زنده] نامی مستقل از نسل: هر پروندهٔ استاتیکِ روی‌دیسک ۲۰۰ می‌گیرد (ناوردگی کاودگر)", async () => {
     let healthz: string | null = null;
     try {
       healthz = execSync("curl -s -m 3 http://127.0.0.1:3100/healthz || curl -s -m 3 http://127.0.0.1:3101/healthz || true", {
@@ -303,27 +303,32 @@ describe("DIR-STATIC-404-RACE · ز — گواه زنده", () => {
       /* سرور محلی در اجرای تست بالا نیست — ساختاری کافی است */
     }
     if (!healthz) return; // بدون سرور زنده — این گواه تعلیق می‌شود نه شکست
-    // حادثهٔ ۰۹:۱۴ (DIR-PIN-STALE-CANARY): چانکی که روی دیسک بود اما سرورِ
-    // سنجاق‌شده‌وسطِ-rsync آن را ۴۰۴ می‌داد — اکنون باید ۲۰۰ باشد.
-    // چانکهای حادثهٔ ۰۵:۲۷ (۷۴۲۷b5ca/bc935886) دو نسل بیلد بعد از آن به
-    // درخت راه نیافتند (پاکسازی طبیعی نسلها) — گواه زمان‌پایدار: هر چانکی که
-    // «در درخت جاری روی دیسک هست» باید ۲۰۰ بگیرد (همان نامی که کاودگر اجرا می‌کند).
-    const chunksOnDisk = execSync(`ls ${LIVE}/.next/static/chunks/`, { shell: "/bin/bash" })
-      .toString()
-      .trim()
-      .split("\n")
-      .filter((n) => n.endsWith(".js"))
-      .slice(0, 3);
-    const incidentChunks = ["2dc1647c11219c7e.js", ...chunksOnDisk];
-    for (const chunk of incidentChunks) {
-      const code = execSync(
-        `curl -s -o /dev/null -w '%{http_code}' -m 5 http://127.0.0.1:3000/_next/static/chunks/${chunk} || echo 000`,
-        { shell: "/bin/bash" },
-      )
-        .toString()
-        .trim();
-      expect(code).toBe("200");
-    }
+    // ناوردگی واقعی حادثه‌ها (۰۵:۲۷ و ۰۹:۱۴): «پروندهٔ روی‌دیسک ⇔ سرو‌شدنی».
+    // چانکهای هر نسل بیلد هش خودشان را دارند و نسلهای کهنه به درخت راه نمی‌یابند
+    // (پاکسازی طبیعی) — پس گواهِ زمان‌پایدار باید از «دیسک» بخواند نه از حافظهٔ
+    // حادثه؛ همان کاری که DIR-PIN-STALE-CANARY در هر تیک drift انجام می‌دهد.
+    const walk = (dir: string): string[] => {
+      const out: string[] = [];
+      for (const e of readdirSync(dir, { withFileTypes: true })) {
+        const p = join(dir, e.name);
+        if (e.isDirectory()) out.push(...walk(p));
+        else if (e.isFile()) out.push(p);
+      }
+      return out;
+    };
+    const staticRoot = join(LIVE, ".next", "static");
+    const files = walk(staticRoot);
+    expect(files.length).toBeGreaterThan(50); // درخت واقعی، نه پوستهٔ خالی
+    const base = "http://127.0.0.1:3000";
+    const results = await Promise.all(
+      files.map(async (f) => {
+        const rel = f.slice(staticRoot.length + 1).split(sep).join("/");
+        const r = await fetch(`${base}/_next/static/${rel}`, { redirect: "manual" });
+        return { rel, status: r.status };
+      }),
+    );
+    const bad = results.filter((r) => r.status !== 200 && r.status !== 304);
+    expect(bad).toEqual([]);
   });
 
   test("ز-۴ [زنده] healthz: staticOk با سنجهٔ v3 (شمار واقعی = شمار مهر)", () => {
