@@ -38,6 +38,7 @@ import { bucketOf } from "@/lib/customer-follow/engine";
 import type { CaseConversionLevel, CasePriorityLevel, CaseStatus, CaseView, CustomerFollowSummary } from "@/lib/customer-follow/types";
 import { FOLLOW_TYPE_FA, KIND_FA, RESULT_CLASS, RESULT_FA, STATUS_CLASS, STATUS_FA } from "@/lib/customer-follow/types";
 import { AreasFileCell } from "@/core/tiles/tiles/arm-request/AreasFileCell";
+import type { MatchLevel, MatchScorecard } from "@/lib/customers/match-engine";
 import {
   Users, RefreshCw, Loader2, Phone, Sparkles, CalendarClock, AlarmClock, ChevronDown, ChevronLeft,
   UserPlus, Home, Eye, MessageSquare, RotateCcw, ClipboardList, ArrowLeftRight, Building2, TrendingUp,
@@ -156,6 +157,114 @@ function SilenceBadge({ caseView }: { caseView: CaseView }) {
     <span className={`text-[10px] rounded-full border px-1.5 py-0.5 shrink-0 tabular-nums ${cls}`} data-testid="silence-badge">
       {icon} {faNumber(s.days)} روز سکوت
     </span>
+  );
+}
+
+/**
+ * «شاهکار تطبیق» (DIR-MATCH-MASTERPIECE-001) — نشان درصد تطبیق هر فایل:
+ * کلیک روی درصد → کارت امتیاز فراکامل: شرایط ورود (چهار بند + نوع معامله با گواه ✓/✗) +
+ * ۹ عامل چندوجهی با امتیاز/وزن/دلیل هر یک + نوار ارزش + پوشش سیگنال + تعدیل وزن هوشمند.
+ * رنگ سطح ثابت و هم‌اهنگ با پالت ملکا: عالی ≥۷۰ زمردی · قابل توجه ۴۰-۶۹ کهربایی · ضعیف رز.
+ */
+const MATCH_LEVEL_CLASS: Record<MatchLevel, string> = {
+  excellent: "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300",
+  noteworthy: "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300",
+  weak: "bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300",
+};
+
+/** عدد فارسی با یک رقم اعشار برای امتیازها — درصد و امتیاز عوامل نیم‌دقیق‌اند (۱۶٫۸) */
+function faPoints(n: number): string {
+  return faDigits(n.toLocaleString("en-US", { maximumFractionDigits: 1 })).replace(/,/g, "،");
+}
+
+/** برچسب فارسی سطح تطبیق — آینهٔ تک‌منبع موتور (MATCH_LEVEL_FA در match-engine؛ گارد هم‌گامی در تست) */
+const MATCH_LEVEL_FA: Record<MatchLevel, string> = {
+  excellent: "عالی",
+  noteworthy: "قابل توجه",
+  weak: "ضعیف",
+};
+
+function MatchPercentBadge({ m, code }: { m: MatchScorecard; code: string }) {
+  return (
+    <Popover>
+      <PopoverTrigger asChild>
+        <button
+          type="button"
+          data-testid="match-percent-badge"
+          aria-label={`درصد تطبیق ${faPoints(m.percent)} — دلایل و شرایط امتیازدهی`}
+          className={`text-[10px] rounded-full px-1.5 py-0.5 font-bold tabular-nums shrink-0 hover:shadow-sm transition-shadow ${MATCH_LEVEL_CLASS[m.level]}`}
+        >
+          {faPoints(m.percent)}٪ تطبیق
+        </button>
+      </PopoverTrigger>
+      <PopoverContent
+        side="top"
+        align="end"
+        dir="rtl"
+        className="w-[21rem] max-w-[92vw] max-h-[65vh] overflow-y-auto p-3 space-y-2"
+        data-testid="match-scorecard"
+      >
+        <p className="text-xs font-bold flex items-center justify-between gap-2">
+          <span className="flex items-center gap-1.5">
+            <Sparkles className="w-3.5 h-3.5 text-teal-600" aria-hidden /> کارت امتیاز تطبیق
+          </span>
+          <span className={`text-[10px] rounded-full px-1.5 py-0.5 tabular-nums ${MATCH_LEVEL_CLASS[m.level]}`}>
+            {faPoints(m.percent)}٪ · {MATCH_LEVEL_FA[m.level]}
+          </span>
+        </p>
+        <p className="text-[10px] text-muted-foreground leading-4">کدملک {faDigits(code)} · {m.summary}</p>
+
+        {/* لایهٔ ۱ — شرایط ورود (چهار بند + نوع معامله) با گواه ✓/✗ */}
+        <div className="space-y-1">
+          <p className="text-[10px] font-bold">شرایط ورود (چهار بند + نوع معامله)</p>
+          <ul className="space-y-0.5">
+            {m.hardChecks.map((h) => (
+              <li key={h.key} className="text-[10px] leading-4 flex items-start gap-1.5" data-testid="match-hard-check">
+                <span className={`shrink-0 font-bold ${h.passed ? "text-emerald-600" : "text-rose-600"}`} aria-hidden>
+                  {h.passed ? "✓" : "✗"}
+                </span>
+                <span>
+                  <b>{h.label}:</b> <span className="text-muted-foreground">{h.detail}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        {/* لایهٔ ۲ — ۹ عامل چندوجهی: امتیاز/وزن/نوار/دلیل */}
+        <div className="space-y-1">
+          <p className="text-[10px] font-bold">عوامل امتیازدهی (۹ بُعد چندوجهی)</p>
+          <ul className="space-y-1">
+            {m.factors.map((f) => (
+              <li key={f.key} className="text-[10px] leading-4 space-y-0.5" data-testid="match-factor">
+                <span className="flex items-center justify-between gap-2">
+                  <b className="shrink-0">{f.label}</b>
+                  <span className="tabular-nums font-bold">
+                    {faPoints(f.points)}
+                    <span className="text-muted-foreground font-normal"> از {faPoints(f.weight)}</span>
+                    {f.dataStatus === "missing" && <span className="text-muted-foreground font-normal"> (خنثی)</span>}
+                  </span>
+                </span>
+                <span className="block h-1 rounded bg-muted relative overflow-hidden" aria-hidden>
+                  <span className="absolute inset-y-0 start-0 bg-teal-500 rounded" style={{ width: `${Math.round(f.value * 100)}%` }} />
+                </span>
+                <span className="block text-muted-foreground">{f.note}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        {/* صداقت سیگنال + تعدیل وزن هوشمند */}
+        <p className="text-[10px] text-muted-foreground leading-4" data-testid="match-coverage">
+          پوشش سیگنال: {faNumber(Math.round(m.signalCoverage * 100))}٪ — سهم وزنی عوامل با دادهٔ واقعی (عوامل بی‌سیگنال خنثی ۰٫۵ امتیاز می‌گیرند، نه صفر)
+        </p>
+        {m.modulations.map((mod) => (
+          <p key={mod.label} className="text-[10px] leading-4 text-teal-700 dark:text-teal-300">
+            ⚙ {mod.label}: {mod.detail}
+          </p>
+        ))}
+      </PopoverContent>
+    </Popover>
   );
 }
 
@@ -703,18 +812,21 @@ function TimelineView({ c }: { c: CaseView }) {
           {c.intelligence.summary}
         </p>
       )}
-      {/* ملک‌های مرتبط (دستور ۶ · گام اول ۲۰۲۶-۱۲-۳۰) — چهار بند:
-          اولاً همهٔ دپارتمان‌ها · ثانیاً آگهی‌های شش‌ماهه · ثالثاً سقف ±۵٪ ·
-          رابعاً نمایش فقط با کدملک هر فایل (جزئیات در tooltip) */}
+      {/* ملک‌های مرتبط (دستور ۶ · گام اول ۲۰۲۶-۱۲-۳۰ — ارتقا: شاهکار تطبیق DIR-MATCH-MASTERPIECE-001):
+          چهار بند (اولاً همهٔ دپارتمان‌ها · ثانیاً شش‌ماهه · ثالثاً سقف ±۵٪ · رابعاً فقط کدملک)
+          + کارت امتیاز ۹ بُعدی چندوجهی با درصد تطبیق — با کلیک روی درصد، دلایل و شرایط فراکامل */}
       {c.relatedListings.length > 0 && (
         <div className="rounded-lg border border-dashed border-teal-300 bg-teal-50/40 dark:bg-teal-950/20 px-2.5 py-2 space-y-1" data-testid="related-listings">
           <p className="text-[10px] font-bold flex items-center gap-1.5">
             <Building2 className="w-3.5 h-3.5 text-teal-600" aria-hidden />
-            ملک‌های مرتبط با درخواست ({faNumber(c.relatedListings.length)}) — همهٔ دپارتمان‌ها · شش ماه اخیر · سقف بودجه ±۵٪
+            ملک‌های مرتبط با درخواست ({faNumber(c.relatedListings.length)}) — همهٔ دپارتمان‌ها · شش ماه اخیر · سقف بودجه ±۵٪ · امتیاز ۹ بُعدی
+          </p>
+          <p className="text-[9px] text-muted-foreground leading-4">
+            مرتب بر اساس درصد تطبیق — روی «درصد تطبیق» بزنید تا کارت امتیاز کامل (دلایل + شرایط ورود + پوشش سیگنال) باز شود.
           </p>
           <ul className="space-y-1">
             {c.relatedListings.map((l) => (
-              <li key={l.id} className="text-[11px] leading-5 flex justify-end">
+              <li key={l.id} className="text-[11px] leading-5 flex items-center justify-end gap-1.5">
                 <span
                   className="font-bold tabular-nums rounded-md bg-teal-100/60 dark:bg-teal-900/30 border border-teal-200 dark:border-teal-800 px-2 py-0.5"
                   title={[
@@ -728,6 +840,7 @@ function TimelineView({ c }: { c: CaseView }) {
                 >
                   کدملک {faDigits(l.propertyCode)}
                 </span>
+                {l.match && <MatchPercentBadge m={l.match} code={l.propertyCode} />}
               </li>
             ))}
           </ul>

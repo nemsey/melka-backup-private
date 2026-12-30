@@ -8,7 +8,7 @@
  * فاز ۱ · دستور ۱ — امتیاز اولویت (فرمول چهارعاملی + سطح‌ها + ذخیره در ژورنال).
  * فاز ۱ · دستور ۲ — خلاصهٔ یک‌خطی (پنج قاعدهٔ تولید).
  * فاز ۲ · دستور ۳ — صف هوشمند. · دستور ۴ — احتمال تبدیل (شش سیگنال).
- * فاز ۲ · دستور ۵ — ریسک سکوت. · دستور ۶ — ملک‌های مرتبط (تطبیق سبک).
+ * فاز ۲ · دستور ۵ — ریسک سکوت. · دستور ۶ — ملک‌های مرتبط (→ شاهکار تطبیق match-engine).
  */
 
 import { describe, expect, test, beforeAll } from "bun:test";
@@ -19,12 +19,13 @@ import {
   computeSilenceRisk,
   computeOneLineSummary,
   suggestCallText,
-  findRelatedListings,
   buildIntelligenceSnapshot,
   parseIntelligenceSnapshot,
   type IntelligenceAction,
   type IntelligenceCustomer,
 } from "../src/lib/customers/intelligence";
+// شاهکار تطبیق (DIR-MATCH-MASTERPIECE-001) — موتور ۹ بُعدی، جایگزین findRelatedListings سبک
+import { findBestMatches, scoreListingMatch } from "../src/lib/customers/match-engine";
 
 const NOW = new Date("2026-12-30T08:00:00.000Z");
 const B = 1_000_000_000; // یک میلیارد تومان
@@ -63,9 +64,13 @@ describe("DIR-CRM-INTELLIGENCE-001 · فاز ۰/دستور ۰) ماژول زیر
       "computeSilenceRisk",
       "computeOneLineSummary",
       "suggestCallText",
-      "findRelatedListings",
     ]) {
       expect(typeof (mod as Record<string, unknown>)[fn]).toBe("function");
+    }
+    // شاهکار تطبیق (DIR-MATCH-MASTERPIECE-001): موتور تطبیق به ماژول خودش ارتقا یافت
+    const engine = await import("../src/lib/customers/match-engine");
+    for (const fn of ["findBestMatches", "scoreListingMatch", "effectiveMatchWeights"]) {
+      expect(typeof (engine as Record<string, unknown>)[fn]).toBe("function");
     }
   });
 });
@@ -249,41 +254,52 @@ describe("DIR-CRM-INTELLIGENCE-001 · فاز ۱/دستور ۲) خلاصهٔ یک
 
 // ───────────────────────────── متن پیشنهادی و ملک‌های مرتبط ─────────────────────────────
 
-describe("DIR-CRM-INTELLIGENCE-001 · دستور ۰) suggestCallText + دستور ۶) findRelatedListings", () => {
+describe("DIR-CRM-INTELLIGENCE-001 · دستور ۰) suggestCallText + دستور ۶) findBestMatches (شاهکار تطبیق)", () => {
   test("۶-۱ متن پیشنهادی برای هر مرحله غیرخالی است (صفر تایپ)", () => {
     for (const stage of ["register", "offer", "visit", "negotiation", "call", "sms", "liked", "conditional", "unknown"]) {
       expect(suggestCallText(stage).length).toBeGreaterThan(20);
     }
   });
 
-  test("۶-۲ تطبیق (گام اول ۲۰۲۶-۱۲-۳۰): منطقه + قیمت در سقف ±۵٪ + نوع معامله + شش‌ماهه", () => {
+  test("۶-۲ چهار بند گام اول عیناً محفوظ: همهٔ دپارتمان‌ها + شش‌ماهه + سقف ±۵٪ + منطقه + نوع معامله (خرید→فروش)", () => {
     const customer = {
       regionNames: ["ولنجک", "الهیه"],
       budgetFrom: 8 * B,
       budgetTo: 10 * B,
       tradeTypeName: "خرید",
     };
-    // سقف مشتری = ۱۰ میلیارد → پنجرهٔ ثالثاً: [۹٫۵ ، ۱۰٫۵] میلیارد
+    // سقف مشتری = ۱۰ میلیارد → پنجرهٔ ثالثاً: [۹٫۵ ، ۱۰٫۵] میلیارد — نوع معاملهٔ آگهی سمت فروش است
     const NOW = new Date("2026-12-30T12:00:00.000Z");
     const listings = [
-      { id: "l1", areaName: "ولنجک", price: 10 * B, tradeTypeName: "خرید", propertyTypeName: "آپارتمان", createdAt: NOW.toISOString() }, // ✓ نزدیک‌ترین
-      { id: "l2", areaName: "الهیه", price: 9.8 * B, tradeTypeName: "خرید", propertyTypeName: "ویلایی", createdAt: NOW.toISOString() }, // ✓
-      { id: "l3", areaName: "ولنجک", price: 10.4 * B, tradeTypeName: "خرید", createdAt: NOW.toISOString() }, // ✓ لبهٔ بالا
-      { id: "l3b", areaName: "ولنجک", price: 9.5 * B, tradeTypeName: "خرید", createdAt: NOW.toISOString() }, // ✓ لبهٔ پایین
-      { id: "l4", areaName: "ولنجک", price: 12.5 * B, tradeTypeName: "خرید", createdAt: NOW.toISOString() }, // ✗ بالای ۱۰٫۵
-      { id: "l4b", areaName: "ولنجک", price: 9.4 * B, tradeTypeName: "خرید", createdAt: NOW.toISOString() }, // ✗ زیر ۹٫۵
-      { id: "l5", areaName: "سعادت‌آباد", price: 9 * B, tradeTypeName: "خرید", createdAt: NOW.toISOString() }, // ✗ منطقه
-      { id: "l6", areaName: "ولنجک", price: 9 * B, tradeTypeName: "رهن و اجاره", createdAt: NOW.toISOString() }, // ✗ نوع معامله
-      { id: "l7", areaName: "ولنجک", price: null, tradeTypeName: "خرید", createdAt: NOW.toISOString() }, // ✗ بدون قیمت
-      { id: "l8", areaName: "ولنجک", price: 10.2 * B, tradeTypeName: "خرید", createdAt: "2026-04-01T00:00:00.000Z" }, // ✗ قدیمی‌تر از شش ماه
-      { id: "l9", areaName: "ولنجک", price: 10.1 * B, tradeTypeName: "خرید" }, // ✓ بدون createdAt (پرس‌وجوی DB پیش‌فیلتر کرده) — پذیرفته
+      { id: "l1", areaName: "ولنجک", price: 10 * B, tradeTypeName: "فروش", propertyTypeName: "آپارتمان", createdAt: NOW.toISOString() }, // ✓ داخل بودجه
+      { id: "l2", areaName: "الهیه", price: 9.8 * B, tradeTypeName: "فروش", propertyTypeName: "ویلایی", createdAt: NOW.toISOString() }, // ✓
+      { id: "l3", areaName: "ولنجک", price: 10.4 * B, tradeTypeName: "فروش", createdAt: NOW.toISOString() }, // ✓ لبهٔ بالا (نیازمند مذاکره)
+      { id: "l3b", areaName: "ولنجک", price: 9.5 * B, tradeTypeName: "فروش", createdAt: NOW.toISOString() }, // ✓ لبهٔ پایین
+      { id: "l4", areaName: "ولنجک", price: 12.5 * B, tradeTypeName: "فروش", createdAt: NOW.toISOString() }, // ✗ بالای ۱۰٫۵
+      { id: "l4b", areaName: "ولنجک", price: 9.4 * B, tradeTypeName: "فروش", createdAt: NOW.toISOString() }, // ✗ زیر ۹٫۵
+      { id: "l5", areaName: "سعادت‌آباد", price: 9 * B, tradeTypeName: "فروش", createdAt: NOW.toISOString() }, // ✗ منطقه
+      { id: "l6", areaName: "ولنجک", price: 9.9 * B, tradeTypeName: "رهن و اجاره", createdAt: NOW.toISOString() }, // ✗ نوع معامله (خرید→فروش ≠ رهن و اجاره)
+      { id: "l7", areaName: "ولنجک", price: null, tradeTypeName: "فروش", createdAt: NOW.toISOString() }, // ✗ بدون قیمت
+      { id: "l8", areaName: "ولنجک", price: 10.2 * B, tradeTypeName: "فروش", createdAt: "2026-04-01T00:00:00.000Z" }, // ✗ قدیمی‌تر از شش ماه
+      { id: "l9", areaName: "ولنجک", price: 10.1 * B, tradeTypeName: "فروش" }, // ✓ بدون createdAt (پرس‌وجوی DB پیش‌فیلتر کرده) — پذیرفته
     ];
-    const r = findRelatedListings(customer, listings, 4, { now: NOW });
-    expect(r.map((x) => x.id)).toEqual(["l1", "l9", "l2", "l3"]);
-    // مرتب‌سازی نزدیک‌ترین به سقفِ ۱۰ میلیارد
+    const r = findBestMatches(customer, listings, 5, { now: NOW });
+    // فقط پنج داوطلبِ سالم — هر رد باطل به یک دلیل چهاربندی حذف شد
+    expect(r.map((x) => x.id).sort()).toEqual(["l1", "l2", "l3", "l3b", "l9"].sort());
+    // مرتب‌سازی: درصد تطبیق نزولی؛ تساوی → نزدیکی قیمت به سقف → l1 اول
     expect(r[0].id).toBe("l1");
+    expect(r[1].id).toBe("l2");
+    expect(r[2].id).toBe("l3b");
+    expect(r[3].id).toBe("l9"); // ۱٪ بالای سقف = امتیاز سنخ قیمت کمتر از سه داوطلب داخل بودجه
+    expect(r[4].id).toBe("l3"); // ۴٪ بالای سقف — ضعیف‌ترین سنخ قیمت
     // کدملک حمل می‌شود (رابعاً) — بدون کد، از id استفاده می‌شود
     expect(r[0].propertyCode).toBe("l1");
+    // کارت امتیاز ۹ بُعدی ضمیمهٔ هر فایل است
+    for (const x of r) {
+      expect(x.match.factors).toHaveLength(9);
+      expect(x.match.percent).toBeGreaterThanOrEqual(0);
+      expect(x.match.percent).toBeLessThanOrEqual(100);
+    }
   });
 
   test("۶-۳ سقف نمایش: حداکثر ۳ ملک — و بدون بودجه/منطقه هیچی", () => {
@@ -292,11 +308,11 @@ describe("DIR-CRM-INTELLIGENCE-001 · دستور ۰) suggestCallText + دستو�
       id: `m${i}`,
       areaName: "ولنجک",
       price: 9.5 * B,
-      tradeTypeName: "خرید",
+      tradeTypeName: "فروش",
     }));
-    expect(findRelatedListings(customer, many).length).toBe(3);
-    expect(findRelatedListings({ ...customer, budgetFrom: null, budgetTo: null }, many)).toEqual([]);
-    expect(findRelatedListings({ ...customer, regionNames: [] }, many)).toEqual([]);
+    expect(findBestMatches(customer, many, 3).length).toBe(3);
+    expect(findBestMatches({ ...customer, budgetFrom: null, budgetTo: null }, many)).toEqual([]);
+    expect(findBestMatches({ ...customer, regionNames: [] }, many)).toEqual([]);
   });
 });
 
@@ -569,14 +585,20 @@ describe("DIR-CRM-INTELLIGENCE-001 · گاردهای UI کاشی مشتریان"
     expect(page).toMatch(/<PriorityDot caseView=\{c\} \/>\s*\n\s*<p className="flex-1/);
   });
 
-  test("دستور ۶ — ملک‌های مرتبط در نمای پرونده: حداکثر ۳، با منطقه/قیمت/نوع", () => {
+  test("دستور ۶ — ملک‌های مرتبط + شاهکار تطبیق: کارت امتیاز ۹ بُعدی و نشان درصد کلیک‌شو", () => {
     const page = read2("src/core/tiles/tiles/customers/CustomersPage.tsx");
     expect(page).toContain('data-testid="related-listings"');
     expect(page).toContain("c.relatedListings.map");
     expect(page).toContain("ملک‌های مرتبط");
-    // سقف ۳ در موتور (findRelatedListings) — E2E-۴ همین فایل گارد عملکردی را دارد
+    // موتور شاهکار تطبیق (DIR-MATCH-MASTERPIECE-001) در store سیم‌کشی شده — سقف ۳ حفظ است
     const store = read2("src/lib/customer-follow/store.ts");
-    expect(store).toMatch(/findRelatedListings\(/);
-    expect(store).toMatch(/,\s*3,\s*\)/);
+    expect(store).toMatch(/findBestMatches\(/);
+    expect(store).toMatch(/,\s*3,\s*\{\s*now\s*\},/);
+    // نشان درصد کلیک‌شو + کارت امتیاز فراکامل (نکتهٔ بسیار مهم فرمان مالک)
+    expect(page).toContain('data-testid="match-percent-badge"');
+    expect(page).toContain('data-testid="match-scorecard"');
+    expect(page).toContain("m.factors.map");
+    expect(page).toContain("m.hardChecks.map");
+    expect(page).toContain("پوشش سیگنال");
   });
 });

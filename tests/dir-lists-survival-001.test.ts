@@ -194,11 +194,12 @@ describe("DIR-LISTS-SURVIVAL-001 · گاردهای اتصال (بوت + نخست
     expect(src).toContain(`makeListsJournalHooks("TXE")`);
   });
 
-  test("دهم گام اول — منطق تطبیق چهاربندی در موتور هوشمندی (±۵٪ سقف · شش‌ماهه · کدملک)", () => {
-    const intel = read("src/lib/customers/intelligence.ts");
-    expect(intel).toContain("RELATED_LISTING_CEILING_BAND = 0.05");
-    expect(intel).toContain("RELATED_LISTING_MAX_AGE_DAYS = 183");
-    expect(intel).toContain("propertyCode: l.propertyCode?.trim() || l.id");
+  test("دهم گام اول — منطق تطبیق چهاربند در موتور شاهکار تطبیق (±۵٪ سقف · شش‌ماهه · کدملک)", () => {
+    // DIR-MATCH-MASTERPIECE-001: منطق چهاربند از intelligence.ts به match-engine.ts ارتقا یافت
+    const engine = read("src/lib/customers/match-engine.ts");
+    expect(engine).toContain("RELATED_LISTING_CEILING_BAND = 0.05");
+    expect(engine).toContain("RELATED_LISTING_MAX_AGE_DAYS = 183");
+    expect(engine).toContain("propertyCode: l.propertyCode?.trim() || l.id");
     const store = read("src/lib/customer-follow/store.ts");
     expect(store).toContain("RELATED_LISTING_MAX_AGE_DAYS");
     // اولاً — هیچ فیلتر tenantId در پرس‌وجوی تطبیق نیست
