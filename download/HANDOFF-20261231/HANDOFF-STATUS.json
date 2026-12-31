@@ -1,0 +1,99 @@
+{
+  "handoff_id": "PN-HANDOFF-001",
+  "created_at": "2026-12-31T21:47:00Z",
+  "created_by": "GLM 5.3 (current session)",
+  "reason": "control_plane_failure",
+  "state": {
+    "head_sha": "82e09ab035d3054dd261f1ea29f6462acdc53056",
+    "head_short": "82e09ab0",
+    "last_working_build_id": "0f41a38a-20261231-2107",
+    "previous_working_build_id": "c01119a3-20261231-0636",
+    "branch": "main",
+    "working_tree_clean": true,
+    "db_path": "db/custom.db",
+    "db_size_bytes": 883900416,
+    "db_size_mb": 883.9,
+    "db_integrity": "ok",
+    "counts": {
+      "PropertyRecord": 44536,
+      "RequestRecord": 32516,
+      "TransactionRecord": 1179,
+      "ExpertProfile": 402,
+      "User": 5
+    },
+    "repos": {
+      "origin": "https://github.com/nemsey/melka-backup-private.git",
+      "mirror": "https://github.com/nemsey/melka-backup-private.git",
+      "melka_backup": "https://github.com/nemsey/melka-backup-private.git"
+    },
+    "vault": {
+      "path": "upload/.runtime/boot-secrets.json",
+      "status": "present",
+      "mtime": "2026-12-31T21:09:31Z"
+    },
+    "asset_vault": {
+      "path": "upload/.runtime/asset-vault/melka-live.tar.gz",
+      "exists": true,
+      "size_mb": 1771.5,
+      "md5": "c222ceba652a218c5b479961631cff8b"
+    }
+  },
+  "known_issues": [
+    {
+      "id": "INC-CONTROL-PLANE-20261231",
+      "description": "forbidden: preview traffic cannot access control plane",
+      "root_cause": "PolarFS storage failure at ~03:00 UTC + control plane session init failure (external to app)",
+      "layer": "6 (control plane, external to app)",
+      "app_status": "healthy",
+      "data_status": "intact",
+      "recovery_attempts": [
+        "06:36 auto-resurrect (build c01119a3-20261231-0636) - success, app healthy",
+        "07:24 container reset (gen-2) - auto-resurrect 07:28 - success",
+        "21:06 container reset (gen-3) - auto-resurrect 21:09 (build 0f41a38a-20261231-2107) - success",
+        "persistent symptom: zero user page requests reach the app; edge rejects preview traffic"
+      ],
+      "evidence": {
+        "error_string_in_app_code": "0 occurrences (grepped src/)",
+        "invariance_proof": "identical error whether app down or up - app state not a variable",
+        "internal_ingress": "Caddy :81 answers HTTP 200 for any Host header",
+        "edge_probe_from_inside": "47.75.233.177 responds (404 unknown preview / 410 recycled)"
+      }
+    }
+  ],
+  "restore_instructions": {
+    "primary": "open_new_conversation_in_Z.ai",
+    "secondary": "wait_for_control_plane_recovery",
+    "manual_commands": [
+      "cd /home/z/my-project",
+      "git fetch --all",
+      "git reset --hard origin/main",
+      "bun install --frozen-lockfile",
+      "bash start.sh"
+    ],
+    "verification": [
+      "curl http://127.0.0.1:3000/api/health",
+      "curl http://127.0.0.1:3000/api/version",
+      "curl -I http://127.0.0.1:3000/"
+    ]
+  },
+  "expected_state_after_restore": {
+    "health_ok": true,
+    "build_id": "== HEAD (fingerprint drift.match=true)",
+    "counts": {
+      "PropertyRecord": ">= 44536",
+      "RequestRecord": ">= 32516",
+      "TransactionRecord": ">= 1179"
+    }
+  },
+  "stop_criteria": [
+    "push failed",
+    "db integrity != ok",
+    "file creation failed",
+    "count mismatch vs A-1"
+  ],
+  "notes": [
+    "head_sha 82e09ab0 شامل فقط فایل‌های handoff است؛ آخرین تغییر کد اپلیکیشن 1a6feeb9 (2026-12-30) است",
+    "بیلد در حال سرو 0f41a38a-20261231-2107 معادل HEAD قبل از کامیت‌های handoff است - drift کدی ندارد",
+    "پس از restore، bash start.sh در صورت نیاز بیلد تازه می‌سازد و G3 (بیلد=HEAD) برقرار می‌شود"
+  ]
+}
