@@ -58,6 +58,48 @@ PRELOAD = os.path.join(REPO, "scripts", "pn054", "listen-patch.cjs")
 # درمان: درخت بیلد کامل به /home/z/melka-live (بیرون از پروژه — پایدار بین
 # فراخوانی‌ها) کپی می‌شود و socket-master ترجیحاً همان‌جا را اسپاون می‌کند؛
 # .next پروژه همچنان مسیر رسمی بیلد رسمی می‌ماند (فقط «جای پذیرش» تازه است).
+# ─── DIR-STATIC-404-RACE (2026-12-30): گیت آمادگی درخت زنده ───
+# ریشه: سرور میانِ rsync همگام‌سازِ melka-live اسپاون شد و Next فهرست
+# استاتیک را از درختِ نیمه‌کاره در حافظه سنجاق کرد (چانک روی دیسک = ۴۰۴
+# از دید سرور تا ابد). دو گارد: (۱) پرچم SYNC_RUNNING تازه = همگام‌سازی
+# در جریان؛ (۲) مهر .melka-live-complete (bid|count) — bid مهر باید با
+# BUILD_ID درخت یکی باشد. غیبِ هر دو = وضعیت قدیمی/پایدار (پذیرفته — سازگار
+# با محیط‌های بدون خزانه) — فقط «در جریان» یا «ناهمگام» رد می‌شود.
+LIVE_SYNC_FLAG = "/home/z/melka-live/.melka-sync-running"
+LIVE_STAMP_PATH = "/home/z/melka-live/.melka-live-complete"
+
+
+def _live_tree_ready() -> bool:
+    """درخت زنده اسپاون‌پذیر است؟ (فقط گیت‌های قطعی رد می‌کنند)"""
+    import time as _t
+    try:
+        age = _t.time() - os.stat(LIVE_SYNC_FLAG).st_mtime
+        if age < 900:  # پرچم تازه = rsync در جریان
+            return False
+    except OSError:
+        pass
+    try:
+        with open(LIVE_STAMP_PATH) as f:
+            stamp_bid = f.read().strip().split("|", 1)[0]
+        if stamp_bid:
+            with open(LIVE_BID_PATH) as f:
+                live_bid = f.read().strip()
+            return stamp_bid == live_bid  # مهر کهنه = درخت نیمه‌سواپ‌شده
+    except (OSError, ValueError, IndexError):
+        pass
+    return True  # بدون مهر و بدون پرچم = وضعیت پایدار/قدیمی — مجاز
+
+
+def _live_sync_fresh() -> bool:
+    """پرچم rsync خزانه تازه است؟ (پنجرهٔ همگام‌سازی درخت زنده)"""
+    import time as _t
+    try:
+        age = _t.time() - os.stat(LIVE_SYNC_FLAG).st_mtime
+        return 0 <= age < 900
+    except OSError:
+        return False
+
+
 def _resolve_server_js() -> str | None:
     """درخت اسپاون را «در لحظهٔ فراخوانی» تعیین می‌کند.
 
@@ -69,10 +111,13 @@ def _resolve_server_js() -> str | None:
     هر اسپاون سبز MODULE_NOT_FOUND → آبیِ شکسته (استاتیک ۵۰۰ =
     سیاه‌وسفید) تا ابد سرو می‌ماند. درمان: تفکیک پویا در هر اسپاون +
     بازگشت None وقتی هیچ درختی حاضر نیست (فراخواننده صبر می‌کند، نه
-    خروجِ پُرشتاب)."""
+    خروجِ پُرشتاب).
+    DIR-STATIC-404-RACE: درخت زنده فقط با گیت آمادگی پذیرفته می‌شود."""
     live = "/home/z/melka-live/server.js"
-    if os.path.exists(live):
+    if os.path.exists(live) and _live_tree_ready():
         return live
+    if os.path.exists(live) and not _live_tree_ready():
+        log("⏳ درخت زنده در حال همگام‌سازی/ناهمگام است — اسپاون از آن به تعویق (dir-static-404-race)")
     proj = os.path.join(REPO, ".next", "standalone", "server.js")
     if os.path.exists(proj):
         return proj
@@ -80,10 +125,15 @@ def _resolve_server_js() -> str | None:
 
 
 def _server_tree_candidates() -> list[str]:
-    """هر دو درخت ممکن به‌ترتیب ترجیح — برای تلاش پیاپی در Blue/Green."""
-    live = "/home/z/melka-live/server.js"
+    """هر دو درخت ممکن به‌ترتیب ترجیح — برای تلاش پیاپی در Blue/Green.
+    DIR-STATIC-404-RACE: درخت زندهٔ در حال همگام‌سازی/ناهمگام حذف می‌شود."""
+    cands = []
+    if os.path.exists("/home/z/melka-live/server.js") and _live_tree_ready():
+        cands.append("/home/z/melka-live/server.js")
     proj = os.path.join(REPO, ".next", "standalone", "server.js")
-    return [live, proj]
+    if os.path.exists(proj):
+        cands.append(proj)
+    return cands
 
 # ─── DIR-STATIC-500-002: پایش drift ساختار (زیرساختِ همگرایی خودکار) ───
 # درس حادثهٔ 2026-11-20 14:00: هر سواپ درخت فروشگاه بدون ری‌استارت = مرگ
@@ -145,11 +195,14 @@ class SocketMaster:
     def __init__(self) -> None:
         self.master_sock: socket.socket | None = None
         self.child: subprocess.Popen | None = None
+        self.child_tree: str | None = None   # ریشهٔ درختی که فرزند از آن سرو می‌کند
         self.child_role_port = HEALTH_PORTS[0]
         self.next_green_port = HEALTH_PORTS[1]
         self.stopping = False
         self.ram_checks = 0
         self._drift_fails = 0
+        self._pin_fails = 0                  # DIR-PIN-STALE-CANARY
+        self._canary_ticks = 0               # ضربان کاودگر (هر ~۴۰ تیک = ۱۰ دقیقه)
         self._last_drift_check = 0.0
 
     # ─────────────────────────── سوکت اصلی ───────────────────────────
@@ -173,6 +226,7 @@ class SocketMaster:
         if not server_js or not os.path.exists(server_js):
             log(f"⏳ درخت اسپاون حاضر نیست (tree={tree or 'auto'}) — اسپاون به تعویق افتاد (css-res-003)")
             return None
+        self.child_tree = os.path.dirname(server_js)   # DIR-PIN-STALE-CANARY: ریشهٔ کاود
         assert self.master_sock is not None
         env = dict(os.environ)
         env = load_env_local(env)
@@ -341,6 +395,62 @@ class SocketMaster:
         except OSError:
             return False
 
+    # ───────────── DIR-PIN-STALE-CANARY (2026-12-30): کاودگر سنجاق استاتیک ─────────────
+    # شکاف بازمانده از DIR-STATIC-404-RACE: سروری که «میانِ rsync» اسپاون شد فهرست
+    # استاتیک را از درخت نیمه‌کاره در حافظه سنجاق می‌کند؛ اگر درخت «بعداً» کامل شود،
+    # buildId هم‌خوان و شمار دیسک = شمار مهر می‌شود ⇒ هیچ لایه‌ای خطا نمی‌بیند اما
+    # چانکِ روی‌دیسک از دید سرور ۴۰۴ می‌ماند (حادثهٔ ۰۹:۱۴ امروز — ریشهٔ «اپ بالا
+    # نمی‌آید» با ChunkLoadError در مرورگر؛ چانک 2dc1647c روی دیسک = ۴۰۴ از سرور).
+    # درمان تکمیلی: هر تیک drift همهٔ پرونده‌های استاتیکِ دیسکِ درخت فرزند را با
+    # HTTP واقعی می‌کاود — پروندهٔ موجود-روی-دیسک با پاسخ غیر ۲۰۰ = سنجاق کهنه
+    # (قطعی) ⇒ شمارش ضدلرزش ⇒ Blue/Green خودکار. کاود حتی چانکهای import پویا
+    # را می‌پوشاند که در HTML نیستند (نقطهٔ کور پروبهای HTML-محور).
+    def pin_stale_canary_tick(self) -> None:
+        if not self.child or self.child.poll() is not None:
+            return
+        if _live_sync_fresh():
+            return  # پنجرهٔ rsync — drift پس از پایان همگام‌سازی می‌پوشاند
+        tree_root = self.child_tree or "/home/z/melka-live"
+        static_root = os.path.join(tree_root, ".next", "static")
+        if not os.path.isdir(static_root):
+            return
+        disk_files: list[str] = []
+        for base, _dirs, names in os.walk(static_root):
+            for name in names:
+                disk_files.append(
+                    os.path.relpath(os.path.join(base, name), static_root).replace(os.sep, "/")
+                )
+        if not disk_files:
+            return
+        stale: list[str] = []
+        deadline = time.monotonic() + 8.0  # کاود هرگز حلقهٔ اصلی را بیش از ۸ث قفل نکند
+        try:
+            conn = http.client.HTTPConnection("127.0.0.1", MASTER_PORT, timeout=2)
+            for rel in disk_files:
+                if time.monotonic() > deadline:
+                    break
+                conn.request("GET", "/_next/static/" + rel)
+                resp = conn.getresponse()
+                resp.read()
+                if resp.status not in (200, 304):
+                    stale.append(f"/_next/static/{rel}")
+            conn.close()
+        except Exception:
+            return  # قطع لحظه‌ای — تیک بعدی
+        self._canary_ticks += 1
+        if stale:
+            self._pin_fails += 1
+            log(f"⚠️ pin-stale {self._pin_fails}/{DRIFT_CONFIRM_N}: {len(stale)} پروندهٔ روی‌دیسک"
+                f" پاسخ غیر۲۰۰ می‌گیرند (نمونه: {stale[:2]}) — DIR-PIN-STALE-CANARY")
+            if self._pin_fails >= DRIFT_CONFIRM_N:
+                self._pin_fails = 0
+                log("🔄 سنجاق استاتیک کهنه (فهرست در حافظه ≠ دیسک) — Blue/Green خودکار (DIR-PIN-STALE-CANARY)")
+                self.blue_green()
+        else:
+            self._pin_fails = 0
+            if self._canary_ticks % 40 == 1:  # ضربان ~۱۰ دقیقه‌ای (شاهد کاری کاودگر)
+                log(f"🔍 کاودگر سنجاق استاتیک: {len(disk_files)}/{len(disk_files)} سالم — عادی")
+
     def drift_monitor_tick(self) -> None:
         """یک پروب drift: هویت فرزند (healthz v2) در برابر دیسک.
         فقط اختلاف «قطعی» (هر دو معلوم و نابرابر، یا درخت فرزند مرده)
@@ -376,6 +486,8 @@ class SocketMaster:
                 self.blue_green()
         else:
             self._drift_fails = 0
+            # DIR-PIN-STALE-CANARY: در سلامت ظاهری، فهرست سنجاق‌شده را هم کاو
+            self.pin_stale_canary_tick()
 
     # ─────────────────────────── حلقهٔ اصلی ───────────────────────────
     def read_cmd(self) -> dict | None:

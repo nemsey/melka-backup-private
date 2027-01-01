@@ -17,6 +17,7 @@ import { tenantDbValue, departmentDbValues, parseDepartmentParams } from "@/lib/
 import { requireTileAccessFor } from "@/lib/access/personnel-access";
 import { normalizeFilterInput } from "@/lib/normalize-input";
 import { listExpertProfiles, expertFilterOptions, expertDepartmentStats, type ExpertProfileFilter } from "@/lib/experts/profile-store";
+import { ensureListsReplayedOnce } from "@/lib/lists-survival/replay";
 
 function num(v: string | null): number | undefined {
   if (v === null || v.trim() === "") return undefined;
@@ -34,6 +35,8 @@ export async function GET(request: NextRequest) {
   // PN-008 BLOCK 7 (بند ۷.۴) — دسترسی کاشی («experts») از PersonnelAccess
   const tileErr = await requireTileAccessFor(guard, "experts");
   if (tileErr) return errorResponse(tileErr);
+  // گام سوم — بازپخش خوددرمان ژورنال بقای فهرستهای چهارگانه در نخستین GET (پوشش دوم پس از بوت)
+  await ensureListsReplayedOnce();
 
   try {
     const sp = request.nextUrl.searchParams;

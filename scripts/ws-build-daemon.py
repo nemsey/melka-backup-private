@@ -2,19 +2,90 @@
 """ws-build-daemon.py — DIR-DB-RECOVERY-001
 بیلد بیرون از منطقهٔ پاک‌شدن (فرا-پروژه) + جابه‌جایی اتمی به فروشگاه.
 دیمن double-fork (PPID=1) — از پاک‌سازی فرایندهای هم‌نشستِ ابزار زنده می‌ماند.
+
+شورا · گام اول · بند ۲ (۲۰۲۶-۱۲-۳۰) — گارد «توقف دیپلوی در زمان پاک‌سازی پلتفرم»:
+  پلتفرم گاهی /home/z را وسط کار پاک می‌کند (رفتار پلتفرم، نه باگ). پیش از هر
+  مرحلهٔ حساس، پایداری پیش‌نیازها وارسی می‌شود؛ اگر پاک‌سازی در جریان باشد،
+  دیمن «می‌ایستد و منتظر می‌ماند» (هرگز وسط پاک‌سازی سواپ نمی‌زند) و هر گذار
+  در رخدادنگار دیرپا (deploy-events.jsonl دو-مقصدی) ثبت می‌شود.
+
+شورا · گام اول · بند ۱ — ریشه‌یابی پنجرهٔ «چانک ۴۰۴»: سواپ پیش از ری‌استارت،
+  چانک‌های بیلد کهنه را از مسیر سرو‌دهی حذف می‌کرد. درمان ریشه‌ای: ادغام
+  چانک‌های استاتیک نسل قبل در بیلد تازه (content-hash ⇒ additive امن) تا در
+  طول پنجرهٔ سواپ→ری‌استارت، هر دو نسل سرو شوند + پروب چانک پس از ری‌استارت.
 """
-import os, shutil, signal, subprocess, sys, time
+import os, shutil, signal, subprocess, sys, time, json
 
 WS = "/home/z/melka-build-ws"
 STORE = "/home/z/melka-store"
 LOG = f"{STORE}/ws-build-daemon.log"
 REPO = "/home/z/my-project"
 BUILD_FLAG = f"{REPO}/upload/.runtime/BUILD_RUNNING"
+FORTRESS = f"{REPO}/upload/.data"
 
 
 def log(m):
+    # DIR-step2-GOLDEN300 (پایداری فراژرف): پلتفرم /home/z/melka-store را بین
+    # فراخوانی‌ها پاک می‌کند — دایرکتوری لاگ پیش از نوشتن ساخته می‌شود
+    # (درس زندهٔ ۲۰۲۶-۱۲-۲۹: دیمن با FileNotFoundError می‌مُرد چون STORE غایب بود).
+    os.makedirs(STORE, exist_ok=True)
     with open(LOG, "a") as f:
         f.write(f"{time.strftime('%H:%M:%S')} {m}\n")
+
+
+def ev(event, **fields):
+    """شورا · گام اول — رخدادنگار دیرپای دیپلوی (JSONL دو-مقصدی + fsync).
+    مقصد ۱: فروشگاه (همان دیسکی که ws-build.log روی آن است — بیرون از ریست‌ها).
+    مقصد ۲: قلعهٔ بقا upload/.data/ (بهترین-تلاش — دکترین PN-041-R برای FUSE).
+    شکست هیچ مقصدی دیمن را نمی‌اندازد — رصد هرگز دیپلوی را نبندد."""
+    line = json.dumps({"ts": time.strftime("%Y-%m-%dT%H:%M:%S"), "epoch": int(time.time()),
+                      "event": event, **fields}, ensure_ascii=False) + "\n"
+    for path in (f"{STORE}/deploy-events.jsonl", f"{FORTRESS}/deploy-events.jsonl"):
+        try:
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            with open(path, "a") as f:
+                f.write(line)
+                f.flush()
+                os.fsync(f.fileno())
+        except OSError:
+            pass
+
+
+def platform_unstable_reason():
+    """اگر پلتفرم در حال پاک‌سازی است، علت را بگو — وگرنه None."""
+    if not os.path.exists(f"{REPO}/package.json"):
+        return "repo_wiped_package_json_missing"
+    if not os.path.exists(f"{REPO}/prisma/schema.prisma"):
+        return "repo_wiped_schema_missing"
+    if not os.path.exists(f"{REPO}/node_modules/.bin/next"):
+        return "node_modules_wiped"
+    r = subprocess.run(["git", "-C", REPO, "rev-parse", "HEAD"],
+                        capture_output=True, text=True, timeout=10)
+    if r.returncode != 0:
+        return "git_head_unreadable"
+    return None
+
+
+def ensure_platform_stable(max_wait_s: int = 1800, poll_s: int = 20) -> bool:
+    """شورا · گام اول · بند ۲ — گارد توقف دیپلوی هنگام پاک‌سازی پلتفرم.
+    اگر پیش‌نیازها غایب‌اند (پاک‌سازی در جریان)، دیمن می‌ایستد و تا بازگشت
+    پایداری (حداکثر ۳۰ دقیقه) صبر می‌کند؛ سپس کار را از سر می‌گیرد. هر گذار
+    در رخدادنگار ثبت می‌شود — «توقف» یعنی توقفِ امن، نه شکست."""
+    reason = platform_unstable_reason()
+    if reason is None:
+        return True
+    ev("platform_unstable", reason=reason, action="halt_and_wait")
+    log(f"PLATFORM-UNSTABLE: {reason} — دیپلوی متوقف، انتظار برای پاک‌سازی پلتفرم…")
+    t0 = time.time()
+    while time.time() - t0 < max_wait_s:
+        time.sleep(poll_s)
+        if platform_unstable_reason() is None:
+            ev("stability_restored", waited_s=int(time.time() - t0), reason=reason)
+            log(f"STABILITY-RESTORED پس از {int(time.time() - t0)}s — ادامهٔ دیپلوی")
+            return True
+    ev("abort_platform_unstable", reason=reason, waited_s=int(time.time() - t0))
+    log("ABORT: پاک‌سازی پلتفرم بیش از ۳۰ دقیقه ادامه داشت — چرخهٔ بعد تلاش می‌کند")
+    return False
 
 
 def kill_mirror_threats():
@@ -101,6 +172,21 @@ def prepare_ws():
                            check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             log(f"ws node_modules restored from {nm_src}")
             break
+    # ── شورا · گام اول (ترمیم ریشه‌ای ۲۰۲۶-۱۲-۳۰ ۱۹:۲۰): کلاینت پرایسما «همیشه» بازتولید ──
+    # درس زندهٔ همین شب: node_modules پایدارِ WS از چرخهٔ قبل ماند، کلاینت کهنه داشت؛
+    # schema تازه از git archive رسید اما prisma generate فقط در postinstall اجرا می‌شود
+    # و installی رخ نداد ⇒ بیلد standalone با کلاینت کهنه پخته شد ⇒ «Unknown argument
+    # priceLabel» در تولید ⇒ شکست تراکنش DB ثبت مشتری (ژورنال-اول نجات داد — داده
+    # در ژورنال زنده ماند و بازپخش پس از ترمیم برمی‌گرداندش). درمان: generate همیشه.
+    try:
+        r_gen = subprocess.run(["bunx", "prisma", "generate"], cwd=WS,
+                               capture_output=True, text=True, timeout=240)
+        if r_gen.returncode != 0:
+            log(f"WARN prisma generate: {(r_gen.stderr or r_gen.stdout)[-200:]}")
+        else:
+            log("ws prisma client regenerated — همیشه همگام با schema تازهٔ archive (شورا)")
+    except Exception as e:
+        log(f"WARN prisma generate exec: {e}")
     return sha
 
 
@@ -125,7 +211,14 @@ def run():
 
 
 def _run_inner(t0):
+    # شورا · گام اول · بند ۲ — گارد توقف: اگر پلتفرم در حال پاک‌سازی است،
+    # بیلد آغاز نمی‌شود (git archive از HEAD نصفه می‌مُرد و بیلد سالم بی‌خروجی می‌بُرد)
+    if not ensure_platform_stable():
+        return 1
+    sha_at_start = subprocess.run(["git", "-C", REPO, "rev-parse", "HEAD"],
+                                   capture_output=True, text=True, check=True).stdout.strip()
     prepare_ws()
+    ev("build_start", head=sha_at_start[:9])
     # بیلد در فضای کاری (امن از پاک‌شدن‌ها)
     r = subprocess.run(
         ["bun", "run", "build"],
@@ -136,6 +229,7 @@ def _run_inner(t0):
              "RAYON_NUM_THREADS": "1"},
     )
     log(f"build exit={r.returncode} in {time.time()-t0:.0f}s")
+    ev("build_exit", code=r.returncode, seconds=int(time.time() - t0))
     if r.returncode != 0:
         log("BUILD FAILED — no swap")
         return 1
@@ -148,6 +242,28 @@ def _run_inner(t0):
     if not (fp and srv):
         log("BUILD INCOMPLETE — no swap")
         return 1
+
+    # ── شورا · گام اول · بند ۱ — ریشه‌یابی چانک ۴۰۴ ──
+    # پیش از سواپ: (الف) پایداری همچنان برقرار است؟ (ب) HEAD همان باشد که بیلد شد
+    if not ensure_platform_stable():
+        return 1
+    sha_now = subprocess.run(["git", "-C", REPO, "rev-parse", "HEAD"],
+                              capture_output=True, text=True).stdout.strip()
+    if sha_now != sha_at_start:
+        ev("head_changed_midbuild", was=sha_at_start[:9], now=sha_now[:9], action="abort_no_swap")
+        log(f"ABORT: HEAD حین بیلد عوض شد ({sha_at_start[:9]} → {sha_now[:9]}) — سواپ نمی‌زنیم؛ چرخهٔ بعد از HEAD تازه می‌سازد")
+        return 1
+    # (ج) درمان ریشه‌ای پنجرهٔ ۴۰۴: چانک‌های استاتیک نسل قبل در بیلد تازه ادغام
+    # می‌شوند (content-hash ⇒ additive امن) تا فرزند کهنه در طول پنجرهٔ سواپ→
+    # ری‌استارت هم چانک‌هایش را روی دیسک داشته باشد و ۴۰۴ رخ ندهد.
+    merged = merge_old_static_into_build()
+    if merged > 0:
+        ev("chunk_merge_done", merged_files=merged)
+        log(f"chunk-merge: {merged} چانک استاتیک نسل قبل در بیلد تازه ادغام شد (درمان ریشه‌ای پنجرهٔ ۴۰۴)")
+    # DIR-STATIC-404-RACE: پیش از سواپ — پایداری استاتیک standalone (خوددرمانی)
+    parity_fixed = ensure_standalone_static_parity()
+    if parity_fixed > 0:
+        ev("standalone_static_parity_fixed", files=parity_fixed)
 
     # جابه‌جایی به فروشگاه (mv هم‌فایل‌سیستم = آنی)
     # DIR-STATIC-500-002: next.old دیگر بلافاصله حذف نمی‌شود — درختِ کهنه ممکن
@@ -187,17 +303,139 @@ def _run_inner(t0):
         log(f"WARN nm sync: {e}")
 
     log(f"=== SWAP DONE buildId={bid} (next.old محفوظ تا راستی‌آزمایی) ===")
+    ev("swap_done", buildId=bid)
     verified = restart_and_verify(bid)
     # DIR-PN080-001 (درس شب ۲۰۲۶-۱۱-۲۰): نتیجهٔ راستی‌آزمایی محترم شمرده می‌شود —
     # اگر همگرا نشد، next.old (آخرین بیلد سالمِ سرو‌شده) برای بازگشت سریع
     # محفوظ می‌ماند؛ چرخهٔ بعدی دیمن دوباره می‌سازد و تلاش می‌کند.
     if verified:
+        # شورا · گام اول · بند ۱ — پروب چانک استاتیک: نخستین چانک صفحهٔ هوم باید ۲۰۰
+        # بدهد؛ اگر ۴۰۴ بود، رویداد ثبت و فرزند یک‌بار ری‌استارت می‌شود (درمان خودکار
+        # همان رخدادی که پیش‌تر دستی ترمیم شده بود).
+        probe_ok = probe_static_chunk()
+        if probe_ok is False:
+            ev("chunk_404_detected_after_restart", action="auto_restart_child")
+            log("WARN: پروب چانک ۴۰۴ داد — ری‌استارت فرزند (درمان خودکار) و پروب دوباره…")
+            revive_stack_if_dead()
+            probe_ok = probe_static_chunk()
+            ev("chunk_probe_after_heal", ok=probe_ok)
         shutil.rmtree(f"{STORE}/next.old", ignore_errors=True)
         shutil.rmtree(f"{STORE}/next.older", ignore_errors=True)
         log(f"=== HEARTBEAT-VERIFIED buildId={bid} — next.old/older پاک شد ===")
+        ev("verified", buildId=bid, chunk_probe=probe_ok)
     else:
         log(f"=== VERIFY-FAILED buildId={bid} — next.old محفوظ ماند (چرخهٔ بعد دوباره تلاش می‌کند) ===")
+        ev("verify_failed", buildId=bid)
     return 0 if verified else 1
+
+
+def merge_old_static_into_build() -> int:
+    """شورا · گام اول · بند ۱ — درمان ریشه‌ای پنجرهٔ «چانک ۴۰۴».
+    چانک‌های استاتیک نسل قبل (STORE/next.old/static) که در بیلد تازه نیستند،
+    در WS/.next/static کپی می‌شوند (بدون بازنویسی — content-hash ⇒ تداخلی
+    ندارند). نتیجه: در طول پنجرهٔ سواپ→ری‌استارت، فرزند کهنه چانک‌هایش را
+    روی دیسک دارد و مرورگرهای باز هیچ‌گاه ۴۰۴ نمی‌گیرند. فقط یک نسل عقب
+    (next.old) ادغام می‌شود تا رشد خطی نکند.
+
+    DIR-STATIC-404-RACE (۲۰۲۶-۱۲-۳۰): ادغام اکنون در «هر دو» مقصد نوشته
+    می‌شود — ‎.next/static و ‎.next/standalone/.next/static — چون منبعِ
+    درخت زندهٔ melka-live همان standalone است؛ نادیده‌گرفتن مقصد دوم یعنی
+    چانک‌های ادغام‌شده هرگز به سرورِ واقعی نمی‌رسیدند (ریشهٔ مکمل حادثهٔ
+    ۰۵:۲۷: ۳۵ چانک غایب از melka-live)."""
+    old_static = f"{STORE}/next.old/static"
+    new_static = f"{WS}/.next/static"
+    standalone_static = f"{WS}/.next/standalone/.next/static"
+    if not os.path.isdir(old_static):
+        return 0
+    copied = 0
+    for root, _dirs, files in os.walk(old_static):
+        rel = os.path.relpath(root, old_static)
+        for name in files:
+            src = os.path.join(root, name)
+            dst = os.path.join(new_static, rel, name)
+            dst_sa = os.path.join(standalone_static, rel, name)
+            for d in (dst, dst_sa):
+                if os.path.exists(d):
+                    continue
+                try:
+                    os.makedirs(os.path.dirname(d), exist_ok=True)
+                    shutil.copy2(src, d)
+                    if d == dst:
+                        copied += 1
+                except OSError:
+                    pass  # بهترین-تلاش — نبود یک چانک قدیمی، دیپلوی را نمی‌بندد
+    return copied
+
+
+def ensure_standalone_static_parity() -> int:
+    """DIR-STATIC-404-RACE — خوددرمانی پایداری استاتیک standalone.
+    هر پروندهٔ ‎WS/.next/static که در ‎WS/.next/standalone/.next/static
+    نیست، همان‌جا کپی می‌شود (content-hash ⇒ افزودهٔ امن). ریشه: cp -r
+    در build-with-parking با نوشتن دیرهنگام استاتیک مسابقه می‌داد
+    (۴ چانک نسل تازه در حادثهٔ ۰۵:۲۷ جا ماند) و مبدأ درخت زنده فقط
+    standalone است ⇒ هر غیبتی = ۴۰۴ ابدی برای مرورگر. خروجی: شمار
+    پرونده‌های ترمیم‌شده."""
+    src_root = f"{WS}/.next/static"
+    dst_root = f"{WS}/.next/standalone/.next/static"
+    if not os.path.isdir(src_root):
+        return 0
+    fixed = 0
+    for root, _dirs, files in os.walk(src_root):
+        rel = os.path.relpath(root, src_root)
+        for name in files:
+            src = os.path.join(root, name)
+            dst = os.path.join(dst_root, rel, name)
+            if os.path.exists(dst):
+                continue
+            try:
+                os.makedirs(os.path.dirname(dst), exist_ok=True)
+                shutil.copy2(src, dst)
+                fixed += 1
+            except OSError:
+                pass
+    if fixed:
+        log(f"standalone-static-parity: {fixed} فایل غایب ترمیم شد (dir-static-404-race)")
+    return fixed
+
+
+def probe_static_chunk() -> bool | None:
+    """شورا · گام اول · بند ۱ — پروب زندهٔ چانک استاتیک.
+    DIR-STATIC-404-RACE: همهٔ چانک‌های ارجاع‌شده در HTML صفحهٔ هوم پروب
+    می‌شوند (نه فقط نخستین) — در حادثهٔ ۰۵:۲۷ نخستین چانک ۲۰۰ بود و
+    چانکِ شکسته (۷۴۲۷b5ca… — جزیرهٔ AuthFlow) فقط با ناوبری ظاهر
+    می‌شد. True=همه ۲۰۰ · False=حداقل یک ۴۰۴ · None=نامشخص."""
+    import re
+    import urllib.request
+    paths: list[str] = []
+    try:
+        with urllib.request.urlopen("http://127.0.0.1:3000/", timeout=10) as r:
+            html = r.read().decode("utf-8", "replace")
+        paths = list(dict.fromkeys(re.findall(r"/_next/static/[A-Za-z0-9_./-]+?\.(?:js|css|woff2?)", html)))[:20]
+        if not paths:
+            return None
+        bad: list[str] = []
+        for url in paths:
+            try:
+                req = urllib.request.Request(f"http://127.0.0.1:3000{url}")
+                with urllib.request.urlopen(req, timeout=10) as r2:
+                    if r2.status != 200:
+                        bad.append(url)
+            except Exception as e:
+                code = getattr(e, "code", None)
+                if code == 404:
+                    bad.append(url)
+                else:
+                    ev("chunk_probe", path=url, status=code if code is not None else "error", error=str(e)[:120])
+                    return None
+        if bad:
+            ev("chunk_probe", bad=bad, probed=len(paths))
+            return False
+        ev("chunk_probe", probed=len(paths), status=200)
+        return True
+    except Exception as e:
+        code = getattr(e, "code", None)
+        ev("chunk_probe", path=paths[0] if paths else "unknown", status=code if code is not None else "error", error=str(e)[:120])
+        return False if code == 404 else None
 
 
 def revive_stack_if_dead():
@@ -234,6 +472,29 @@ def restart_and_verify(bid: str, timeout_s: int = 90) -> bool:
     می‌کند — وابسته به هیچ عاملی از بیرون نیست."""
     import urllib.request
     RUNTIME = f"{REPO}/upload/.runtime"
+    # ─── DIR-RESURRECT-BUILD-001-b (درس سه verify_failed کاذب: ۱۵:۵۴ و ۱۷:۲۸ و
+    # ۱۷:۴۰ ۲۰۲۶-۱۲-۳۰): فرزندِ سرور از درخت زندهٔ melka-live اسپاون می‌شود؛ اگر فرمانِ
+    # ری‌استارت پیش از پایان سنکِ آن درخت فرستاده شود، فرزندِ تازه از بیلد کهنه
+    # بالا می‌آید → live≠disk تا پایان هر دو پنجره → convergence_failed کاذب
+    # (امضای یکسان در هر سه حادثه؛ در سومین حادثه درخت زنده ۱۳ ثانیه پس از
+    # تسلیم دیمن آماده شد — سنک کامل زیر بار دیسک تا ۸+ دقیقه طول می‌کشد).
+    # درمان: پیش‌انتظار تا ۶۰۰ث برای مهر همگامی درخت زنده (bid یکسان) + فرصت
+    # آخر پس از پنجرهٔ دوم.
+    LIVE_STAMP = "/home/z/melka-live/.melka-live-complete"
+    def _live_stamp_bid() -> str:
+        try:
+            with open(LIVE_STAMP) as _f:
+                return _f.read().strip().split("|")[0]
+        except OSError:
+            return ""
+    _t_live = time.time()
+    while time.time() - _t_live < 600:
+        if _live_stamp_bid() == bid:
+            log("live-tree stamp ready (melka-live == bid)")
+            break
+        time.sleep(2.0)
+    else:
+        log("WARN: مهر درخت زنده در ۶۰۰ث هم‌راستا نشد — فرمان ری‌استارت با این حال فرستاده می‌شود (چرخهٔ بعدی دیمن پوشش می‌دهد)")
     t0 = time.time()
     try:
         with open(f"{RUNTIME}/pn054-cmd", "w") as f:
@@ -267,19 +528,49 @@ def restart_and_verify(bid: str, timeout_s: int = 90) -> bool:
                 pass
             time.sleep(1.0)
     # راستی‌آزمایی نهایی: buildId زنده == دیسک
-    for _ in range(30):
+    # شورا · گام اول (۲۰۲۶-۱۲-۳۰): صبر دو مرحله‌ای — درس رخداد شفاف دیروز:
+    # فرزند گاهی دیرتر از پنجرهٔ ۶۰ثانیه بالا می‌آمد و VERIFY-FAILED کاذب ثبت
+    # می‌شد؛ سپس (اگر باز هم همگرا نشد) همان درمانِ تجربه‌شده (ری‌استارت فرزند)
+    # خودکار اجرا می‌شود و پنجرهٔ دومی وارسی می‌شود.
+    import json as _json
+
+    def wait_convergence(rounds: int) -> bool:
+        for _ in range(rounds):
+            try:
+                with urllib.request.urlopen("http://127.0.0.1:3000/api/version", timeout=5) as r:
+                    live = _json.loads(r.read().decode()).get("buildId", "")
+                if live == bid:
+                    log(f"RESTART-VERIFIED: live buildId == {bid}")
+                    return True
+                log(f"drift transient: live={live} disk={bid} — انتظار…")
+            except Exception:
+                pass
+            time.sleep(2.0)
+        return False
+
+    if wait_convergence(60):  # مرحلهٔ ۱ — ۲ دقیقه صبر
+        return True
+    log("WARN: همگرایی در پنجرهٔ نخست نیامد — ری‌استارت فرزند (درمان تجربه‌شده) و پنجرهٔ دوم…")
+    ev("convergence_slow", action="restart_child_second_window", disk=bid)
+    revive_stack_if_dead()
+    if wait_convergence(90):  # مرحلهٔ ۲ — پس از ری‌استارت فرزند، ۳ دقیقه صبر
+        ev("convergence_after_child_restart", disk=bid)
+        return True
+    # ─── فرصت آخر (DIR-RESURRECT-BUILD-001-b): درخت زنده ممکن است در همین
+    # لحظه آماده شده باشد (حادثهٔ ۱۷:۴۰: دیمن ۱۳ ثانیه زودتر از مهر تسلیم
+    # شد) — یک ری‌استارت نهایی و پنجرهٔ کوتاه.
+    if _live_stamp_bid() == bid:
+        log("last-chance: درخت زنده اکنون آماده است — ری‌استارت نهایی…")
         try:
-            with urllib.request.urlopen("http://127.0.0.1:3000/api/version", timeout=5) as r:
-                import json as _json
-                live = _json.loads(r.read().decode()).get("buildId", "")
-            if live == bid:
-                log(f"RESTART-VERIFIED: live buildId == {bid}")
+            with open(f"{RUNTIME}/pn054-cmd", "w") as f:
+                f.write('{"cmd":"restart"}')
+            if wait_convergence(30):
+                ev("convergence_last_chance", disk=bid)
                 return True
-            log(f"drift transient: live={live} disk={bid} — انتظار…")
-        except Exception:
+        except OSError:
             pass
-        time.sleep(2.0)
     log(f"FAIL: live buildId پس از ری‌استارت همگرا نشد (disk={bid}) — next.old محفوظ می‌ماند")
+    ev("convergence_failed", disk=bid)
     return False
 
 
@@ -304,8 +595,10 @@ def main():
 
     t = threading.Thread(target=guard, daemon=True)
     t.start()
+    ev("daemon_start")
     rc = run()
     stop.set()
+    ev("daemon_exit", rc=rc)
     sys.exit(rc)
 
 

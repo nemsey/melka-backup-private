@@ -502,9 +502,20 @@ export async function runDepartmentsDiscoveryCycle(
         } else if (node.kind === "jahat" && node.dept) {
           const { resolveApplicantPhonesViaXdb } = await import("../applicant-resolver");
           if (node.dept.dialect === "v2-public") {
+            // DIR-KSH-APPLICANT-GOLDEN-002 (شاهکار طلایی متقاضی KSH/RLM · ۲۰۲۶-۱۲-۳۰)
+            // متقاضی‌یاب عمیق — نخستین حلقه: جزئیات تک‌تک درخواست‌های بی‌موبایل
+            // (clientEstateRequest/get → userId + user + مناطق هدف) + پیوند مالکان
+            // (نقشهٔ سراسری uuid-join + املاک مرتبط). خروجی‌اش دفترچهٔ نام/موبایل تازه
+            // می‌سازد که حل‌گرهای پایین‌دست (پیوند UUID · بین‌دپارتمانی · مثلث‌بندی)
+            // همان چرخه از آن تغذیه می‌شوند.
+            const { runGoldenApplicantDeepResolve } = await import("./applicant-deep-resolve");
+            const deep = await runGoldenApplicantDeepResolve(db, node.key, { source });
+            if (deep.ran) {
+              applicantNote = ` · متقاضی‌یاب عمیق: ${deep.directMobile} مستقیم + ${deep.ownerJoined} پیوند مالک${deep.areasFilled > 0 ? ` + ${deep.areasFilled} منطقه` : ""}`;
+            }
             const { runGoldenApplicantUuidJoin } = await import("./applicant-uuid-join");
             const j = await runGoldenApplicantUuidJoin(db, node.key, { source });
-            if (j.ran) applicantNote = ` · متقاضی: پیوند UUID ${j.mobilePatched} موبایل (${j.ownersIndexed} مالک uuid-دار)`;
+            if (j.ran) applicantNote += ` · پیوند UUID ${j.mobilePatched} موبایل (${j.ownersIndexed} مالک uuid-دار)`;
           }
           const x = await resolveApplicantPhonesViaXdb(db, node.key, { sourceRun: `cycle-xdb-${node.key}-${Date.now()}` });
           if (x.ran && x.resolved > 0) applicantNote += ` · بین‌دپارتمانی ${x.resolved}`;
@@ -542,6 +553,30 @@ export async function runDepartmentsDiscoveryCycle(
       ownerPatched: 0, ownerCandidates: 0, requestWritten: 0, requestCandidates: 0,
       durationMs: bulk.durationMs,
     });
+  }
+
+  // DIR-step2-GOLDEN300 (شاهکار گام دوم) — گراف تماس طلایی: یک‌بار در هر چرخه،
+  // پس از همهٔ گره‌ها (تا جفت‌های تازهٔ پیوندهای طلایی هم در گراف باشند).
+  // حل‌گر دوسویهٔ نام↔موبایل اکوسیستم برای چهار گلوگاه M1/M2 (قفل/تازگی/گارد
+  // سوگیری/قانون ۴+۱۶+۱۸+۲۰ — شکست هرگز چرخه را نمی‌شکند).
+  try {
+    const { runGoldenContactGraph } = await import("../golden-contact-graph");
+    const g = await runGoldenContactGraph(db, { source });
+    if (g.ran && g.state === "ok") {
+      const total =
+        g.m1NameToMobile.resolved + g.m1MobileToName.resolved +
+        g.m2NameToMobile.resolved + g.m2MobileToName.resolved;
+      if (total > 0) {
+        for (const stage of out) {
+          if (typeof stage.detail === "string") {
+            stage.detail = `${stage.detail} · گراف تماس ${total}`;
+            break; // فقط نخستین مرحله برچسب می‌گیرد (پرهیز از تکرار)
+          }
+        }
+      }
+    }
+  } catch {
+    /* گراف تماس خاموش شکست خورد — چرخه سالم است (قانون ۱۸) */
   }
   return out;
 }

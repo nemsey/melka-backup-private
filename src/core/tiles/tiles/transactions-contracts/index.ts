@@ -30,7 +30,7 @@ export const transactionsContractsTile = defineTile({
   icon: FileCheck2,
   accent: "m3",
   component: withFourListsChrome("transactions", "transactions-contracts")(lazyPage(() => import("./TransactionsContractsPage"))),
-  order: 4, // DIR-FF-TILE-003 (دستور مالک ۱۴۰۵/۰۸/۳۰) — ترتیب هشت‌تایی هوم: معاملات چهارم
+  order: 5, // DIR-CUSTOMERS-TILE-001 (۲۰۲۶-۱۲-۲۹) — معاملات پنجم شد (مشتریان چهارم نشست؛ ترتیب: فایل‌یابی ← آگهی ← درخواست ← مشتریان ← معاملات ← کارشناسان ← تغییرات ← تنظیمات)
   agent: {
     tileId: "transactions-contracts",
     // P6526/پ — عین ایجنت واقعی. DIR-M3-DELETIONS-2026-12-26 (حذفیات فراکامل مالک):

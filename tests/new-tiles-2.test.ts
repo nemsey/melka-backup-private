@@ -328,9 +328,9 @@ describe("ثبت کاشی‌ها و ایجنت‌های جدید", () => {
     // ترتیب هفت‌تایی هوم: فایل‌یابی ← آگهی ← درخواست ← معاملات ← کارشناسان ← تغییرات ← تنظیمات
     const ids = tileRegistry.listRoot("OWNER").map((t) => t.id);
     expect(ids).toEqual([
-      "file-finder", "arm-listings", "arm-requests", "transactions-contracts", "experts",
+      "file-finder", "arm-listings", "arm-requests", "customers", "transactions-contracts", "experts",
       "changes", "settings",
-    ]); // DIR-FF-TILE-003 + DIR-TILES-DELETE-001 + DIR-TILES-PURGE-CUST-001: هفت ریشه
+    ]); // DIR-FF-TILE-003 + DIR-TILES-DELETE-001 + DIR-CUSTOMERS-TILE-001 (احیا): هشت ریشه
     // PN-086: ظرف tenant-dashboards منحل شد — دیگر هیچ فرزندی ندارد
     expect(tileRegistry.listChildren("tenant-dashboards", "OWNER")).toEqual([]);
     // فایل‌یابی بازسازی شد (حکم تازهٔ مالک)؛ مغز ملکا و داشبورد ملک تبریز حذف‌اند (حذف نما — داده مقدس)

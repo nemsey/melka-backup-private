@@ -120,6 +120,51 @@ export async function register(): Promise<void> {
     });
   }
 
+  // ---------- ۱-پ۲) DIR-CUSTOMERS-TILE-001 (نکتهٔ بسیار مهم ۲): بازپخش خوددرمان ژورنال بقا ----------
+  // موتور پیگیری مشتریان (کاشی «مشتریان» + ستون «ثبت» M2) ژورنالِ فقط-افزودهٔ
+  // زنجیره‌هش دارد (db/ + قلعهٔ بقا). در هر بوت، هر خط ژورنالِ غایب در DB با
+  // همان شناسه/زمان اصلی دوباره درج می‌شود (ایدمپوتنت) — یعنی حتی اگر ریست،
+  // DB را به پشتیبان کهنه برگرداند، ثبت‌ها و پیگیری‌های مشتریان برمی‌گردند.
+  // شکست هرگز بوت را نمی‌شکند (نخستین GET هم ensureReplayedOnce را اجرا می‌کند).
+  {
+    try {
+      const { runReplay } = await import("@/lib/customer-follow/replay");
+      await runReplay();
+    } catch (e) {
+      const { logEvent: logR } = await import("@/lib/logger");
+      logR({
+        level: "warn",
+        category: "system",
+        operation: "customer-follow-replay-boot",
+        status: "fail",
+        detail: { error: String(e) },
+      });
+    }
+  }
+
+  // ---------- ۱-پ۳) گام سوم (۲۰۲۶-۱۲-۳۰): بازپخش خوددرمان ژورنال بقای فهرستهای چهارگانه ----------
+  // تعمیم همان معماری چهارلایه به فهرستهای چهارگانه ملکا (M1 آگهی‌ها · M2 درخواست‌ها ·
+  // M3 معاملات · M4 مشاوران + غنی‌سازی معاملات): هر نوشتنِ DB از هر مسیری (سینک
+  // کاتالوگ · درون‌ریزی CRM · اصلاح تغییرات · فرم دستی) پیش از اجرا در ژورنال
+  // زنجیره‌هش فهرست‌ها ثبت می‌شود؛ در هر بوت، ردیف‌های غایب با همان شناسه/زمان
+  // اصلی بازمی‌گردند (ایدمپوتنت) و سنگ‌قبرهای پاکسازی مالک برقرار می‌مانند.
+  // شکست هرگز بوت را نمی‌شکند (نخستین GET هر فهرست هم ensureListsReplayedOnce را اجرا می‌کند).
+  if (!(process.env.DATABASE_URL ?? "").includes("test")) {
+    try {
+      const { runListsReplay } = await import("@/lib/lists-survival/replay");
+      await runListsReplay();
+    } catch (e) {
+      const { logEvent: logLR } = await import("@/lib/logger");
+      logLR({
+        level: "warn",
+        category: "system",
+        operation: "lists-survival-replay-boot",
+        status: "fail",
+        detail: { error: String(e) },
+      });
+    }
+  }
+
   // ---------- ۱-ت) PN-066: همگام‌سازی هش کدمستر env → AppMeta ----------
   // پایان حلقهٔ ری‌استارت ۳۲ثانیه‌ای (ریشهٔ بی‌ثباتی ۲۰۲۶-۱۱-۰۳): بوت پس از
   // ریست DB تازه با masterCodeHash=NULL دارد؛ auto-recovery آن را «تخریب»

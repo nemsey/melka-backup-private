@@ -1,0 +1,7 @@
+{
+  "directive": "DIR-CUSTOMERS-TILE-002 (بازخورد شورا ۲۰۲۶-۱۲-۳۰ — گام سوم · رابعاً: ستون‌های قیمت و منطقه در جدول پرونده‌های کاشی مشتریان)",
+  "name": "council_round_price_region",
+  "createdAt": "2026-12-29T21:00:00+03:30",
+  "note": "افزودنی-تنها — دو ستون nullable تازه priceLabel و regionLabel روی CustomerCaseRecord (اسنپ‌شات از درخواست M2 هنگام ثبت مشتری؛ همان مقادیر در ژورنال بقا ثبت و در بازپخش بازمی‌گردند). صفر تغییر روی داده‌های موجود. اعمال رسمی از مسیر prisma db push (سنت پروژه)؛ این پوشه شاهد SQL ممیزی است.",
+  "warmBackup": "backups/custom-before-customers-tile-001.db"
+}

@@ -1,0 +1,17 @@
+{"ts": "2026-12-29T18:55:27", "epoch": 1798570527, "event": "daemon_start"}
+{"ts": "2026-12-29T18:55:29", "epoch": 1798570529, "event": "build_start", "head": "e2067e0d8"}
+{"ts": "2026-12-29T18:56:46", "epoch": 1798570606, "event": "build_exit", "code": 0, "seconds": 78}
+{"ts": "2026-12-29T18:56:49", "epoch": 1798570609, "event": "swap_done", "buildId": "e2067e0-20261229-1855"}
+{"ts": "2026-12-29T18:58:53", "epoch": 1798570733, "event": "convergence_slow", "action": "restart_child_second_window", "disk": "e2067e0-20261229-1855"}
+{"ts": "2026-12-29T19:01:55", "epoch": 1798570915, "event": "convergence_failed", "disk": "e2067e0-20261229-1855"}
+{"ts": "2026-12-29T19:01:55", "epoch": 1798570915, "event": "verify_failed", "buildId": "e2067e0-20261229-1855"}
+{"ts": "2026-12-29T19:01:55", "epoch": 1798570915, "event": "daemon_exit", "rc": 1}
+{"ts": "2026-12-29T19:15:10", "epoch": 1798571710, "event": "daemon_start"}
+{"ts": "2026-12-29T19:15:13", "epoch": 1798571713, "event": "build_start", "head": "76e264555"}
+{"ts": "2026-12-29T19:16:12", "epoch": 1798571772, "event": "build_exit", "code": 0, "seconds": 62}
+{"ts": "2026-12-29T19:16:12", "epoch": 1798571772, "event": "chunk_merge_done", "merged_files": 27}
+{"ts": "2026-12-29T19:16:16", "epoch": 1798571776, "event": "swap_done", "buildId": "76e2645-20261229-1915"}
+{"ts": "2026-12-29T19:18:20", "epoch": 1798571900, "event": "convergence_slow", "action": "restart_child_second_window", "disk": "76e2645-20261229-1915"}
+{"ts": "2026-12-29T19:22:58", "epoch": 1798572178, "event": "convergence_failed", "disk": "76e2645-20261229-1915"}
+{"ts": "2026-12-29T19:22:58", "epoch": 1798572178, "event": "verify_failed", "buildId": "76e2645-20261229-1915"}
+{"ts": "2026-12-29T19:22:58", "epoch": 1798572178, "event": "daemon_exit", "rc": 1}

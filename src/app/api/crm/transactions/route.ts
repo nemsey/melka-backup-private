@@ -46,6 +46,7 @@ import { classifyContract, normalizeFilterText, type ContractKind } from "@/lib/
 import { normalizeFilterInput } from "@/lib/normalize-input";
 // P6527 — انتقال فشردهٔ فهرست سنگین برای موبایل
 import { compressedJson } from "@/lib/http/compressed-json";
+import { ensureListsReplayedOnce } from "@/lib/lists-survival/replay";
 
 function num(v: string | null): number | undefined {
   if (v === null || v.trim() === "") return undefined;
@@ -79,6 +80,8 @@ export async function GET(request: NextRequest) {
   // PN-008 BLOCK 7 (بند ۷.۴) — دسترسی کاشی («transactions-contracts») از PersonnelAccess
   const tileErr = await requireTileAccessFor(guard, "transactions-contracts");
   if (tileErr) return errorResponse(tileErr);
+  // گام سوم — بازپخش خوددرمان ژورنال بقای فهرستهای چهارگانه در نخستین GET (پوشش دوم پس از بوت)
+  await ensureListsReplayedOnce();
 
   try {
     // تلاش برای استخراج زنده در صورت خالی‌بودن کش (فقط داده واقعی)

@@ -1,0 +1,7 @@
+{
+  "directive": "DIR-CUSTOMERS-TILE-001 (دستور مالک ۲۰۲۶-۱۲-۲۹ — احیای ستون ثبت + کاشی مشتریان با موتور پیگیری)",
+  "name": "follow_engine",
+  "createdAt": "2026-12-29T08:15:00Z",
+  "note": "افزودنی-تنها — دو جدول تازه CustomerCaseRecord + CustomerActionRecord بدون هیچ FK به RequestRecord (درس ریشه‌ای نسل قبل: cascade). صفر تغییر روی جداول موجود. اعمال رسمی از مسیر prisma db push (سنت پروژه)؛ این پوشه شاهد SQL ممیزی است.",
+  "warmBackup": "backups/custom-before-customers-tile-001.db"
+}

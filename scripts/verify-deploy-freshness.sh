@@ -70,7 +70,16 @@ fi
 # ---- ۳) مقایسه با git HEAD ----
 echo ""
 echo "── مقایسه با git HEAD محلی ──"
-if [ "$API_SHA" = "$EXPECT_SHA" ]; then
+# DIR-MATCH-MASTERPIECE-001 (۲۰۲۶-۱۲-۳۰): مقایسهٔ پیشوندی — buildId زنده گاهی sha را
+# ۷-کاراکتری می‌پزد ولی HEAD محلی وقتی پیشوندِ ۷کاراکتری مبهم باشد ۸ کاراکتر می‌دهد
+# (مثل d7dcbb5 ↔ d7dcbb50). یک commit است — برابری دقیق یا هر یک پیشوندِ دیگری = تازه.
+sha_matches() {
+  [ "$API_SHA" = "$EXPECT_SHA" ] && return 0
+  [[ "$EXPECT_SHA" == "$API_SHA"* ]] && return 0
+  [[ "$API_SHA" == "$EXPECT_SHA"* ]] && return 0
+  return 1
+}
+if sha_matches; then
   pass "لینک در حال سروی کدِ کامیت $EXPECT_SHA است — تازه ✓"
   echo ""
   echo "خلاصه شاهد: buildId=$API_BID · env=$API_ENV · builtAt=$API_AT"

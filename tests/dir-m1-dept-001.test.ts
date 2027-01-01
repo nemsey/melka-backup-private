@@ -33,8 +33,10 @@ describe("DIR-TILES-DELETE-001 · گام اول — حذف کاشی تطبیق",
     expect(tileRegistry.has("smart-matching")).toBe(false);
     // DIR-TILES-PURGE-CUST-001 (گام اول مالک ۱۴۰۵/۱۰/۰۴ — حذف فراکامل بی کم و کاست)
     expect(tileRegistry.has("customer-mgmt")).toBe(false);
+    // DIR-CUSTOMERS-TILE-001 (احیا — ۲۰۲۶-۱۲-۲۹): مشتریان چهارم نشست؛ هوم هشت‌تایی شد
     expect(tileRegistry.listRoot("OWNER").map((t) => t.id)).toEqual([
-      "file-finder", "arm-listings", "arm-requests", "transactions-contracts", "experts", "changes", "settings",
+      "file-finder", "arm-listings", "arm-requests", "customers", "transactions-contracts", "experts",
+      "changes", "settings",
     ]);
   });
 
@@ -91,17 +93,18 @@ describe("DIR-M1-DEPT-001 · گام دوم-اولا — آمار تفکیکی د
     expect(route).toContain("departmentStats,");
   });
 
-  test("۲-۳) صفحه M1: پنج KPI کارت هرکدام breakdown دپارتمانی دارند (DIR-MASTER-TOUCH/ثانیاً — احیای کارت «اطلاعات مالک»)", () => {
+  test("۲-۳) صفحه M1: چهار KPI کارت با breakdown دپارتمانی (GOLDEN300 A.3/A.5 — کارت پنجم حذف شد)", () => {
     const page = read(`${TILES}/arm-listing/ArmListingsPage.tsx`);
     expect(page).toContain("deptTotalBreakdown");
     expect(page).toContain("deptOwnerInfoBreakdown");
-    expect(page).toContain("deptAddressBreakdown");
     expect(page).toContain("deptTodayBreakdown");
-    expect(page).toContain("deptRealtorsBreakdown");
+    // DIR-step2-GOLDEN300 (گام صفر مالک): کارت «کارشناسان فعال» + deptRealtorsBreakdown حذف شد؛
+    // breakdown آدرس نیز در directives بعدی حذف شده بود — این گارد اکنون وضعیت صادقانه را قفل می‌کند.
+    expect(page).not.toContain("deptRealtorsBreakdown");
     expect(page).toContain('label={"کل آگهی ها"}'); // DIR-SETTINGS-INSIGHTS-001 (ثانیاً) — برچسب تازهٔ دستور مالک
     expect(page).toContain('label={"اطلاعات مالک"}'); // DIR-MASTER-TOUCH (ثانیاً) — کارت احیاشده
     expect(page).toContain('label={"آدرس تکمیل‌شده"}');
-    expect(page).toContain('xl:grid-cols-5'); // گرید پنج‌تایی پس از احیای کارت پنجم
+    expect(page).toContain('lg:grid-cols-4'); // DIR-step2-GOLDEN300 A.3: گرید چهارتایی پس از حذف کارت پنجم
     // شاخص مالک+آدرس صادقانهٔ میدانی (قانون ۱۶): rawOwnerName+ownerMobile+address
     expect(page).toContain("s.ownerAddressComplete");
     // KpiCard: prop جدید breakdown

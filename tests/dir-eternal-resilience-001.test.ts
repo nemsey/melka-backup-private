@@ -88,22 +88,23 @@ describe("DIR-ETERNAL-RESILIENCE · اولاً — یک منبع حقیقت بر
     }
   });
 
-  test("۱-۳) M1 — «کارشناسان فعال» و «آگهی امروز» از شمارش سمت سرور روی کل کاتالوگ (پایدار — هم‌ارز چیپ‌ها)", () => {
+  test("۱-۳) M1 — «آگهی امروز» از شمارش سمت سرور روی کل کاتالوگ · کارت «کارشناسان فعال» حذف شد (DIR-step2-GOLDEN300 · گام صفر مالک)", () => {
     // ارزش اصلی = جمع سطرهای سرور روی دامنهٔ جاری (نه Set ردیف‌های صفحه)
-    expect(M1_PAGE).toContain("const activeRealtorsServer = ownerAddrScope.reduce((acc, s) => acc + s.activeRealtors, 0);");
     expect(M1_PAGE).toContain("const todayCountServer = ownerAddrScope.reduce((acc, s) => acc + s.todayCount, 0);");
-    expect(M1_PAGE).toContain("deptStats.length > 0 ? activeRealtorsServer :");
     expect(M1_PAGE).toContain("deptStats.length > 0 ? todayCountServer :");
-    // زیرنویس کارت، مفهوم را صریح می‌کند (تفکیک از «پرسنل ثبت‌شده»)
-    expect(M1_PAGE).toContain("کارشناس دارای آگهی ثبت‌شده در دامنهٔ جاری — تفکیک دپارتمانی در چیپ‌ها");
+    // DIR-step2-GOLDEN300 (گام صفر مالک): کارت «کارشناسان فعال» از فهرست M1 حذف شد
+    // — دادهٔ پشتیبان (departmentCatalogStats.activeRealtors) در API مقدس مانده است
+    expect(M1_PAGE).not.toContain('label={"کارشناسان فعال"}');
+    expect(M1_PAGE).toContain("DIR-step2-GOLDEN300 (گام صفر مالک)");
   });
 
-  test("۱-۴) M2 — «کارشناسان ثبت‌کننده» و «درخواست امروز» از همان منبع سمت سرور (عین الگوی M1)", () => {
+  test("۱-۴) M2 — «درخواست امروز» از همان منبع سمت سرور · کارت «کارشناسان ثبت‌کننده» حذف شد (DIR-step2-GOLDEN300 · گام صفر مالک)", () => {
     expect(M2_PAGE).toContain("const todayCountServer = deptScopeRows.reduce((acc, s) => acc + s.todayCount, 0);");
-    expect(M2_PAGE).toContain("const activeRealtorsServer = deptScopeRows.reduce((acc, s) => acc + s.activeActors, 0);");
     expect(M2_PAGE).toContain("deptStats.length > 0 ? todayCountServer :");
-    expect(M2_PAGE).toContain("deptStats.length > 0 ? activeRealtorsServer :");
-    expect(M2_PAGE).toContain("کارشناس ثبت‌کنندهٔ درخواست در دامنهٔ جاری — تفکیک دپارتمانی در چیپ‌ها");
+    // DIR-step2-GOLDEN300 (گام صفر مالک): کارت «کارشناسان ثبت‌کننده» از فهرست M2 حذف شد
+    // — دادهٔ پشتیبان (departmentRequestCatalogStats.activeActors) در API مقدس مانده است
+    expect(M2_PAGE).not.toContain('label={"کارشناسان ثبت‌کننده"}');
+    expect(M2_PAGE).toContain("DIR-step2-GOLDEN300 (گام صفر مالک)");
   });
 });
 

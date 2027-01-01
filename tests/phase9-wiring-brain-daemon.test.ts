@@ -337,11 +337,11 @@ describe("PHASE 9 §۱۱ → PN-038 — هوم یک‌پارچه (گارد جه�
     await import("@/core/tiles/bootstrap");
   });
 
-  test("۱۱-۱ → PN-086 → DIR-FF-TILE-003 → DIR-TILES-PURGE-CUST-001: هوم = هفت کاشی ریشه به ترتیب الزامی مالک (فایل‌یابی اول)", async () => {
+  test("۱۱-۱ → PN-086 → DIR-FF-TILE-003 → DIR-CUSTOMERS-TILE-001: هوم = هشت کاشی ریشه به ترتیب الزامی مالک (فایل‌یابی اول)", async () => {
     const { tileRegistry } = await import("@/core/tiles/tile-registry");
     expect(tileRegistry.listRoot("OWNER").map((t) => t.title)).toEqual([
-      "فایل یابی", "آگهی", "درخواست", "معاملات", "کارشناسان", "تغییرات", "تنظیمات",
-    ]); // DIR-FF-TILE-003 (دستور مالک ۱۴۰۵/۰۸/۳۰): فایل‌یابی بازسازی و اول شد؛ مغز ملکا در تنظیمات ادغام و کاشی‌اش حذف شد
+      "فایل یابی", "آگهی", "درخواست", "مشتریان", "معاملات", "کارشناسان", "تغییرات", "تنظیمات",
+    ]); // DIR-FF-TILE-003 + DIR-CUSTOMERS-TILE-001 (احیا ۲۰۲۶-۱۲-۲۹): مشتریان چهارم نشست؛ هوم هشت‌تایی
     // DIR-TILES-PURGE-CUST-001 (گام اول مالک ۱۴۰۵/۱۰/۰۴ — حذف فراکامل): کاشی «مدیریت مشتری» حذف شد
     // DIR-TILES-DELETE-001 (دستور مالک «تغییرات در کاشی‌ها»/گام اول): کاشی «تطبیق» حذف نما شد
   });
@@ -352,7 +352,7 @@ describe("PHASE 9 §۱۱ → PN-038 — هوم یک‌پارچه (گارد جه�
     expect(tileRegistry.listChildren("tenant-dashboards", "OWNER")).toEqual([]); // PN-086: ظرف منحل
     const roots = tileRegistry.listRoot("OWNER");
     // DIR-TILES-PURGE-CUST-001: مدیریت مشتری (order 3.5) حذف شد — ترتیب دیگر ۳.۵ ندارد
-    expect(roots.map((t) => t.order)).toEqual([1, 2, 3, 4, 5, 7, 8]);
+    expect(roots.map((t) => t.order)).toEqual([1, 2, 3, 4, 5, 6, 7, 8]); // DIR-CUSTOMERS-TILE-001: هشت ریشه؛ ۶ = کارشناسان (جابه‌جایی تازه)
   });
 
   test("۱۱-۳ → PN-03۸/۲.۲: ماژول صفحهٔ داشبورد مدیریتی فیزیکی حذف شد (داده DB مقدس)", () => {

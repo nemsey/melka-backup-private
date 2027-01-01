@@ -1,0 +1,7 @@
+{
+  "directive": "DIR-CRM-INTELLIGENCE-001 (حکم شورا ۱۴۰۵/۱۰/۱۱ — فاز ۰ · دستور ۰: لایهٔ زیرساخت مشترک هوشمندی)",
+  "name": "intelligence_derived_field",
+  "createdAt": "2026-12-30T04:20:00+03:30",
+  "note": "افزودنی-تنها — ستون nullable تازهٔ derivedIntelligence روی CustomerCaseRecord برای اسنپ‌شات هوشمندی (priority/conversion/silence/summary). صفر تغییر روی ستون‌های اصلی (قانون ۰۱)؛ مقدار با kind: intelligence_snapshot در ژورنال زنجیره‌هش ثبت و در بازپخش بازمی‌گردد (قانون ۰۲). اعمال رسمی از مسیر prisma db push (سنت پروژه)؛ این پوشه شاهد SQL ممیزی است.",
+  "warmBackup": "backups/custom-before-crm-intelligence-001.db"
+}
