@@ -108,7 +108,11 @@ def main() -> int:
     }
     t1 = time.time()
     r = subprocess.run(
-        ["bun", "test", "tests/dir-customers-chaos-monthly.test.ts"],
+        # DIR-CHAOS-COLD-001 (2027-01-01 · درس ریست ماهانه): محیط سرد (نصب تازهٔ deps +
+        # کش سرد پس از تعویض کانتینر) بازپخش را تا ~8s کند می‌کند؛ timeout پیش‌فرض 5s بن
+        # آزمون C را قطع و با D مسابقه می‌داد → FAIL کاذب.timeout صریح در خود تست‌ها +
+        # گارد ارکستراتور — دفاع دو لایه.
+        ["bun", "test", "--timeout", "30000", "tests/dir-customers-chaos-monthly.test.ts"],
         cwd=REPO, env=env, capture_output=True, text=True, timeout=900,
     )
     duration = int(time.time() - t1)

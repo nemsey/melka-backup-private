@@ -101,21 +101,21 @@ describe("آزمون تخریبی ماهانه · موتور بقای پیگیر
     actionIdsBefore = actions.map((a) => a.id).sort();
     expect(caseIdsBefore.length).toBeGreaterThanOrEqual(1);
     expect(actionIdsBefore.length).toBeGreaterThanOrEqual(2);
-  });
+  }, 30000); // DIR-CHAOS-COLD-001: محیط سرد (نصب تازه deps) کاشت می‌تواند >5s شود
 
   maybe("A) پس از کاشت — خلاصه سالم و زنجیرهٔ ژورنال معتبر است", async () => {
     const s = await buildSummary({ isOwner: true, personnelCode: "CHAOS-MONTHLY" });
     for (const m of registeredMobiles) expect(s.registeredMobiles).toContain(m);
     const chain = verifyJournalChain(readJournalLines(primaryJournalPath()));
     expect(chain.ok).toBe(true);
-  });
+  }, 30000);
 
   maybe("B) ★ تخریب کامل — هر دو جدول صفر می‌شوند", async () => {
     await db.customerActionRecord.deleteMany({});
     await db.customerCaseRecord.deleteMany({});
     expect(await db.customerCaseRecord.count()).toBe(0);
     expect(await db.customerActionRecord.count()).toBe(0);
-  });
+  }, 30000);
 
   maybe("C) بازپخش خوددرمان — همه با همان شناسه‌ها برمی‌گردند (شامل توضیحات)", async () => {
     const rep = await runReplay();
@@ -132,7 +132,7 @@ describe("آزمون تخریبی ماهانه · موتور بقای پیگیر
     expect(noted).not.toBeNull();
     expect(noted!.note).toContain("آزمون تخریبی");
     totalActionsAfterC = await db.customerActionRecord.count(); // میراث + کاشت — شاهد ایدمپوتنسی D
-  });
+  }, 30000); // DIR-CHAOS-COLD-001: بازپخش روی DB ۸۸۴MB سرد تا ۸s — timeout صریح، پایان مسابقه با D
 
   maybe("D) بازپخش دوباره — صفر تکراری (ایدمپوتنت پس از ریست‌های مکرر)", async () => {
     const rep = await runReplay();
@@ -140,7 +140,7 @@ describe("آزمون تخریبی ماهانه · موتور بقای پیگیر
     expect(rep.casesReplayed).toBe(0);
     // شمار کل ردیف‌ها دست‌نخورده (میراث کپی + کاشت — هیچ تکراری ساخته نشد)
     expect(await db.customerActionRecord.count()).toBe(totalActionsAfterC);
-  });
+  }, 30000);
 
   maybe("E) خرابی عمدی ژورنال — زنجیرهٔ جعلی: فقط پیشوند سالم بازپخش می‌شود", async () => {
     const p = primaryJournalPath();
@@ -158,5 +158,5 @@ describe("آزمون تخریبی ماهانه · موتور بقای پیگیر
     expect(primaryReport).toBeDefined();
     expect(primaryReport!.ok).toBe(false); // شکست در همان فایل دستکاری‌شده کشف شد
     expect(primaryReport!.lines).toBeLessThan(lines.length); // فقط پیشوند سالم
-  });
+  }, 30000);
 });
